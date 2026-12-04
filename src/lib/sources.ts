@@ -514,8 +514,8 @@ const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'l
 
 export function isRelevantTitle(title: string): boolean {
   const t = normalize(title);
-  const learningFamily = /(instructional|learning|curriculum|education|e-?learning|training|course|enablement)/.test(t);
-  const roleFamily = /(design|developer|architect|experience|content|program|specialist|partner|trainer|manager|lead)/.test(t);
+  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|curriculum|educational|e-?learning|training design|course design)/.test(t);
+  const roleFamily = /(design|developer|architect|experience|content|specialist|trainer|designer)/.test(t);
   return learningFamily && roleFamily;
 }
 
@@ -566,6 +566,6 @@ export function filterRelevant(jobs: Job[]): Job[] {
     (job) =>
       isRelevantTitle(job.title) ||
       job.tags.some((tag) => /instructional|learning design|e-learning/i.test(tag)) ||
-      /instructional design|learning experience|learning designer|e-?learning|curriculum design|course design|learning and development|\bl&d\b|training design/i.test(job.description)
+      /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b/i.test(job.description)
   );
 }
