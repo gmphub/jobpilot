@@ -1,0 +1,14 @@
+{
+  "routes": [
+    { "path": "/", "title": "Dashboard" },
+    { "path": "/feed", "title": "Job feed" },
+    { "path": "/jobs/:id", "title": "Job detail" },
+    { "path": "/pipeline", "title": "Pipeline" },
+    { "path": "/cv", "title": "CV studio" },
+    { "path": "/cover-letter", "title": "Cover letters" },
+    { "path": "/interview", "title": "Interview desk" },
+    { "path": "/automation", "title": "Automation" },
+    { "path": "/settings", "title": "Settings" },
+    { "path": "/onboarding", "title": "Onboarding" }
+  ]
+}

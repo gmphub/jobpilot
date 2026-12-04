@@ -1,0 +1,503 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Check, Copy, FileDown, Printer, Wand2 } from 'lucide-react';
+import { useStore, rescoreAll } from '../store/useStore';
+import { tailorCV, gapAdvice } from '../lib/tailoring';
+import { copyText, downloadText, escapeHtml, printHtml } from '../lib/export';
+import { toast } from '../components/Toast';
+import type { Experience, Profile, TailoredBullet } from '../types';
+
+export function CVStudio() {
+  const [params, setParams] = useSearchParams();
+  const profile = useStore((state) => state.profile);
+  const jobs = useStore((state) => state.jobs);
+  const updateProfile = useStore((state) => state.updateProfile);
+  const saveTailored = useStore((state) => state.saveTailored);
+
+  const [tab, setTab] = useState<'master' | 'tailor'>('master');
+  const [draft, setDraft] = useState<Profile>(profile);
+  const [dirty, setDirty] = useState(false);
+
+  const jobId = params.get('job') ?? jobs[0]?.id ?? '';
+  const job = jobs.find((item) => item.id === jobId);
+  const [summary, setSummary] = useState('');
+  const [bullets, setBullets] = useState<TailoredBullet[]>([]);
+  const [generated, setGenerated] = useState(false);
+
+  useEffect(() => {
+    setDraft(profile);
+  }, [profile]);
+
+  useEffect(() => {
+    if (jobId) setTab('tailor');
+  }, [jobId]);
+
+  const result = useMemo(() => (job ? tailorCV(job, profile) : undefined), [job, profile]);
+
+  function patch(patchValue: Partial<Profile>) {
+    setDraft((current) => ({ ...current, ...patchValue }));
+    setDirty(true);
+  }
+
+  function saveMaster() {
+    updateProfile(draft);
+    setDirty(false);
+    setTimeout(rescoreAll, 50);
+    toast('Master CV saved and all scores refreshed');
+  }
+
+  function generate() {
+    if (!result) return;
+    setSummary(result.summary);
+    setBullets(result.bullets);
+    setGenerated(true);
+    toast('Tailored draft generated — edit anything that does not sound like you');
+  }
+
+  function commitTailoring() {
+    if (!job) return;
+    saveTailored(job.id, summary, bullets);
+    toast('Tailoring saved to this job');
+  }
+
+  function cvText(): string {
+    const p = draft;
+    const lines = [
+      p.name,
+      p.headline,
+      [p.location, p.email, p.phone].filter(Boolean).join(' · '),
+      [p.linkedin, p.portfolio].filter(Boolean).join(' · '),
+      '',
+      'PROFILE',
+      summary || p.summary,
+      '',
+      'EXPERIENCE'
+    ];
+    for (const experience of p.experiences) {
+      const chosen = generated ? bullets.filter((bullet) => bullet.experienceId === experience.id) : [];
+      lines.push(`${experience.role} — ${experience.organisation} (${experience.period})`);
+      const bulletTexts = chosen.length ? chosen.map((bullet) => bullet.text) : experience.bullets;
+      for (const bullet of bulletTexts) lines.push(`• ${bullet}`);
+      lines.push('');
+    }
+    lines.push('SKILLS', p.skills.join(' · '), '', 'TOOLS', p.tools.join(' · '), '', 'LANGUAGES', p.languages.map((l) => `${l.name} (${l.level})`).join(' · '), '', 'EDUCATION');
+    for (const education of p.education) lines.push(`${education.degree} — ${education.institution} (${education.period})`);
+    if (p.certifications.length) lines.push('', 'CERTIFICATIONS', ...p.certifications);
+    return lines.join('\n');
+  }
+
+  function printCv() {
+    const p = draft;
+    const html = `
+      <h1>${escapeHtml(p.name)}</h1>
+      <div class="meta">${escapeHtml(p.headline)}</div>
+      <div class="meta">${[p.location, p.email, p.phone, p.linkedin, p.portfolio].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+      <h2>Profile</h2><p>${escapeHtml(summary || p.summary)}</p>
+      <h2>Experience</h2>
+      ${p.experiences
+        .map((experience) => {
+          const chosen = generated ? bullets.filter((bullet) => bullet.experienceId === experience.id) : [];
+          const list = (chosen.length ? chosen.map((bullet) => bullet.text) : experience.bullets).map((text) => `<li>${escapeHtml(text)}</li>`).join('');
+          return `<p><strong>${escapeHtml(experience.role)}</strong> — ${escapeHtml(experience.organisation)}<br><span class="meta">${escapeHtml(experience.period)}</span></p><ul>${list}</ul>`;
+        })
+        .join('')}
+      <h2>Skills</h2><p>${escapeHtml(p.skills.join(' · '))}</p>
+      <h2>Tools</h2><p>${escapeHtml(p.tools.join(' · '))}</p>
+      <h2>Languages</h2><p>${escapeHtml(p.languages.map((language) => `${language.name} (${language.level})`).join(' · '))}</p>
+      <h2>Education</h2>${p.education.map((education) => `<p>${escapeHtml(education.degree)} — ${escapeHtml(education.institution)} (${escapeHtml(education.period)})</p>`).join('')}
+      ${p.certifications.length ? `<h2>Certifications</h2><p>${escapeHtml(p.certifications.join(' · '))}</p>` : ''}
+    `;
+    printHtml(`${p.name} — CV`, html);
+  }
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <div className="eyebrow">04 · CV studio</div>
+          <h1 className="page-title">
+            Tailor the story, <em>not the facts.</em>
+          </h1>
+          <p className="page-lede">
+            One master CV, kept honest. For each role, the studio reorders and re-emphasises the bullets that already
+            exist — it never invents experience. You edit the result before anything is sent.
+          </p>
+        </div>
+        <div className="head-actions">
+          <button className="btn btn-ghost" onClick={() => copyText(cvText()).then(() => toast('CV copied'))}>
+            <Copy size={14} /> Copy
+          </button>
+          <button className="btn btn-ghost" onClick={printCv}>
+            <Printer size={14} /> Print / PDF
+          </button>
+          <button className="btn" onClick={saveMaster} disabled={!dirty}>
+            <Check size={14} /> Save master
+          </button>
+        </div>
+      </header>
+
+      <div className="tabs">
+        <button className={`tab ${tab === 'master' ? 'on' : ''}`} onClick={() => setTab('master')}>
+          Master CV
+        </button>
+        <button className={`tab ${tab === 'tailor' ? 'on' : ''}`} onClick={() => setTab('tailor')}>
+          Tailor to a role
+        </button>
+      </div>
+
+      {tab === 'master' ? (
+        <div className="split">
+          <div className="stack">
+            <div className="card card-pad">
+              <div className="section-head">
+                <span className="section-num">01</span>
+                <h2 className="section-title">Identity</h2>
+                <span className="section-rule" />
+              </div>
+              <div className="form-grid">
+                <div className="field">
+                  <label>Name</label>
+                  <input className="input" value={draft.name} onChange={(event) => patch({ name: event.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Headline</label>
+                  <input className="input" value={draft.headline} onChange={(event) => patch({ headline: event.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Email</label>
+                  <input className="input" value={draft.email} onChange={(event) => patch({ email: event.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Phone</label>
+                  <input className="input" value={draft.phone} onChange={(event) => patch({ phone: event.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Location</label>
+                  <input className="input" value={draft.location} onChange={(event) => patch({ location: event.target.value })} />
+                </div>
+                <div className="field">
+                  <label>LinkedIn</label>
+                  <input className="input" value={draft.linkedin} onChange={(event) => patch({ linkedin: event.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Portfolio</label>
+                  <input className="input" value={draft.portfolio} onChange={(event) => patch({ portfolio: event.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Timezone</label>
+                  <input className="input" value={draft.timezone} onChange={(event) => patch({ timezone: event.target.value })} />
+                </div>
+                <div className="field span-2">
+                  <label>Professional profile</label>
+                  <textarea className="textarea" rows={4} value={draft.summary} onChange={(event) => patch({ summary: event.target.value })} />
+                </div>
+                <div className="field span-2">
+                  <label>Skills (one per line)</label>
+                  <textarea
+                    className="textarea"
+                    rows={6}
+                    value={draft.skills.join('\n')}
+                    onChange={(event) => patch({ skills: event.target.value.split('\n').map((value) => value.trim()).filter(Boolean) })}
+                  />
+                </div>
+                <div className="field">
+                  <label>Tools (one per line)</label>
+                  <textarea
+                    className="textarea"
+                    rows={4}
+                    value={draft.tools.join('\n')}
+                    onChange={(event) => patch({ tools: event.target.value.split('\n').map((value) => value.trim()).filter(Boolean) })}
+                  />
+                </div>
+                <div className="field">
+                  <label>Languages (Name: Level)</label>
+                  <textarea
+                    className="textarea"
+                    rows={4}
+                    value={draft.languages.map((language) => `${language.name}: ${language.level}`).join('\n')}
+                    onChange={(event) =>
+                      patch({
+                        languages: event.target.value
+                          .split('\n')
+                          .map((line) => line.split(':'))
+                          .filter((parts) => parts[0]?.trim())
+                          .map((parts) => ({ name: parts[0].trim(), level: (parts[1] ?? '').trim() }))
+                      })
+                    }
+                  />
+                </div>
+                <div className="field span-2">
+                  <label>Target titles (one per line)</label>
+                  <textarea
+                    className="textarea"
+                    rows={3}
+                    value={draft.targetTitles.join('\n')}
+                    onChange={(event) => patch({ targetTitles: event.target.value.split('\n').map((value) => value.trim()).filter(Boolean) })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="card card-pad">
+              <div className="section-head">
+                <span className="section-num">02</span>
+                <h2 className="section-title">Experience</h2>
+                <span className="section-rule" />
+                <button
+                  className="section-link"
+                  onClick={() =>
+                    patch({
+                      experiences: [
+                        ...draft.experiences,
+                        { id: `exp-${Date.now()}`, role: '', organisation: '', period: '', location: '', bullets: [] } as Experience
+                      ]
+                    })
+                  }
+                >
+                  Add role
+                </button>
+              </div>
+              <div className="stack">
+                {draft.experiences.map((experience, index) => (
+                  <div key={experience.id} className="card card-pad" style={{ background: 'var(--paper)' }}>
+                    <div className="form-grid">
+                      <div className="field">
+                        <label>Role</label>
+                        <input
+                          className="input"
+                          value={experience.role}
+                          onChange={(event) => {
+                            const experiences = [...draft.experiences];
+                            experiences[index] = { ...experience, role: event.target.value };
+                            patch({ experiences });
+                          }}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Organisation</label>
+                        <input
+                          className="input"
+                          value={experience.organisation}
+                          onChange={(event) => {
+                            const experiences = [...draft.experiences];
+                            experiences[index] = { ...experience, organisation: event.target.value };
+                            patch({ experiences });
+                          }}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Period</label>
+                        <input
+                          className="input"
+                          value={experience.period}
+                          onChange={(event) => {
+                            const experiences = [...draft.experiences];
+                            experiences[index] = { ...experience, period: event.target.value };
+                            patch({ experiences });
+                          }}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Location</label>
+                        <input
+                          className="input"
+                          value={experience.location}
+                          onChange={(event) => {
+                            const experiences = [...draft.experiences];
+                            experiences[index] = { ...experience, location: event.target.value };
+                            patch({ experiences });
+                          }}
+                        />
+                      </div>
+                      <div className="field span-2">
+                        <label>Bullets (one per line)</label>
+                        <textarea
+                          className="textarea"
+                          rows={6}
+                          value={experience.bullets.join('\n')}
+                          onChange={(event) => {
+                            const experiences = [...draft.experiences];
+                            experiences[index] = { ...experience, bullets: event.target.value.split('\n').map((line) => line.trim()).filter(Boolean) };
+                            patch({ experiences });
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <aside className="detail-aside">
+            <div className="card card-pad">
+              <div className="mono mb-16">Profile completeness</div>
+              <p className="small mb-16">
+                {draft.summary ? 'Profile written' : 'Add a professional profile'} · {draft.experiences.length} roles ·{' '}
+                {draft.skills.length} skills · {draft.tools.length} tools
+              </p>
+              <p className="hint">
+                Your CV is stored in this browser only. Export a JSON backup from Settings before changing devices.
+              </p>
+              <button className="btn btn-ghost btn-sm mt-16" onClick={() => downloadText('gmp-master-cv.txt', cvText())}>
+                <FileDown size={13} /> Download CV text
+              </button>
+            </div>
+          </aside>
+        </div>
+      ) : (
+        <div>
+          <div className="filter-bar">
+            <select
+              className="select"
+              value={jobId}
+              onChange={(event) => setParams({ job: event.target.value })}
+              aria-label="Select job"
+            >
+              <option value="">Select a role…</option>
+              {jobs.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title} — {item.company}
+                </option>
+              ))}
+            </select>
+            <button className="btn" onClick={generate} disabled={!job}>
+              <Wand2 size={14} /> Generate tailoring
+            </button>
+            {generated ? (
+              <button className="btn btn-ghost" onClick={commitTailoring}>
+                <Check size={14} /> Save to job
+              </button>
+            ) : null}
+          </div>
+
+          {!job ? (
+            <div className="empty">
+              <div className="empty-mark">04</div>
+              <h3 className="empty-title">Choose a role first</h3>
+              <p className="empty-text">Pick a job from the feed or the selector above; the studio needs a description to tailor against.</p>
+            </div>
+          ) : !generated ? (
+            <div className="split">
+              <div className="card card-pad">
+                <div className="mono mb-16">What will change</div>
+                <h3 className="card-title mb-16">{job.title}</h3>
+                <p className="small muted mb-16">{job.company}</p>
+                <div className="stack-sm">
+                  <div className="row-between small">
+                    <span className="muted">Recognised competencies in the posting</span>
+                    <span className="mono">{result?.matched.length ?? 0} matched / {(result?.missing.length ?? 0) + (result?.matched.length ?? 0)}</span>
+                  </div>
+                  <div className="tags">
+                    {result?.matched.map((label) => (
+                      <span key={label} className="tag matched">
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                  {result?.missing.length ? (
+                    <>
+                      <div className="hint mt-16">Gaps the letter should address honestly</div>
+                      <div className="tags">
+                        {result.missing.map((label) => (
+                          <span key={label} className="tag missing">
+                            {label}
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+                <button className="btn mt-24" onClick={generate}>
+                  <Wand2 size={14} /> Generate tailored draft
+                </button>
+              </div>
+              <div className="card card-pad">
+                <div className="mono mb-16">How the tailoring works</div>
+                <p className="small muted">
+                  The engine reads the posting, extracts the competencies you already evidence, and ranks your existing
+                  bullets by relevance. It rewrites the summary and the bullet order — never the facts. You approve the
+                  final text.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="split">
+              <div>
+                <div className="section-head">
+                  <span className="section-num">01</span>
+                  <h2 className="section-title">Tailored profile</h2>
+                  <span className="section-rule" />
+                </div>
+                <textarea className="textarea" rows={7} value={summary} onChange={(event) => setSummary(event.target.value)} />
+
+                <div className="section-head mt-24">
+                  <span className="section-num">02</span>
+                  <h2 className="section-title">Selected bullets</h2>
+                  <span className="section-rule" />
+                </div>
+                <div className="stack">
+                  {bullets.map((bullet) => (
+                    <div key={bullet.id} className="card card-pad">
+                      <div className="mono mb-16">{bullet.role}</div>
+                      <textarea
+                        className="textarea"
+                        rows={3}
+                        value={bullet.text}
+                        onChange={(event) =>
+                          setBullets((current) => current.map((item) => (item.id === bullet.id ? { ...item, text: event.target.value } : item)))
+                        }
+                      />
+                      <div className="tags mt-16">
+                        {bullet.matchedKeywords.map((keyword) => (
+                          <span key={keyword} className="tag matched">
+                            {keyword}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <aside className="detail-aside">
+                <div className="card card-pad">
+                  <div className="mono mb-16">Gap advice</div>
+                  {result?.missing.length ? (
+                    <ul className="stack-sm">
+                      {gapAdvice(result.missing).map((advice) => (
+                        <li key={advice} className="small muted">
+                          — {advice}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="small muted">No competency gaps detected in the posting. Lead with the strongest evidence.</p>
+                  )}
+                </div>
+                <div className="card card-pad mt-16">
+                  <div className="mono mb-16">Preview</div>
+                  <div className="doc" style={{ padding: 20, fontSize: 12 }}>
+                    <div className="doc-title" style={{ fontSize: 20 }}>
+                      {draft.name}
+                    </div>
+                    <div className="doc-meta">{job.title} · {job.company}</div>
+                    {summary}
+                  </div>
+                  <div className="row mt-16">
+                    <button className="btn btn-ghost btn-sm" onClick={() => copyText(cvText()).then(() => toast('Tailored CV copied'))}>
+                      <Copy size={12} /> Copy
+                    </button>
+                    <button className="btn btn-ghost btn-sm" onClick={printCv}>
+                      <Printer size={12} /> Print
+                    </button>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

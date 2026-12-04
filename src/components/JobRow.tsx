@@ -1,0 +1,65 @@
+import { Link } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import type { Job } from '../types';
+import { daysAgo, truncate } from '../lib/text';
+import { ScoreRing } from './ScoreRing';
+import { ScopeTag, StatusPill } from './Badges';
+
+interface Props {
+  job: Job;
+  active?: boolean;
+  compact?: boolean;
+}
+
+export function JobRow({ job, active, compact }: Props) {
+  const age = daysAgo(job.postedAt);
+  return (
+    <article className={`job-row ${active ? 'is-active' : ''}`}>
+      <div className="job-score">{job.score ? <ScoreRing score={job.score.total} size={compact ? 'sm' : 'md'} /> : null}</div>
+      <div className="job-main">
+        <h3 className="job-title">
+          <Link to={`/jobs/${encodeURIComponent(job.id)}`}>{job.title}</Link>
+        </h3>
+        <div className="job-meta">
+          <span className="company">{job.company}</span>
+          <span>{job.location}</span>
+          <span>{job.source}</span>
+          {age !== undefined ? <span>{age === 0 ? 'today' : `${age}d ago`}</span> : null}
+        </div>
+        {!compact ? <p className="job-snippet">{truncate(job.description, 220)}</p> : null}
+        <div className="row wrap mt-8">
+          <ScopeTag scope={job.remoteScope} />
+          <StatusPill status={job.status} />
+          {job.score ? <span className="mono">{job.score.verdict}</span> : null}
+        </div>
+      </div>
+      <div className="job-side">
+        {job.salary ? <span className="job-salary">{job.salary}</span> : null}
+        <Link className="btn btn-ghost btn-sm" to={`/jobs/${encodeURIComponent(job.id)}`}>
+          Open
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+export function EmptyState({
+  mark = '∅',
+  title,
+  text,
+  action
+}: {
+  mark?: string;
+  title: string;
+  text: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <div className="empty-mark">{mark}</div>
+      <h3 className="empty-title">{title}</h3>
+      <p className="empty-text">{text}</p>
+      {action}
+    </div>
+  );
+}

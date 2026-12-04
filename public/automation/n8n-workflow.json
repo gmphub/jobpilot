@@ -1,0 +1,220 @@
+{
+  "name": "GMP JobPilot — scheduled LXD/ID scan",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## GMP JobPilot — scheduled scan\n\nFetches Remotive, Jobicy and Arbeitnow every 6 hours, keeps Learning Experience Design / Instructional Design roles, scores them against a keyword profile and emails one digest.\n\n**Setup**\n1. Connect a Gmail account to the Gmail node (or swap it for Outlook / SMTP).\n2. Set the `DIGEST_EMAIL` environment variable in n8n.\n3. Adjust the score floor in the Filter node (default 40).\n4. Activate the workflow.\n\nThe score here is a lightweight keyword score. For the full explainable score, import `data/jobs.json` into JobPilot.",
+        "height": 420,
+        "width": 360,
+        "color": 4
+      },
+      "id": "note-1",
+      "name": "Setup note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-560, -80]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "trigger-1",
+      "name": "Every 6 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-160, 200]
+    },
+    {
+      "parameters": {
+        "url": "https://remotive.com/api/remote-jobs?search=instructional%20designer&limit=40",
+        "options": {}
+      },
+      "id": "http-remotive",
+      "name": "Remotive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [80, 120]
+    },
+    {
+      "parameters": {
+        "url": "https://jobicy.com/api/v2/remote-jobs?count=50&industry=education",
+        "options": {}
+      },
+      "id": "http-jobicy",
+      "name": "Jobicy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [300, 120]
+    },
+    {
+      "parameters": {
+        "url": "https://www.arbeitnow.com/api/job-board-api",
+        "options": {}
+      },
+      "id": "http-arbeitnow",
+      "name": "Arbeitnow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 120]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const remotive = $('Remotive').all().flatMap((item) => item.json.jobs ?? []);\nconst jobicy = $('Jobicy').all().flatMap((item) => item.json.jobs ?? []);\nconst arbeitnow = $('Arbeitnow').all().flatMap((item) => item.json.data ?? []);\n\nconst strip = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();\nconst norm = (v = '') => v.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n\nconst keywords = ['instructional design','learning experience','addie','sam','curriculum','storyboard','assessment','articulate','storyline','rise 360','captivate','camtasia','h5p','scorm','xapi','lms','moodle','canvas','docebo','figma','adobe xd','photoshop','accessibility','wcag','udl','microlearning','gamification','onboarding','stakeholder','sme','learning analytics','ai','localisation','localization','multilingual','facilitation','adult learning','bloom','kirkpatrick','customer education','compliance training'];\nconst titles = ['learning experience designer','instructional designer','learning designer','e-learning designer','elearning designer','curriculum designer','learning architect','digital learning designer','learning content designer'];\nconst worldwide = ['work from anywhere','anywhere in the world','worldwide','remote worldwide','global remote','fully remote','remote-first','distributed team'];\nconst restricted = ['us only','usa only','united states only','authorized to work in the us','must reside in the us','must be based in the uk','right to work in the uk','canada only','emea only','eu only','europe only','hybrid','on-site','onsite','in office'];\n\nconst relevant = (title = '') => /(instructional|learning|curriculum|education|e-?learning|training|course)/.test(norm(title)) && /(design|developer|architect|experience|content|program)/.test(norm(title));\n\nconst detectScope = (text, location = '') => {\n  const haystack = norm(`${location} ${text}`);\n  const hit = restricted.find((s) => haystack.includes(s));\n  if (hit) return /hybrid|on-site|onsite|in office/.test(hit) ? 'onsite' : /emea|eu|europe/.test(hit) ? 'region' : 'country';\n  if (worldwide.some((s) => haystack.includes(s))) return 'worldwide';\n  return 'unknown';\n};\n\nconst all = [\n  ...remotive.filter((j) => relevant(j.title)).map((j) => ({ id: `remotive:${j.id}`, source: 'Remotive', title: j.title, company: j.company_name, location: j.candidate_required_location || 'Remote', url: j.url, salary: j.salary, postedAt: j.publication_date, tags: j.tags ?? [], description: strip(j.description), remoteScope: detectScope(j.description, j.candidate_required_location) })),\n  ...jobicy.filter((j) => relevant(j.jobTitle)).map((j) => ({ id: `jobicy:${j.id}`, source: 'Jobicy', title: j.jobTitle, company: j.companyName, location: j.jobGeo || 'Remote', url: j.url, salary: j.annualSalaryMin ? `${j.salaryCurrency ?? ''} ${j.annualSalaryMin}-${j.annualSalaryMax}` : undefined, postedAt: j.pubDate, tags: [...(j.jobIndustry ?? []), ...(j.jobType ?? [])], description: strip(j.jobDescription), remoteScope: detectScope(j.jobDescription, j.jobGeo) })),\n  ...arbeitnow.filter((j) => j.remote && relevant(j.title)).map((j) => ({ id: `arbeitnow:${j.slug}`, source: 'Arbeitnow', title: j.title, company: j.company_name, location: j.location || 'Europe', url: j.url, postedAt: j.created_at ? new Date(j.created_at * 1000).toISOString() : undefined, tags: j.tags ?? [], description: strip(j.description), remoteScope: detectScope(j.description, j.location) }))\n];\n\nconst seen = new Set();\nconst jobs = all.filter((job) => {\n  const key = `${norm(job.company)}|${norm(job.title)}`;\n  if (seen.has(key)) return false;\n  seen.add(key);\n  return true;\n}).map((job) => {\n  const text = norm(`${job.title} ${job.description} ${job.tags.join(' ')}`);\n  const titleHit = titles.some((t) => norm(job.title).includes(t));\n  const hits = keywords.filter((k) => text.includes(k));\n  const score = Math.min(100, (titleHit ? 40 : 30) + Math.min(40, Math.round((hits.length / 12) * 40)) + (job.remoteScope === 'worldwide' ? 20 : job.remoteScope === 'region' ? 12 : 10));\n  return { ...job, score, matchedKeywords: hits.slice(0, 20) };\n});\n\nreturn jobs.map((job) => ({ json: job }));"
+      },
+      "id": "code-normalise",
+      "name": "Normalise & score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, 120]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "score-floor",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 40,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-score",
+      "name": "Score ≥ 40",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [980, 120]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const jobs = $input.all().map((item) => item.json);\nconst rows = jobs.slice(0, 30).map((job) => `<tr><td style=\"padding:6px 10px;border-bottom:1px solid #ddd\">${job.score}</td><td style=\"padding:6px 10px;border-bottom:1px solid #ddd\"><a href=\"${job.url}\">${job.title}</a><br><span style=\"color:#777;font-size:12px\">${job.company} · ${job.location} · ${job.remoteScope}</span></td></tr>`).join('');\nconst html = `<h2>JobPilot — ${jobs.length} roles worth a look</h2><p>Scanned ${new Date().toLocaleString('en-GB')} from Remotive, Jobicy and Arbeitnow.</p><table style=\"border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px\"><thead><tr><th align=\"left\">Score</th><th align=\"left\">Role</th></tr></thead><tbody>${rows}</tbody></table><p style=\"color:#777;font-size:12px\">Links point to the original postings. Import data/jobs.json into JobPilot for the full explainable score.</p>`;\nreturn [{ json: { subject: `JobPilot — ${jobs.length} roles worth a look`, html, count: jobs.length } }];"
+      },
+      "id": "code-digest",
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 120]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $env.DIGEST_EMAIL }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "gmail-1",
+      "name": "Email digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1420, 120]
+    }
+  ],
+  "connections": {
+    "Every 6 hours": {
+      "main": [
+        [
+          {
+            "node": "Remotive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remotive": {
+      "main": [
+        [
+          {
+            "node": "Jobicy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobicy": {
+      "main": [
+        [
+          {
+            "node": "Arbeitnow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arbeitnow": {
+      "main": [
+        [
+          {
+            "node": "Normalise & score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise & score": {
+      "main": [
+        [
+          {
+            "node": "Score ≥ 40",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score ≥ 40": {
+      "main": [
+        [
+          {
+            "node": "Build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build digest": {
+      "main": [
+        [
+          {
+            "node": "Email digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,231 @@
+import {
+  COMPETENCY_TAXONOMY,
+  REMOTE_RESTRICTION_SIGNALS,
+  REMOTE_WORLDWIDE_SIGNALS,
+  TARGET_TITLE_PATTERNS,
+  TITLE_NEGATIVE_PATTERNS
+} from './constants';
+import type { Job, Profile, RemoteScope, ScoreComponent, ScoreResult } from '../types';
+import { daysAgo, includesPhrase, keywordsFromText, normalize, sentenceAround, unique } from './text';
+
+const JOB_BOILERPLATE = new Set(
+  'team teams role roles work working company companies candidate candidates job jobs apply application applications experience years year people help helping join looking look including include includes plus etc via per across within using use used new well also strong excellent good great ability able want wants need needs must required requirements responsibilities preferred qualifications benefits salary remote fully'.split(
+    ' '
+  )
+);
+
+export function detectRemoteScope(text: string, location = ''): { scope: RemoteScope; evidence: string } {
+  const haystack = normalize(`${location}\n${text}`);
+  const restriction = REMOTE_RESTRICTION_SIGNALS.find((signal) => haystack.includes(normalize(signal.pattern)));
+  if (restriction) {
+    const index = haystack.indexOf(normalize(restriction.pattern));
+    return { scope: restriction.scope, evidence: sentenceAround(text || location, Math.min(index, (text || location).length - 1)) || restriction.label };
+  }
+
+  const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+  if (worldwide) {
+    const source = text || location;
+    const index = normalize(source).indexOf(normalize(worldwide));
+    return { scope: 'worldwide', evidence: sentenceAround(source, Math.max(0, index)) || worldwide };
+  }
+
+  if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {
+    return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
+  }
+
+  if (/\bremote\b/.test(haystack)) {
+    return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
+  }
+
+  if (/\b(hybrid|on-?site|in office)\b/.test(haystack)) {
+    return { scope: 'onsite', evidence: 'Location-bound role.' };
+  }
+
+  return { scope: 'unknown', evidence: 'No explicit remote statement found.' };
+}
+
+export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
+  const t = normalize(title);
+  if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p))) {
+    return { value: 0.15, reason: 'Title falls outside the LXD/ID target family.' };
+  }
+  const targets = unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]);
+  const exact = targets.find((target) => target.length > 4 && t.includes(target));
+  if (exact) return { value: 1, reason: `Title matches “${title}” to your target role.` };
+  if (t.includes('learning') && t.includes('design')) return { value: 0.9, reason: 'Title combines learning and design.' };
+  if (t.includes('instructional') || t.includes('curriculum')) return { value: 0.85, reason: 'Title sits in the instructional/curriculum family.' };
+  if (t.includes('learning') || t.includes('education')) return { value: 0.6, reason: 'Learning-adjacent title; read the scope carefully.' };
+  if (t.includes('design')) return { value: 0.45, reason: 'Design title outside the learning specialism.' };
+  return { value: 0.2, reason: 'Title does not obviously match your target roles.' };
+}
+
+function profileText(profile: Profile): string {
+  return normalize(
+    [
+      profile.summary,
+      profile.headline,
+      ...profile.skills,
+      ...profile.tools,
+      ...profile.languages.map((language) => language.name),
+      ...profile.experiences.flatMap((experience) => [experience.role, ...experience.bullets])
+    ].join(' ')
+  );
+}
+
+export function profileCompetencies(profile: Profile): string[] {
+  const haystack = profileText(profile);
+  return COMPETENCY_TAXONOMY.filter((item) => item.terms.some((term) => haystack.includes(normalize(term)))).map((item) => item.label);
+}
+
+export function jobCompetencies(text: string): string[] {
+  const haystack = normalize(text);
+  return COMPETENCY_TAXONOMY.filter((item) => item.terms.some((term) => haystack.includes(normalize(term)))).map((item) => item.label);
+}
+
+export function keywordMatch(
+  text: string,
+  profile: Profile
+): { value: number; matched: string[]; missing: string[]; reason: string } {
+  const owned = new Set(profileCompetencies(profile));
+  const required = jobCompetencies(text);
+  const matched = required.filter((item) => owned.has(item));
+  const missing = required.filter((item) => !owned.has(item));
+
+  const profileWords = profileText(profile);
+  const jdKeywords = keywordsFromText(text, 45).filter((word) => !JOB_BOILERPLATE.has(word) && word.length > 3);
+  const tokenHits = jdKeywords.filter((word) => profileWords.includes(word));
+  const tokenCoverage = jdKeywords.length ? tokenHits.length / jdKeywords.length : 0;
+  const competencyCoverage = required.length ? matched.length / required.length : tokenCoverage;
+
+  const directSkills = unique([...profile.skills, ...profile.tools]).filter(
+    (skill) => skill.length > 2 && includesPhrase(text, skill)
+  );
+
+  const value = Math.min(1, 0.12 + competencyCoverage * 0.63 + tokenCoverage * 0.25);
+  const reason = required.length
+    ? `${matched.length} of ${required.length} recognised competencies are evidenced in your CV; ${Math.round(
+        tokenCoverage * 100
+      )}% of the posting's distinctive vocabulary appears in your profile${directSkills.length ? ` (${directSkills.length} direct skill matches)` : ''}.`
+    : `No standard LXD/ID competencies were detected; ${Math.round(tokenCoverage * 100)}% of the posting's vocabulary appears in your profile.`;
+
+  return {
+    value,
+    matched: unique([...matched, ...tokenHits]).slice(0, 24),
+    missing: missing.slice(0, 16),
+    reason
+  };
+}
+
+export function remoteScore(scope: RemoteScope, settings: { remoteOnly?: boolean }): { value: number; reason: string } {
+  switch (scope) {
+    case 'worldwide':
+      return { value: 1, reason: 'Open worldwide — you can apply from Italy.' };
+    case 'region':
+      return { value: 0.65, reason: 'Region-limited; check that Italy is inside the eligible region.' };
+    case 'country':
+      return { value: 0.2, reason: 'Country-locked; likely closed to candidates based in Italy.' };
+    case 'onsite':
+      return { value: 0, reason: 'On-site or hybrid; not compatible with a fully remote search.' };
+    default:
+      return { value: settings.remoteOnly ? 0.45 : 0.6, reason: 'Remote status is unclear; verify before applying.' };
+  }
+}
+
+export function timezoneFit(text: string): { value: number; reason: string } {
+  const t = normalize(text);
+  if (/(async|asynchronous|flexible hours|flexible working hours)/.test(t)) {
+    return { value: 1, reason: 'Asynchronous or flexible hours — compatible with CET.' };
+  }
+  if (/(cet|cest|central european|european time|emea)/.test(t)) {
+    return { value: 0.95, reason: 'Explicit CET/EMEA alignment.' };
+  }
+  if (/\b(pst|pacific time|est|eastern time|cst|central time|mst|mountain time)\b/.test(t)) {
+    return { value: 0.35, reason: 'US time-zone overlap requested; expect late-afternoon or evening calls.' };
+  }
+  if (/\b(gmt|utc|bst)\b/.test(t)) {
+    return { value: 0.85, reason: 'UK/UTC hours — a one-hour offset from Italy.' };
+  }
+  if (/(time zone|timezone|overlap)/.test(t)) {
+    return { value: 0.6, reason: 'Some time-zone overlap is mentioned; confirm the hours.' };
+  }
+  return { value: 0.7, reason: 'No time-zone requirement stated.' };
+}
+
+function toEur(amount: number, currency: string): number {
+  const c = currency.toUpperCase();
+  if (c.includes('USD') || c === '$') return amount * 0.92;
+  if (c.includes('GBP') || c === '£') return amount * 1.17;
+  return amount;
+}
+
+export function salarySignal(salary: string | undefined, text: string): { value: number; reason: string } {
+  const source = `${salary ?? ''} ${text}`;
+  const matches = [...source.matchAll(/([$€£])\s?(\d{2,3})(?:[.,](\d{3}))?(k)?/gi)];
+  const values: number[] = [];
+  for (const match of matches) {
+    const symbol = match[1];
+    const base = Number(`${match[2]}${match[3] ?? ''}`);
+    const amount = match[4] ? base * 1000 : base < 1000 ? base * 1000 : base;
+    if (amount >= 15_000 && amount <= 400_000) values.push(toEur(amount, symbol));
+  }
+  if (!values.length) return { value: 0.5, reason: 'No salary stated — ask early.' };
+  const midpoint = values.length > 1 ? (Math.min(...values) + Math.max(...values)) / 2 : values[0];
+  const value = midpoint >= 60_000 ? 1 : midpoint >= 45_000 ? 0.8 : midpoint >= 35_000 ? 0.55 : 0.3;
+  return { value, reason: `Stated compensation centres around €${Math.round(midpoint / 1000)}k.` };
+}
+
+export function recencyScore(postedAt?: string): { value: number; reason: string } {
+  const days = daysAgo(postedAt);
+  if (days === undefined) return { value: 0.5, reason: 'Posting date unknown.' };
+  if (days <= 3) return { value: 1, reason: `Posted ${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} ago`} — apply while fresh.` };
+  if (days <= 7) return { value: 0.85, reason: `Posted ${days} days ago.` };
+  if (days <= 14) return { value: 0.65, reason: `Posted ${days} days ago.` };
+  if (days <= 30) return { value: 0.4, reason: `Posted ${days} days ago — still worth a look.` };
+  return { value: 0.2, reason: `Posted ${days} days ago; the role may be stale.` };
+}
+
+export function scoreJob(job: Job, profile: Profile, settings: { remoteOnly?: boolean }): ScoreResult {
+  const text = `${job.title}\n${job.description}\n${job.tags.join(' ')}`;
+  const title = titleMatchScore(job.title, profile.targetTitles);
+  const keywords = keywordMatch(text, profile);
+  const remote = remoteScore(job.remoteScope, settings);
+  const timezone = timezoneFit(text);
+  const salary = salarySignal(job.salary, job.description);
+  const recency = recencyScore(job.postedAt);
+
+  const definitions: Omit<ScoreComponent, 'points'>[] = [
+    { key: 'title', label: 'Title fit', weight: 0.22, value: title.value, reason: title.reason },
+    { key: 'keywords', label: 'CV overlap', weight: 0.28, value: keywords.value, reason: keywords.reason },
+    { key: 'remote', label: 'Remote eligibility', weight: 0.2, value: remote.value, reason: remote.reason },
+    { key: 'timezone', label: 'Time-zone fit', weight: 0.1, value: timezone.value, reason: timezone.reason },
+    { key: 'salary', label: 'Compensation', weight: 0.1, value: salary.value, reason: salary.reason },
+    { key: 'recency', label: 'Freshness', weight: 0.1, value: recency.value, reason: recency.reason }
+  ];
+
+  const components: ScoreComponent[] = definitions.map((component) => ({
+    ...component,
+    points: Math.round(component.value * component.weight * 100)
+  }));
+
+  const total = components.reduce((sum, component) => sum + component.points, 0);
+  const verdict =
+    total >= 80
+      ? 'Strong fit — worth tailoring today'
+      : total >= 65
+        ? 'Good fit — tailor before applying'
+        : total >= 50
+          ? 'Stretch — verify the details first'
+          : 'Low priority for your search';
+
+  return {
+    total,
+    components,
+    matchedKeywords: keywords.matched,
+    missingKeywords: keywords.missing,
+    verdict
+  };
+}
+
+export function rescoreJobs(jobs: Job[], profile: Profile, settings: { remoteOnly?: boolean }): Job[] {
+  return jobs.map((job) => ({ ...job, score: scoreJob(job, profile, settings) }));
+}

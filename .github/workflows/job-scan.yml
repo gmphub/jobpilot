@@ -1,0 +1,56 @@
+name: Job scan
+
+on:
+  schedule:
+    # Every six hours, UTC. Adjust to your own rhythm.
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      min_score:
+        description: Minimum match score
+        required: false
+        default: '40'
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Scan public job APIs
+        run: node public/automation/scan.mjs --min-score ${{ github.event.inputs.min_score || '40' }} --out data
+
+      - name: Publish digest to the run summary
+        run: cat data/digest.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the machine-readable feed
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobpilot-jobs
+          path: |
+            data/jobs.json
+            data/digest.md
+          retention-days: 30
+
+      # Optional: email the digest with SMTP secrets
+      # - name: Email digest
+      #   uses: dawidd6/action-send-mail@v3
+      #   with:
+      #     server_address: ${{ secrets.SMTP_HOST }}
+      #     server_port: 587
+      #     username: ${{ secrets.SMTP_USER }}
+      #     password: ${{ secrets.SMTP_PASSWORD }}
+      #     subject: JobPilot digest
+      #     to: ${{ secrets.DIGEST_EMAIL }}
+      #     from: JobPilot
+      #     html_body: file://data/digest.md

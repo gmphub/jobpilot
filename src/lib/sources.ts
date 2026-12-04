@@ -1,0 +1,228 @@
+import type { Job, RemoteScope, Settings } from '../types';
+import { detectRemoteScope } from './scoring';
+import { normalize, stripHtml, unique } from './text';
+
+interface SourceResult {
+  name: string;
+  jobs: Job[];
+  status: 'ok' | 'error';
+  message?: string;
+}
+
+const TIMEOUT_MS = 18_000;
+
+async function getJson<T>(url: string): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function makeJob(partial: Partial<Job> & Pick<Job, 'id' | 'source' | 'externalId' | 'title' | 'company' | 'url' | 'description'>): Job {
+  const description = stripHtml(partial.description);
+  const location = partial.location ?? 'Remote';
+  const scope = partial.remoteScope
+    ? { scope: partial.remoteScope, evidence: partial.remoteEvidence ?? 'Declared by the source.' }
+    : detectRemoteScope(description, location);
+  return {
+    location,
+    remoteScope: scope.scope,
+    remoteEvidence: partial.remoteEvidence ?? scope.evidence,
+    tags: partial.tags ?? [],
+    postedAt: partial.postedAt,
+    fetchedAt: new Date().toISOString(),
+    status: 'new',
+    notes: '',
+    research: '',
+    timeline: [],
+    contacts: [],
+    ...partial,
+    description
+  };
+}
+
+interface RemotiveJob {
+  id: number;
+  url: string;
+  title: string;
+  company_name: string;
+  company_logo?: string;
+  tags?: string[];
+  job_type?: string;
+  publication_date?: string;
+  candidate_required_location?: string;
+  salary?: string;
+  description: string;
+}
+
+async function fetchRemotive(terms: string[]): Promise<Job[]> {
+  const collected: Job[] = [];
+  for (const term of terms) {
+    const data = await getJson<{ jobs: RemotiveJob[] }>(
+      `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(term)}&limit=40`
+    );
+    for (const item of data.jobs ?? []) {
+      const scope = detectRemoteScope(item.description, item.candidate_required_location ?? '');
+      collected.push(
+        makeJob({
+          id: `remotive:${item.id}`,
+          source: 'Remotive',
+          externalId: String(item.id),
+          title: item.title,
+          company: item.company_name,
+          companyLogo: item.company_logo,
+          location: item.candidate_required_location || 'Remote',
+          remoteScope: scope.scope,
+          remoteEvidence: scope.evidence,
+          url: item.url,
+          description: item.description,
+          tags: item.tags ?? [],
+          salary: item.salary,
+          employmentType: item.job_type,
+          postedAt: item.publication_date
+        })
+      );
+    }
+  }
+  return collected;
+}
+
+interface JobicyJob {
+  id: number | string;
+  url: string;
+  jobTitle: string;
+  companyName: string;
+  companyLogo?: string;
+  jobIndustry?: string[];
+  jobType?: string[];
+  jobGeo?: string;
+  jobLevel?: string;
+  jobExcerpt?: string;
+  jobDescription: string;
+  pubDate?: string;
+  annualSalaryMin?: number | string;
+  annualSalaryMax?: number | string;
+  salaryCurrency?: string;
+}
+
+async function fetchJobicy(): Promise<Job[]> {
+  const endpoints = [
+    'https://jobicy.com/api/v2/remote-jobs?count=50&industry=education',
+    'https://jobicy.com/api/v2/remote-jobs?count=50&tag=instructional%20design',
+    'https://jobicy.com/api/v2/remote-jobs?count=50&tag=learning%20design'
+  ];
+  const pages = await Promise.all(endpoints.map((url) => getJson<{ jobs: JobicyJob[] }>(url).catch(() => ({ jobs: [] }))));
+  const items = pages.flatMap((page) => page.jobs ?? []);
+  return items.map((item) => {
+    const salary =
+      item.annualSalaryMin && item.annualSalaryMax
+        ? `${item.salaryCurrency ?? ''} ${item.annualSalaryMin}–${item.annualSalaryMax}`.trim()
+        : undefined;
+    const scope = detectRemoteScope(item.jobDescription, item.jobGeo ?? '');
+    return makeJob({
+      id: `jobicy:${item.id}`,
+      source: 'Jobicy',
+      externalId: String(item.id),
+      title: item.jobTitle,
+      company: item.companyName,
+      companyLogo: item.companyLogo,
+      location: item.jobGeo || 'Remote',
+      remoteScope: scope.scope,
+      remoteEvidence: scope.evidence,
+      url: item.url,
+      description: item.jobDescription,
+      tags: [...(item.jobIndustry ?? []), ...(item.jobType ?? []), item.jobLevel ?? ''].filter(Boolean),
+      salary,
+      employmentType: item.jobType?.join(', '),
+      postedAt: item.pubDate
+    });
+  });
+}
+
+interface ArbeitnowJob {
+  slug: string;
+  company_name: string;
+  title: string;
+  description: string;
+  remote: boolean;
+  url: string;
+  tags?: string[];
+  job_types?: string[];
+  location?: string;
+  created_at?: number;
+}
+
+async function fetchArbeitnow(): Promise<Job[]> {
+  const data = await getJson<{ data: ArbeitnowJob[] }>('https://www.arbeitnow.com/api/job-board-api');
+  return (data.data ?? []).map((item) => {
+    const scope: { scope: RemoteScope; evidence: string } = item.remote
+      ? detectRemoteScope(item.description, item.location ?? '')
+      : { scope: 'onsite', evidence: `Listed for ${item.location ?? 'a fixed location'} without a remote flag.` };
+    return makeJob({
+      id: `arbeitnow:${item.slug}`,
+      source: 'Arbeitnow',
+      externalId: item.slug,
+      title: item.title,
+      company: item.company_name,
+      location: item.location || 'Europe',
+      remoteScope: scope.scope,
+      remoteEvidence: scope.evidence,
+      url: item.url,
+      description: item.description,
+      tags: item.tags ?? [],
+      employmentType: item.job_types?.join(', '),
+      postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : undefined
+    });
+  });
+}
+
+const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
+
+export function isRelevantTitle(title: string): boolean {
+  const t = normalize(title);
+  return /(instructional|learning|curriculum|education|e-?learning|training|course)/.test(t) && /(design|developer|architect|experience|content|program)/.test(t);
+}
+
+export async function scanSources(settings: Settings): Promise<SourceResult[]> {
+  const tasks: { name: string; run: () => Promise<Job[]> }[] = [];
+  if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(ROLE_TERMS) });
+  if (settings.enabledSources.Jobicy !== false) tasks.push({ name: 'Jobicy', run: fetchJobicy });
+  if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
+
+  const results = await Promise.all(
+    tasks.map(async (task) => {
+      try {
+        const jobs = await task.run();
+        return { name: task.name, jobs, status: 'ok' as const };
+      } catch (error) {
+        return {
+          name: task.name,
+          jobs: [] as Job[],
+          status: 'error' as const,
+          message: error instanceof Error ? error.message : 'Unknown error'
+        };
+      }
+    })
+  );
+  return results;
+}
+
+export function dedupeJobs(jobs: Job[]): Job[] {
+  const seen = new Map<string, Job>();
+  for (const job of jobs) {
+    const key = `${normalize(job.company)}|${normalize(job.title)}`;
+    if (!seen.has(key)) seen.set(key, job);
+  }
+  return [...seen.values()];
+}
+
+export function filterRelevant(jobs: Job[]): Job[] {
+  return jobs.filter(
+    (job) => isRelevantTitle(job.title) || job.tags.some((tag) => /instructional|learning design|e-learning/i.test(tag))
+  );
+}

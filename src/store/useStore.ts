@@ -1,0 +1,320 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { AppState, Job, JobStatus, InterviewPrep, Profile, ScanReport, Settings, TailoredBullet } from '../types';
+import { dedupeJobs, filterRelevant } from '../lib/sources';
+import { rescoreJobs, scoreJob } from '../lib/scoring';
+
+const defaultProfile: Profile = {
+  name: 'Gian Mario Pintus',
+  headline: 'Learning Experience Designer · Information Designer · EdTech',
+  email: 'gmpintus@gmail.com',
+  phone: '+39 350 163 5770',
+  location: 'Sennori (SS), Italy',
+  linkedin: 'linkedin.com/in/gian-mario-pintus',
+  portfolio: 'behance.net/gmpintus',
+  summary:
+    'Educator and information designer who builds learning experiences end to end — from the first onboarding step to the moment a concept finally clicks — with twenty years of watching how people understand, organise and remember information.',
+  skills: [
+    'Learning Experience Design',
+    'Learner Journey and Onboarding Design',
+    'Information Design and Architecture',
+    'Curriculum and Content Structuring',
+    'Usability and Accessibility',
+    'User-Centred Design',
+    'Multilingual Communication',
+    'AI-Assisted Learning Workflows',
+    'Teaching Material Development',
+    'Information Structuring and Simplification'
+  ],
+  tools: ['Figma', 'Adobe XD', 'Adobe Photoshop', 'AI content workflows'],
+  languages: [
+    { name: 'Italian', level: 'Native' },
+    { name: 'Portuguese', level: 'Native' },
+    { name: 'English', level: 'Native' },
+    { name: 'Spanish', level: 'Fluent' }
+  ],
+  targetTitles: [
+    'Learning Experience Designer',
+    'Instructional Designer',
+    'Senior Instructional Designer',
+    'Learning Designer',
+    'E-Learning Designer',
+    'Curriculum Designer'
+  ],
+  excludeKeywords: [],
+  timezone: 'Europe/Rome',
+  remoteOnly: true,
+  experiences: [
+    {
+      id: 'exp-founder',
+      role: 'Founder — Online Language-Learning Business',
+      organisation: 'Independent learning business',
+      period: 'Present · Remote · Brazil / Italy',
+      location: 'Remote',
+      bullets: [
+        'Designed the full learner journey — discovery, onboarding, learning experiences, content delivery and retention — and refined it through learner feedback and direct observation.',
+        'Built a reusable content framework (lesson structures, templates, resources) that reduced preparation time and kept the experience consistent.',
+        'Redesigned onboarding with materials, FAQs, learning pathways and automated communications to cut confusion and increase learner autonomy.',
+        'Implemented AI-assisted workflows for content creation, planning, communication and research, reducing manual effort.',
+        'Own the site, marketing and product decisions; online English course on Udemy.'
+      ]
+    },
+    {
+      id: 'exp-teacher',
+      role: 'Italian and English Teacher',
+      organisation: 'Independent teaching practice',
+      period: '2006 – Present · Brazil / Italy',
+      location: 'Brazil / Italy',
+      bullets: [
+        "Hundreds of learners — individuals, classes and professionals — taught with content, examples and methods adapted to each learner's level and needs.",
+        "Taught Italian to two classes through UNEB's university extension programme; trained professionals at companies and hotels in Salvador and the Metropolitan Region, focused on practical communication.",
+        'Created explanations and materials using visual metaphors, practical examples and cultural references to make language concepts accessible and memorable.'
+      ]
+    },
+    {
+      id: 'exp-freelance',
+      role: 'Freelance — Information Design and UX/UI',
+      organisation: 'Independent design practice',
+      period: '2000 – Present · Italy / Brazil',
+      location: 'Remote',
+      bullets: [
+        'Applied information design, usability and visual communication to digital projects and teaching materials, working in Figma, Adobe XD and Adobe Photoshop.',
+        'Structured complex information into clear, logical learning content. Selected projects on Behance.'
+      ]
+    },
+    {
+      id: 'exp-ops',
+      role: 'Operations Manager',
+      organisation: 'Grupo Nortesul',
+      period: '2012 – 2014 · Lauro de Freitas, Brazil',
+      location: 'Brazil',
+      bullets: [
+        'Coordinated daily operations in the life-insurance and legal-assistance sector; selected and trained staff, building experience in professional training.',
+        'Supervised commercial and marketing activities and supported company directors in decision-making.'
+      ]
+    }
+  ],
+  education: [
+    {
+      id: 'edu-1',
+      degree: 'BA (Hons) Graphic Information Design',
+      institution: 'University of Westminster — London',
+      period: '1997 – 2000'
+    }
+  ],
+  certifications: ['BEP CET Certificate'],
+  updatedAt: new Date().toISOString()
+};
+
+const defaultSettings: Settings = {
+  enabledSources: { Remotive: true, Jobicy: true, Arbeitnow: true },
+  scanOnOpen: false,
+  minScore: 40,
+  searchTerms: [
+    'instructional designer',
+    'learning experience designer',
+    'learning designer',
+    'e-learning designer'
+  ],
+  proxyUrl: '',
+  digestEmail: 'gmpintus@gmail.com',
+  theme: 'light',
+  onboardingComplete: false,
+  includeUnknownRemote: true
+};
+
+interface StoreActions {
+  updateProfile: (patch: Partial<Profile>) => void;
+  setProfile: (profile: Profile) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  upsertJobs: (jobs: Job[]) => { added: number; updated: number };
+  updateJob: (id: string, patch: Partial<Job>) => void;
+  setJobStatus: (id: string, status: JobStatus) => void;
+  removeJob: (id: string) => void;
+  saveTailored: (id: string, summary: string, bullets: TailoredBullet[]) => void;
+  saveCoverLetter: (id: string, letter: string) => void;
+  getPrep: (jobId: string) => InterviewPrep;
+  updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
+  recordScan: (report: ScanReport) => void;
+  importState: (state: Partial<AppState>) => void;
+  resetAll: () => void;
+}
+
+export type Store = AppState & StoreActions;
+
+const emptyPrep = (jobId: string): InterviewPrep => ({
+  jobId,
+  notes: '',
+  stories: [],
+  questionsToAsk: [],
+  updatedAt: new Date().toISOString()
+});
+
+export const useStore = create<Store>()(
+  persist(
+    (set, get) => ({
+      profile: defaultProfile,
+      jobs: [],
+      preps: {},
+      settings: defaultSettings,
+      lastScan: undefined,
+
+      updateProfile: (patch) =>
+        set((state) => ({ profile: { ...state.profile, ...patch, updatedAt: new Date().toISOString() } })),
+
+      setProfile: (profile) => set({ profile }),
+
+      updateSettings: (patch) => set((state) => ({ settings: { ...state.settings, ...patch } })),
+
+      upsertJobs: (incoming) => {
+        const state = get();
+        const scored = rescoreJobs(incoming, state.profile, { remoteOnly: state.profile.remoteOnly });
+        const existing = new Map(state.jobs.map((job) => [job.id, job]));
+        let added = 0;
+        let updated = 0;
+        for (const job of scored) {
+          const previous = existing.get(job.id);
+          if (previous) {
+            existing.set(job.id, {
+              ...previous,
+              title: job.title,
+              company: job.company,
+              description: job.description,
+              url: job.url,
+              salary: job.salary ?? previous.salary,
+              tags: job.tags,
+              postedAt: job.postedAt,
+              fetchedAt: job.fetchedAt,
+              remoteScope: job.remoteScope,
+              remoteEvidence: job.remoteEvidence,
+              score: job.score
+            });
+            updated += 1;
+          } else {
+            existing.set(job.id, job);
+            added += 1;
+          }
+        }
+        const jobs = filterRelevant([...existing.values()]);
+        return { added, updated, jobs };
+      },
+
+      updateJob: (id, patch) =>
+        set((state) => ({
+          jobs: state.jobs.map((job) => (job.id === id ? { ...job, ...patch } : job))
+        })),
+
+      setJobStatus: (id, status) =>
+        set((state) => ({
+          jobs: state.jobs.map((job) => {
+            if (job.id !== id) return job;
+            const label =
+              status === 'saved'
+                ? 'Saved to pipeline'
+                : status === 'tailoring'
+                  ? 'Started tailoring'
+                  : status === 'applied'
+                    ? 'Application sent'
+                    : status === 'interview'
+                      ? 'Interview stage'
+                      : status === 'offer'
+                        ? 'Offer received'
+                        : status === 'rejected'
+                          ? 'Closed — rejected'
+                          : 'Reopened';
+            return {
+              ...job,
+              status,
+              timeline: [
+                ...job.timeline,
+                { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, date: new Date().toISOString(), label }
+              ]
+            };
+          })
+        })),
+
+      removeJob: (id) => set((state) => ({ jobs: state.jobs.filter((job) => job.id !== id) })),
+
+      saveTailored: (id, summary, bullets) =>
+        set((state) => ({
+          jobs: state.jobs.map((job) =>
+            job.id === id
+              ? {
+                  ...job,
+                  tailoredSummary: summary,
+                  tailoredBullets: bullets,
+                  status: job.status === 'new' || job.status === 'saved' ? 'tailoring' : job.status,
+                  timeline: [
+                    ...job.timeline,
+                    { id: `${Date.now()}-t`, date: new Date().toISOString(), label: 'CV tailored for this role' }
+                  ]
+                }
+              : job
+          )
+        })),
+
+      saveCoverLetter: (id, letter) =>
+        set((state) => ({
+          jobs: state.jobs.map((job) =>
+            job.id === id
+              ? {
+                  ...job,
+                  coverLetter: letter,
+                  timeline: [
+                    ...job.timeline,
+                    { id: `${Date.now()}-c`, date: new Date().toISOString(), label: 'Cover letter drafted' }
+                  ]
+                }
+              : job
+          )
+        })),
+
+      getPrep: (jobId) => get().preps[jobId] ?? emptyPrep(jobId),
+
+      updatePrep: (jobId, patch) =>
+        set((state) => ({
+          preps: {
+            ...state.preps,
+            [jobId]: { ...(state.preps[jobId] ?? emptyPrep(jobId)), ...patch, updatedAt: new Date().toISOString() }
+          }
+        })),
+
+      recordScan: (report) => set({ lastScan: report }),
+
+      importState: (state) =>
+        set((current) => ({
+          profile: state.profile ?? current.profile,
+          jobs: state.jobs ?? current.jobs,
+          preps: state.preps ?? current.preps,
+          settings: { ...current.settings, ...(state.settings ?? {}) },
+          lastScan: state.lastScan ?? current.lastScan
+        })),
+
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined })
+    }),
+    {
+      name: 'gmp-jobpilot-v1',
+      version: 1,
+      partialize: (state) => ({
+        profile: state.profile,
+        jobs: state.jobs,
+        preps: state.preps,
+        settings: state.settings,
+        lastScan: state.lastScan
+      })
+    }
+  )
+);
+
+export function rescoreAll(): void {
+  const state = useStore.getState();
+  const jobs = rescoreJobs(state.jobs, state.profile, { remoteOnly: state.profile.remoteOnly });
+  useStore.setState({ jobs });
+}
+
+export function scoreSingle(job: Job): Job {
+  const { profile, settings } = useStore.getState();
+  return { ...job, score: scoreJob(job, profile, { remoteOnly: profile.remoteOnly }) };
+}
+
+export { defaultProfile, defaultSettings, dedupeJobs };

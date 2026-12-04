@@ -1,0 +1,229 @@
+import { useRef, useState } from 'react';
+import { Download, RotateCcw, Upload } from 'lucide-react';
+import { useStore, rescoreAll } from '../store/useStore';
+import { downloadJson } from '../lib/export';
+import { toast } from '../components/Toast';
+
+export function Settings() {
+  const profile = useStore((state) => state.profile);
+  const settings = useStore((state) => state.settings);
+  const jobs = useStore((state) => state.jobs);
+  const preps = useStore((state) => state.preps);
+  const lastScan = useStore((state) => state.lastScan);
+  const updateSettings = useStore((state) => state.updateSettings);
+  const updateProfile = useStore((state) => state.updateProfile);
+  const importState = useStore((state) => state.importState);
+  const resetAll = useStore((state) => state.resetAll);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  function exportAll() {
+    downloadJson(`jobpilot-backup-${new Date().toISOString().slice(0, 10)}.json`, {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      profile,
+      jobs,
+      preps,
+      settings,
+      lastScan
+    });
+    toast('Backup downloaded');
+  }
+
+  async function importAll(file: File) {
+    try {
+      const data = JSON.parse(await file.text());
+      importState(data);
+      setTimeout(rescoreAll, 50);
+      toast('Backup restored');
+    } catch (error) {
+      toast(error instanceof Error ? `Restore failed: ${error.message}` : 'Restore failed');
+    }
+  }
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <div className="eyebrow">08 · Settings</div>
+          <h1 className="page-title">
+            Your desk, <em>your rules.</em>
+          </h1>
+          <p className="page-lede">
+            Identity, sources, appearance and data. Everything is stored locally; the only network calls are the job
+            boards you enable.
+          </p>
+        </div>
+      </header>
+
+      <div className="split">
+        <div className="stack">
+          <section className="card card-pad">
+            <div className="section-head">
+              <span className="section-num">01</span>
+              <h2 className="section-title">Identity</h2>
+              <span className="section-rule" />
+            </div>
+            <div className="form-grid">
+              <div className="field">
+                <label>Name</label>
+                <input className="input" value={profile.name} onChange={(event) => updateProfile({ name: event.target.value })} />
+              </div>
+              <div className="field">
+                <label>Email</label>
+                <input className="input" value={profile.email} onChange={(event) => updateProfile({ email: event.target.value })} />
+              </div>
+              <div className="field">
+                <label>Phone</label>
+                <input className="input" value={profile.phone} onChange={(event) => updateProfile({ phone: event.target.value })} />
+              </div>
+              <div className="field">
+                <label>Location</label>
+                <input className="input" value={profile.location} onChange={(event) => updateProfile({ location: event.target.value })} />
+              </div>
+              <div className="field">
+                <label>Timezone</label>
+                <input className="input" value={profile.timezone} onChange={(event) => updateProfile({ timezone: event.target.value })} />
+              </div>
+              <div className="field">
+                <label>Digest email</label>
+                <input className="input" value={settings.digestEmail} onChange={(event) => updateSettings({ digestEmail: event.target.value })} />
+              </div>
+            </div>
+            <p className="hint mt-16">Edit the full CV, skills and experience in the CV studio.</p>
+          </section>
+
+          <section className="card card-pad">
+            <div className="section-head">
+              <span className="section-num">02</span>
+              <h2 className="section-title">Sources</h2>
+              <span className="section-rule" />
+            </div>
+            <div className="stack-sm">
+              {Object.keys(settings.enabledSources).map((source) => (
+                <label key={source} className="row-between small" style={{ cursor: 'pointer' }}>
+                  <span>{source}</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.enabledSources[source]}
+                    onChange={(event) => updateSettings({ enabledSources: { ...settings.enabledSources, [source]: event.target.checked } })}
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="field mt-16">
+              <label>Minimum score shown by default</label>
+              <input
+                className="input"
+                type="number"
+                min={0}
+                max={100}
+                value={settings.minScore}
+                onChange={(event) => updateSettings({ minScore: Number(event.target.value) })}
+              />
+            </div>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span>Show roles whose remote scope is unclear</span>
+              <input type="checkbox" checked={settings.includeUnknownRemote} onChange={(event) => updateSettings({ includeUnknownRemote: event.target.checked })} />
+            </label>
+          </section>
+
+          <section className="card card-pad">
+            <div className="section-head">
+              <span className="section-num">03</span>
+              <h2 className="section-title">Appearance</h2>
+              <span className="section-rule" />
+            </div>
+            <div className="row wrap">
+              {(['light', 'dark', 'system'] as const).map((theme) => (
+                <button key={theme} className={`chip ${settings.theme === theme ? 'on' : ''}`} onClick={() => updateSettings({ theme })}>
+                  {theme}
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <aside className="detail-aside">
+          <section className="card card-pad">
+            <div className="mono mb-16">Data & privacy</div>
+            <p className="small muted mb-16">
+              Your CV, applications and notes live in this browser's local storage. No account, no server, no
+              analytics. Job descriptions come from the boards you enable; nothing about you is sent to them.
+            </p>
+            <div className="stack-sm">
+              <div className="row-between small">
+                <span className="muted">Jobs stored</span>
+                <span className="mono">{jobs.length}</span>
+              </div>
+              <div className="row-between small">
+                <span className="muted">Interview preps</span>
+                <span className="mono">{Object.keys(preps).length}</span>
+              </div>
+              <div className="row-between small">
+                <span className="muted">Last scan</span>
+                <span className="mono">{lastScan ? new Date(lastScan.finishedAt).toLocaleDateString('en-GB') : '—'}</span>
+              </div>
+            </div>
+            <div className="row wrap mt-16">
+              <button className="btn btn-ghost btn-sm" onClick={exportAll}>
+                <Download size={13} /> Export backup
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()}>
+                <Upload size={13} /> Restore
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) importAll(file);
+                }}
+              />
+            </div>
+            <hr className="hairline" style={{ margin: '18px 0' }} />
+            {confirmReset ? (
+              <div className="stack-sm">
+                <p className="small">This deletes every job, note and tailored document in this browser. Export a backup first.</p>
+                <div className="row">
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      resetAll();
+                      setConfirmReset(false);
+                      toast('Workspace reset');
+                    }}
+                  >
+                    <RotateCcw size={12} /> Yes, reset
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(false)}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(true)}>
+                <RotateCcw size={13} /> Reset workspace
+              </button>
+            )}
+          </section>
+
+          <section className="card card-pad mt-16">
+            <div className="mono mb-16">Install</div>
+            <p className="small muted mb-16">
+              <strong>macOS:</strong> open JobPilot in Chrome or Edge and choose “Install GMP JobPilot” from the address
+              bar, or File → Save as app in Safari 17+.
+            </p>
+            <p className="small muted mb-16">
+              <strong>Android:</strong> open in Chrome, tap the three-dot menu and choose “Add to Home screen”. The app
+              then runs full-screen and works offline for everything except live scans.
+            </p>
+            <p className="hint">Version 1.0 · local-first · no telemetry</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

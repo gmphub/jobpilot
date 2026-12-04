@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { useStore } from '../store/useStore';
+import { dedupeJobs, filterRelevant, scanSources } from '../lib/sources';
+import { toast } from '../components/Toast';
+import type { ScanReport } from '../types';
+
+let scanning = false;
+
+export function useScan() {
+  const settings = useStore((state) => state.settings);
+  const upsertJobs = useStore((state) => state.upsertJobs);
+  const recordScan = useStore((state) => state.recordScan);
+  const [busy, setBusy] = useState(false);
+
+  async function run(silent = false) {
+    if (scanning) return;
+    scanning = true;
+    setBusy(true);
+    const startedAt = new Date().toISOString();
+    try {
+      const results = await scanSources(settings);
+      const combined = filterRelevant(dedupeJobs(results.flatMap((result) => result.jobs)));
+      const { added, updated } = upsertJobs(combined);
+      const report: ScanReport = {
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        fetched: results.reduce((sum, result) => sum + result.jobs.length, 0),
+        added,
+        updated,
+        sources: results.map((result) => ({
+          name: result.name,
+          status: result.status,
+          count: result.jobs.length,
+          message: result.message
+        }))
+      };
+      recordScan(report);
+      if (!silent) {
+        toast(added ? `${added} new role${added === 1 ? '' : 's'} found` : 'Scan complete — no new roles yet');
+      }
+    } catch (error) {
+      if (!silent) toast(error instanceof Error ? `Scan failed: ${error.message}` : 'Scan failed');
+    } finally {
+      scanning = false;
+      setBusy(false);
+    }
+  }
+
+  return { run, busy };
+}

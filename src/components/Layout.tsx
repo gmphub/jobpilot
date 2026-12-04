@@ -1,0 +1,124 @@
+import { useEffect, useMemo, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
+import { useStore } from '../store/useStore';
+import { useScan } from '../hooks/useScan';
+
+const NAV = [
+  { num: '01', label: 'Dashboard', path: '/' },
+  { num: '02', label: 'Job feed', path: '/feed' },
+  { num: '03', label: 'Pipeline', path: '/pipeline' },
+  { num: '04', label: 'CV studio', path: '/cv' },
+  { num: '05', label: 'Cover letters', path: '/cover-letter' },
+  { num: '06', label: 'Interview desk', path: '/interview' },
+  { num: '07', label: 'Automation', path: '/automation' },
+  { num: '08', label: 'Settings', path: '/settings' }
+];
+
+const TITLES: Record<string, string> = {
+  '/': 'Dashboard',
+  '/feed': 'Job feed',
+  '/pipeline': 'Pipeline',
+  '/cv': 'CV studio',
+  '/cover-letter': 'Cover letters',
+  '/interview': 'Interview desk',
+  '/automation': 'Automation',
+  '/settings': 'Settings',
+  '/onboarding': 'Onboarding'
+};
+
+export function Layout() {
+  const location = useLocation();
+  const jobs = useStore((state) => state.jobs);
+  const settings = useStore((state) => state.settings);
+  const updateSettings = useStore((state) => state.updateSettings);
+  const { run, busy } = useScan();
+  const [open, setOpen] = useState(false);
+
+  const counts = useMemo(
+    () => ({
+      feed: jobs.filter((job) => job.status !== 'dismissed' && job.status !== 'rejected').length,
+      pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
+    }),
+    [jobs]
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const apply = () => {
+      const resolved =
+        settings.theme === 'system'
+          ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+          : settings.theme;
+      root.dataset.theme = resolved;
+    };
+    apply();
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [settings.theme]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  const title = location.pathname.startsWith('/jobs/') ? 'Job detail' : TITLES[location.pathname] ?? 'JobPilot';
+
+  return (
+    <div className="shell">
+      <aside className={`sidebar ${open ? 'open' : ''}`}>
+        <div className="brand">
+          <div className="brand-mark">
+            Job<span style={{ fontStyle: 'italic' }}>Pilot</span>
+            <span className="dot" />
+          </div>
+          <div className="brand-sub">GMP · Remote LXD / ID desk</div>
+        </div>
+        <nav className="nav" aria-label="Main">
+          <div className="nav-label">Workspace</div>
+          {NAV.map((item) => (
+            <NavLink key={item.path} to={item.path} end={item.path === '/'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <span className="nav-num">{item.num}</span>
+              <span className="nav-text">{item.label}</span>
+              {item.path === '/feed' && counts.feed ? <span className="nav-count">{counts.feed}</span> : null}
+              {item.path === '/pipeline' && counts.pipeline ? <span className="nav-count">{counts.pipeline}</span> : null}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          LOCAL-FIRST · v1.0
+          <br />
+          Your CV never leaves this device.
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <button className="btn btn-icon mobile-menu" onClick={() => setOpen((value) => !value)} aria-label="Toggle menu">
+            {open ? <X size={16} /> : <Menu size={16} />}
+          </button>
+          <div className="crumbs">
+            JobPilot / <strong>{title}</strong>
+          </div>
+          <div className="topbar-actions">
+            <button className="btn btn-ghost btn-sm" onClick={() => run()} disabled={busy} title="Refresh all enabled sources">
+              <RefreshCw size={13} className={busy ? 'spin' : ''} />
+              {busy ? 'Scanning…' : 'Scan now'}
+            </button>
+            <button
+              className="btn btn-icon"
+              onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+              aria-label="Toggle theme"
+              title="Toggle light / dark"
+            >
+              {settings.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+          </div>
+        </header>
+        <Outlet />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,331 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { useStore } from '../store/useStore';
+import { JobRow, EmptyState } from '../components/JobRow';
+import { Modal } from '../components/Modal';
+import { ScoreRing } from '../components/ScoreRing';
+import { ScopeTag, StatusPill } from '../components/Badges';
+import { STARTER_JOBS } from '../lib/starterJobs';
+import { toast } from '../components/Toast';
+import { detectRemoteScope } from '../lib/scoring';
+import { truncate } from '../lib/text';
+import { useScan } from '../hooks/useScan';
+import type { Job, RemoteScope } from '../types';
+
+type ScopeFilter = 'all' | RemoteScope;
+
+export function Feed() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const jobs = useStore((state) => state.jobs);
+  const upsertJobs = useStore((state) => state.upsertJobs);
+  const updateJob = useStore((state) => state.updateJob);
+  const settings = useStore((state) => state.settings);
+  const { run, busy } = useScan();
+
+  const [query, setQuery] = useState(params.get('q') ?? '');
+  const [scope, setScope] = useState<ScopeFilter>('all');
+  const [minScore, setMinScore] = useState(settings.minScore);
+  const [source, setSource] = useState('all');
+  const [sort, setSort] = useState<'score' | 'date'>('score');
+  const [showClosed, setShowClosed] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const sources = useMemo(() => [...new Set(jobs.map((job) => job.source))], [jobs]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = jobs.filter((job) => {
+      if (!showClosed && (job.status === 'dismissed' || job.status === 'rejected')) return false;
+      if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
+      if (!settings.includeUnknownRemote && job.remoteScope === 'unknown') return false;
+      if (scope !== 'all' && job.remoteScope !== scope) return false;
+      if ((job.score?.total ?? 0) < minScore) return false;
+      if (source !== 'all' && job.source !== source) return false;
+      return true;
+    });
+    return list.sort((a, b) =>
+      sort === 'score'
+        ? (b.score?.total ?? 0) - (a.score?.total ?? 0)
+        : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
+    );
+  }, [jobs, query, scope, minScore, source, sort, showClosed, settings.includeUnknownRemote]);
+
+  const active = filtered.find((job) => job.id === activeId) ?? filtered[0];
+
+  function loadStarter() {
+    const { added } = upsertJobs(STARTER_JOBS);
+    toast(`${added} starter roles loaded`);
+  }
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <div className="eyebrow">02 · Aggregated feed</div>
+          <h1 className="page-title">
+            Every role, <em>one reading pane.</em>
+          </h1>
+          <p className="page-lede">
+            Sorted by fit, not by who paid for placement. Filter to roles you can actually take from Italy, then read
+            the full posting without losing your place.
+          </p>
+        </div>
+        <div className="head-actions">
+          <button className="btn btn-ghost" onClick={() => setImportOpen(true)}>
+            <Plus size={14} /> Import a job
+          </button>
+          <button className="btn" onClick={() => run()} disabled={busy}>
+            {busy ? 'Scanning…' : 'Scan sources'}
+          </button>
+        </div>
+      </header>
+
+      <div className="filter-bar">
+        <div className="row" style={{ flex: 1, minWidth: 220 }}>
+          <Search size={15} className="muted" />
+          <input
+            className="input"
+            placeholder="Search title, company or description"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Search jobs"
+          />
+        </div>
+        <div className="row wrap">
+          {(['all', 'worldwide', 'region', 'unknown', 'country', 'onsite'] as ScopeFilter[]).map((value) => (
+            <button key={value} className={`chip ${scope === value ? 'on' : ''}`} onClick={() => setScope(value)}>
+              {value === 'all' ? 'All scopes' : value}
+            </button>
+          ))}
+        </div>
+        <select className="select" value={source} onChange={(event) => setSource(event.target.value)} aria-label="Source">
+          <option value="all">All sources</option>
+          {sources.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <select className="select" value={minScore} onChange={(event) => setMinScore(Number(event.target.value))} aria-label="Minimum score">
+          {[0, 40, 50, 65, 80].map((value) => (
+            <option key={value} value={value}>
+              Score ≥ {value}
+            </option>
+          ))}
+        </select>
+        <select className="select" value={sort} onChange={(event) => setSort(event.target.value as 'score' | 'date')} aria-label="Sort">
+          <option value="score">Sort: fit</option>
+          <option value="date">Sort: newest</option>
+        </select>
+        <button className={`chip ${showClosed ? 'on' : ''}`} onClick={() => setShowClosed((value) => !value)}>
+          <SlidersHorizontal size={11} /> Closed
+        </button>
+      </div>
+
+      <div className="feed-layout">
+        <div>
+          <div className="mono mb-16">
+            {filtered.length} role{filtered.length === 1 ? '' : 's'} · {jobs.filter((job) => job.source === 'Starter example').length ? 'starter examples included' : 'live data'}
+          </div>
+          {filtered.length ? (
+            <div className="job-list">
+              {filtered.map((job) => (
+                <div key={job.id} onClick={() => setActiveId(job.id)}>
+                  <JobRow job={job} active={active?.id === job.id} />
+                </div>
+              ))}
+            </div>
+          ) : jobs.length ? (
+            <EmptyState
+              title="No roles match these filters"
+              text="Loosen the score floor or the remote scope. If the desk is still empty, scan again or import a posting from a specialist board."
+            />
+          ) : (
+            <EmptyState
+              title="No roles yet"
+              text="Load the starter set to explore the workflow, or scan Remotive, Jobicy and Arbeitnow for live vacancies."
+              action={
+                <div className="row" style={{ justifyContent: 'center' }}>
+                  <button className="btn" onClick={loadStarter}>
+                    Load starter roles
+                  </button>
+                  <button className="btn btn-ghost" onClick={() => run()} disabled={busy}>
+                    Scan sources
+                  </button>
+                </div>
+              }
+            />
+          )}
+        </div>
+
+        <aside className="feed-aside">
+          {active ? <Preview job={active} onDismiss={() => updateJob(active.id, { status: 'dismissed' })} /> : null}
+        </aside>
+      </div>
+
+      <ImportJobModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onSave={(job) => {
+          upsertJobs([job]);
+          setImportOpen(false);
+          toast('Job imported and scored');
+          navigate(`/jobs/${encodeURIComponent(job.id)}`);
+        }}
+      />
+    </div>
+  );
+}
+
+function Preview({ job, onDismiss }: { job: Job; onDismiss: () => void }) {
+  return (
+    <div className="card card-pad">
+      <div className="row-between mb-16">
+        <div className="mono">{job.source}</div>
+        {job.score ? <ScoreRing score={job.score.total} /> : null}
+      </div>
+      <h2 className="card-title" style={{ fontSize: 26, lineHeight: 1.1 }}>
+        {job.title}
+      </h2>
+      <div className="detail-company mt-8">{job.company}</div>
+      <div className="row wrap mt-16">
+        <ScopeTag scope={job.remoteScope} />
+        <StatusPill status={job.status} />
+        {job.salary ? <span className="job-salary">{job.salary}</span> : null}
+      </div>
+      <p className="job-snippet mt-16" style={{ WebkitLineClamp: 6, display: '-webkit-box' }}>
+        {truncate(job.description, 520)}
+      </p>
+      <div className="stack-sm mt-16">
+        {job.score?.components.slice(0, 3).map((component) => (
+          <div key={component.key} className="row-between small">
+            <span className="muted">{component.label}</span>
+            <span className="mono">{component.points} pts</span>
+          </div>
+        ))}
+      </div>
+      <div className="row mt-24">
+        <Link className="btn" to={`/jobs/${encodeURIComponent(job.id)}`}>
+          Open workspace
+        </Link>
+        <button className="btn btn-ghost btn-sm" onClick={onDismiss}>
+          Dismiss
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ImportJobModal({
+  open,
+  onClose,
+  onSave
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSave: (job: Job) => void;
+}) {
+  const [form, setForm] = useState({
+    title: '',
+    company: '',
+    url: '',
+    location: 'Remote',
+    salary: '',
+    description: '',
+    source: 'Manual import'
+  });
+
+  function update(key: keyof typeof form, value: string) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function submit() {
+    if (!form.title.trim() || !form.description.trim()) return;
+    const scope = detectRemoteScope(form.description, form.location);
+    const id = `manual:${Date.now()}`;
+    onSave({
+      id,
+      source: form.source || 'Manual import',
+      externalId: id,
+      title: form.title.trim(),
+      company: form.company.trim() || 'Unknown company',
+      location: form.location.trim() || 'Remote',
+      remoteScope: scope.scope,
+      remoteEvidence: scope.evidence,
+      url: form.url.trim(),
+      description: form.description,
+      tags: [],
+      salary: form.salary.trim() || undefined,
+      fetchedAt: new Date().toISOString(),
+      status: 'saved',
+      notes: '',
+      research: '',
+      timeline: [{ id: `${id}-t`, date: new Date().toISOString(), label: 'Imported manually' }],
+      contacts: []
+    });
+    setForm({ title: '', company: '', url: '', location: 'Remote', salary: '', description: '', source: 'Manual import' });
+  }
+
+  return (
+    <Modal
+      open={open}
+      title="Import a posting"
+      onClose={onClose}
+      width={720}
+      footer={
+        <>
+          <button className="btn btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn" onClick={submit} disabled={!form.title.trim() || !form.description.trim()}>
+            Import & score
+          </button>
+        </>
+      }
+    >
+      <p className="hint mb-16">
+        Use this for LinkedIn, Indeed, Teamed for Learning, HigherEdJobs or a company page. Paste the description once;
+        JobPilot scores it, detects the remote scope and keeps the original link.
+      </p>
+      <div className="form-grid">
+        <div className="field">
+          <label>Job title</label>
+          <input className="input" value={form.title} onChange={(event) => update('title', event.target.value)} />
+        </div>
+        <div className="field">
+          <label>Company</label>
+          <input className="input" value={form.company} onChange={(event) => update('company', event.target.value)} />
+        </div>
+        <div className="field span-2">
+          <label>Original URL</label>
+          <input className="input" value={form.url} onChange={(event) => update('url', event.target.value)} placeholder="https://" />
+        </div>
+        <div className="field">
+          <label>Location / remote scope</label>
+          <input className="input" value={form.location} onChange={(event) => update('location', event.target.value)} />
+        </div>
+        <div className="field">
+          <label>Salary (optional)</label>
+          <input className="input" value={form.salary} onChange={(event) => update('salary', event.target.value)} />
+        </div>
+        <div className="field span-2">
+          <label>Description</label>
+          <textarea
+            className="textarea"
+            rows={10}
+            value={form.description}
+            onChange={(event) => update('description', event.target.value)}
+            placeholder="Paste the full job description, including the location and remote policy."
+          />
+        </div>
+        <div className="field">
+          <label>Source label</label>
+          <input className="input" value={form.source} onChange={(event) => update('source', event.target.value)} />
+        </div>
+      </div>
+    </Modal>
+  );
+}

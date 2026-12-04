@@ -1,0 +1,342 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ExternalLink, FileText, MessagesSquare, PenLine, Trash2 } from 'lucide-react';
+import { useStore } from '../store/useStore';
+import { ScoreRing } from '../components/ScoreRing';
+import { ScopeTag, StatusPill } from '../components/Badges';
+import { toast } from '../components/Toast';
+import { tailorCV } from '../lib/tailoring';
+import type { JobStatus } from '../types';
+import { daysAgo } from '../lib/text';
+
+const STAGES: { value: JobStatus; label: string }[] = [
+  { value: 'saved', label: 'Saved' },
+  { value: 'tailoring', label: 'Tailoring' },
+  { value: 'applied', label: 'Applied' },
+  { value: 'interview', label: 'Interview' },
+  { value: 'offer', label: 'Offer' },
+  { value: 'rejected', label: 'Rejected' }
+];
+
+export function JobDetail() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const job = useStore((state) => state.jobs.find((item) => item.id === id));
+  const profile = useStore((state) => state.profile);
+  const updateJob = useStore((state) => state.updateJob);
+  const setJobStatus = useStore((state) => state.setJobStatus);
+  const saveTailored = useStore((state) => state.saveTailored);
+  const removeJob = useStore((state) => state.removeJob);
+
+  const [contact, setContact] = useState({ name: '', role: '', email: '' });
+
+  const scopeNote = useMemo(() => {
+    if (!job) return '';
+    if (job.remoteScope === 'worldwide') return 'Open worldwide — eligible from Italy.';
+    if (job.remoteScope === 'region') return 'Region-limited — confirm Italy is inside the eligible region.';
+    if (job.remoteScope === 'country') return 'Country-locked — likely closed to Italy-based candidates.';
+    if (job.remoteScope === 'onsite') return 'On-site or hybrid — incompatible with a fully remote search.';
+    return 'Remote status unclear — verify with the employer before investing time.';
+  }, [job]);
+
+  if (!job) {
+    return (
+      <div className="page">
+        <p className="hint">This job is no longer in your workspace.</p>
+        <Link className="btn btn-ghost mt-16" to="/feed">
+          <ArrowLeft size={14} /> Back to the feed
+        </Link>
+      </div>
+    );
+  }
+
+  const age = daysAgo(job.postedAt);
+
+  function tailor() {
+    if (!job) return;
+    const result = tailorCV(job, profile);
+    saveTailored(job.id, result.summary, result.bullets);
+    toast('CV tailored — review it in the studio');
+    navigate(`/cv?job=${encodeURIComponent(job.id)}`);
+  }
+
+  function addContact() {
+    if (!job || !contact.name.trim()) return;
+    updateJob(job.id, {
+      contacts: [...job.contacts, { id: `${Date.now()}`, ...contact }],
+      timeline: [...job.timeline, { id: `${Date.now()}-c`, date: new Date().toISOString(), label: `Contact added: ${contact.name}` }]
+    });
+    setContact({ name: '', role: '', email: '' });
+  }
+
+  return (
+    <div className="page">
+      <Link to="/feed" className="mono row" style={{ gap: 6, marginBottom: 20 }}>
+        <ArrowLeft size={12} /> Back to feed
+      </Link>
+
+      <div className="detail-grid">
+        <div>
+          <header className="detail-head">
+            <div className="row wrap mb-16">
+              <ScopeTag scope={job.remoteScope} />
+              <StatusPill status={job.status} />
+              <span className="mono">{job.source}</span>
+              {age !== undefined ? <span className="mono">{age === 0 ? 'Posted today' : `Posted ${age}d ago`}</span> : null}
+            </div>
+            <h1 className="detail-title">{job.title}</h1>
+            <div className="detail-company">
+              {job.company} · {job.location}
+            </div>
+            <div className="row wrap mt-16">
+              {job.status === 'new' ? (
+                <button className="btn" onClick={() => setJobStatus(job.id, 'saved')}>
+                  Save to pipeline
+                </button>
+              ) : null}
+              <button className="btn btn-ghost" onClick={tailor}>
+                <PenLine size={14} /> Tailor CV
+              </button>
+              <Link className="btn btn-ghost" to={`/cover-letter?job=${encodeURIComponent(job.id)}`}>
+                <FileText size={14} /> Cover letter
+              </Link>
+              <Link className="btn btn-ghost" to={`/interview?job=${encodeURIComponent(job.id)}`}>
+                <MessagesSquare size={14} /> Interview prep
+              </Link>
+              {job.url ? (
+                <a className="btn btn-ghost" href={job.url} target="_blank" rel="noreferrer">
+                  <ExternalLink size={14} /> Original posting
+                </a>
+              ) : null}
+            </div>
+          </header>
+
+          <section className="section">
+            <div className="section-head">
+              <span className="section-num">01</span>
+              <h2 className="section-title">The posting</h2>
+              <span className="section-rule" />
+            </div>
+            <div className="detail-body">{job.description}</div>
+          </section>
+
+          <div className="split-even">
+            <section className="section">
+              <div className="section-head">
+                <span className="section-num">02</span>
+                <h2 className="section-title">Your notes</h2>
+                <span className="section-rule" />
+              </div>
+              <textarea
+                className="textarea"
+                rows={7}
+                value={job.notes}
+                onChange={(event) => updateJob(job.id, { notes: event.target.value })}
+                placeholder="Why this role, who to talk to, what to send, what to avoid…"
+              />
+            </section>
+            <section className="section">
+              <div className="section-head">
+                <span className="section-num">03</span>
+                <h2 className="section-title">Company research</h2>
+                <span className="section-rule" />
+              </div>
+              <textarea
+                className="textarea"
+                rows={7}
+                value={job.research}
+                onChange={(event) => updateJob(job.id, { research: event.target.value })}
+                placeholder="Product, learners, recent launches, tone of voice, people you know there…"
+              />
+            </section>
+          </div>
+
+          <section className="section">
+            <div className="section-head">
+              <span className="section-num">04</span>
+              <h2 className="section-title">Contacts</h2>
+              <span className="section-rule" />
+            </div>
+            {job.contacts.length ? (
+              <table className="table mb-16">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Email</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {job.contacts.map((person) => (
+                    <tr key={person.id}>
+                      <td>{person.name}</td>
+                      <td>{person.role}</td>
+                      <td>{person.email}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="hint mb-16">No contacts yet. A named human in the letter beats a generic application.</p>
+            )}
+            <div className="row wrap">
+              <input className="input" placeholder="Name" value={contact.name} onChange={(event) => setContact({ ...contact, name: event.target.value })} />
+              <input className="input" placeholder="Role" value={contact.role} onChange={(event) => setContact({ ...contact, role: event.target.value })} />
+              <input className="input" placeholder="Email" value={contact.email} onChange={(event) => setContact({ ...contact, email: event.target.value })} />
+              <button className="btn btn-ghost btn-sm" onClick={addContact}>
+                Add contact
+              </button>
+            </div>
+          </section>
+
+          <section className="section">
+            <div className="section-head">
+              <span className="section-num">05</span>
+              <h2 className="section-title">Timeline</h2>
+              <span className="section-rule" />
+            </div>
+            {job.timeline.length ? (
+              <div className="stack-sm">
+                {[...job.timeline].reverse().map((event) => (
+                  <div key={event.id} className="row" style={{ gap: 14, alignItems: 'baseline' }}>
+                    <span className="mono" style={{ minWidth: 92 }}>
+                      {new Date(event.date).toLocaleDateString('en-GB')}
+                    </span>
+                    <span className="small">{event.label}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="hint">Nothing logged yet.</p>
+            )}
+          </section>
+        </div>
+
+        <aside className="detail-aside">
+          <div className="card card-pad">
+            <div className="row-between mb-16">
+              <div>
+                <div className="mono">Match score</div>
+                <div className="card-title">{job.score?.verdict ?? 'Not scored'}</div>
+              </div>
+              {job.score ? <ScoreRing score={job.score.total} size="lg" /> : null}
+            </div>
+            {job.score ? (
+              <div className="breakdown">
+                {job.score.components.map((component) => (
+                  <div key={component.key} className="breakdown-row">
+                    <span className="breakdown-label">{component.label}</span>
+                    <div className="breakdown-bar">
+                      <div
+                        className={`breakdown-fill ${component.value >= 0.8 ? 'high' : component.value >= 0.5 ? 'mid' : 'low'}`}
+                        style={{ width: `${Math.round(component.value * 100)}%` }}
+                      />
+                    </div>
+                    <span className="breakdown-pts">{component.points}</span>
+                    <span className="breakdown-reason">{component.reason}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="card card-pad mt-16">
+            <div className="mono mb-16">Remote eligibility</div>
+            <p className="small mb-16">{scopeNote}</p>
+            <p className="hint" style={{ fontStyle: 'italic' }}>
+              “{job.remoteEvidence}”
+            </p>
+            <div className="tags mt-16">
+              {job.tags.map((tag) => (
+                <span key={tag} className="tag">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="card card-pad mt-16">
+            <div className="mono mb-16">Details</div>
+            <dl className="meta-table">
+              <div>
+                <dt>Posted</dt>
+                <dd>{job.postedAt ? new Date(job.postedAt).toLocaleDateString('en-GB') : 'Unknown'}</dd>
+              </div>
+              <div>
+                <dt>Type</dt>
+                <dd>{job.employmentType ?? '—'}</dd>
+              </div>
+              <div>
+                <dt>Salary</dt>
+                <dd>{job.salary ?? 'Not stated'}</dd>
+              </div>
+              <div>
+                <dt>Source</dt>
+                <dd>{job.source}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="card card-pad mt-16">
+            <div className="mono mb-16">Keywords</div>
+            <div className="stack-sm">
+              <div>
+                <div className="hint mb-16">In your CV</div>
+                <div className="tags">
+                  {(job.score?.matchedKeywords ?? []).slice(0, 10).map((keyword) => (
+                    <span key={keyword} className="tag matched">
+                      {keyword}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-16">
+                <div className="hint mb-16">Not evidenced</div>
+                <div className="tags">
+                  {(job.score?.missingKeywords ?? []).slice(0, 10).map((keyword) => (
+                    <span key={keyword} className="tag missing">
+                      {keyword}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="card card-pad mt-16">
+            <div className="mono mb-16">Application stage</div>
+            <select className="select" value={job.status} onChange={(event) => setJobStatus(job.id, event.target.value as JobStatus)}>
+              <option value="new">New</option>
+              {STAGES.map((stage) => (
+                <option key={stage.value} value={stage.value}>
+                  {stage.label}
+                </option>
+              ))}
+              <option value="dismissed">Dismissed</option>
+            </select>
+            <div className="field mt-16">
+              <label>Follow-up date</label>
+              <input
+                className="input"
+                type="date"
+                value={job.followUpAt ? job.followUpAt.slice(0, 10) : ''}
+                onChange={(event) => updateJob(job.id, { followUpAt: event.target.value ? new Date(event.target.value).toISOString() : undefined })}
+              />
+            </div>
+            <button
+              className="btn btn-ghost btn-sm mt-16"
+              onClick={() => {
+                if (confirm('Remove this job from the workspace?')) {
+                  removeJob(job.id);
+                  navigate('/feed');
+                }
+              }}
+            >
+              <Trash2 size={12} /> Remove job
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
