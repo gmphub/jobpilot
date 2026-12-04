@@ -95,6 +95,11 @@ export function JobDetail() {
                   Save to pipeline
                 </button>
               ) : null}
+              {job.url ? (
+                <a className="btn" href={job.url} target="_blank" rel="noreferrer">
+                  Apply
+                </a>
+              ) : null}
               <button className="btn btn-ghost" onClick={tailor}>
                 <PenLine size={14} /> Tailor CV
               </button>
@@ -106,7 +111,7 @@ export function JobDetail() {
               </Link>
               {job.url ? (
                 <a className="btn btn-ghost" href={job.url} target="_blank" rel="noreferrer">
-                  <ExternalLink size={14} /> Original posting
+                  <ExternalLink size={14} /> View original posting
                 </a>
               ) : null}
             </div>

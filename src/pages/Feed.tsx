@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
-import { JobRow, EmptyState, competencyLevel } from '../components/JobRow';
+import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
 import { Modal } from '../components/Modal';
 import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
@@ -14,6 +14,14 @@ import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
 
 type ScopeFilter = 'all' | RemoteScope;
+
+const SENIORITY_OPTIONS: { value: SeniorityCategory; label: string }[] = [
+  { value: 'entry', label: 'Entry level' },
+  { value: 'associate', label: 'Associate' },
+  { value: 'mid-senior', label: 'Mid-Senior level' },
+  { value: 'director', label: 'Director' },
+  { value: 'executive', label: 'Executive' }
+];
 
 export function Feed() {
   const [params] = useSearchParams();
@@ -29,6 +37,7 @@ export function Feed() {
   const [minScore, setMinScore] = useState(settings.minScore);
   const [source, setSource] = useState('all');
   const [sort, setSort] = useState<'score' | 'date'>('score');
+  const [seniority, setSeniority] = useState<SeniorityCategory[]>([]);
   const [showClosed, setShowClosed] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -44,6 +53,7 @@ export function Feed() {
       if (scope !== 'all' && job.remoteScope !== scope) return false;
       if ((job.score?.total ?? 0) < minScore) return false;
       if (source !== 'all' && job.source !== source) return false;
+      if (seniority.length && !seniority.includes(seniorityCategory(job.title))) return false;
       return true;
     });
     return list.sort((a, b) =>
@@ -51,7 +61,7 @@ export function Feed() {
         ? (b.score?.total ?? 0) - (a.score?.total ?? 0)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
-  }, [jobs, query, scope, minScore, source, sort, showClosed, settings.includeUnknownRemote]);
+  }, [jobs, query, scope, minScore, source, sort, showClosed, seniority, settings.includeUnknownRemote]);
 
   const active = filtered.find((job) => job.id === activeId) ?? filtered[0];
 
@@ -120,6 +130,20 @@ export function Feed() {
           <option value="score">Sort: fit</option>
           <option value="date">Sort: newest</option>
         </select>
+        <div className="row wrap" aria-label="Seniority level">
+          <span className="mono">Level (up to 3)</span>
+          {SENIORITY_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              className={`chip ${seniority.includes(option.value) ? 'on' : ''}`}
+              disabled={seniority.length >= 3 && !seniority.includes(option.value)}
+              onClick={() => setSeniority((current) => current.includes(option.value) ? current.filter((value) => value !== option.value) : [...current, option.value])}
+            >
+              {option.label}
+            </button>
+          ))}
+          {seniority.length ? <button className="chip" onClick={() => setSeniority([])}>Any</button> : null}
+        </div>
         <button className={`chip ${showClosed ? 'on' : ''}`} onClick={() => setShowClosed((value) => !value)}>
           <SlidersHorizontal size={11} /> Closed
         </button>
