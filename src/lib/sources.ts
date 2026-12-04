@@ -236,6 +236,33 @@ async function fetchWeWorkRemotely(): Promise<Job[]> {
   });
 }
 
+async function fetchFoundever(): Promise<Job[]> {
+  const xml = await getText('https://jobs.foundever.com/services/rss/category/?catid=9234100');
+  const document = new DOMParser().parseFromString(xml, 'application/xml');
+  return [...document.querySelectorAll('item')].flatMap((item, index) => {
+    const title = rssText(item, 'title');
+    const description = rssText(item, 'description');
+    const url = rssText(item, 'link');
+    if (!title || !description || !url) return [];
+    const scope = detectRemoteScope(`${title}\n${description}`);
+    if (scope.scope === 'onsite') return [];
+    return [makeJob({
+      id: `foundever:${url || index}`,
+      source: 'Foundever',
+      externalId: url || String(index),
+      title,
+      company: 'Foundever',
+      location: title.match(/\(([^)]+)\)/)?.[1] ?? 'Remote',
+      remoteScope: scope.scope,
+      remoteEvidence: scope.evidence,
+      url,
+      description,
+      tags: ['Remote', 'Foundever'],
+      postedAt: rssText(item, 'pubDate')
+    })];
+  });
+}
+
 const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
 
 export function isRelevantTitle(title: string): boolean {
@@ -253,6 +280,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
+  if (settings.enabledSources.Foundever !== false) tasks.push({ name: 'Foundever', run: fetchFoundever });
 
   const results = await Promise.all(
     tasks.map(async (task) => {

@@ -107,7 +107,7 @@ const defaultProfile: Profile = {
 };
 
 const defaultSettings: Settings = {
-  enabledSources: { Remotive: true, Jobicy: true, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true },
+  enabledSources: { Remotive: true, Jobicy: true, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true, Foundever: true },
   scanOnOpen: false,
   minScore: 40,
   searchTerms: [
