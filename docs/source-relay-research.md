@@ -34,3 +34,9 @@ The published project now has the WebDev server capability enabled, a Dockerfile
 - `/api/relay/elearning-industry`
 
 The local-first PWA still stores jobs and user data in the browser. The relay only retrieves and normalizes public job-board data; it does not store CVs, applications or user credentials. The Electron desktop shell reuses the same relay module so future desktop packages can query both sources as well.
+
+## Follow-up verification
+
+HigherEdJobs documents category 69 as its official “Instructional Technology and Design” RSS feed: https://www.higheredjobs.com/search/rss.cfm?JobCat=69. The category 69 feed, the earlier category 218 feed, and the documented RSS URL all returned an Incapsula `NOINDEX, NOFOLLOW` challenge from the server environment. The relay tries the official category fallbacks and reports `needs-re-authentication` rather than pretending that the feed is live or attempting to bypass the anti-bot challenge.
+
+Remote.co’s official current-jobs page, https://remote.co/remote-jobs/, contains current job cards with titles, companies, locations and remote labels. The relay now prefers that page and falls back to https://remote.co/latest-jobs-sitemap.xml. The host intermittently timed out from the relay runtime even though direct requests succeeded during isolated checks, so the relay uses bounded retries and returns a source error instead of blocking the complete scan indefinitely.

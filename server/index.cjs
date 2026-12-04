@@ -70,6 +70,20 @@ async function fetchText(url, accept = 'text/html, application/xml, text/xml', t
   }
 }
 
+async function fetchTextRetry(urls, accept, timeoutMs, attempts = 2) {
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    for (const url of urls) {
+      try {
+        return await fetchText(url, accept, timeoutMs);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+  }
+  throw lastError || new Error('Upstream request failed');
+}
+
 async function cached(key, loader) {
   const existing = cache.get(key);
   if (existing && existing.expiresAt > Date.now()) return existing.value;
@@ -201,8 +215,9 @@ function scopeFor(text, location = '') {
   return ['unknown', 'No explicit remote geography found on the listing.'];
 }
 
-async function scrapeSitemapSource(source, sitemapUrl, terms, sitemapTimeoutMs = 20_000) {
-  const xml = await fetchText(sitemapUrl, 'application/xml, text/xml', sitemapTimeoutMs);
+async function scrapeSitemapSource(source, sitemapUrls, terms, sitemapTimeoutMs = 20_000, sitemapAttempts = 2) {
+  const urls = Array.isArray(sitemapUrls) ? sitemapUrls : [sitemapUrls];
+  const xml = await fetchTextRetry(urls, 'application/xml, text/xml', sitemapTimeoutMs, sitemapAttempts);
   const entries = matchingEntries(sitemapEntries(xml), terms);
   const jobs = [];
   for (let index = 0; index < entries.length; index += 5) {
@@ -242,8 +257,14 @@ async function scrapeSitemapSource(source, sitemapUrl, terms, sitemapTimeoutMs =
 }
 
 async function fetchHigherEdJobs() {
-  const xml = await fetchText('https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218', 'application/rss+xml, application/xml, text/xml');
-  if (/incapsula|noindex,nofollow|_Incapsula_Resource/i.test(xml)) return { source: 'HigherEdJobs', status: 'needs-re-authentication', jobs: [] };
+  const xml = await fetchTextRetry([
+    'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=69',
+    'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218',
+    'https://www.higheredjobs.com/search/rss.cfm?JobCat=69'
+  ], 'application/rss+xml, application/xml, text/xml', 10_000);
+  if (/incapsula|noindex\s*,\s*nofollow|_Incapsula_Resource|<html/i.test(xml) || !/<(?:rss|feed)\b/i.test(xml)) {
+    return { source: 'HigherEdJobs', status: 'needs-re-authentication', jobs: [] };
+  }
   return { source: 'HigherEdJobs', status: 'live', jobs: [] };
 }
 
@@ -251,8 +272,43 @@ async function fetchTes(terms) {
   return cached(`tes:${terms.join('|')}`, () => scrapeSitemapSource('TES', 'https://www.tes.com/aws-sitemap-jobs-active.xml', terms));
 }
 
+async function scrapeRemoteCoBoard(terms) {
+  const html = await fetchTextRetry(['https://remote.co/remote-jobs/', 'https://www.remote.co/remote-jobs/'], 'text/html', 8_000, 1);
+  const needles = terms.flatMap((term) => term.toLowerCase().split(/\s+/).filter((word) => word.length > 3));
+  const jobs = [];
+  const linkPattern = /<a[^>]+href=["'](\/job-details\/[^"']+)["'][^>]*>([^<]+)<\/a>/gi;
+  for (const match of html.matchAll(linkPattern)) {
+    const title = plainText(match[2]);
+    if (!needles.some((needle) => title.toLowerCase().includes(needle))) continue;
+    const url = `https://remote.co${match[1]}`;
+    const context = html.slice(match.index || 0, (match.index || 0) + 1800);
+    const location = plainText(context.match(/location information[\s\S]*?<div[^>]*>([\s\S]*?)<\/div>/i)?.[1] || 'Remote');
+    const company = context.match(/-company[^>]*aria-label=["']([^"']+)["']/i)?.[1] || 'Remote.co listing';
+    const [remoteScope, remoteEvidence] = scopeFor(`${title} ${location}`, location);
+    jobs.push({
+      id: `Remote.co:${url}`,
+      externalId: url,
+      source: 'Remote.co',
+      title,
+      company,
+      location,
+      description: `${title} at ${company}. Remote.co lists this as a current remote opening; review the location policy before applying.`,
+      url,
+      postedAt: new Date().toISOString(),
+      active: true,
+      remoteScope,
+      remoteEvidence
+    });
+    if (jobs.length >= 40) break;
+  }
+  return { source: 'Remote.co', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+}
+
 async function fetchRemoteCo(terms) {
-  return cached(`remote-co:${terms.join('|')}`, () => scrapeSitemapSource('Remote.co', 'https://remote.co/latest-jobs-sitemap.xml', terms, 15_000));
+  return cached(
+    `remote-co:${terms.join('|')}`,
+    () => scrapeRemoteCoBoard(terms).catch(() => scrapeSitemapSource('Remote.co', ['https://remote.co/latest-jobs-sitemap.xml', 'https://www.remote.co/latest-jobs-sitemap.xml'], terms, 5_000, 1))
+  );
 }
 
 function safeFilePath(urlPath) {
