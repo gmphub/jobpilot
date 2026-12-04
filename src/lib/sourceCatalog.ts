@@ -14,7 +14,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://himalayas.app/',
     jobsUrl: 'https://himalayas.app/jobs/worldwide/instructional-design?currency=EUR',
     access: 'public-link',
-    description: 'Worldwide Instructional Design search; public browser page, protected against automated requests.'
+    description: 'Worldwide remote-job board with a public RSS feed; the browser blocks direct PWA fetching, so use the live link until a relay is configured.'
   },
   {
     name: 'Welocalize',

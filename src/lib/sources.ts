@@ -129,6 +129,23 @@ interface JobicyJob {
   salaryCurrency?: string;
 }
 
+function xmlText(item: Element, names: string[]): string {
+  for (const name of names) {
+    const node = item.getElementsByTagName(name)[0];
+    if (node?.textContent?.trim()) return node.textContent.trim();
+  }
+  return '';
+}
+
+function xmlAttribute(item: Element, names: string[], attribute: string): string {
+  for (const name of names) {
+    const node = item.getElementsByTagName(name)[0];
+    const value = node?.getAttribute(attribute);
+    if (value) return value;
+  }
+  return '';
+}
+
 async function fetchJobicy(): Promise<Job[]> {
   const endpoints = [
     'https://jobicy.com/api/v2/remote-jobs?count=50&industry=education',
@@ -160,6 +177,43 @@ async function fetchJobicy(): Promise<Job[]> {
       employmentType: item.jobType?.join(', '),
       postedAt: item.pubDate
     });
+  });
+}
+
+async function fetchHimalayas(): Promise<Job[]> {
+  const xml = await getText('https://himalayas.app/jobs/rss');
+  const document = new DOMParser().parseFromString(xml, 'application/xml');
+  return [...document.querySelectorAll('item')].flatMap((item, index) => {
+    const title = xmlText(item, ['title']);
+    const description = xmlText(item, ['content:encoded', 'description']);
+    const url = xmlText(item, ['link']);
+    if (!title || !description || !url) return [];
+    const restrictions = [...item.getElementsByTagName('himalayasJobs:locationRestriction')]
+      .map((node) => node.textContent?.trim() ?? '')
+      .filter(Boolean);
+    const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
+    if (restrictions.length && !restrictions.some((value) => /italy/i.test(value))) return [];
+    const expiryDate = xmlText(item, ['himalayasJobs:expiryDate']);
+    const active = !expiryDate || new Date(expiryDate).getTime() > Date.now();
+    const scope = restrictions.length
+      ? { scope: 'unknown' as const, evidence: `Himalayas location restriction: ${location}.` }
+      : { scope: 'worldwide' as const, evidence: 'Himalayas lists the role without a country restriction.' };
+    return [makeJob({
+      id: `himalayas:${xmlText(item, ['guid']) || url || index}`,
+      source: 'Himalayas',
+      externalId: xmlText(item, ['guid']) || url || String(index),
+      title,
+      company: xmlText(item, ['himalayasJobs:companyName']) || 'Himalayas listing',
+      companyLogo: xmlAttribute(item, ['media:content'], 'url') || xmlText(item, ['himalayasJobs:companyLogo']) || undefined,
+      location,
+      remoteScope: scope.scope,
+      remoteEvidence: scope.evidence,
+      url,
+      description,
+      tags: [...item.querySelectorAll('category')].map((node) => node.textContent?.trim() ?? '').filter(Boolean),
+      postedAt: xmlText(item, ['pubDate']),
+      active
+    })];
   });
 }
 
@@ -277,6 +331,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   const terms = settings.searchTerms.length ? settings.searchTerms : ROLE_TERMS;
   if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(terms) });
   if (settings.enabledSources.Jobicy !== false) tasks.push({ name: 'Jobicy', run: fetchJobicy });
+  if (settings.enabledSources.Himalayas !== false) tasks.push({ name: 'Himalayas', run: fetchHimalayas });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
@@ -311,6 +366,9 @@ export function dedupeJobs(jobs: Job[]): Job[] {
 
 export function filterRelevant(jobs: Job[]): Job[] {
   return jobs.filter(
-    (job) => isRelevantTitle(job.title) || job.tags.some((tag) => /instructional|learning design|e-learning/i.test(tag))
+    (job) =>
+      isRelevantTitle(job.title) ||
+      job.tags.some((tag) => /instructional|learning design|e-learning/i.test(tag)) ||
+      /instructional design|learning experience|learning designer|e-?learning|curriculum design|course design|learning and development|\bl&d\b|training design/i.test(job.description)
   );
 }

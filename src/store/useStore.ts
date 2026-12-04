@@ -108,7 +108,7 @@ const defaultProfile: Profile = {
 };
 
 const defaultSettings: Settings = {
-  enabledSources: { Remotive: true, Jobicy: true, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true, Foundever: false },
+  enabledSources: { Remotive: true, Jobicy: true, Himalayas: false, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true, Foundever: false },
   scanOnOpen: false,
   minScore: 40,
   searchTerms: [
@@ -320,7 +320,7 @@ export const useStore = create<Store>()(
           settings: {
             ...current.settings,
             ...(saved.settings ?? {}),
-            enabledSources: { ...current.settings.enabledSources, ...(saved.settings?.enabledSources ?? {}), Foundever: false }
+            enabledSources: { ...current.settings.enabledSources, ...(saved.settings?.enabledSources ?? {}), Himalayas: false, Foundever: false }
           }
         };
       },

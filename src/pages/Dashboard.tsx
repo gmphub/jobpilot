@@ -241,7 +241,7 @@ export function Dashboard() {
                           <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>{source.status}</span>
                         </td>
                         <td className="right">{source.count}</td>
-                        <td className="right"><strong>{source.visibleCount ?? '—'}</strong></td>
+                        <td className="right"><strong>{source.visibleCount ?? jobs.filter((job) => job.source === source.name && job.active !== false && isItalyEligibleRemote(job) && job.status !== 'dismissed' && job.status !== 'rejected').length}</strong></td>
                       </tr>
                     ))}
                   </tbody>
@@ -259,7 +259,7 @@ export function Dashboard() {
               </>
             ) : (
               <p className="hint">
-                No scan yet. The feed pulls from Remotive, Jobicy, Arbeitnow, Remote OK and We Work Remotely. Specialist
+                No scan yet. The feed pulls from Remotive, Jobicy, Himalayas, Arbeitnow, Remote OK and We Work Remotely. Specialist
                 boards are covered through the import flow and the scheduled workflow.
               </p>
             )}

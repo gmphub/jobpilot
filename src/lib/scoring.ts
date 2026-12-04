@@ -16,7 +16,10 @@ const JOB_BOILERPLATE = new Set(
 
 export function detectRemoteScope(text: string, location = ''): { scope: RemoteScope; evidence: string } {
   const haystack = normalize(`${location}\n${text}`);
-  const restriction = REMOTE_RESTRICTION_SIGNALS.find((signal) => haystack.includes(normalize(signal.pattern)));
+  const restriction = REMOTE_RESTRICTION_SIGNALS.find((signal) => {
+    const pattern = normalize(signal.pattern);
+    return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
+  });
   if (restriction) {
     const index = haystack.indexOf(normalize(restriction.pattern));
     return { scope: restriction.scope, evidence: sentenceAround(text || location, Math.min(index, (text || location).length - 1)) || restriction.label };
