@@ -3,6 +3,7 @@ import { Download, RotateCcw, Upload } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { downloadJson } from '../lib/export';
 import { toast } from '../components/Toast';
+import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 
 export function Settings() {
   const profile = useStore((state) => state.profile);
@@ -131,6 +132,38 @@ export function Settings() {
           <section className="card card-pad">
             <div className="section-head">
               <span className="section-num">03</span>
+              <h2 className="section-title">Source directory</h2>
+              <span className="section-rule" />
+            </div>
+            <p className="hint mb-16">
+              Automatic scanning is used only where a public feed is verified. Other boards open at their root or remote-job search page, including login-required sources.
+            </p>
+            <div className="stack-sm">
+              {SOURCE_DIRECTORY.map((source) => (
+                <div key={source.name} className="card card-pad">
+                  <div className="row-between">
+                    <div>
+                      <div className="mono">{source.name}</div>
+                      <div className="small muted mt-8">{source.description}</div>
+                    </div>
+                    <span className="tag">{source.access === 'automatic' ? 'Automatic' : source.access === 'login-required' ? 'Login' : source.access === 'not-a-job-source' ? 'Directory' : 'Open link'}</span>
+                  </div>
+                  <div className="row wrap mt-12">
+                    <a className="btn btn-ghost btn-sm" href={source.rootUrl} target="_blank" rel="noreferrer">
+                      Root site
+                    </a>
+                    <a className="btn btn-ghost btn-sm" href={source.jobsUrl} target="_blank" rel="noreferrer">
+                      Remote jobs
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="card card-pad">
+            <div className="section-head">
+              <span className="section-num">04</span>
               <h2 className="section-title">Appearance</h2>
               <span className="section-rule" />
             </div>

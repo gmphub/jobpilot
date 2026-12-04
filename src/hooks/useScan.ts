@@ -42,13 +42,18 @@ export function useScan() {
       };
       recordScan(report);
       if (!silent) {
-        toast(
-          added
-            ? `${added} new role${added === 1 ? '' : 's'} found`
-            : report.fetched
-              ? `Scan complete — ${report.fetched} listings checked, no new roles`
-              : 'Scan complete — enabled sources returned no listings'
-        );
+        const failed = results.filter((result) => result.status === 'error');
+        if (failed.length) {
+          toast(`${failed.map((result) => result.name).join(', ')} needs browser access or re-authentication — see Settings › Source directory`);
+        } else {
+          toast(
+            added
+              ? `${added} new role${added === 1 ? '' : 's'} found`
+              : report.fetched
+                ? `Scan complete — ${report.fetched} listings checked, no new roles`
+                : 'Scan complete — enabled sources returned no listings'
+          );
+        }
       }
     } catch (error) {
       if (!silent) toast(error instanceof Error ? `Scan failed: ${error.message}` : 'Scan failed');
