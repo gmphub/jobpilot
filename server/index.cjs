@@ -77,15 +77,17 @@ async function fetchHimalayas(terms) {
   return cached(cacheKey, async () => {
     const jobs = [];
     for (const term of terms) {
-      for (let page = 1; page <= 3; page += 1) {
-        // Request the live role corpus rather than only the site's strict
-        // Italy/worldwide subset. The client then evaluates each listing's
-        // location and country restrictions, retaining Europe/worldwide roles.
-        const query = new URLSearchParams({ q: term, page: String(page) });
-        const data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
-        const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
-        jobs.push(...pageJobs);
-        if (!pageJobs.length || pageJobs.length < 20 || jobs.length >= 180) break;
+      // Himalayas exposes explicit filters for worldwide jobs and jobs that
+      // permit a given country. Query both so the client does not need to
+      // discard a broad corpus dominated by country-locked listings.
+      for (const filter of [{ worldwide: 'true' }, { country: 'it' }]) {
+        for (let page = 1; page <= 3; page += 1) {
+          const query = new URLSearchParams({ q: term, ...filter, page: String(page) });
+          const data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
+          const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
+          jobs.push(...pageJobs);
+          if (!pageJobs.length || pageJobs.length < 20) break;
+        }
       }
     }
     return {
