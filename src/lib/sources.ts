@@ -35,6 +35,11 @@ async function getText(url: string): Promise<string> {
   }
 }
 
+function extractSalary(description: string): string | undefined {
+  const match = description.match(/(?:€|£|\$|USD|EUR|GBP)\s?\d[\d,.]*(?:\s*(?:-|–|—|to)\s*(?:€|£|\$|USD|EUR|GBP)?\s?\d[\d,.]*)?/i);
+  return match?.[0]?.replace(/\s+/g, ' ').trim();
+}
+
 function makeJob(partial: Partial<Job> & Pick<Job, 'id' | 'source' | 'externalId' | 'title' | 'company' | 'url' | 'description'>): Job {
   const description = stripHtml(partial.description);
   const location = partial.location ?? 'Remote';
@@ -54,6 +59,7 @@ function makeJob(partial: Partial<Job> & Pick<Job, 'id' | 'source' | 'externalId
     timeline: [],
     contacts: [],
     ...partial,
+    salary: partial.salary ?? extractSalary(description),
     description
   };
 }
