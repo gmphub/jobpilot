@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/useStore';
 import { dedupeJobs, filterRelevant, scanSources } from '../lib/sources';
+import { isItalyEligibleRemote } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import type { ScanReport } from '../types';
 
@@ -20,7 +21,7 @@ export function useScan() {
     const startedAt = new Date().toISOString();
     try {
       const results = await scanSources(settings);
-      const combined = filterRelevant(dedupeJobs(results.flatMap((result) => result.jobs)));
+      const combined = filterRelevant(dedupeJobs(results.flatMap((result) => result.jobs))).filter(isItalyEligibleRemote);
       const { added, updated } = upsertJobs(combined);
       const successful = results.filter((result) => result.status === 'ok');
       syncSourceActivity(

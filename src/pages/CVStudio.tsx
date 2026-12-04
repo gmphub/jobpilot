@@ -89,23 +89,32 @@ export function CVStudio() {
   function printCv() {
     const p = draft;
     const html = `
-      <h1>${escapeHtml(p.name)}</h1>
-      <div class="meta">${escapeHtml(p.headline)}</div>
-      <div class="meta">${[p.location, p.email, p.phone, p.linkedin, p.portfolio].filter(Boolean).map(escapeHtml).join(' · ')}</div>
-      <h2>Profile</h2><p>${escapeHtml(summary || p.summary)}</p>
-      <h2>Experience</h2>
-      ${p.experiences
-        .map((experience) => {
-          const chosen = generated ? bullets.filter((bullet) => bullet.experienceId === experience.id) : [];
-          const list = (chosen.length ? chosen.map((bullet) => bullet.text) : experience.bullets).map((text) => `<li>${escapeHtml(text)}</li>`).join('');
-          return `<p><strong>${escapeHtml(experience.role)}</strong> — ${escapeHtml(experience.organisation)}<br><span class="meta">${escapeHtml(experience.period)}</span></p><ul>${list}</ul>`;
-        })
-        .join('')}
-      <h2>Skills</h2><p>${escapeHtml(p.skills.join(' · '))}</p>
-      <h2>Tools</h2><p>${escapeHtml(p.tools.join(' · '))}</p>
-      <h2>Languages</h2><p>${escapeHtml(p.languages.map((language) => `${language.name} (${language.level})`).join(' · '))}</p>
-      <h2>Education</h2>${p.education.map((education) => `<p>${escapeHtml(education.degree)} — ${escapeHtml(education.institution)} (${escapeHtml(education.period)})</p>`).join('')}
-      ${p.certifications.length ? `<h2>Certifications</h2><p>${escapeHtml(p.certifications.join(' · '))}</p>` : ''}
+      <div class="cv-page">
+        <header class="cv-header">
+          <div><h1>${escapeHtml(p.name)}</h1><div class="cv-headline">${escapeHtml(p.headline)}</div></div>
+          <div class="cv-contact">${[p.location, p.email, p.phone].filter(Boolean).map(escapeHtml).join('<br>')}</div>
+        </header>
+        <div class="cv-columns">
+          <main class="cv-main">
+            <h2>Values</h2><p>${escapeHtml(summary || p.summary)}</p>
+            <h2>Professional profile</h2><p>${escapeHtml(p.summary)}</p>
+            <h2>Professional experience</h2>
+            ${p.experiences.map((experience) => {
+              const chosen = generated ? bullets.filter((bullet) => bullet.experienceId === experience.id) : [];
+              const list = (chosen.length ? chosen.map((bullet) => bullet.text) : experience.bullets).map((text) => `<li>${escapeHtml(text)}</li>`).join('');
+              return `<div class="cv-role"><strong>${escapeHtml(experience.role)}</strong><br><span class="cv-period">${escapeHtml(experience.period)} · ${escapeHtml(experience.location)}</span><ul>${list}</ul></div>`;
+            }).join('')}
+            <h2>Education</h2>${p.education.map((education) => `<p>${escapeHtml(education.period)}<br>${escapeHtml(education.institution)} — ${escapeHtml(education.degree)}</p>`).join('')}
+          </main>
+          <aside class="cv-side">
+            <h2>Online</h2><p>${[p.linkedin, p.portfolio].filter(Boolean).map(escapeHtml).join('<br>')}</p>
+            <h2>Core skills</h2><ul>${p.skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join('')}</ul>
+            <h2>Digital tools</h2><ul>${p.tools.map((tool) => `<li>${escapeHtml(tool)}</li>`).join('')}</ul>
+            <h2>Languages</h2><ul>${p.languages.map((language) => `<li>${escapeHtml(language.name)} — ${escapeHtml(language.level)}</li>`).join('')}</ul>
+            ${p.certifications.length ? `<h2>Certification</h2><ul>${p.certifications.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
+          </aside>
+        </div>
+      </div>
     `;
     printHtml(`${p.name} — CV`, html);
   }

@@ -44,6 +44,18 @@ export function detectRemoteScope(text: string, location = ''): { scope: RemoteS
   return { scope: 'unknown', evidence: 'No explicit remote statement found.' };
 }
 
+export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' | 'description' | 'remoteEvidence'>): boolean {
+  if (job.remoteScope === 'worldwide') return true;
+  if (job.remoteScope === 'country' || job.remoteScope === 'onsite') return false;
+
+  const text = normalize(`${job.location}\n${job.description}\n${job.remoteEvidence}`);
+  const countryLimit = /(us only|usa only|united states only|u\.s\. only|canada only|uk only|united kingdom only|india only|australia only|residents of the united states|must be located in|based in the (us|usa|united states|canada|india|australia|uk|united kingdom)|remote in (the )?(us|usa|united states|canada|india|australia|uk|united kingdom))/i;
+  if (countryLimit.test(text)) return false;
+
+  if (job.remoteScope === 'region') return /europe|european|emea|european union|\beu\b/i.test(text);
+  return /remote|work from home|distributed|anywhere|global|worldwide|international/i.test(text);
+}
+
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
   const t = normalize(title);
   if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p))) {

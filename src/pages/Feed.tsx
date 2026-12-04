@@ -8,6 +8,7 @@ import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { detectRemoteScope } from '../lib/scoring';
+import { isItalyEligibleRemote } from '../lib/scoring';
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
@@ -19,7 +20,8 @@ const SENIORITY_OPTIONS: { value: SeniorityCategory; label: string }[] = [
   { value: 'associate', label: 'Associate' },
   { value: 'mid-senior', label: 'Mid-Senior level' },
   { value: 'director', label: 'Director' },
-  { value: 'executive', label: 'Executive' }
+  { value: 'executive', label: 'Executive' },
+  { value: 'freelancer', label: 'Freelancer' }
 ];
 
 export function Feed() {
@@ -38,7 +40,7 @@ export function Feed() {
   const [sort, setSort] = useState<'score' | 'date'>('score');
   const [seniority, setSeniority] = useState<SeniorityCategory[]>(() =>
     (params.get('levels')?.split(',').filter((value): value is SeniorityCategory =>
-      ['entry', 'associate', 'mid-senior', 'director', 'executive'].includes(value)
+      ['entry', 'associate', 'mid-senior', 'director', 'executive', 'freelancer'].includes(value)
     ) ?? [])
   );
   const [showClosed, setShowClosed] = useState(false);
@@ -51,6 +53,7 @@ export function Feed() {
     const q = query.trim().toLowerCase();
     const list = jobs.filter((job) => {
       if (job.active === false) return false;
+      if (!isItalyEligibleRemote(job)) return false;
       if (!showClosed && (job.status === 'dismissed' || job.status === 'rejected')) return false;
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (!settings.includeUnknownRemote && job.remoteScope === 'unknown') return false;
@@ -130,12 +133,11 @@ export function Feed() {
           <option value="date">Sort: newest</option>
         </select>
         <div className="row wrap" aria-label="Seniority level">
-          <span className="mono">Level (up to 3)</span>
+          <span className="mono">Level (any)</span>
           {SENIORITY_OPTIONS.map((option) => (
             <button
               key={option.value}
               className={`chip ${seniority.includes(option.value) ? 'on' : ''}`}
-              disabled={seniority.length >= 3 && !seniority.includes(option.value)}
               onClick={() => setSeniority((current) => current.includes(option.value) ? current.filter((value) => value !== option.value) : [...current, option.value])}
             >
               {option.label}

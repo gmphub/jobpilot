@@ -7,7 +7,7 @@ import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { tailorCV } from '../lib/tailoring';
 import type { JobStatus } from '../types';
-import { daysAgo } from '../lib/text';
+import { daysAgo, stripHtml } from '../lib/text';
 import { competencyLevel } from '../components/JobRow';
 
 const STAGES: { value: JobStatus; label: string }[] = [
@@ -251,7 +251,7 @@ export function JobDetail() {
             <div className="mono mb-16">Remote eligibility</div>
             <p className="small mb-16">{scopeNote}</p>
             <p className="hint" style={{ fontStyle: 'italic' }}>
-              “{job.remoteEvidence}”
+              “{stripHtml(job.remoteEvidence)}”
             </p>
             <div className="tags mt-16">
               {job.tags.map((tag) => (

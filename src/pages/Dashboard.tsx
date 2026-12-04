@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, type SeniorityCategory } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
+import { isItalyEligibleRemote } from '../lib/scoring';
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -18,10 +19,11 @@ export function Dashboard() {
     { value: 'associate', label: 'Associate' },
     { value: 'mid-senior', label: 'Mid-Senior level' },
     { value: 'director', label: 'Director' },
-    { value: 'executive', label: 'Executive' }
+    { value: 'executive', label: 'Executive' },
+    { value: 'freelancer', label: 'Freelancer' }
   ];
 
-  const open = useMemo(() => jobs.filter((job) => job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected'), [jobs]);
+  const open = useMemo(() => jobs.filter((job) => isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected'), [jobs]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
@@ -71,7 +73,7 @@ export function Dashboard() {
       <section className="card card-pad mb-16">
         <div className="row-between">
           <div>
-            <div className="mono">Search filters · choose up to 3</div>
+            <div className="mono">Search filters · choose any</div>
             <p className="hint mt-8">Filter by the standard experience categories used by major job boards.</p>
           </div>
           <Link
@@ -86,13 +88,15 @@ export function Dashboard() {
             <button
               key={option.value}
               className={`chip ${seniority.includes(option.value) ? 'on' : ''}`}
-              disabled={seniority.length >= 3 && !seniority.includes(option.value)}
               onClick={() => setSeniority((current) => current.includes(option.value) ? current.filter((value) => value !== option.value) : [...current, option.value])}
             >
               {option.label}
             </button>
           ))}
           {seniority.length ? <button className="chip" onClick={() => setSeniority([])}>Any</button> : null}
+        </div>
+        <div className="hint mt-16">
+          Your provided job sites are listed at <Link to="/settings">Settings → Source directory</Link>, with root sites and remote-job links.
         </div>
       </section>
 

@@ -7,6 +7,7 @@ import { ScopeTag, StatusPill } from './Badges';
 
 export function competencyLevel(title: string): string {
   const value = title.toLowerCase();
+  if (/freelance|freelancer|contractor/.test(value)) return 'Freelancer';
   if (/chief|head|director|principal|lead/.test(value)) return 'Lead / principal';
   if (/senior|sr\.?\b/.test(value)) return 'Senior';
   if (/junior|jr\.?\b|entry[- ]level|graduate/.test(value)) return 'Junior';
@@ -14,10 +15,11 @@ export function competencyLevel(title: string): string {
   return 'Professional';
 }
 
-export type SeniorityCategory = 'entry' | 'associate' | 'mid-senior' | 'director' | 'executive';
+export type SeniorityCategory = 'entry' | 'associate' | 'mid-senior' | 'director' | 'executive' | 'freelancer';
 
 export function seniorityCategory(title: string): SeniorityCategory {
   const value = title.toLowerCase();
+  if (/freelance|freelancer|contractor|independent/.test(value)) return 'freelancer';
   if (/chief|c-suite|ceo|cto|cmo|vice president|\bvp\b|executive/.test(value)) return 'executive';
   if (/director|head of|\bhead\b/.test(value)) return 'director';
   if (/senior|sr\.?\b|lead|principal|manager|architect/.test(value)) return 'mid-senior';

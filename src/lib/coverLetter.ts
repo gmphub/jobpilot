@@ -103,7 +103,7 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
     `${remoteLine} ${CLOSERS[tone](job)}`
   ];
 
-  return paragraphs.join('\n\n');
+  return `Dear Madam or Sir,\n\n${paragraphs.join('\n\n')}\n\nGreetings,\n${profile.name}`;
 }
 
 export function wordCount(text: string): number {

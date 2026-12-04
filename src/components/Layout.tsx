@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
+import { isItalyEligibleRemote } from '../lib/scoring';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -37,7 +38,7 @@ export function Layout() {
 
   const counts = useMemo(
     () => ({
-      feed: jobs.filter((job) => job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected').length,
+      feed: jobs.filter((job) => isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected').length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
     [jobs]

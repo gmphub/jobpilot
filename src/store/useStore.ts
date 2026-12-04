@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { AppState, Job, JobStatus, InterviewPrep, Profile, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs, filterRelevant } from '../lib/sources';
 import { rescoreJobs, scoreJob } from '../lib/scoring';
+import { normalize } from '../lib/text';
 
 const defaultProfile: Profile = {
   name: 'Gian Mario Pintus',
@@ -107,7 +108,7 @@ const defaultProfile: Profile = {
 };
 
 const defaultSettings: Settings = {
-  enabledSources: { Remotive: true, Jobicy: true, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true, Foundever: true },
+  enabledSources: { Remotive: true, Jobicy: true, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true, Foundever: false },
   scanOnOpen: false,
   minScore: 40,
   searchTerms: [
@@ -174,8 +175,10 @@ export const useStore = create<Store>()(
         let added = 0;
         let updated = 0;
         for (const job of scored) {
-          const previous = existing.get(job.id);
+          const roleKey = `${normalize(job.company)}|${normalize(job.title)}`;
+          const previous = existing.get(job.id) ?? [...existing.values()].find((item) => `${normalize(item.company)}|${normalize(item.title)}` === roleKey);
           if (previous) {
+            if (previous.id !== job.id) existing.delete(previous.id);
             existing.set(job.id, {
               ...previous,
               title: job.title,
@@ -314,7 +317,11 @@ export const useStore = create<Store>()(
           ...current,
           ...saved,
           jobs: (saved.jobs ?? current.jobs).filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:')),
-          settings: { ...current.settings, ...(saved.settings ?? {}) }
+          settings: {
+            ...current.settings,
+            ...(saved.settings ?? {}),
+            enabledSources: { ...current.settings.enabledSources, ...(saved.settings?.enabledSources ?? {}), Foundever: false }
+          }
         };
       },
       partialize: (state) => ({

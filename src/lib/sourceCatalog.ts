@@ -90,8 +90,8 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'Foundever',
     rootUrl: 'https://jobs.foundever.com/',
     jobsUrl: 'https://jobs.foundever.com/go/Work-from-Home-Global/9234100/50/',
-    access: 'automatic',
-    description: 'Work-from-Home Global RSS-backed category; filtered for remote roles.'
+    access: 'public-link',
+    description: 'Work-from-Home Global page and RSS feed; direct PWA fetch is blocked by the site CORS policy, so use the browser link.'
   },
   {
     name: 'Landing.jobs',
