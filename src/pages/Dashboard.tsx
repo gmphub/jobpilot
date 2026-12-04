@@ -216,8 +216,8 @@ export function Dashboard() {
               </>
             ) : (
               <p className="hint">
-                No scan yet. The feed pulls from Remotive, Jobicy and Arbeitnow — the three public boards that allow
-                browser requests. Specialist boards are covered through the import flow and the scheduled workflow.
+                No scan yet. The feed pulls from Remotive, Jobicy, Arbeitnow, Remote OK and We Work Remotely. Specialist
+                boards are covered through the import flow and the scheduled workflow.
               </p>
             )}
             <div className="row mt-16">

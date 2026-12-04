@@ -107,7 +107,7 @@ const defaultProfile: Profile = {
 };
 
 const defaultSettings: Settings = {
-  enabledSources: { Remotive: true, Jobicy: true, Arbeitnow: true },
+  enabledSources: { Remotive: true, Jobicy: true, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true },
   scanOnOpen: false,
   minScore: 40,
   searchTerms: [
@@ -196,7 +196,8 @@ export const useStore = create<Store>()(
           }
         }
         const jobs = filterRelevant([...existing.values()]);
-        return { added, updated, jobs };
+        set({ jobs });
+        return { added, updated };
       },
 
       updateJob: (id, patch) =>
@@ -295,6 +296,14 @@ export const useStore = create<Store>()(
     {
       name: 'gmp-jobpilot-v1',
       version: 1,
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<AppState>;
+        return {
+          ...current,
+          ...saved,
+          settings: { ...current.settings, ...(saved.settings ?? {}) }
+        };
+      },
       partialize: (state) => ({
         profile: state.profile,
         jobs: state.jobs,
