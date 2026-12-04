@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
 import { dedupeJobs, filterRelevant, scanSources } from '../lib/sources';
 import { isItalyEligibleRemote } from '../lib/scoring';
@@ -14,7 +14,7 @@ export function useScan() {
   const recordScan = useStore((state) => state.recordScan);
   const [busy, setBusy] = useState(false);
 
-  async function run(silent = false) {
+  const run = useCallback(async (silent = false) => {
     if (scanning) return;
     scanning = true;
     setBusy(true);
@@ -66,7 +66,7 @@ export function useScan() {
       scanning = false;
       setBusy(false);
     }
-  }
+  }, [settings, upsertJobs, syncSourceActivity, recordScan]);
 
   return { run, busy };
 }

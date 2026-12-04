@@ -67,6 +67,24 @@ export function Layout() {
     setOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!settings.scanOnOpen) return;
+
+    // Keep the installed app current without requiring a page refresh.
+    void run(true);
+    const interval = window.setInterval(() => void run(true), 30 * 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      const finishedAt = useStore.getState().lastScan?.finishedAt;
+      if (!finishedAt || Date.now() - new Date(finishedAt).getTime() >= 30 * 60 * 1000) void run(true);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [settings.scanOnOpen, run]);
+
   const title = location.pathname.startsWith('/jobs/') ? 'Job detail' : TITLES[location.pathname] ?? 'JobPilot';
 
   return (

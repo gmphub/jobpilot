@@ -127,6 +127,14 @@ export function Settings() {
               <span>Show roles whose remote scope is unclear</span>
               <input type="checkbox" checked={settings.includeUnknownRemote} onChange={(event) => updateSettings({ includeUnknownRemote: event.target.checked })} />
             </label>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span>
+                <strong>Automatic scanning</strong>
+                <br />
+                <span className="hint">Scan on launch and every 30 minutes while open</span>
+              </span>
+              <input type="checkbox" checked={settings.scanOnOpen} onChange={(event) => updateSettings({ scanOnOpen: event.target.checked })} />
+            </label>
           </section>
 
           <section className="card card-pad">

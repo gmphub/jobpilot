@@ -109,7 +109,7 @@ const defaultProfile: Profile = {
 
 const defaultSettings: Settings = {
   enabledSources: { Remotive: true, Jobicy: true, Himalayas: false, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true, Foundever: false },
-  scanOnOpen: false,
+  scanOnOpen: true,
   minScore: 40,
   searchTerms: [
     'instructional designer',
@@ -320,6 +320,9 @@ export const useStore = create<Store>()(
           settings: {
             ...current.settings,
             ...(saved.settings ?? {}),
+            // Automatic scanning was not previously implemented, so the old
+            // false value should become enabled for existing installations.
+            scanOnOpen: saved.settings?.scanOnOpen !== false,
             enabledSources: { ...current.settings.enabledSources, ...(saved.settings?.enabledSources ?? {}), Himalayas: false, Foundever: false }
           }
         };
