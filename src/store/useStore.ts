@@ -108,7 +108,16 @@ const defaultProfile: Profile = {
 };
 
 const defaultSettings: Settings = {
-  enabledSources: { Remotive: true, Jobicy: true, Himalayas: false, Arbeitnow: true, 'Remote OK': true, 'We Work Remotely': true, Foundever: false },
+  enabledSources: {
+    Remotive: true,
+    Jobicy: true,
+    Himalayas: true,
+    'eLearning Industry': true,
+    Arbeitnow: true,
+    'Remote OK': true,
+    'We Work Remotely': true,
+    Foundever: false
+  },
   scanOnOpen: true,
   minScore: 40,
   searchTerms: [
@@ -310,7 +319,27 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'gmp-jobpilot-v1',
-      version: 1,
+      version: 2,
+      migrate: (persisted) => {
+        const saved = persisted as Partial<AppState>;
+        return {
+          profile: saved.profile ?? defaultProfile,
+          jobs: saved.jobs ?? [],
+          preps: saved.preps ?? {},
+          settings: {
+            ...defaultSettings,
+            ...(saved.settings ?? {}),
+            scanOnOpen: saved.settings?.scanOnOpen !== false,
+            enabledSources: {
+              ...defaultSettings.enabledSources,
+              ...(saved.settings?.enabledSources ?? {}),
+              Himalayas: true,
+              'eLearning Industry': true
+            }
+          },
+          lastScan: saved.lastScan
+        };
+      },
       merge: (persisted, current) => {
         const saved = persisted as Partial<AppState>;
         return {
@@ -320,10 +349,10 @@ export const useStore = create<Store>()(
           settings: {
             ...current.settings,
             ...(saved.settings ?? {}),
-            // Automatic scanning was not previously implemented, so the old
-            // false value should become enabled for existing installations.
-            scanOnOpen: saved.settings?.scanOnOpen !== false,
-            enabledSources: { ...current.settings.enabledSources, ...(saved.settings?.enabledSources ?? {}), Himalayas: false, Foundever: false }
+            enabledSources: {
+              ...current.settings.enabledSources,
+              ...(saved.settings?.enabledSources ?? {})
+            }
           }
         };
       },

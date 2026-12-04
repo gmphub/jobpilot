@@ -50,6 +50,15 @@ export default defineConfig({
               networkTimeoutSeconds: 8,
               expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 }
             }
+          },
+          {
+            urlPattern: /\/api\/relay\/(himalayas|elearning-industry)/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'relay-job-cache',
+              networkTimeoutSeconds: 12,
+              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 }
+            }
           }
         ]
       }

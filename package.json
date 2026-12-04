@@ -6,8 +6,10 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
+    "dev:relay": "pnpm build && pnpm start",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "start": "node server/index.cjs",
     "typecheck": "tsc --noEmit",
     "desktop:dev": "pnpm build && electron desktop/main.cjs",
     "desktop:package": "pnpm build && electron-builder --linux AppImage"
@@ -45,6 +47,7 @@
     "files": [
       "dist/**/*",
       "desktop/main.cjs",
+      "server/index.cjs",
       "package.json"
     ],
     "linux": {

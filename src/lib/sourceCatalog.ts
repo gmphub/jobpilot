@@ -13,8 +13,15 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'Himalayas',
     rootUrl: 'https://himalayas.app/',
     jobsUrl: 'https://himalayas.app/jobs/worldwide/instructional-design?currency=EUR',
-    access: 'public-link',
-    description: 'Worldwide remote-job board with a public RSS feed; the browser blocks direct PWA fetching, so use the live link until a relay is configured.'
+    access: 'automatic',
+    description: 'Worldwide remote-job board collected through the server relay API with Italy/worldwide eligibility and expiry checks.'
+  },
+  {
+    name: 'eLearning Industry Jobs',
+    rootUrl: 'https://elearningindustry.com/',
+    jobsUrl: 'https://jobs.elearningindustry.com/jobs',
+    access: 'automatic',
+    description: 'Specialist learning and development board collected through its structured remote-job API and expiry fields.'
   },
   {
     name: 'Welocalize',

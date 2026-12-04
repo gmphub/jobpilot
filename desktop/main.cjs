@@ -2,6 +2,7 @@ const { app, BrowserWindow } = require('electron');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { handleRelay } = require('../server/index.cjs');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const PORT = 41738;
@@ -22,8 +23,30 @@ const MIME = {
 
 function startStaticServer() {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((request, response) => {
+    const server = http.createServer(async (request, response) => {
       const requestPath = decodeURIComponent((request.url || '/').split('?')[0]);
+      const requestUrl = new URL(request.url || '/', `http://${request.headers.host || '127.0.0.1'}`);
+      if (request.method === 'GET' && requestPath === '/api/health') {
+        response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        response.end(JSON.stringify({ ok: true, service: 'gmp-jobpilot-desktop-relay' }));
+        return;
+      }
+      if (request.method === 'GET' && requestPath.startsWith('/api/relay/')) {
+        try {
+          const payload = await handleRelay(requestUrl);
+          if (!payload) {
+            response.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+            response.end(JSON.stringify({ error: 'Unknown relay source' }));
+            return;
+          }
+          response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          response.end(JSON.stringify(payload));
+        } catch (error) {
+          response.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+          response.end(JSON.stringify({ error: error instanceof Error ? error.message : 'Upstream relay failed' }));
+        }
+        return;
+      }
       const relative = requestPath === '/' ? 'index.html' : requestPath.replace(/^\/+/, '');
       let filePath = path.join(DIST, relative);
       if (!filePath.startsWith(DIST)) {

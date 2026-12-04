@@ -188,39 +188,157 @@ async function fetchJobicy(): Promise<Job[]> {
   });
 }
 
-async function fetchHimalayas(): Promise<Job[]> {
-  const xml = await getText('https://himalayas.app/jobs/rss');
-  const document = new DOMParser().parseFromString(xml, 'application/xml');
-  return [...document.querySelectorAll('item')].flatMap((item, index) => {
-    const title = xmlText(item, ['title']);
-    const description = xmlText(item, ['content:encoded', 'description']);
-    const url = xmlText(item, ['link']);
-    if (!title || !description || !url) return [];
-    const restrictions = [...item.getElementsByTagName('himalayasJobs:locationRestriction')]
-      .map((node) => node.textContent?.trim() ?? '')
-      .filter(Boolean);
+interface HimalayasRelayJob {
+  title: string;
+  companyName?: string;
+  companyLogo?: string;
+  employmentType?: string;
+  minSalary?: number | null;
+  maxSalary?: number | null;
+  currency?: string | null;
+  seniority?: string[];
+  locationRestrictions?: string[];
+  timezoneRestrictions?: number[];
+  categories?: string[];
+  parentCategories?: string[];
+  description: string;
+  pubDate?: number;
+  expiryDate?: number;
+  applicationLink?: string;
+  guid: string;
+}
+
+interface ElearningRelayJob {
+  id: number | string;
+  uid?: string;
+  title: string;
+  slug?: string;
+  description_html?: string;
+  location_name?: string | null;
+  is_remote?: boolean;
+  remote_only?: boolean;
+  remote_required_location?: string | null;
+  published_at?: string;
+  expires_on?: string;
+  is_published?: boolean;
+  is_draft?: boolean;
+  is_filled?: boolean;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  salary_currency?: string | null;
+  salary_description?: string | null;
+  apply_url?: string | null;
+  apply_email?: string | null;
+  company_name?: string;
+  company_logo?: string;
+  tags?: { name?: string }[];
+  category?: { name?: string } | null;
+  jobtype?: { name?: string } | null;
+}
+
+function unixDate(value?: number): string | undefined {
+  return typeof value === 'number' ? new Date(value * 1000).toISOString() : undefined;
+}
+
+function salaryRange(min?: number | null, max?: number | null, currency?: string | null, description?: string | null): string | undefined {
+  if (description) return description;
+  if (min == null && max == null) return undefined;
+  const symbol = currency || '';
+  if (min != null && max != null) return `${symbol} ${min}–${max}`.trim();
+  return `${symbol} ${min ?? max}`.trim();
+}
+
+function classifyRemoteRequirement(requiredLocation: string | null | undefined, description: string): RemoteScope {
+  const text = `${requiredLocation ?? ''}\n${description}`.toLowerCase();
+  if (!requiredLocation && /worldwide|anywhere in the world|work from anywhere|location independent/.test(text)) return 'worldwide';
+  if (/worldwide|anywhere in the world|work from anywhere|location independent/.test(text)) return 'worldwide';
+  if (/europe|european union|\beu\b|emea/.test(text)) return 'region';
+  if (/north america|united states|\busa\b|canada|india|uk|united kingdom|australia/.test(text)) return 'country';
+  return 'unknown';
+}
+
+async function fetchRelay<T>(path: string, terms: string[]): Promise<T> {
+  const query = terms.map((term) => `term=${encodeURIComponent(term)}`).join('&');
+  return getJson<T>(`/api/relay/${path}?${query}`);
+}
+
+async function fetchHimalayas(terms: string[]): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: HimalayasRelayJob[] }>('himalayas', terms);
+  return (data.jobs ?? []).flatMap((item, index) => {
+    const restrictions = (item.locationRestrictions ?? []).filter(Boolean);
     const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
-    if (restrictions.length && !restrictions.some((value) => /italy/i.test(value))) return [];
-    const expiryDate = xmlText(item, ['himalayasJobs:expiryDate']);
-    const active = !expiryDate || new Date(expiryDate).getTime() > Date.now();
-    const scope = restrictions.length
-      ? { scope: 'unknown' as const, evidence: `Himalayas location restriction: ${location}.` }
-      : { scope: 'worldwide' as const, evidence: 'Himalayas lists the role without a country restriction.' };
+    const restrictionText = restrictions.join(' ');
+    const remoteScope: RemoteScope = !restrictions.length || /worldwide|anywhere|global/i.test(restrictionText)
+      ? 'worldwide'
+      : /europe|european|emea|\beu\b/i.test(restrictionText)
+        ? 'region'
+        : /italy|\bit\b/i.test(restrictionText)
+          ? 'unknown'
+          : 'country';
+    const remoteEvidence = restrictions.length
+      ? `Himalayas location restriction: ${location}.`
+      : 'Himalayas lists the role without a country restriction.';
+    const url = item.applicationLink || item.guid;
+    if (!item.title || !item.description || !url) return [];
     return [makeJob({
-      id: `himalayas:${xmlText(item, ['guid']) || url || index}`,
+      id: `himalayas:${item.guid || url || index}`,
       source: 'Himalayas',
-      externalId: xmlText(item, ['guid']) || url || String(index),
-      title,
-      company: xmlText(item, ['himalayasJobs:companyName']) || 'Himalayas listing',
-      companyLogo: xmlAttribute(item, ['media:content'], 'url') || xmlText(item, ['himalayasJobs:companyLogo']) || undefined,
+      externalId: item.guid || url || String(index),
+      title: item.title,
+      company: item.companyName || 'Himalayas listing',
+      companyLogo: item.companyLogo,
       location,
-      remoteScope: scope.scope,
-      remoteEvidence: scope.evidence,
+      remoteScope,
+      remoteEvidence,
       url,
+      description: item.description,
+      tags: [...(item.categories ?? []), ...(item.parentCategories ?? []), ...(item.seniority ?? [])],
+      salary: salaryRange(item.minSalary, item.maxSalary, item.currency),
+      employmentType: item.employmentType,
+      postedAt: unixDate(item.pubDate),
+      active: !item.expiryDate || item.expiryDate * 1000 > Date.now()
+    })];
+  });
+}
+
+async function fetchElearningIndustry(terms: string[]): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: ElearningRelayJob[] }>('elearning-industry', terms);
+  return (data.jobs ?? []).flatMap((item) => {
+    if (!item.title || !item.description_html) return [];
+    const description = stripHtml(item.description_html);
+    const location = item.remote_required_location || item.location_name || 'Remote';
+    const remoteText = `${description}\n${location}`;
+    const detected = detectRemoteScope(remoteText, location);
+    const remoteScope: RemoteScope = item.remote_only || item.is_remote
+      ? classifyRemoteRequirement(item.remote_required_location, remoteText) === 'unknown'
+        ? detected.scope
+        : classifyRemoteRequirement(item.remote_required_location, remoteText)
+      : 'unknown';
+    const remoteEvidence = item.remote_only || item.is_remote
+      ? detected.evidence === 'No explicit remote statement found.'
+        ? 'eLearning Industry marks this role as remote; geographic eligibility requires review.'
+        : detected.evidence
+      : detected.evidence;
+    const canonicalUrl = `https://jobs.elearningindustry.com/job/${item.id}-${item.slug || normalize(item.title).replace(/\s+/g, '-')}`;
+    const active = item.is_published !== false && !item.is_draft && !item.is_filled && (!item.expires_on || new Date(item.expires_on).getTime() > Date.now());
+    return [makeJob({
+      id: `elearning-industry:${item.id}`,
+      source: 'eLearning Industry',
+      externalId: String(item.id),
+      title: item.title,
+      company: item.company_name || 'eLearning Industry listing',
+      companyLogo: item.company_logo,
+      location,
+      remoteScope,
+      remoteEvidence,
+      url: canonicalUrl,
       description,
-      tags: [...item.querySelectorAll('category')].map((node) => node.textContent?.trim() ?? '').filter(Boolean),
-      postedAt: xmlText(item, ['pubDate']),
-      active
+      tags: [item.category?.name, item.jobtype?.name, ...(item.tags ?? []).map((tag) => tag.name)].filter(Boolean) as string[],
+      salary: salaryRange(item.salary_min, item.salary_max, item.salary_currency, item.salary_description),
+      employmentType: item.jobtype?.name,
+      postedAt: item.published_at,
+      active,
+      contacts: item.apply_email ? [{ id: `email:${item.id}`, name: 'Application contact', role: 'Apply by email', email: item.apply_email }] : []
     })];
   });
 }
@@ -339,7 +457,8 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   const terms = settings.searchTerms.length ? settings.searchTerms : ROLE_TERMS;
   if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(terms) });
   if (settings.enabledSources.Jobicy !== false) tasks.push({ name: 'Jobicy', run: fetchJobicy });
-  if (settings.enabledSources.Himalayas !== false) tasks.push({ name: 'Himalayas', run: fetchHimalayas });
+  if (settings.enabledSources.Himalayas !== false) tasks.push({ name: 'Himalayas', run: () => fetchHimalayas(terms) });
+  if (settings.enabledSources['eLearning Industry'] !== false) tasks.push({ name: 'eLearning Industry', run: () => fetchElearningIndustry(terms) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
