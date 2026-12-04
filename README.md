@@ -6,7 +6,7 @@ Built for Gian Mario Pintus, based in Sennori, Italy, searching worldwide remote
 
 ## What it does
 
-The app covers eleven connected areas. The **dashboard** shows the strongest new roles, pipeline totals and follow-ups due. The **feed** aggregates Remotive, Jobicy and Arbeitnow through one normalised model, with filters for keyword, source, remote scope, seniority, date and minimum score. Every listing shows title, company, remote evidence, salary if stated, source, date and a link to the original.
+The app covers eleven connected areas. The **dashboard** shows the strongest new roles, pipeline totals and follow-ups due. The **feed** aggregates Remotive, Jobicy, Arbeitnow, Remote OK and We Work Remotely through one normalised model, with filters for keyword, source, remote scope, seniority, date and minimum score. Every listing shows title, company, remote evidence, salary if stated, source, date and a link to the original.
 
 Each job receives a transparent **0–100 match score** built from six weighted components: title fit (22), keyword coverage (28), remote scope (20), timezone overlap (10), salary signal (10) and recency (10). The job detail page explains every component, quotes the sentence that determined remote scope, and keeps notes, contacts, research and a dated timeline beside the original description.
 
@@ -43,7 +43,7 @@ On macOS, open the Preview or published URL in Chrome or Edge and choose **Insta
 
 The app is local-first, so unattended monitoring needs a runner you control. Two templates ship in `public/automation/` and are downloadable from the Automation page.
 
-`scan.mjs` is a dependency-free Node script that queries Remotive, Jobicy and Arbeitnow, normalises and scores the results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` runs it every six hours, uploads the outputs as artifacts and can email the digest if SMTP secrets are configured. Copy it to `.github/workflows/job-scan.yml` in your repository, enable Actions, and download `jobs.json` from the run to import into the app.
+`scan.mjs` is a dependency-free Node script that queries Remotive, Jobicy, Arbeitnow, Remote OK and We Work Remotely, normalises and scores the results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` runs it every six hours, uploads the outputs as artifacts and can email the digest if SMTP secrets are configured. Copy it to `.github/workflows/job-scan.yml` in your repository, enable Actions, and download `jobs.json` from the run to import into the app.
 
 `n8n-workflow.json` does the same in n8n: schedule trigger, three HTTP requests, a Code node for normalisation and scoring, a filter at score 40, a digest Code node and a Gmail node using `$env.DIGEST_EMAIL`. Import it, set the environment variable, and activate.
 

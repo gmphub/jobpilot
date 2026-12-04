@@ -23,6 +23,18 @@ async function getJson<T>(url: string): Promise<T> {
   }
 }
 
+async function getText(url: string): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/rss+xml, application/xml, text/xml' } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function makeJob(partial: Partial<Job> & Pick<Job, 'id' | 'source' | 'externalId' | 'title' | 'company' | 'url' | 'description'>): Job {
   const description = stripHtml(partial.description);
   const location = partial.location ?? 'Remote';
@@ -181,6 +193,42 @@ async function fetchArbeitnow(): Promise<Job[]> {
   });
 }
 
+
+interface RemoteOkJob {
+  id: string | number; slug?: string; position?: string; company?: string; company_logo?: string;
+  description?: string; tags?: string[]; location?: string; date?: string; url?: string;
+}
+
+async function fetchRemoteOk(): Promise<Job[]> {
+  const data = await getJson<(RemoteOkJob | { legal: string })[]>('https://remoteok.com/api');
+  return data.flatMap((item) => {
+    if (!('position' in item) || !item.position || !item.company || !item.description) return [];
+    const url = item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`;
+    const scope = detectRemoteScope(item.description, item.location ?? 'Remote');
+    return [makeJob({ id: `remoteok:${item.id}`, source: 'Remote OK', externalId: String(item.id), title: item.position,
+      company: item.company, companyLogo: item.company_logo, location: item.location || 'Remote', remoteScope: scope.scope,
+      remoteEvidence: scope.evidence, url, description: item.description, tags: item.tags ?? [], postedAt: item.date })];
+  });
+}
+
+function rssText(item: Element, selector: string): string {
+  return item.querySelector(selector)?.textContent?.trim() ?? '';
+}
+
+async function fetchWeWorkRemotely(): Promise<Job[]> {
+  const xml = await getText('https://weworkremotely.com/categories/remote-design-jobs.rss');
+  const document = new DOMParser().parseFromString(xml, 'application/xml');
+  return [...document.querySelectorAll('item')].flatMap((item, index) => {
+    const title = rssText(item, 'title'); const description = rssText(item, 'description'); const url = rssText(item, 'link');
+    if (!title || !description || !url) return [];
+    const location = rssText(item, 'region') || 'Remote';
+    const scope = detectRemoteScope(`${description}\n${location}`, location);
+    return [makeJob({ id: `wwr:${url || index}`, source: 'We Work Remotely', externalId: url || String(index), title,
+      company: title.split(':')[0] || 'We Work Remotely listing', location, remoteScope: scope.scope, remoteEvidence: scope.evidence,
+      url, description, tags: [rssText(item, 'category'), rssText(item, 'skills')].filter(Boolean), postedAt: rssText(item, 'pubDate') })];
+  });
+}
+
 const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
 
 export function isRelevantTitle(title: string): boolean {
@@ -196,6 +244,8 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(terms) });
   if (settings.enabledSources.Jobicy !== false) tasks.push({ name: 'Jobicy', run: fetchJobicy });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
+  if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
+  if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
 
   const results = await Promise.all(
     tasks.map(async (task) => {

@@ -2,8 +2,7 @@
 /**
  * GMP JobPilot — scheduled job scanner
  *
- * Runs on Node 20+ with no dependencies. Fetches three CORS-friendly public
- * job APIs, keeps Learning Experience Design / Instructional Design roles,
+ * Runs on Node 20+ with no dependencies. Fetches five public remote-job sources, keeps Learning Experience Design / Instructional Design roles,
  * scores them against a keyword profile, and writes:
  *   data/jobs.json    machine-readable feed (import it into the app)
  *   data/digest.md    human-readable digest (used as a GitHub step summary)
@@ -142,6 +141,17 @@ async function getJson(url) {
   return response.json();
 }
 
+async function getText(url) {
+  const response = await fetch(url, { headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'GMP-JobPilot/1.0' } });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+  return response.text();
+}
+
+const xmlValue = (xml, tag) => {
+  const match = xml.match(new RegExp(`<${tag}[^>]*>([\s\S]*?)</${tag}>`, 'i'));
+  return strip((match?.[1] ?? '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'));
+};
+
 async function remotive() {
   const terms = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
   const jobs = [];
@@ -202,6 +212,30 @@ async function jobicy() {
   return jobs;
 }
 
+async function remoteok() {
+  const data = await getJson('https://remoteok.com/api');
+  return (data ?? []).flatMap((item) => {
+    if (!item.position || !item.company || !item.description || !relevant(item.position)) return [];
+    const description = strip(item.description);
+    const scope = detectScope(description, item.location);
+    return [{ id: `remoteok:${item.id}`, source: 'Remote OK', title: item.position, company: item.company,
+      location: item.location || 'Remote', url: item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`,
+      postedAt: item.date, tags: item.tags ?? [], description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
+  });
+}
+
+async function weworkremotely() {
+  const xml = await getText('https://weworkremotely.com/categories/remote-design-jobs.rss');
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].flatMap(([, item], index) => {
+    const title = xmlValue(item, 'title'); const description = xmlValue(item, 'description'); const url = xmlValue(item, 'link');
+    if (!title || !description || !url || !relevant(title)) return [];
+    const location = xmlValue(item, 'region') || 'Remote'; const scope = detectScope(description, location);
+    return [{ id: `wwr:${url || index}`, source: 'We Work Remotely', title, company: title.split(':')[0] || 'We Work Remotely listing',
+      location, url, postedAt: xmlValue(item, 'pubDate'), tags: [xmlValue(item, 'category'), xmlValue(item, 'skills')].filter(Boolean),
+      description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
+  });
+}
+
 async function arbeitnow() {
   const data = await getJson('https://www.arbeitnow.com/api/job-board-api');
   const jobs = [];
@@ -257,10 +291,10 @@ function digest(jobs, errors) {
 
 async function main() {
   const errors = [];
-  const results = await Promise.allSettled([remotive(), jobicy(), arbeitnow()]);
+  const results = await Promise.allSettled([remotive(), jobicy(), arbeitnow(), remoteok(), weworkremotely()]);
   const jobs = [];
   results.forEach((result, index) => {
-    const name = ['Remotive', 'Jobicy', 'Arbeitnow'][index];
+    const name = ['Remotive', 'Jobicy', 'Arbeitnow', 'Remote OK', 'We Work Remotely'][index];
     if (result.status === 'fulfilled') jobs.push(...result.value);
     else errors.push(`${name}: ${result.reason?.message ?? result.reason}`);
   });
