@@ -5,6 +5,15 @@ import { daysAgo, truncate } from '../lib/text';
 import { ScoreRing } from './ScoreRing';
 import { ScopeTag, StatusPill } from './Badges';
 
+export function competencyLevel(title: string): string {
+  const value = title.toLowerCase();
+  if (/chief|head|director|principal|lead/.test(value)) return 'Lead / principal';
+  if (/senior|sr\.?\b/.test(value)) return 'Senior';
+  if (/junior|jr\.?\b|entry[- ]level|graduate/.test(value)) return 'Junior';
+  if (/associate|mid[- ]level|intermediate/.test(value)) return 'Mid-level';
+  return 'Professional';
+}
+
 interface Props {
   job: Job;
   active?: boolean;
@@ -30,11 +39,17 @@ export function JobRow({ job, active, compact }: Props) {
         <div className="row wrap mt-8">
           <ScopeTag scope={job.remoteScope} />
           <StatusPill status={job.status} />
+          <span className="mono">Level: {competencyLevel(job.title)}</span>
           {job.score ? <span className="mono">{job.score.verdict}</span> : null}
         </div>
       </div>
       <div className="job-side">
-        {job.salary ? <span className="job-salary">{job.salary}</span> : null}
+        <span className="job-salary">{job.salary || 'Salary not stated'}</span>
+        {job.url ? (
+          <a className="btn btn-sm" href={job.url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+            Apply
+          </a>
+        ) : null}
         <Link className="btn btn-ghost btn-sm" to={`/jobs/${encodeURIComponent(job.id)}`}>
           Open
         </Link>

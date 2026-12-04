@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
-import { JobRow, EmptyState } from '../components/JobRow';
+import { JobRow, EmptyState, competencyLevel } from '../components/JobRow';
 import { Modal } from '../components/Modal';
 import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
@@ -146,7 +146,7 @@ export function Feed() {
           ) : (
             <EmptyState
               title="No roles yet"
-              text="Load the starter set to explore the workflow, or scan Remotive, Jobicy and Arbeitnow for live vacancies."
+              text="Load the starter set to explore the workflow, or scan the live remote-job sources for vacancies."
               action={
                 <div className="row" style={{ justifyContent: 'center' }}>
                   <button className="btn" onClick={loadStarter}>
@@ -194,7 +194,10 @@ function Preview({ job, onDismiss }: { job: Job; onDismiss: () => void }) {
       <div className="row wrap mt-16">
         <ScopeTag scope={job.remoteScope} />
         <StatusPill status={job.status} />
+        <span className="mono">Level: {competencyLevel(job.title)}</span>
+        <span className="mono">Location: {job.location}</span>
         {job.salary ? <span className="job-salary">{job.salary}</span> : null}
+        {!job.salary ? <span className="job-salary">Salary not stated</span> : null}
       </div>
       <p className="job-snippet mt-16" style={{ WebkitLineClamp: 6, display: '-webkit-box' }}>
         {truncate(job.description, 520)}
@@ -208,6 +211,11 @@ function Preview({ job, onDismiss }: { job: Job; onDismiss: () => void }) {
         ))}
       </div>
       <div className="row mt-24">
+        {job.url ? (
+          <a className="btn" href={job.url} target="_blank" rel="noreferrer">
+            Apply
+          </a>
+        ) : null}
         <Link className="btn" to={`/jobs/${encodeURIComponent(job.id)}`}>
           Open workspace
         </Link>

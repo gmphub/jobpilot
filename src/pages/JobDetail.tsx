@@ -8,6 +8,7 @@ import { toast } from '../components/Toast';
 import { tailorCV } from '../lib/tailoring';
 import type { JobStatus } from '../types';
 import { daysAgo } from '../lib/text';
+import { competencyLevel } from '../components/JobRow';
 
 const STAGES: { value: JobStatus; label: string }[] = [
   { value: 'saved', label: 'Saved' },
@@ -269,6 +270,10 @@ export function JobDetail() {
               <div>
                 <dt>Salary</dt>
                 <dd>{job.salary ?? 'Not stated'}</dd>
+              </div>
+              <div>
+                <dt>Competency level</dt>
+                <dd>{competencyLevel(job.title)}</dd>
               </div>
               <div>
                 <dt>Source</dt>
