@@ -6,6 +6,7 @@ import { JobRow, EmptyState, type SeniorityCategory } from '../components/JobRow
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
 import { isItalyEligibleRemote } from '../lib/scoring';
+import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -228,7 +229,8 @@ export function Dashboard() {
                     <tr>
                       <th>Source</th>
                       <th>Status</th>
-                      <th className="right">Jobs</th>
+                      <th className="right">Fetched</th>
+                      <th className="right">In app</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -239,10 +241,21 @@ export function Dashboard() {
                           <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>{source.status}</span>
                         </td>
                         <td className="right">{source.count}</td>
+                        <td className="right"><strong>{source.visibleCount ?? '—'}</strong></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                <div className="mt-16">
+                  <div className="mono mb-8">Provided source directory</div>
+                  <div className="row wrap">
+                    {SOURCE_DIRECTORY.map((source) => (
+                      <a key={source.name} className="chip" href={source.jobsUrl} target="_blank" rel="noreferrer" title={source.description}>
+                        {source.name}
+                      </a>
+                    ))}
+                  </div>
+                </div>
               </>
             ) : (
               <p className="hint">

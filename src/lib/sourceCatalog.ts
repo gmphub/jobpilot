@@ -115,6 +115,13 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     description: 'Job-board software, not a job listing directory.'
   },
   {
+    name: 'Free-LLM GitHub',
+    rootUrl: 'https://github.com/nejib1/Free-LLM',
+    jobsUrl: 'https://github.com/nejib1/Free-LLM',
+    access: 'not-a-job-source',
+    description: 'LLM/model catalogue, not a jobs source; kept visible so the supplied link is accounted for.'
+  },
+  {
     name: 'SAP SuccessFactors',
     rootUrl: 'https://career4.successfactors.com/',
     jobsUrl: 'https://career4.successfactors.com/',

@@ -246,7 +246,7 @@ export function Settings() {
           <section className="card card-pad mt-16">
             <div className="mono mb-16">Install</div>
             <p className="small muted mb-16">
-              <strong>macOS:</strong> open JobPilot in Chrome or Edge and choose “Install GMP JobPilot” from the address
+              <strong>macOS:</strong> open JobPilot in Chrome or Edge and choose “Install gmp JobPilot” from the address
               bar, or File → Save as app in Safari 17+.
             </p>
             <p className="small muted mb-16">

@@ -28,6 +28,9 @@ export function useScan() {
         successful.map((result) => result.name),
         successful.flatMap((result) => result.jobs.map((job) => job.id))
       );
+      const retained = useStore.getState().jobs.filter(
+        (job) => job.active !== false && isItalyEligibleRemote(job) && job.status !== 'dismissed' && job.status !== 'rejected'
+      );
       const report: ScanReport = {
         startedAt,
         finishedAt: new Date().toISOString(),
@@ -38,6 +41,7 @@ export function useScan() {
           name: result.name,
           status: result.status,
           count: result.jobs.length,
+          visibleCount: retained.filter((job) => job.source === result.name).length,
           message: result.message
         }))
       };

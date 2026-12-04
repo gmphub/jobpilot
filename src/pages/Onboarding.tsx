@@ -67,7 +67,7 @@ export function Onboarding() {
             <span className="dot" />
           </div>
           <div className="brand-sub" style={{ color: 'rgba(246,242,234,.55)' }}>
-            GMP · Remote LXD / ID desk
+            gmp · Remote LXD / ID desk
           </div>
         </div>
         <div>

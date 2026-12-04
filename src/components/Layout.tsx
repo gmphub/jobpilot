@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
 import { isItalyEligibleRemote } from '../lib/scoring';
@@ -32,8 +32,10 @@ export function Layout() {
   const location = useLocation();
   const jobs = useStore((state) => state.jobs);
   const settings = useStore((state) => state.settings);
+  const lastScan = useStore((state) => state.lastScan);
   const updateSettings = useStore((state) => state.updateSettings);
   const { run, busy } = useScan();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   const counts = useMemo(
@@ -78,7 +80,7 @@ export function Layout() {
             Job<span style={{ fontStyle: 'italic' }}>Pilot</span>
             <span className="dot" />
           </div>
-          <div className="brand-sub">GMP · Remote LXD / ID desk</div>
+          <div className="brand-sub">gmp · Remote LXD / ID desk</div>
         </div>
         <nav className="nav" aria-label="Main">
           <div className="nav-label">Workspace</div>
@@ -110,6 +112,10 @@ export function Layout() {
             <button className="btn btn-ghost btn-sm" onClick={() => run()} disabled={busy} title="Refresh all enabled sources">
               <RefreshCw size={13} className={busy ? 'spin' : ''} />
               {busy ? 'Scanning…' : 'Scan now'}
+            </button>
+            <button className="btn btn-icon notification-button" onClick={() => navigate('/automation')} aria-label="Open notifications" title="Notifications">
+              <Bell size={15} />
+              {lastScan?.sources.some((source) => source.status === 'error') ? <span className="notification-dot" /> : null}
             </button>
             <button
               className="btn btn-icon"

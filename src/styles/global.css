@@ -1538,6 +1538,20 @@ ol {
   display: none;
 }
 
+.notification-button {
+  position: relative;
+}
+
+.notification-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .sidebar-close {
   display: none;
 }

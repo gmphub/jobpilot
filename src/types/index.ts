@@ -156,7 +156,7 @@ export interface ScanReport {
   fetched: number;
   added: number;
   updated: number;
-  sources: { name: string; status: 'ok' | 'error'; count: number; message?: string }[];
+  sources: { name: string; status: 'ok' | 'error'; count: number; visibleCount?: number; message?: string }[];
 }
 
 export interface AppState {
