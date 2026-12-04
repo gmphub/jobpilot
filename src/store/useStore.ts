@@ -185,7 +185,7 @@ export const useStore = create<Store>()(
               company: job.company,
               description: job.description,
               url: job.url,
-              salary: job.salary ?? previous.salary,
+              salary: job.salary,
               tags: job.tags,
               postedAt: job.postedAt,
               fetchedAt: job.fetchedAt,
