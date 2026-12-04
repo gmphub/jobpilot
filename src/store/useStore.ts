@@ -297,7 +297,7 @@ export const useStore = create<Store>()(
       importState: (state) =>
         set((current) => ({
           profile: state.profile ?? current.profile,
-          jobs: state.jobs ?? current.jobs,
+          jobs: (state.jobs ?? current.jobs).filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:')),
           preps: state.preps ?? current.preps,
           settings: { ...current.settings, ...(state.settings ?? {}) },
           lastScan: state.lastScan ?? current.lastScan
@@ -313,6 +313,7 @@ export const useStore = create<Store>()(
         return {
           ...current,
           ...saved,
+          jobs: (saved.jobs ?? current.jobs).filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:')),
           settings: { ...current.settings, ...(saved.settings ?? {}) }
         };
       },

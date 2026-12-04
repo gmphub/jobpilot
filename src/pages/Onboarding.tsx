@@ -4,7 +4,6 @@ import { ArrowRight, FileUp } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { extractPdfText } from '../lib/pdf';
 import { COMPETENCY_TAXONOMY, TARGET_TITLE_PATTERNS } from '../lib/constants';
-import { STARTER_JOBS } from '../lib/starterJobs';
 import { useScan } from '../hooks/useScan';
 import { toast } from '../components/Toast';
 
@@ -14,7 +13,6 @@ export function Onboarding() {
   const updateProfile = useStore((state) => state.updateProfile);
   const updateSettings = useStore((state) => state.updateSettings);
   const settings = useStore((state) => state.settings);
-  const upsertJobs = useStore((state) => state.upsertJobs);
   const { run } = useScan();
 
   const [step, setStep] = useState(0);
@@ -25,7 +23,6 @@ export function Onboarding() {
   const [detected, setDetected] = useState<string[]>([]);
   const [titles, setTitles] = useState<string[]>(profile.targetTitles);
   const [reading, setReading] = useState(false);
-  const [loadStarter, setLoadStarter] = useState(true);
   const [scanNow, setScanNow] = useState(true);
 
   async function readPdf(file: File) {
@@ -57,7 +54,6 @@ export function Onboarding() {
       targetTitles: titles
     });
     updateSettings({ onboardingComplete: true });
-    if (loadStarter) upsertJobs(STARTER_JOBS);
     navigate('/');
     if (scanNow) setTimeout(() => run(true), 400);
   }
@@ -209,10 +205,6 @@ export function Onboarding() {
             </div>
 
             <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
-              <span>Load illustrative starter roles to explore the workflow</span>
-              <input type="checkbox" checked={loadStarter} onChange={(event) => setLoadStarter(event.target.checked)} />
-            </label>
-            <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
               <span>Run a live scan now</span>
               <input type="checkbox" checked={scanNow} onChange={(event) => setScanNow(event.target.checked)} />
             </label>

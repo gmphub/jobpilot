@@ -6,7 +6,6 @@ import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityC
 import { Modal } from '../components/Modal';
 import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
-import { STARTER_JOBS } from '../lib/starterJobs';
 import { toast } from '../components/Toast';
 import { detectRemoteScope } from '../lib/scoring';
 import { truncate } from '../lib/text';
@@ -69,11 +68,6 @@ export function Feed() {
   }, [jobs, query, scope, minScore, source, sort, showClosed, seniority, settings.includeUnknownRemote]);
 
   const active = filtered.find((job) => job.id === activeId) ?? filtered[0];
-
-  function loadStarter() {
-    const { added } = upsertJobs(STARTER_JOBS);
-    toast(`${added} starter roles loaded`);
-  }
 
   return (
     <div className="page">
@@ -157,7 +151,7 @@ export function Feed() {
       <div className="feed-layout">
         <div>
           <div className="mono mb-16">
-            {filtered.length} role{filtered.length === 1 ? '' : 's'} · {jobs.filter((job) => job.source === 'Starter example').length ? 'starter examples included' : 'live data'}
+            {filtered.length} active role{filtered.length === 1 ? '' : 's'}
           </div>
           {filtered.length ? (
             <div className="job-list">
@@ -175,13 +169,10 @@ export function Feed() {
           ) : (
             <EmptyState
               title="No roles yet"
-              text="Load the starter set to explore the workflow, or scan the live remote-job sources for vacancies."
+              text="Scan the live remote-job sources for current vacancies."
               action={
                 <div className="row" style={{ justifyContent: 'center' }}>
-                  <button className="btn" onClick={loadStarter}>
-                    Load starter roles
-                  </button>
-                  <button className="btn btn-ghost" onClick={() => run()} disabled={busy}>
+                  <button className="btn" onClick={() => run()} disabled={busy}>
                     Scan sources
                   </button>
                 </div>

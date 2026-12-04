@@ -3,15 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, type SeniorityCategory } from '../components/JobRow';
-import { STARTER_JOBS } from '../lib/starterJobs';
-import { toast } from '../components/Toast';
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
 
 export function Dashboard() {
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
-  const upsertJobs = useStore((state) => state.upsertJobs);
   const lastScan = useStore((state) => state.lastScan);
   const { run, busy } = useScan();
   const [seniority, setSeniority] = useState<SeniorityCategory[]>([]);
@@ -34,11 +31,6 @@ export function Dashboard() {
     .filter((job) => job.followUpAt)
     .sort((a, b) => (a.followUpAt ?? '').localeCompare(b.followUpAt ?? ''))
     .slice(0, 4);
-
-  function loadStarter() {
-    const { added } = upsertJobs(STARTER_JOBS);
-    toast(`${added} starter roles loaded — scan for live jobs next`);
-  }
 
   const today = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   const headline = strong.length
@@ -147,13 +139,10 @@ export function Dashboard() {
           <EmptyState
             mark="01"
             title="The desk is empty"
-            text="Load a set of illustrative roles to explore the scoring, tailoring and letter workflow, or scan the live sources for current vacancies."
+            text="Scan the live remote-job sources for current vacancies."
             action={
               <div className="row" style={{ justifyContent: 'center' }}>
-                <button className="btn" onClick={loadStarter}>
-                  Load starter roles
-                </button>
-                <button className="btn btn-ghost" onClick={() => run()} disabled={busy}>
+                <button className="btn" onClick={() => run()} disabled={busy}>
                   Scan live sources
                 </button>
               </div>
