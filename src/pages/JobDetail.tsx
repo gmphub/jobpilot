@@ -221,6 +221,32 @@ export function JobDetail() {
 
         <aside className="detail-aside">
           <div className="card card-pad">
+            <div className="mono mb-16">Details</div>
+            <dl className="meta-table">
+              <div>
+                <dt>Posted</dt>
+                <dd>{job.postedAt ? new Date(job.postedAt).toLocaleDateString('en-GB') : 'Unknown'}</dd>
+              </div>
+              <div>
+                <dt>Type</dt>
+                <dd>{job.employmentType ?? '—'}</dd>
+              </div>
+              <div>
+                <dt>Salary</dt>
+                <dd>{job.salary ?? 'Not stated'}</dd>
+              </div>
+              <div>
+                <dt>Competency level</dt>
+                <dd>{competencyLevel(job.title)}</dd>
+              </div>
+              <div>
+                <dt>Source</dt>
+                <dd>{job.source}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="card card-pad mt-16">
             <div className="row-between mb-16">
               <div>
                 <div className="mono">Match score</div>
@@ -260,32 +286,6 @@ export function JobDetail() {
                 </span>
               ))}
             </div>
-          </div>
-
-          <div className="card card-pad mt-16">
-            <div className="mono mb-16">Details</div>
-            <dl className="meta-table">
-              <div>
-                <dt>Posted</dt>
-                <dd>{job.postedAt ? new Date(job.postedAt).toLocaleDateString('en-GB') : 'Unknown'}</dd>
-              </div>
-              <div>
-                <dt>Type</dt>
-                <dd>{job.employmentType ?? '—'}</dd>
-              </div>
-              <div>
-                <dt>Salary</dt>
-                <dd>{job.salary ?? 'Not stated'}</dd>
-              </div>
-              <div>
-                <dt>Competency level</dt>
-                <dd>{competencyLevel(job.title)}</dd>
-              </div>
-              <div>
-                <dt>Source</dt>
-                <dd>{job.source}</dd>
-              </div>
-            </dl>
           </div>
 
           <div className="card card-pad mt-16">

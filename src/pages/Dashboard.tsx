@@ -136,8 +136,8 @@ export function Dashboard() {
 
         {top.length ? (
           <div className="job-list">
-            {top.map((job) => (
-              <JobRow key={job.id} job={job} compact />
+            {top.map((job, index) => (
+              <JobRow key={job.id} job={job} compact position={index + 1} />
             ))}
           </div>
         ) : (

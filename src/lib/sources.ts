@@ -36,8 +36,16 @@ async function getText(url: string): Promise<string> {
 }
 
 function extractSalary(description: string): string | undefined {
-  const match = description.match(/(?:€|£|\$|USD|EUR|GBP)\s?\d[\d,.]*(?:\s*(?:-|–|—|to)\s*(?:€|£|\$|USD|EUR|GBP)?\s?\d[\d,.]*)?/i);
-  return match?.[0]?.replace(/\s+/g, ' ').trim();
+  const pattern = /(?:€|£|\$|USD|EUR|GBP)\s?\d[\d,.]*(?:\s*(?:-|–|—|to)\s*(?:€|£|\$|USD|EUR|GBP)?\s?\d[\d,.]*)?(?!\s*(?:[KMB]\b|million|billion))/gi;
+  for (const match of description.matchAll(pattern)) {
+    const index = match.index ?? 0;
+    const context = description.slice(Math.max(0, index - 90), index);
+    const tail = description.slice(index, index + match[0].length + 12);
+    if (/\d[\d,.]*\s*(?:[KMB]\b|million|billion)/i.test(tail)) continue;
+    if (/funding|raised|investment|valuation|revenue|million|billion/i.test(context)) continue;
+    return match[0].replace(/\s+/g, ' ').trim();
+  }
+  return undefined;
 }
 
 function makeJob(partial: Partial<Job> & Pick<Job, 'id' | 'source' | 'externalId' | 'title' | 'company' | 'url' | 'description'>): Job {

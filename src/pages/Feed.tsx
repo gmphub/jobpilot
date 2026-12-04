@@ -157,9 +157,9 @@ export function Feed() {
           </div>
           {filtered.length ? (
             <div className="job-list">
-              {filtered.map((job) => (
+              {filtered.map((job, index) => (
                 <div key={job.id} onClick={() => setActiveId(job.id)}>
-                  <JobRow job={job} active={active?.id === job.id} />
+                  <JobRow job={job} active={active?.id === job.id} position={index + 1} />
                 </div>
               ))}
             </div>
