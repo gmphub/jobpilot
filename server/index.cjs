@@ -262,7 +262,7 @@ async function fetchHigherEdJobs() {
     'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218',
     'https://www.higheredjobs.com/search/rss.cfm?JobCat=69'
   ], 'application/rss+xml, application/xml, text/xml', 10_000);
-  if (/incapsula|noindex\s*,\s*nofollow|_Incapsula_Resource|<html/i.test(xml) || !/<(?:rss|feed)\b/i.test(xml)) {
+  if (/incapsula|noindex\s*,\s*nofollow|_Incapsula_Resource|<html/i.test(xml) || !/<item\b/i.test(xml)) {
     return { source: 'HigherEdJobs', status: 'needs-re-authentication', jobs: [] };
   }
   return { source: 'HigherEdJobs', status: 'live', jobs: [] };
