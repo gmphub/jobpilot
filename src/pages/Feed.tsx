@@ -37,7 +37,11 @@ export function Feed() {
   const [minScore, setMinScore] = useState(settings.minScore);
   const [source, setSource] = useState('all');
   const [sort, setSort] = useState<'score' | 'date'>('score');
-  const [seniority, setSeniority] = useState<SeniorityCategory[]>([]);
+  const [seniority, setSeniority] = useState<SeniorityCategory[]>(() =>
+    (params.get('levels')?.split(',').filter((value): value is SeniorityCategory =>
+      ['entry', 'associate', 'mid-senior', 'director', 'executive'].includes(value)
+    ) ?? [])
+  );
   const [showClosed, setShowClosed] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -47,6 +51,7 @@ export function Feed() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = jobs.filter((job) => {
+      if (job.active === false) return false;
       if (!showClosed && (job.status === 'dismissed' || job.status === 'rejected')) return false;
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (!settings.includeUnknownRemote && job.remoteScope === 'unknown') return false;

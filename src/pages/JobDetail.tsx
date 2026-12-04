@@ -82,8 +82,9 @@ export function JobDetail() {
             <div className="row wrap mb-16">
               <ScopeTag scope={job.remoteScope} />
               <StatusPill status={job.status} />
+              <span className="mono">{job.active === false ? 'Inactive' : 'Active'}</span>
               <span className="mono">{job.source}</span>
-              {age !== undefined ? <span className="mono">{age === 0 ? 'Posted today' : `Posted ${age}d ago`}</span> : null}
+              {job.postedAt ? <span className="mono">Posted {new Date(job.postedAt).toLocaleDateString('en-GB')}</span> : age !== undefined ? <span className="mono">Posted {age === 0 ? 'today' : `${age}d ago`}</span> : null}
             </div>
             <h1 className="detail-title">{job.title}</h1>
             <div className="detail-company">

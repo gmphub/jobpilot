@@ -9,6 +9,7 @@ let scanning = false;
 export function useScan() {
   const settings = useStore((state) => state.settings);
   const upsertJobs = useStore((state) => state.upsertJobs);
+  const syncSourceActivity = useStore((state) => state.syncSourceActivity);
   const recordScan = useStore((state) => state.recordScan);
   const [busy, setBusy] = useState(false);
 
@@ -21,6 +22,11 @@ export function useScan() {
       const results = await scanSources(settings);
       const combined = filterRelevant(dedupeJobs(results.flatMap((result) => result.jobs)));
       const { added, updated } = upsertJobs(combined);
+      const successful = results.filter((result) => result.status === 'ok');
+      syncSourceActivity(
+        successful.map((result) => result.name),
+        successful.flatMap((result) => result.jobs.map((job) => job.id))
+      );
       const report: ScanReport = {
         startedAt,
         finishedAt: new Date().toISOString(),

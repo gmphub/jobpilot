@@ -51,6 +51,7 @@ function makeJob(partial: Partial<Job> & Pick<Job, 'id' | 'source' | 'externalId
     remoteScope: scope.scope,
     remoteEvidence: partial.remoteEvidence ?? scope.evidence,
     tags: partial.tags ?? [],
+    active: partial.active ?? true,
     postedAt: partial.postedAt,
     fetchedAt: new Date().toISOString(),
     status: 'new',

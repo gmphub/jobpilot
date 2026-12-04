@@ -1538,6 +1538,10 @@ ol {
   display: none;
 }
 
+.sidebar-close {
+  display: none;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1100px) {
@@ -1578,6 +1582,14 @@ ol {
 
   .sidebar.open {
     transform: none;
+  }
+
+  .sidebar-close {
+    display: inline-flex;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
   }
 
   .main {

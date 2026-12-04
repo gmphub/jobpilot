@@ -128,6 +128,7 @@ interface StoreActions {
   setProfile: (profile: Profile) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   upsertJobs: (jobs: Job[]) => { added: number; updated: number };
+  syncSourceActivity: (sources: string[], activeIds: string[]) => void;
   updateJob: (id: string, patch: Partial<Job>) => void;
   setJobStatus: (id: string, status: JobStatus) => void;
   removeJob: (id: string) => void;
@@ -199,6 +200,17 @@ export const useStore = create<Store>()(
         set({ jobs });
         return { added, updated };
       },
+
+      syncSourceActivity: (sources, activeIds) =>
+        set((state) => {
+          const sourceSet = new Set(sources);
+          const activeSet = new Set(activeIds);
+          return {
+            jobs: state.jobs.map((job) =>
+              sourceSet.has(job.source) ? { ...job, active: activeSet.has(job.id) } : job
+            )
+          };
+        }),
 
       updateJob: (id, patch) =>
         set((state) => ({

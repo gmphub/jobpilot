@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
-import { JobRow, EmptyState } from '../components/JobRow';
+import { JobRow, EmptyState, type SeniorityCategory } from '../components/JobRow';
 import { STARTER_JOBS } from '../lib/starterJobs';
 import { toast } from '../components/Toast';
 import { useScan } from '../hooks/useScan';
@@ -14,8 +14,17 @@ export function Dashboard() {
   const upsertJobs = useStore((state) => state.upsertJobs);
   const lastScan = useStore((state) => state.lastScan);
   const { run, busy } = useScan();
+  const [seniority, setSeniority] = useState<SeniorityCategory[]>([]);
 
-  const open = useMemo(() => jobs.filter((job) => job.status !== 'dismissed' && job.status !== 'rejected'), [jobs]);
+  const seniorityOptions: { value: SeniorityCategory; label: string }[] = [
+    { value: 'entry', label: 'Entry level' },
+    { value: 'associate', label: 'Associate' },
+    { value: 'mid-senior', label: 'Mid-Senior level' },
+    { value: 'director', label: 'Director' },
+    { value: 'executive', label: 'Executive' }
+  ];
+
+  const open = useMemo(() => jobs.filter((job) => job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected'), [jobs]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
@@ -66,6 +75,34 @@ export function Dashboard() {
           </Link>
         </div>
       </header>
+
+      <section className="card card-pad mb-16">
+        <div className="row-between">
+          <div>
+            <div className="mono">Search filters · choose up to 3</div>
+            <p className="hint mt-8">Filter by the standard experience categories used by major job boards.</p>
+          </div>
+          <Link
+            className="btn btn-ghost btn-sm"
+            to={`/feed${seniority.length ? `?levels=${seniority.join(',')}` : ''}`}
+          >
+            Open job feed
+          </Link>
+        </div>
+        <div className="row wrap mt-16">
+          {seniorityOptions.map((option) => (
+            <button
+              key={option.value}
+              className={`chip ${seniority.includes(option.value) ? 'on' : ''}`}
+              disabled={seniority.length >= 3 && !seniority.includes(option.value)}
+              onClick={() => setSeniority((current) => current.includes(option.value) ? current.filter((value) => value !== option.value) : [...current, option.value])}
+            >
+              {option.label}
+            </button>
+          ))}
+          {seniority.length ? <button className="chip" onClick={() => setSeniority([])}>Any</button> : null}
+        </div>
+      </section>
 
       <div className="stat-grid mb-16">
         <div className="stat">

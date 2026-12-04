@@ -44,12 +44,13 @@ export function JobRow({ job, active, compact }: Props) {
           <span className="company">{job.company}</span>
           <span>{job.location}</span>
           <span>{job.source}</span>
-          {age !== undefined ? <span>{age === 0 ? 'today' : `${age}d ago`}</span> : null}
+          {age !== undefined ? <span>Posted {job.postedAt ? new Date(job.postedAt).toLocaleDateString('en-GB') : age === 0 ? 'today' : `${age}d ago`}</span> : null}
         </div>
         {!compact ? <p className="job-snippet">{truncate(job.description, 220)}</p> : null}
         <div className="row wrap mt-8">
           <ScopeTag scope={job.remoteScope} />
           <StatusPill status={job.status} />
+          <span className="mono">{job.active === false ? 'Inactive' : 'Active'}</span>
           <span className="mono">Level: {competencyLevel(job.title)}</span>
           {job.score ? <span className="mono">{job.score.verdict}</span> : null}
         </div>

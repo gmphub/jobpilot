@@ -37,7 +37,7 @@ export function Layout() {
 
   const counts = useMemo(
     () => ({
-      feed: jobs.filter((job) => job.status !== 'dismissed' && job.status !== 'rejected').length,
+      feed: jobs.filter((job) => job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected').length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
     [jobs]
@@ -69,6 +69,9 @@ export function Layout() {
   return (
     <div className="shell">
       <aside className={`sidebar ${open ? 'open' : ''}`}>
+        <button className="btn btn-icon sidebar-close" onClick={() => setOpen(false)} aria-label="Close menu" title="Close menu">
+          <X size={16} />
+        </button>
         <div className="brand">
           <div className="brand-mark">
             Job<span style={{ fontStyle: 'italic' }}>Pilot</span>
@@ -79,7 +82,7 @@ export function Layout() {
         <nav className="nav" aria-label="Main">
           <div className="nav-label">Workspace</div>
           {NAV.map((item) => (
-            <NavLink key={item.path} to={item.path} end={item.path === '/'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+            <NavLink key={item.path} to={item.path} end={item.path === '/'} onClick={() => setOpen(false)} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <span className="nav-num">{item.num}</span>
               <span className="nav-text">{item.label}</span>
               {item.path === '/feed' && counts.feed ? <span className="nav-count">{counts.feed}</span> : null}

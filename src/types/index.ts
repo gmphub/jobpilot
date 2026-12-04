@@ -101,6 +101,7 @@ export interface Job {
   url: string;
   description: string;
   tags: string[];
+  active?: boolean;
   salary?: string;
   employmentType?: string;
   postedAt?: string;
