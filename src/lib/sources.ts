@@ -433,14 +433,47 @@ async function fetchRemoteOk(): Promise<Job[]> {
   });
 }
 
-function rssText(item: Element, selector: string): string {
-  return item.querySelector(selector)?.textContent?.trim() ?? '';
+type RssItem = Element | Record<string, string>;
+
+function decodeXml(value: string): string {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .trim();
+}
+
+function parseRssItems(xml: string): Record<string, string>[] {
+  const items: Record<string, string>[] = [];
+  for (const match of xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
+    const fields: Record<string, string> = {};
+    for (const field of ['title', 'description', 'link', 'region', 'category', 'skills', 'pubDate']) {
+      fields[field] = decodeXml(match[1].match(new RegExp(`<${field}[^>]*>([\\s\\S]*?)</${field}>`, 'i'))?.[1] ?? '');
+    }
+    items.push(fields);
+  }
+  return items;
+}
+
+function rssText(item: RssItem, selector: string): string {
+  if (typeof (item as Element).querySelector === 'function') return (item as Element).querySelector(selector)?.textContent?.trim() ?? '';
+  return (item as Record<string, string>)[selector] ?? '';
+}
+
+function rssItems(xml: string): RssItem[] {
+  if (typeof DOMParser !== 'undefined') {
+    const document = new DOMParser().parseFromString(xml, 'application/xml');
+    return [...document.querySelectorAll('item')];
+  }
+  return parseRssItems(xml);
 }
 
 async function fetchWeWorkRemotely(): Promise<Job[]> {
   const xml = await getText('https://weworkremotely.com/categories/remote-design-jobs.rss');
-  const document = new DOMParser().parseFromString(xml, 'application/xml');
-  return [...document.querySelectorAll('item')].flatMap((item, index) => {
+  return rssItems(xml).flatMap((item, index) => {
     const title = rssText(item, 'title'); const description = rssText(item, 'description'); const url = rssText(item, 'link');
     if (!title || !description || !url) return [];
     const location = rssText(item, 'region') || 'Remote';
@@ -453,8 +486,7 @@ async function fetchWeWorkRemotely(): Promise<Job[]> {
 
 async function fetchFoundever(): Promise<Job[]> {
   const xml = await getText('https://jobs.foundever.com/services/rss/category/?catid=9234100');
-  const document = new DOMParser().parseFromString(xml, 'application/xml');
-  return [...document.querySelectorAll('item')].flatMap((item, index) => {
+  return rssItems(xml).flatMap((item, index) => {
     const title = rssText(item, 'title');
     const description = rssText(item, 'description');
     const url = rssText(item, 'link');
