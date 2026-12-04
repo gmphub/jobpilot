@@ -24,6 +24,27 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     description: 'Specialist learning and development board collected through its structured remote-job API and expiry fields.'
   },
   {
+    name: 'HigherEdJobs',
+    rootUrl: 'https://www.higheredjobs.com/',
+    jobsUrl: 'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218',
+    access: 'automatic',
+    description: 'Instructional-design RSS feed polled through the relay; anti-bot responses are reported as needing re-authentication.'
+  },
+  {
+    name: 'TES',
+    rootUrl: 'https://www.tes.com/',
+    jobsUrl: 'https://www.tes.com/jobs',
+    access: 'automatic',
+    description: 'Active education-job sitemap sampled server-side and normalized when a matching job page remains active.'
+  },
+  {
+    name: 'Remote.co',
+    rootUrl: 'https://remote.co/',
+    jobsUrl: 'https://remote.co/remote-jobs/',
+    access: 'automatic',
+    description: 'Current-job sitemap sampled server-side; matching pages pass through the Italy/worldwide eligibility rules.'
+  },
+  {
     name: 'Welocalize',
     rootUrl: 'https://www.welocalize.com/',
     jobsUrl: 'https://www.welocalize.com/careers/',

@@ -55,6 +55,21 @@ async function fetchJson(url) {
   }
 }
 
+async function fetchText(url, accept = 'text/html, application/xml, text/xml', timeoutMs = REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: accept, 'User-Agent': 'gmp-jobpilot-relay/1.0 (+https://jobpilot-uks6zzfp.manus.space)' }
+    });
+    if (!response.ok) throw new Error(`Upstream HTTP ${response.status}`);
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function cached(key, loader) {
   const existing = cache.get(key);
   if (existing && existing.expiresAt > Date.now()) return existing.value;
@@ -137,6 +152,109 @@ async function fetchElearningIndustry(terms) {
   });
 }
 
+function htmlDecode(value) {
+  return value.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+function plainText(value) {
+  return htmlDecode(value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+}
+
+function sitemapEntries(xml) {
+  const entries = [];
+  const pattern = /<url>[\s\S]*?<loc>([^<]+)<\/loc>[\s\S]*?(?:<lastmod>([^<]+)<\/lastmod>)?[\s\S]*?<\/url>/gi;
+  for (const match of xml.matchAll(pattern)) entries.push({ url: htmlDecode(match[1]), lastmod: match[2] });
+  return entries;
+}
+
+function matchingEntries(entries, terms) {
+  const needles = terms.flatMap((term) => term.toLowerCase().split(/\s+/).filter((word) => word.length > 3));
+  return entries.filter((entry) => needles.some((needle) => entry.url.toLowerCase().includes(needle))).slice(0, 12);
+}
+
+function meta(html, name) {
+  const pattern = new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]+content=["']([^"']*)["']`, 'i');
+  return htmlDecode(html.match(pattern)?.[1] || '');
+}
+
+function jsonLd(html) {
+  const scripts = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  for (const match of scripts) {
+    try {
+      const parsed = JSON.parse(match[1].trim());
+      const values = Array.isArray(parsed) ? parsed : parsed['@graph'] || [parsed];
+      const job = values.find((value) => value && (value['@type'] === 'JobPosting' || (Array.isArray(value['@type']) && value['@type'].includes('JobPosting'))));
+      if (job) return job;
+    } catch (_) {
+      // Ignore malformed analytics JSON and continue with page metadata.
+    }
+  }
+  return {};
+}
+
+function scopeFor(text, location = '') {
+  const haystack = `${text} ${location}`.toLowerCase();
+  if (/worldwide|anywhere|global|international|location independent/.test(haystack)) return ['worldwide', 'Explicit worldwide/international wording.'];
+  if (/europe|emea|european union/.test(haystack)) return ['region', 'Europe/EMEA wording found on the listing.'];
+  if (/hybrid|on-site|onsite|in office/.test(haystack)) return ['onsite', 'On-site or hybrid wording found on the listing.'];
+  if (/remote|work from home|distributed/.test(haystack)) return ['unknown', 'The listing is remote but its eligible geography needs review.'];
+  return ['unknown', 'No explicit remote geography found on the listing.'];
+}
+
+async function scrapeSitemapSource(source, sitemapUrl, terms, sitemapTimeoutMs = 20_000) {
+  const xml = await fetchText(sitemapUrl, 'application/xml, text/xml', sitemapTimeoutMs);
+  const entries = matchingEntries(sitemapEntries(xml), terms);
+  const jobs = [];
+  for (let index = 0; index < entries.length; index += 5) {
+    const batch = await Promise.all(entries.slice(index, index + 5).map(async (entry) => {
+      try {
+        const html = await fetchText(entry.url);
+        const data = jsonLd(html);
+        const title = data.title || meta(html, 'og:title') || html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || '';
+        const description = plainText(data.description || meta(html, 'description') || '');
+        const location = typeof data.jobLocation === 'string' ? data.jobLocation : data.jobLocation?.address?.addressLocality || data.jobLocation?.address?.addressCountry || 'Remote';
+        const [remoteScope, remoteEvidence] = scopeFor(`${title} ${description}`, location);
+        if (!title || !description) return null;
+        return {
+          id: `${source}:${entry.url}`,
+          externalId: entry.url,
+          source,
+          title: plainText(title),
+          company: data.hiringOrganization?.name || source,
+          location,
+          description: description.slice(0, 5000),
+          url: entry.url,
+          postedAt: data.datePosted || entry.lastmod,
+          active: !data.validThrough || new Date(data.validThrough).getTime() > Date.now(),
+          remoteScope,
+          remoteEvidence,
+          salary: data.baseSalary?.value?.minValue && data.baseSalary?.value?.maxValue
+            ? `${data.baseSalary.currency || ''} ${data.baseSalary.value.minValue}–${data.baseSalary.value.maxValue}`.trim()
+            : undefined
+        };
+      } catch (_) {
+        return null;
+      }
+    }));
+    jobs.push(...batch.filter(Boolean));
+  }
+  return { source, fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+}
+
+async function fetchHigherEdJobs() {
+  const xml = await fetchText('https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218', 'application/rss+xml, application/xml, text/xml');
+  if (/incapsula|noindex,nofollow|_Incapsula_Resource/i.test(xml)) return { source: 'HigherEdJobs', status: 'needs-re-authentication', jobs: [] };
+  return { source: 'HigherEdJobs', status: 'live', jobs: [] };
+}
+
+async function fetchTes(terms) {
+  return cached(`tes:${terms.join('|')}`, () => scrapeSitemapSource('TES', 'https://www.tes.com/aws-sitemap-jobs-active.xml', terms));
+}
+
+async function fetchRemoteCo(terms) {
+  return cached(`remote-co:${terms.join('|')}`, () => scrapeSitemapSource('Remote.co', 'https://remote.co/latest-jobs-sitemap.xml', terms, 15_000));
+}
+
 function safeFilePath(urlPath) {
   const requested = decodeURIComponent(urlPath === '/' ? '/index.html' : urlPath);
   const candidate = path.normalize(path.join(DIST_DIR, requested));
@@ -173,6 +291,9 @@ function serveStatic(req, res) {
 async function handleRelay(requestUrl) {
   if (requestUrl.pathname === '/api/relay/himalayas') return fetchHimalayas(termsFrom(requestUrl));
   if (requestUrl.pathname === '/api/relay/elearning-industry') return fetchElearningIndustry(termsFrom(requestUrl));
+  if (requestUrl.pathname === '/api/relay/higheredjobs') return fetchHigherEdJobs();
+  if (requestUrl.pathname === '/api/relay/tes') return fetchTes(termsFrom(requestUrl));
+  if (requestUrl.pathname === '/api/relay/remote-co') return fetchRemoteCo(termsFrom(requestUrl));
   return null;
 }
 

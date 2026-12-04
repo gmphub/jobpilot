@@ -113,6 +113,9 @@ const defaultSettings: Settings = {
     Jobicy: true,
     Himalayas: true,
     'eLearning Industry': true,
+    HigherEdJobs: true,
+    TES: true,
+    'Remote.co': true,
     Arbeitnow: true,
     'Remote OK': true,
     'We Work Remotely': true,
@@ -319,7 +322,7 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'gmp-jobpilot-v1',
-      version: 2,
+      version: 3,
       migrate: (persisted) => {
         const saved = persisted as Partial<AppState>;
         return {
@@ -334,7 +337,10 @@ export const useStore = create<Store>()(
               ...defaultSettings.enabledSources,
               ...(saved.settings?.enabledSources ?? {}),
               Himalayas: true,
-              'eLearning Industry': true
+              'eLearning Industry': true,
+              HigherEdJobs: true,
+              TES: true,
+              'Remote.co': true
             }
           },
           lastScan: saved.lastScan

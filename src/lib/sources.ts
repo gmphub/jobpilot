@@ -236,6 +236,21 @@ interface ElearningRelayJob {
   jobtype?: { name?: string } | null;
 }
 
+interface SiteRelayJob {
+  id: string;
+  externalId?: string;
+  title: string;
+  company?: string;
+  location?: string;
+  description: string;
+  url: string;
+  postedAt?: string;
+  active?: boolean;
+  remoteScope?: RemoteScope;
+  remoteEvidence?: string;
+  salary?: string;
+}
+
 function unixDate(value?: number): string | undefined {
   return typeof value === 'number' ? new Date(value * 1000).toISOString() : undefined;
 }
@@ -341,6 +356,26 @@ async function fetchElearningIndustry(terms: string[]): Promise<Job[]> {
       contacts: item.apply_email ? [{ id: `email:${item.id}`, name: 'Application contact', role: 'Apply by email', email: item.apply_email }] : []
     })];
   });
+}
+
+async function fetchSiteRelay(source: string, path: string, terms: string[]): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: SiteRelayJob[]; status?: string }>(path, terms);
+  if (data.status && data.status !== 'live') throw new Error(`${source}: ${data.status.replace(/-/g, ' ')}`);
+  return (data.jobs ?? []).map((item) => makeJob({
+    id: item.id,
+    source,
+    externalId: item.externalId || item.id,
+    title: item.title,
+    company: item.company || source,
+    location: item.location || 'Remote',
+    remoteScope: item.remoteScope,
+    remoteEvidence: item.remoteEvidence,
+    url: item.url,
+    description: item.description,
+    salary: item.salary,
+    postedAt: item.postedAt,
+    active: item.active !== false
+  }));
 }
 
 interface ArbeitnowJob {
@@ -459,6 +494,9 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.Jobicy !== false) tasks.push({ name: 'Jobicy', run: fetchJobicy });
   if (settings.enabledSources.Himalayas !== false) tasks.push({ name: 'Himalayas', run: () => fetchHimalayas(terms) });
   if (settings.enabledSources['eLearning Industry'] !== false) tasks.push({ name: 'eLearning Industry', run: () => fetchElearningIndustry(terms) });
+  if (settings.enabledSources.HigherEdJobs !== false) tasks.push({ name: 'HigherEdJobs', run: () => fetchSiteRelay('HigherEdJobs', 'higheredjobs', terms) });
+  if (settings.enabledSources.TES !== false) tasks.push({ name: 'TES', run: () => fetchSiteRelay('TES', 'tes', terms) });
+  if (settings.enabledSources['Remote.co'] !== false) tasks.push({ name: 'Remote.co', run: () => fetchSiteRelay('Remote.co', 'remote-co', terms) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
