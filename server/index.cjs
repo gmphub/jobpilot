@@ -262,10 +262,21 @@ async function fetchHigherEdJobs() {
     'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218',
     'https://www.higheredjobs.com/search/rss.cfm?JobCat=69'
   ], 'application/rss+xml, application/xml, text/xml', 10_000);
-  if (/incapsula|noindex\s*,\s*nofollow|_Incapsula_Resource|<html/i.test(xml) || !/^\s*(?:<\?xml[^>]*>\s*)?<rss\b/i.test(xml) || !/<item\b/i.test(xml)) {
+  if (/incapsula|noindex\s*,\s*nofollow|_Incapsula_Resource|<html/i.test(xml) || !/^\s*(?:<\?xml[^>]*>\s*)?<rss\b/i.test(xml)) {
     return { source: 'HigherEdJobs', status: 'needs-re-authentication', jobs: [] };
   }
-  return { source: 'HigherEdJobs', status: 'live', jobs: [] };
+  const text = (block, tag) => plainText(block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'))?.[1] || '');
+  const jobs = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((match, index) => {
+    const block = match[1];
+    const title = text(block, 'title');
+    const url = text(block, 'link');
+    const description = text(block, 'description');
+    const location = text(block, 'location') || 'Remote';
+    if (!title || !url) return null;
+    const [remoteScope, remoteEvidence] = scopeFor(`${title} ${description}`, location);
+    return { id: `HigherEdJobs:${url || index}`, externalId: url, source: 'HigherEdJobs', title, company: 'HigherEdJobs', location, description, url, postedAt: text(block, 'pubDate'), active: true, remoteScope, remoteEvidence };
+  }).filter(Boolean);
+  return jobs.length ? { source: 'HigherEdJobs', status: 'live', jobs } : { source: 'HigherEdJobs', status: 'needs-re-authentication', jobs: [] };
 }
 
 async function fetchTes(terms) {
