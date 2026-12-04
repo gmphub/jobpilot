@@ -36,7 +36,13 @@ export function useScan() {
       };
       recordScan(report);
       if (!silent) {
-        toast(added ? `${added} new role${added === 1 ? '' : 's'} found` : 'Scan complete — no new roles yet');
+        toast(
+          added
+            ? `${added} new role${added === 1 ? '' : 's'} found`
+            : report.fetched
+              ? `Scan complete — ${report.fetched} listings checked, no new roles`
+              : 'Scan complete — enabled sources returned no listings'
+        );
       }
     } catch (error) {
       if (!silent) toast(error instanceof Error ? `Scan failed: ${error.message}` : 'Scan failed');

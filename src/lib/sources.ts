@@ -185,12 +185,15 @@ const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'l
 
 export function isRelevantTitle(title: string): boolean {
   const t = normalize(title);
-  return /(instructional|learning|curriculum|education|e-?learning|training|course)/.test(t) && /(design|developer|architect|experience|content|program)/.test(t);
+  const learningFamily = /(instructional|learning|curriculum|education|e-?learning|training|course|enablement)/.test(t);
+  const roleFamily = /(design|developer|architect|experience|content|program|specialist|partner|trainer|manager|lead)/.test(t);
+  return learningFamily && roleFamily;
 }
 
 export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   const tasks: { name: string; run: () => Promise<Job[]> }[] = [];
-  if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(ROLE_TERMS) });
+  const terms = settings.searchTerms.length ? settings.searchTerms : ROLE_TERMS;
+  if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(terms) });
   if (settings.enabledSources.Jobicy !== false) tasks.push({ name: 'Jobicy', run: fetchJobicy });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
 

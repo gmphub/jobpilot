@@ -75,11 +75,20 @@ export function Automation() {
           </div>
           <div className="row wrap mt-16">
             {lastScan.sources.map((source) => (
-              <span key={source.name} className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>
-                {source.name} · {source.count}
-              </span>
+              <div key={source.name} className="stack-sm">
+                <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>
+                  {source.name} · {source.count}
+                </span>
+                {source.message ? <span className="hint">{source.message}</span> : null}
+              </div>
             ))}
           </div>
+          {!lastScan.fetched ? (
+            <p className="hint mt-16">
+              No listings were returned by the enabled sources. This can be a temporary API block or simply a quiet
+              board; try again later or enable the scheduled GitHub Action/n8n runner.
+            </p>
+          ) : null}
         </div>
       ) : null}
 
