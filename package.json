@@ -33,6 +33,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^34.3.3",
     "electron-builder": "^26.0.12",
+    "playwright": "^1.65.2",
     "tsx": "^4.23.15",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
@@ -51,7 +52,9 @@
       "package.json"
     ],
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "category": "Office"
     }
   }
