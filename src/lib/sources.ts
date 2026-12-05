@@ -272,13 +272,15 @@ function classifyRemoteRequirement(requiredLocation: string | null | undefined, 
   return 'unknown';
 }
 
-async function fetchRelay<T>(path: string, terms: string[]): Promise<T> {
+async function fetchRelay<T>(path: string, terms: string[], proxyUrl = ''): Promise<T> {
   const query = terms.map((term) => `term=${encodeURIComponent(term)}`).join('&');
-  return getJson<T>(`/api/relay/${path}?${query}`);
+  const configuredBase = proxyUrl.trim().replace(/\/+$/, '');
+  const runtimeBase = typeof window === 'undefined' ? 'http://127.0.0.1:3000' : '';
+  return getJson<T>(`${configuredBase || runtimeBase}/api/relay/${path}?${query}`);
 }
 
-async function fetchHimalayas(terms: string[]): Promise<Job[]> {
-  const data = await fetchRelay<{ jobs: HimalayasRelayJob[] }>('himalayas', terms);
+async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: HimalayasRelayJob[] }>('himalayas', terms, proxyUrl);
   return (data.jobs ?? []).flatMap((item, index) => {
     const restrictions = (item.locationRestrictions ?? []).filter(Boolean);
     const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
@@ -316,8 +318,8 @@ async function fetchHimalayas(terms: string[]): Promise<Job[]> {
   });
 }
 
-async function fetchElearningIndustry(terms: string[]): Promise<Job[]> {
-  const data = await fetchRelay<{ jobs: ElearningRelayJob[] }>('elearning-industry', terms);
+async function fetchElearningIndustry(terms: string[], proxyUrl: string): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: ElearningRelayJob[] }>('elearning-industry', terms, proxyUrl);
   return (data.jobs ?? []).flatMap((item) => {
     if (!item.title || !item.description_html) return [];
     const description = stripHtml(item.description_html);
@@ -358,8 +360,8 @@ async function fetchElearningIndustry(terms: string[]): Promise<Job[]> {
   });
 }
 
-async function fetchSiteRelay(source: string, path: string, terms: string[]): Promise<Job[]> {
-  const data = await fetchRelay<{ jobs: SiteRelayJob[]; status?: string }>(path, terms);
+async function fetchSiteRelay(source: string, path: string, terms: string[], proxyUrl: string): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: SiteRelayJob[]; status?: string }>(path, terms, proxyUrl);
   if (data.status && data.status !== 'live') throw new Error(`${source}: ${data.status.replace(/-/g, ' ')}`);
   return (data.jobs ?? []).map((item) => makeJob({
     id: item.id,
@@ -524,11 +526,11 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   const terms = settings.searchTerms.length ? settings.searchTerms : ROLE_TERMS;
   if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(terms) });
   if (settings.enabledSources.Jobicy !== false) tasks.push({ name: 'Jobicy', run: fetchJobicy });
-  if (settings.enabledSources.Himalayas !== false) tasks.push({ name: 'Himalayas', run: () => fetchHimalayas(terms) });
-  if (settings.enabledSources['eLearning Industry'] !== false) tasks.push({ name: 'eLearning Industry', run: () => fetchElearningIndustry(terms) });
-  if (settings.enabledSources.HigherEdJobs !== false) tasks.push({ name: 'HigherEdJobs', run: () => fetchSiteRelay('HigherEdJobs', 'higheredjobs', terms) });
-  if (settings.enabledSources.TES !== false) tasks.push({ name: 'TES', run: () => fetchSiteRelay('TES', 'tes', terms) });
-  if (settings.enabledSources['Remote.co'] !== false) tasks.push({ name: 'Remote.co', run: () => fetchSiteRelay('Remote.co', 'remote-co', terms) });
+  if (settings.enabledSources.Himalayas !== false) tasks.push({ name: 'Himalayas', run: () => fetchHimalayas(terms, settings.proxyUrl) });
+  if (settings.enabledSources['eLearning Industry'] !== false) tasks.push({ name: 'eLearning Industry', run: () => fetchElearningIndustry(terms, settings.proxyUrl) });
+  if (settings.enabledSources.HigherEdJobs !== false) tasks.push({ name: 'HigherEdJobs', run: () => fetchSiteRelay('HigherEdJobs', 'higheredjobs', terms, settings.proxyUrl) });
+  if (settings.enabledSources.TES !== false) tasks.push({ name: 'TES', run: () => fetchSiteRelay('TES', 'tes', terms, settings.proxyUrl) });
+  if (settings.enabledSources['Remote.co'] !== false) tasks.push({ name: 'Remote.co', run: () => fetchSiteRelay('Remote.co', 'remote-co', terms, settings.proxyUrl) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });

@@ -37,6 +37,7 @@ export function Layout() {
   const { run, busy } = useScan();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const counts = useMemo(
     () => ({
@@ -65,6 +66,7 @@ export function Layout() {
 
   useEffect(() => {
     setOpen(false);
+    setNotificationsOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -131,10 +133,45 @@ export function Layout() {
               <RefreshCw size={13} className={busy ? 'spin' : ''} />
               {busy ? 'Scanning…' : 'Scan now'}
             </button>
-            <button className="btn btn-icon notification-button" onClick={() => navigate('/automation')} aria-label="Open notifications" title="Notifications">
-              <Bell size={15} />
-              {lastScan?.sources.some((source) => source.status === 'error') ? <span className="notification-dot" /> : null}
-            </button>
+            <div className="notification-wrap">
+              <button
+                className="btn btn-icon notification-button"
+                onClick={() => setNotificationsOpen((value) => !value)}
+                aria-label="Open notifications"
+                aria-expanded={notificationsOpen}
+                title="Notifications"
+              >
+                <Bell size={15} />
+                {lastScan?.sources.some((source) => source.status === 'error') ? <span className="notification-dot" /> : null}
+              </button>
+              {notificationsOpen ? (
+                <div className="notification-menu" role="menu" aria-label="Notifications">
+                  <div className="notification-menu-head">
+                    <strong>Notifications</strong>
+                    <span className="mono">{lastScan ? `${lastScan.fetched} checked` : 'No scan yet'}</span>
+                  </div>
+                  {lastScan?.sources.some((source) => source.status === 'error') ? (
+                    <div className="notification-item notification-error">
+                      <strong>Source access needs attention</strong>
+                      <span>{lastScan.sources.filter((source) => source.status === 'error').map((source) => source.name).join(', ')}</span>
+                    </div>
+                  ) : (
+                    <div className="notification-item">
+                      <strong>{lastScan ? 'Scan completed' : 'Ready to scan'}</strong>
+                      <span>{lastScan ? `Last scan ${new Date(lastScan.finishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Run a scan to refresh the feed.'}</span>
+                    </div>
+                  )}
+                  <div className="notification-actions">
+                    <button className="btn btn-ghost btn-sm" onClick={() => { setNotificationsOpen(false); void run(); }} disabled={busy}>
+                      {busy ? 'Scanning…' : 'Scan now'}
+                    </button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => { setNotificationsOpen(false); navigate('/settings'); }}>
+                      Source directory
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
             <button
               className="btn btn-icon"
               onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}

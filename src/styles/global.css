@@ -1542,6 +1542,57 @@ ol {
   position: relative;
 }
 
+.notification-wrap {
+  position: relative;
+}
+
+.notification-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 300px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 16px 36px rgba(20, 17, 15, 0.14);
+}
+
+.notification-menu-head,
+.notification-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.notification-menu-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.notification-item {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+  font-size: 13px;
+}
+
+.notification-item span {
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.notification-error strong {
+  color: var(--accent);
+}
+
+.notification-actions {
+  justify-content: flex-start;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
 .notification-dot {
   position: absolute;
   top: 6px;
