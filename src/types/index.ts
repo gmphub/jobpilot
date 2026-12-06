@@ -57,6 +57,53 @@ export interface ScoreComponent {
   reason: string;
 }
 
+export type CVCategory = 'lxd' | 'instructional-design' | 'teacher' | 'language-ability' | 'general';
+
+export interface CVAsset {
+  id: string;
+  label: string;
+  category: CVCategory;
+  fileName?: string;
+  mimeType?: string;
+  size?: number;
+  localDataUrl?: string;
+  extractedText?: string;
+  profile: Profile;
+  active: boolean;
+  defaultForCategories: CVCategory[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ATSPlatform = 'greenhouse' | 'lever' | 'ashby' | 'workable' | 'smartrecruiters' | 'generic';
+export type ApplicationDraftState = 'created' | 'assets-selected' | 'prepared' | 'needs-user-input' | 'ready-for-approval' | 'approved' | 'submitted' | 'confirmed' | 'blocked-by-login' | 'captcha-required' | 'unsupported-form' | 'duplicate-suspected' | 'submission-uncertain';
+
+export interface ApplicationAnswer {
+  id: string;
+  label: string;
+  value: string;
+  source: 'profile' | 'jobpilot-generated' | 'user-entered';
+  confidence: 'high' | 'medium' | 'low';
+  sensitive: boolean;
+  requiresApproval: boolean;
+}
+
+export interface ApplicationDraft {
+  id: string;
+  jobId: string;
+  ats: ATSPlatform;
+  state: ApplicationDraftState;
+  cvAssetId?: string;
+  coverLetter?: string;
+  answers: ApplicationAnswer[];
+  blockers: string[];
+  warnings: string[];
+  selectedReason: string;
+  evidence?: { screenshotPath?: string; fieldResultsPath?: string };
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ScoreResult {
   total: number;
   components: ScoreComponent[];
@@ -115,6 +162,8 @@ export interface Job {
   coverLetter?: string;
   coverLetterTone?: Tone;
   followUpAt?: string;
+  selectedCvId?: string;
+  applicationDraftId?: string;
   timeline: TimelineEvent[];
   contacts: Contact[];
 }
@@ -131,6 +180,9 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system';
   onboardingComplete: boolean;
   includeUnknownRemote: boolean;
+  dailyScanEnabled: boolean;
+  dailyScanTime: string;
+  notifyOnNewJobs: boolean;
 }
 
 export interface StarStory {
@@ -165,4 +217,6 @@ export interface AppState {
   preps: Record<string, InterviewPrep>;
   settings: Settings;
   lastScan?: ScanReport;
+  cvs: CVAsset[];
+  applicationDrafts: Record<string, ApplicationDraft>;
 }

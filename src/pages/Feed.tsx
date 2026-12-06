@@ -184,7 +184,7 @@ export function Feed() {
         </div>
 
         <aside className="feed-aside">
-          {active ? <Preview job={active} onDismiss={() => updateJob(active.id, { status: 'dismissed' })} /> : null}
+          {active ? <Preview job={active} onDismiss={() => updateJob(active.id, { status: 'dismissed' })} onApply={() => navigate(`/apply/${encodeURIComponent(active.id)}`)} /> : null}
         </aside>
       </div>
 
@@ -202,7 +202,7 @@ export function Feed() {
   );
 }
 
-function Preview({ job, onDismiss }: { job: Job; onDismiss: () => void }) {
+function Preview({ job, onDismiss, onApply }: { job: Job; onDismiss: () => void; onApply: () => void }) {
   return (
     <div className="card card-pad">
       <div className="row-between mb-16">
@@ -234,9 +234,9 @@ function Preview({ job, onDismiss }: { job: Job; onDismiss: () => void }) {
       </div>
       <div className="row mt-24">
         {job.url ? (
-          <a className="btn" href={job.url} target="_blank" rel="noreferrer">
+          <button className="btn" onClick={onApply}>
             Apply
-          </a>
+          </button>
         ) : null}
         <Link className="btn" to={`/jobs/${encodeURIComponent(job.id)}`}>
           Open workspace

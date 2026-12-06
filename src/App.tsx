@@ -11,6 +11,7 @@ import { Interview } from './pages/Interview';
 import { Automation } from './pages/Automation';
 import { Settings } from './pages/Settings';
 import { Onboarding } from './pages/Onboarding';
+import { ApplicationAssistant } from './pages/ApplicationAssistant';
 import { useStore } from './store/useStore';
 
 function Gate() {
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/feed" element={<Feed />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
+          <Route path="/apply/:id" element={<ApplicationAssistant />} />
           <Route path="/pipeline" element={<Pipeline />} />
           <Route path="/cv" element={<CVStudio />} />
           <Route path="/cover-letter" element={<CoverLetter />} />

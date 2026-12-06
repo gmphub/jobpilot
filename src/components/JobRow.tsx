@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { Job } from '../types';
 import { daysAgo, truncate } from '../lib/text';
@@ -35,6 +35,7 @@ interface Props {
 }
 
 export function JobRow({ job, active, compact, position }: Props) {
+  const navigate = useNavigate();
   const age = daysAgo(job.postedAt);
   return (
     <article className={`job-row ${active ? 'is-active' : ''}`}>
@@ -64,9 +65,9 @@ export function JobRow({ job, active, compact, position }: Props) {
       <div className="job-side">
         <span className="job-salary">{job.salary || 'Salary not stated'}</span>
         {job.url ? (
-          <a className="btn btn-sm" href={job.url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+          <button className="btn btn-sm" onClick={(event) => { event.stopPropagation(); navigate(`/apply/${encodeURIComponent(job.id)}`); }}>
             Apply
-          </a>
+          </button>
         ) : null}
         <Link className="btn btn-ghost btn-sm" to={`/jobs/${encodeURIComponent(job.id)}`}>
           Open

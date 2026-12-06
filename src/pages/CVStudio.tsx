@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Copy, FileDown, Printer, Wand2 } from 'lucide-react';
+import { Check, Copy, FileDown, Printer, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
 import { copyText, downloadText, escapeHtml, printHtml } from '../lib/export';
 import { toast } from '../components/Toast';
-import type { Experience, Profile, TailoredBullet } from '../types';
+import { extractPdfText } from '../lib/pdf';
+import type { CVCategory, Experience, Profile, TailoredBullet } from '../types';
 
 export function CVStudio() {
   const [params, setParams] = useSearchParams();
   const profile = useStore((state) => state.profile);
   const jobs = useStore((state) => state.jobs);
+  const cvs = useStore((state) => state.cvs);
   const updateProfile = useStore((state) => state.updateProfile);
+  const updateCv = useStore((state) => state.updateCv);
+  const upsertCv = useStore((state) => state.upsertCv);
+  const updateJob = useStore((state) => state.updateJob);
   const saveTailored = useStore((state) => state.saveTailored);
 
   const [tab, setTab] = useState<'master' | 'tailor'>('master');
@@ -24,15 +29,18 @@ export function CVStudio() {
   const [bullets, setBullets] = useState<TailoredBullet[]>([]);
   const [generated, setGenerated] = useState(false);
 
+  const selectedCvId = job?.selectedCvId ?? cvs.find((cv) => cv.defaultForCategories.includes('lxd'))?.id;
+  const selectedCv = cvs.find((cv) => cv.id === selectedCvId);
+  const tailoringProfile = selectedCv?.profile ?? profile;
+  const result = useMemo(() => (job ? tailorCV(job, tailoringProfile) : undefined), [job, tailoringProfile]);
+
   useEffect(() => {
-    setDraft(profile);
-  }, [profile]);
+    setDraft(selectedCv?.profile ?? profile);
+  }, [profile, selectedCv]);
 
   useEffect(() => {
     if (jobId) setTab('tailor');
   }, [jobId]);
-
-  const result = useMemo(() => (job ? tailorCV(job, profile) : undefined), [job, profile]);
 
   function patch(patchValue: Partial<Profile>) {
     setDraft((current) => ({ ...current, ...patchValue }));
@@ -40,10 +48,22 @@ export function CVStudio() {
   }
 
   function saveMaster() {
+    if (selectedCv) updateCv(selectedCv.id, { profile: draft });
     updateProfile(draft);
     setDirty(false);
     setTimeout(rescoreAll, 50);
     toast('Master CV saved and all scores refreshed');
+  }
+
+  async function uploadCv(file: File) {
+    const category = window.prompt('Category: lxd, instructional-design, teacher, language-ability or general', 'lxd') as CVCategory | null;
+    if (!category) return;
+    let extractedText = '';
+    try { extractedText = file.type === 'application/pdf' ? await extractPdfText(file) : await file.text(); } catch { toast('CV added, but text extraction was not available'); }
+    const localDataUrl = await new Promise<string>((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : ''); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
+    const now = new Date().toISOString();
+    upsertCv({ id: `cv:${Date.now()}`, label: file.name.replace(/\.[^.]+$/, ''), category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now });
+    toast(`${file.name} added to CV library`);
   }
 
   function generate() {
@@ -157,6 +177,15 @@ export function CVStudio() {
       {tab === 'master' ? (
         <div className="split">
           <div className="stack">
+            <div className="card card-pad">
+              <div className="section-head"><span className="section-num">00</span><h2 className="section-title">CV library</h2><span className="section-rule" /></div>
+              <p className="hint mb-16">Upload separate CVs for LXD, instructional design, teaching and language roles. Files stay in this browser.</p>
+              <input id="cv-upload" className="hidden" type="file" accept=".pdf,.doc,.docx,.txt" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadCv(file); event.currentTarget.value = ''; }} />
+              <div className="stack-sm mb-16">
+                {cvs.map((cv) => <div key={cv.id} className="row-between small"><span><strong>{cv.label}</strong><br /><span className="hint">{cv.category} · {cv.fileName ?? 'profile data'}</span></span><label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label></div>)}
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => document.getElementById('cv-upload')?.click()}><Upload size={13} /> Upload another CV</button>
+            </div>
             <div className="card card-pad">
               <div className="section-head">
                 <span className="section-num">01</span>
@@ -370,6 +399,10 @@ export function CVStudio() {
                 </option>
               ))}
             </select>
+            {job ? <select className="select" value={job.selectedCvId ?? selectedCvId ?? ''} onChange={(event) => updateJob(job.id, { selectedCvId: event.target.value || undefined })} aria-label="Master CV for this job">
+              <option value="">Select master CV…</option>
+              {cvs.filter((cv) => cv.active).map((cv) => <option key={cv.id} value={cv.id}>{cv.label} · {cv.category}</option>)}
+            </select> : null}
             <button className="btn" onClick={generate} disabled={!job}>
               <Wand2 size={14} /> Generate tailoring
             </button>

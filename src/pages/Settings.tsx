@@ -128,13 +128,18 @@ export function Settings() {
               <input type="checkbox" checked={settings.includeUnknownRemote} onChange={(event) => updateSettings({ includeUnknownRemote: event.target.checked })} />
             </label>
             <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
-              <span>
-                <strong>Automatic scanning</strong>
-                <br />
-                <span className="hint">Scan on launch and every 30 minutes while open</span>
-              </span>
+              <span><strong>Automatic scanning</strong><br /><span className="hint">Scan on launch and every 30 minutes while open</span></span>
               <input type="checkbox" checked={settings.scanOnOpen} onChange={(event) => updateSettings({ scanOnOpen: event.target.checked })} />
             </label>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span><strong>Daily unattended scan</strong><br /><span className="hint">Runs at 08:00 Europe/Rome even when this app is closed</span></span>
+              <input type="checkbox" checked={settings.dailyScanEnabled} onChange={(event) => updateSettings({ dailyScanEnabled: event.target.checked })} />
+            </label>
+            <div className="form-grid mt-16">
+              <div className="field"><label>Daily scan time</label><input className="input" type="time" value={settings.dailyScanTime} onChange={(event) => updateSettings({ dailyScanTime: event.target.value })} /></div>
+              <label className="row small" style={{ alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={settings.notifyOnNewJobs} onChange={(event) => updateSettings({ notifyOnNewJobs: event.target.checked })} /> Notify only when new eligible roles are found</label>
+            </div>
+            <p className="hint mt-16">The durable daily schedule is active. Notifications arrive in this task; the local popup appears when the app is open.</p>
           </section>
 
           <section className="card card-pad">

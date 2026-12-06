@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AppState, Job, JobStatus, InterviewPrep, Profile, ScanReport, Settings, TailoredBullet } from '../types';
+import type { AppState, ApplicationDraft, CVAsset, Job, JobStatus, InterviewPrep, Profile, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs, filterRelevant } from '../lib/sources';
 import { rescoreJobs, scoreJob } from '../lib/scoring';
 import { normalize } from '../lib/text';
@@ -133,7 +133,23 @@ const defaultSettings: Settings = {
   digestEmail: 'gmpintus@gmail.com',
   theme: 'light',
   onboardingComplete: false,
-  includeUnknownRemote: true
+  includeUnknownRemote: true,
+  dailyScanEnabled: true,
+  dailyScanTime: '08:00',
+  notifyOnNewJobs: true
+};
+
+const defaultCv: CVAsset = {
+  id: 'cv-master-default',
+  label: 'Master CV — Learning Experience Design',
+  category: 'lxd',
+  fileName: 'profile-editor',
+  mimeType: 'text/plain',
+  profile: defaultProfile,
+  active: true,
+  defaultForCategories: ['lxd', 'general'],
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString()
 };
 
 interface StoreActions {
@@ -147,6 +163,11 @@ interface StoreActions {
   removeJob: (id: string) => void;
   saveTailored: (id: string, summary: string, bullets: TailoredBullet[]) => void;
   saveCoverLetter: (id: string, letter: string) => void;
+  upsertCv: (cv: CVAsset) => void;
+  updateCv: (id: string, patch: Partial<CVAsset>) => void;
+  removeCv: (id: string) => void;
+  createApplicationDraft: (draft: ApplicationDraft) => void;
+  updateApplicationDraft: (id: string, patch: Partial<ApplicationDraft>) => void;
   getPrep: (jobId: string) => InterviewPrep;
   updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
   recordScan: (report: ScanReport) => void;
@@ -172,6 +193,8 @@ export const useStore = create<Store>()(
       preps: {},
       settings: defaultSettings,
       lastScan: undefined,
+      cvs: [defaultCv],
+      applicationDrafts: {},
 
       updateProfile: (patch) =>
         set((state) => ({ profile: { ...state.profile, ...patch, updatedAt: new Date().toISOString() } })),
@@ -297,6 +320,21 @@ export const useStore = create<Store>()(
           )
         })),
 
+      upsertCv: (cv) => set((state) => ({ cvs: [...state.cvs.filter((item) => item.id !== cv.id), cv] })),
+
+      updateCv: (id, patch) => set((state) => ({ cvs: state.cvs.map((cv) => cv.id === id ? { ...cv, ...patch, updatedAt: new Date().toISOString() } : cv) })),
+
+      removeCv: (id) => set((state) => ({ cvs: state.cvs.length <= 1 ? state.cvs : state.cvs.filter((cv) => cv.id !== id) })),
+
+      createApplicationDraft: (draft) => set((state) => ({
+        applicationDrafts: { ...state.applicationDrafts, [draft.id]: draft },
+        jobs: state.jobs.map((job) => job.id === draft.jobId ? { ...job, applicationDraftId: draft.id, selectedCvId: draft.cvAssetId } : job)
+      })),
+
+      updateApplicationDraft: (id, patch) => set((state) => ({
+        applicationDrafts: { ...state.applicationDrafts, [id]: { ...state.applicationDrafts[id], ...patch, updatedAt: new Date().toISOString() } }
+      })),
+
       getPrep: (jobId) => get().preps[jobId] ?? emptyPrep(jobId),
 
       updatePrep: (jobId, patch) =>
@@ -315,14 +353,16 @@ export const useStore = create<Store>()(
           jobs: (state.jobs ?? current.jobs).filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:')),
           preps: state.preps ?? current.preps,
           settings: { ...current.settings, ...(state.settings ?? {}) },
-          lastScan: state.lastScan ?? current.lastScan
+          lastScan: state.lastScan ?? current.lastScan,
+          cvs: state.cvs?.length ? state.cvs : current.cvs,
+          applicationDrafts: state.applicationDrafts ?? current.applicationDrafts
         })),
 
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined })
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {} })
     }),
     {
       name: 'gmp-jobpilot-v1',
-      version: 3,
+      version: 4,
       migrate: (persisted) => {
         const saved = persisted as Partial<AppState>;
         return {
@@ -343,7 +383,9 @@ export const useStore = create<Store>()(
               'Remote.co': true
             }
           },
-          lastScan: saved.lastScan
+          lastScan: saved.lastScan,
+          cvs: saved.cvs?.length ? saved.cvs : [defaultCv],
+          applicationDrafts: saved.applicationDrafts ?? {}
         };
       },
       merge: (persisted, current) => {
@@ -359,7 +401,9 @@ export const useStore = create<Store>()(
               ...current.settings.enabledSources,
               ...(saved.settings?.enabledSources ?? {})
             }
-          }
+          },
+          cvs: saved.cvs?.length ? saved.cvs : current.cvs,
+          applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts
         };
       },
       partialize: (state) => ({
@@ -367,7 +411,9 @@ export const useStore = create<Store>()(
         jobs: state.jobs,
         preps: state.preps,
         settings: state.settings,
-        lastScan: state.lastScan
+        lastScan: state.lastScan,
+        cvs: state.cvs,
+        applicationDrafts: state.applicationDrafts
       })
     }
   )

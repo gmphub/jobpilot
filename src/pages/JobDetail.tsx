@@ -76,6 +76,15 @@ export function JobDetail() {
         <ArrowLeft size={12} /> Back to feed
       </Link>
 
+      <div className="card card-pad mb-16">
+        <div className="mono mb-16">Application stage</div>
+        <select className="select" value={job.status} onChange={(event) => setJobStatus(job.id, event.target.value as JobStatus)}>
+          <option value="new">New</option>
+          {STAGES.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
+          <option value="dismissed">Dismissed</option>
+        </select>
+      </div>
+
       <div className="detail-grid">
         <div>
           <header className="detail-head">
@@ -96,11 +105,7 @@ export function JobDetail() {
                   Save to pipeline
                 </button>
               ) : null}
-              {job.url ? (
-                <a className="btn" href={job.url} target="_blank" rel="noreferrer">
-                  Apply
-                </a>
-              ) : null}
+              {job.url ? <button className="btn" onClick={() => navigate(`/apply/${encodeURIComponent(job.id)}`)}>Apply</button> : null}
               <button className="btn btn-ghost" onClick={tailor}>
                 <PenLine size={14} /> Tailor CV
               </button>
@@ -315,27 +320,8 @@ export function JobDetail() {
           </div>
 
           <div className="card card-pad mt-16">
-            <div className="mono mb-16">Application stage</div>
-            <select className="select" value={job.status} onChange={(event) => setJobStatus(job.id, event.target.value as JobStatus)}>
-              <option value="new">New</option>
-              {STAGES.map((stage) => (
-                <option key={stage.value} value={stage.value}>
-                  {stage.label}
-                </option>
-              ))}
-              <option value="dismissed">Dismissed</option>
-            </select>
-            <div className="field mt-16">
-              <label>Follow-up date</label>
-              <input
-                className="input"
-                type="date"
-                value={job.followUpAt ? job.followUpAt.slice(0, 10) : ''}
-                onChange={(event) => updateJob(job.id, { followUpAt: event.target.value ? new Date(event.target.value).toISOString() : undefined })}
-              />
-            </div>
             <button
-              className="btn btn-ghost btn-sm mt-16"
+              className="btn btn-ghost btn-sm"
               onClick={() => {
                 if (confirm('Remove this job from the workspace?')) {
                   removeJob(job.id);
