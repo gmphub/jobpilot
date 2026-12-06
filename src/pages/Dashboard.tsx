@@ -5,12 +5,13 @@ import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, type SeniorityCategory } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
-import { isItalyEligibleRemote } from '../lib/scoring';
+import { isExcludedByProfile, isItalyEligibleRemote } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 
 export function Dashboard() {
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
+  const profile = useStore((state) => state.profile);
   const lastScan = useStore((state) => state.lastScan);
   const { run, busy } = useScan();
   const [seniority, setSeniority] = useState<SeniorityCategory[]>([]);
@@ -24,7 +25,7 @@ export function Dashboard() {
     { value: 'freelancer', label: 'Freelancer' }
   ];
 
-  const open = useMemo(() => jobs.filter((job) => isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected'), [jobs]);
+  const open = useMemo(() => jobs.filter((job) => !isExcludedByProfile(job, profile) && isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected'), [jobs, profile]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
@@ -236,12 +237,12 @@ export function Dashboard() {
                   <tbody>
                     {lastScan.sources.map((source) => (
                       <tr key={source.name}>
-                        <td>{source.name}</td>
+                        <td><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.name}</Link></td>
                         <td>
                           <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>{source.status}</span>
                         </td>
-                        <td className="right">{source.count}</td>
-                        <td className="right"><strong>{source.visibleCount ?? jobs.filter((job) => job.source === source.name && job.active !== false && isItalyEligibleRemote(job) && job.status !== 'dismissed' && job.status !== 'rejected').length}</strong></td>
+                        <td className="right"><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.count}</Link></td>
+                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.visibleCount ?? jobs.filter((job) => job.source === source.name && !isExcludedByProfile(job, profile) && job.active !== false && isItalyEligibleRemote(job) && job.status !== 'dismissed' && job.status !== 'rejected').length}</Link></strong></td>
                       </tr>
                     ))}
                   </tbody>

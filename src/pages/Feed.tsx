@@ -8,7 +8,7 @@ import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { detectRemoteScope } from '../lib/scoring';
-import { isItalyEligibleRemote } from '../lib/scoring';
+import { isExcludedByProfile, isItalyEligibleRemote } from '../lib/scoring';
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
@@ -28,6 +28,7 @@ export function Feed() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
+  const profile = useStore((state) => state.profile);
   const upsertJobs = useStore((state) => state.upsertJobs);
   const updateJob = useStore((state) => state.updateJob);
   const settings = useStore((state) => state.settings);
@@ -36,7 +37,7 @@ export function Feed() {
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [scope, setScope] = useState<ScopeFilter>('all');
   const [minScore, setMinScore] = useState(settings.minScore);
-  const [source, setSource] = useState('all');
+  const [source, setSource] = useState(params.get('source') ?? 'all');
   const [sort, setSort] = useState<'score' | 'date'>('score');
   const [seniority, setSeniority] = useState<SeniorityCategory[]>(() =>
     (params.get('levels')?.split(',').filter((value): value is SeniorityCategory =>
@@ -54,6 +55,7 @@ export function Feed() {
     const list = jobs.filter((job) => {
       if (job.active === false) return false;
       if (!isItalyEligibleRemote(job)) return false;
+      if (isExcludedByProfile(job, profile)) return false;
       if (!showClosed && (job.status === 'dismissed' || job.status === 'rejected')) return false;
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (!settings.includeUnknownRemote && job.remoteScope === 'unknown') return false;
@@ -68,7 +70,7 @@ export function Feed() {
         ? (b.score?.total ?? 0) - (a.score?.total ?? 0)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
-  }, [jobs, query, scope, minScore, source, sort, showClosed, seniority, settings.includeUnknownRemote]);
+  }, [jobs, profile, query, scope, minScore, source, sort, showClosed, seniority, settings.includeUnknownRemote]);
 
   const active = filtered.find((job) => job.id === activeId) ?? filtered[0];
 

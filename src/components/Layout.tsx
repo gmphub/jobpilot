@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
-import { isItalyEligibleRemote } from '../lib/scoring';
+import { isExcludedByProfile, isItalyEligibleRemote } from '../lib/scoring';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -31,6 +31,7 @@ const TITLES: Record<string, string> = {
 export function Layout() {
   const location = useLocation();
   const jobs = useStore((state) => state.jobs);
+  const profile = useStore((state) => state.profile);
   const settings = useStore((state) => state.settings);
   const lastScan = useStore((state) => state.lastScan);
   const updateSettings = useStore((state) => state.updateSettings);
@@ -38,13 +39,14 @@ export function Layout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
 
   const counts = useMemo(
     () => ({
-      feed: jobs.filter((job) => isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected').length,
+      feed: jobs.filter((job) => !isExcludedByProfile(job, profile) && isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected').length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
-    [jobs]
+    [jobs, profile]
   );
 
   useEffect(() => {
@@ -68,6 +70,12 @@ export function Layout() {
     setOpen(false);
     setNotificationsOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    const onUpdate = () => setUpdateAvailable(true);
+    window.addEventListener('jobpilot:update-available', onUpdate);
+    return () => window.removeEventListener('jobpilot:update-available', onUpdate);
+  }, []);
 
   useEffect(() => {
     if (!settings.scanOnOpen) return;
@@ -129,6 +137,15 @@ export function Layout() {
             JobPilot / <strong>{title}</strong>
           </div>
           <div className="topbar-actions">
+            {updateAvailable ? (
+              <button
+                className="btn btn-sm"
+                onClick={() => { void navigator.serviceWorker?.getRegistration().then((registration) => registration?.update()).finally(() => window.location.reload()); }}
+                title="Reload to activate the published update"
+              >
+                Update available
+              </button>
+            ) : null}
             <button className="btn btn-ghost btn-sm" onClick={() => run()} disabled={busy} title="Refresh all enabled sources">
               <RefreshCw size={13} className={busy ? 'spin' : ''} />
               {busy ? 'Scanning…' : 'Scan now'}

@@ -42,7 +42,7 @@ const defaultProfile: Profile = {
     'E-Learning Designer',
     'Curriculum Designer'
   ],
-  excludeKeywords: [],
+  excludeKeywords: ['Arabic'],
   timezone: 'Europe/Rome',
   remoteOnly: true,
   experiences: [
@@ -366,7 +366,9 @@ export const useStore = create<Store>()(
       migrate: (persisted) => {
         const saved = persisted as Partial<AppState>;
         return {
-          profile: saved.profile ?? defaultProfile,
+          profile: saved.profile
+            ? { ...defaultProfile, ...saved.profile, excludeKeywords: Array.from(new Set(['Arabic', ...(saved.profile.excludeKeywords ?? [])])) }
+            : defaultProfile,
           jobs: saved.jobs ?? [],
           preps: saved.preps ?? {},
           settings: {

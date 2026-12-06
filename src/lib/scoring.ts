@@ -59,6 +59,11 @@ export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' 
   return /remote|work from home|distributed|anywhere|global|worldwide|international/i.test(text);
 }
 
+export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'tags'>, profile: Pick<Profile, 'excludeKeywords'>): boolean {
+  const text = normalize(`${job.title}\n${job.description}\n${job.tags.join(' ')}`);
+  return profile.excludeKeywords.some((keyword) => keyword.trim() && text.includes(normalize(keyword)));
+}
+
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
   const t = normalize(title);
   if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p))) {
