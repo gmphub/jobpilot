@@ -8,7 +8,7 @@ import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { detectRemoteScope } from '../lib/scoring';
-import { isExcludedByProfile, isItalyEligibleRemote } from '../lib/scoring';
+import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
@@ -29,6 +29,7 @@ export function Feed() {
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
+  const lastScan = useStore((state) => state.lastScan);
   const upsertJobs = useStore((state) => state.upsertJobs);
   const updateJob = useStore((state) => state.updateJob);
   const settings = useStore((state) => state.settings);
@@ -48,7 +49,10 @@ export function Feed() {
   const [importOpen, setImportOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  const sources = useMemo(() => [...new Set(jobs.map((job) => job.source))], [jobs]);
+  const sources = useMemo(
+    () => [...new Set([...jobs.map((job) => job.source), ...(lastScan?.sources.map((item) => item.name) ?? [])])].sort(),
+    [jobs, lastScan]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -56,6 +60,7 @@ export function Feed() {
       if (job.active === false) return false;
       if (!isItalyEligibleRemote(job)) return false;
       if (isExcludedByProfile(job, profile)) return false;
+      if (isPipelineJob(job)) return false;
       if (!showClosed && (job.status === 'dismissed' || job.status === 'rejected')) return false;
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (!settings.includeUnknownRemote && job.remoteScope === 'unknown') return false;
@@ -115,7 +120,19 @@ export function Feed() {
             </button>
           ))}
         </div>
-        <select className="select" value={source} onChange={(event) => setSource(event.target.value)} aria-label="Source">
+        <select
+          className="select"
+          value={source}
+          onChange={(event) => {
+            const next = event.target.value;
+            setSource(next);
+            const nextParams = new URLSearchParams(params);
+            if (next === 'all') nextParams.delete('source');
+            else nextParams.set('source', next);
+            navigate({ pathname: '/feed', search: nextParams.toString() ? `?${nextParams.toString()}` : '' }, { replace: true });
+          }}
+          aria-label="Source"
+        >
           <option value="all">All sources</option>
           {sources.map((item) => (
             <option key={item} value={item}>

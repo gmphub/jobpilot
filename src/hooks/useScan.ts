@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
 import { dedupeJobs, filterRelevant, scanSources } from '../lib/sources';
-import { isExcludedByProfile, isItalyEligibleRemote } from '../lib/scoring';
+import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import type { ScanReport } from '../types';
 
@@ -30,7 +30,7 @@ export function useScan() {
         successful.flatMap((result) => result.jobs.map((job) => job.id))
       );
       const retained = useStore.getState().jobs.filter(
-        (job) => job.active !== false && isItalyEligibleRemote(job) && !isExcludedByProfile(job, profile) && job.status !== 'dismissed' && job.status !== 'rejected'
+        (job) => job.active !== false && isItalyEligibleRemote(job) && !isExcludedByProfile(job, profile) && !isPipelineJob(job) && job.status !== 'dismissed' && job.status !== 'rejected'
       );
       const report: ScanReport = {
         startedAt,

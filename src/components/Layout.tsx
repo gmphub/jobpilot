@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
-import { isExcludedByProfile, isItalyEligibleRemote } from '../lib/scoring';
+import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -43,7 +43,7 @@ export function Layout() {
 
   const counts = useMemo(
     () => ({
-      feed: jobs.filter((job) => !isExcludedByProfile(job, profile) && isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected').length,
+      feed: jobs.filter((job) => !isExcludedByProfile(job, profile) && !isPipelineJob(job) && isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected').length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
     [jobs, profile]

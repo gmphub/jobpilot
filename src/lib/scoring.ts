@@ -64,6 +64,10 @@ export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'ta
   return profile.excludeKeywords.some((keyword) => keyword.trim() && text.includes(normalize(keyword)));
 }
 
+export function isPipelineJob(job: Pick<Job, 'status'>): boolean {
+  return ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status);
+}
+
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
   const t = normalize(title);
   if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p))) {
