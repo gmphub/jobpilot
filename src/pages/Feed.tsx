@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal, Github, Loader2 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
 import { Modal } from '../components/Modal';
@@ -12,6 +12,7 @@ import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPip
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
+import { isSyncConfigured, pushWorkspaceToGitHub } from '../lib/githubSync';
 
 type ScopeFilter = 'all' | RemoteScope;
 
@@ -29,13 +30,30 @@ export function Feed() {
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
+  const preps = useStore((state) => state.preps);
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const lastScan = useStore((state) => state.lastScan);
   const upsertJobs = useStore((state) => state.upsertJobs);
   const updateJob = useStore((state) => state.updateJob);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const settings = useStore((state) => state.settings);
+  const cvs = useStore((state) => state.cvs);
+  const applicationDrafts = useStore((state) => state.applicationDrafts);
+  const applicationRules = useStore((state) => state.applicationRules);
   const { run, busy } = useScan();
+  const [syncBusy, setSyncBusy] = useState(false);
+
+  async function handleSync() {
+    if (!isSyncConfigured()) {
+      toast('One-time setup needed: open Settings → GitHub Sync and paste the token I prepared.');
+      navigate('/settings#github-sync');
+      return;
+    }
+    setSyncBusy(true);
+    const result = await pushWorkspaceToGitHub();
+    setSyncBusy(false);
+    toast(result.message);
+  }
 
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [scope, setScope] = useState<ScopeFilter>('all');
@@ -117,6 +135,15 @@ export function Feed() {
           </button>
           <button className="btn" onClick={() => run()} disabled={busy}>
             {busy ? 'Scanning…' : 'Scan sources'}
+          </button>
+          <button
+            className="btn"
+            onClick={handleSync}
+            disabled={syncBusy}
+            title="Save your workspace to GitHub"
+          >
+            {syncBusy ? <Loader2 size={13} className="spin" /> : <Github size={13} />}
+            {syncBusy ? 'Saving…' : 'Update'}
           </button>
         </div>
       </header>

@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, FileText, MessagesSquare, PenLine, Trash2 } from 'lucide-react';
 import { useStore } from '../store/useStore';
+import { isSyncConfigured, pushWorkspaceToGitHub } from '../lib/githubSync';
 import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
@@ -22,6 +23,10 @@ const STAGES: { value: JobStatus; label: string }[] = [
 export function JobDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [id]);
   const job = useStore((state) => state.jobs.find((item) => item.id === id));
   const profile = useStore((state) => state.profile);
   const updateJob = useStore((state) => state.updateJob);
@@ -53,6 +58,12 @@ export function JobDetail() {
   }
 
   const age = daysAgo(job.postedAt);
+
+  async function syncIfConfigured() {
+    if (!isSyncConfigured()) return;
+    const r = await pushWorkspaceToGitHub();
+    if (!r.ok) console.warn('Sync failed:', r.message);
+  }
 
   function tailor() {
     if (!job) return;
@@ -112,6 +123,7 @@ export function JobDetail() {
                 onClick={() => {
                   markJobNotRelevant(job.id);
                   toast('Removed — future similar unrelated titles will be filtered');
+                  void syncIfConfigured();
                   navigate('/feed');
                 }}
               >

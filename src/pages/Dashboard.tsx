@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Sparkles } from 'lucide-react';
-import { useStore } from '../store/useStore';
+import { ArrowUpRight, Sparkles, Github, Loader2 } from 'lucide-react';
+import { useStore, rescoreAll } from '../store/useStore';
 import { JobRow, EmptyState, type SeniorityCategory } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
+import { toast } from '../components/Toast';
+import { isSyncConfigured, pushWorkspaceToGitHub } from '../lib/githubSync';
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -15,6 +17,19 @@ export function Dashboard() {
   const lastScan = useStore((state) => state.lastScan);
   const { run, busy } = useScan();
   const [seniority, setSeniority] = useState<SeniorityCategory[]>([]);
+  const [syncBusy, setSyncBusy] = useState(false);
+
+  async function handleSync() {
+    if (!isSyncConfigured()) {
+      toast('One-time setup needed: open Settings → GitHub Sync and paste the token I prepared.');
+      navigate('/settings#github-sync');
+      return;
+    }
+    setSyncBusy(true);
+    const result = await pushWorkspaceToGitHub();
+    setSyncBusy(false);
+    toast(result.message);
+  }
 
   const seniorityOptions: { value: SeniorityCategory; label: string }[] = [
     { value: 'entry', label: 'Entry level' },
@@ -69,6 +84,15 @@ export function Dashboard() {
           <Link className="btn" to="/feed">
             Open job feed <ArrowUpRight size={14} />
           </Link>
+          <button
+            className="btn"
+            onClick={handleSync}
+            disabled={syncBusy}
+            title="Save your workspace to GitHub"
+          >
+            {syncBusy ? <Loader2 size={13} className="spin" /> : <Github size={13} />}
+            {syncBusy ? 'Saving…' : 'Update'}
+          </button>
         </div>
       </header>
 

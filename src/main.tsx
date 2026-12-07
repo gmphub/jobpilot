@@ -11,6 +11,47 @@ registerSW({
   }
 });
 
+import { isSyncConfigured, pushWorkspaceToGitHub } from './lib/githubSync';
+import { useStore } from './store/useStore';
+
+// Restore SPA route after GitHub Pages 404 redirect
+const redirect = sessionStorage.getItem('spa-redirect');
+if (redirect) {
+  sessionStorage.removeItem('spa-redirect');
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  window.history.replaceState(null, '', base + redirect);
+}
+
+// Auto-sync to GitHub when configured (debounced)
+let syncTimer: number | undefined;
+let lastSynced = '';
+useStore.subscribe((state) => {
+  if (!isSyncConfigured()) return;
+  // Only sync meaningful workspace changes
+  const snapshot = JSON.stringify({
+    jobs: state.jobs,
+    profile: state.profile,
+    settings: state.settings,
+    preps: state.preps,
+    cvs: state.cvs,
+    applicationDrafts: state.applicationDrafts,
+    irrelevantFeedback: state.irrelevantFeedback,
+    applicationRules: state.applicationRules,
+  });
+  if (snapshot === lastSynced) return;
+  window.clearTimeout(syncTimer);
+  syncTimer = window.setTimeout(async () => {
+    const result = await pushWorkspaceToGitHub();
+    if (result.ok) {
+      lastSynced = snapshot;
+      window.dispatchEvent(new CustomEvent('jobpilot:synced', { detail: result.message }));
+    } else {
+      console.warn('Auto-sync failed:', result.message);
+      window.dispatchEvent(new CustomEvent('jobpilot:sync-error', { detail: result.message }));
+    }
+  }, 1500);
+});
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

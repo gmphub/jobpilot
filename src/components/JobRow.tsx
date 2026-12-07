@@ -42,7 +42,7 @@ export function JobRow({ job, active, compact, position }: Props) {
       <div className="job-score">{job.score ? <ScoreRing score={job.score.total} size={compact ? 'sm' : 'md'} /> : null}</div>
       <div className="job-main">
         <h3 className="job-title">
-          <Link to={`/jobs/${encodeURIComponent(job.id)}`}>
+          <Link to={`/jobs/${encodeURIComponent(job.id)}`} onClick={(e) => e.stopPropagation()}>
             {position ? <span className="mono" style={{ marginRight: 8 }}>{String(position).padStart(2, '0')}.</span> : null}
             {job.title}
           </Link>
