@@ -1,0 +1,118 @@
+GMP JOBPILOT — SHARED AGENT RULES
+Version: 1.0
+Updated: 2026-12-06
+
+PURPOSE
+This repository is a local-first job-search workspace for Gian Mario Pintus. Agents improve the same codebase sequentially or through isolated branches. The repository is the source of truth; do not exchange ZIP files for ordinary code handoffs.
+
+1. SOURCE CONTROL AND COLLABORATION
+
+- Never work directly on main unless explicitly instructed.
+- Start from the latest main: fetch, inspect status, and create a focused branch.
+- Use one branch per coherent change, for example:
+  feature/application-rules
+  feature/greenhouse-adapter
+  fix/logic-fixtures
+  test/persistence-migrations
+- Do not overwrite another agent's uncommitted work. If the working tree is not clean, inspect and preserve those changes.
+- Keep commits small and focused. One commit should represent one logical change.
+- Use descriptive commit messages: feat(scope): ..., fix(scope): ..., test(scope): ..., docs(scope): ...
+- Never force-push, reset, rebase away, or delete another agent's work without explicit approval.
+- Do not auto-commit or auto-push. Push only when the user or project workflow explicitly authorises it.
+- Before handoff, report branch, commit, changed files, tests, known limitations, and the next recommended action.
+
+2. QUALITY GATES
+
+Run these commands before declaring a change complete:
+
+  pnpm typecheck
+  pnpm exec tsx scripts/test-logic.mts
+  pnpm build
+
+If a command fails, report the exact failure. Do not claim completion because the app builds if the logic suite fails.
+
+When the project gains CI, the same three commands must be required checks. Add browser, accessibility, and migration tests before calling ATS automation production-ready.
+
+3. PRODUCT BOUNDARIES
+
+- Preserve the local-first privacy model. Candidate CVs, application history, notes, and drafts remain local unless the user deliberately exports them or uses an explicitly configured external runner.
+- Do not add a backend, account, telemetry, or credential store without an explicit product decision.
+- JobPilot discovers and ranks jobs; it does not mass-apply.
+- Never submit an application automatically by default.
+- Keep the final ATS submission behind an explicit, application-specific user approval.
+- Never guess work authorisation, sponsorship, demographic information, disability status, criminal history, salary expectations, availability, or other legally sensitive answers.
+- Stop on ambiguity, missing required fields, login expiry, CAPTCHA, unsupported form controls, employer/title mismatch, duplicate suspicion, or uncertain submission.
+- Never retry an uncertain submission automatically.
+- Do not rely on undocumented private ATS APIs when visible browser interaction is appropriate.
+
+4. APPLICATION ASSISTANT CONTRACT
+
+The Application Assistant must remain explainable and evidence-based:
+
+- Normalise the job before making an application decision.
+- Evaluate enabled rules in descending priority; the first complete match wins.
+- Record the matched rule, rule score, reasons, warnings, and fallback state.
+- Record selected CV and cover-letter asset IDs.
+- Run required checks for location, salary, work authorisation, availability, and duplicate application.
+- Every prepared answer must record its source, confidence, sensitivity, and approval state.
+- Every upload must record its asset ID, label, MIME type, and readiness state.
+- Record evidence for decisions, fields, uploads, browser preparation, approval, and confirmation with timestamps.
+- Approval must remain disabled while blockers exist, required checks have not passed, or required answers are unconfirmed.
+- Do not copy unnecessary third-party page content or store raw credentials.
+
+5. DATA AND MIGRATIONS
+
+- Treat persisted Zustand data as user data. Any shape change requires a migration and a backward-compatible fallback.
+- Preserve user notes, contacts, timelines, statuses, drafts, and imported profile data during refreshes and migrations.
+- Imported JSON must be validated defensively. Do not silently replace the user's profile or reintroduce starter examples.
+- Keep one canonical field for each concept. Do not add a second evidence, status, asset, or approval field with a competing meaning.
+- Use stable IDs. Do not derive identity from array position.
+
+6. SOURCE, SCORING, AND CONTENT SAFETY
+
+- New job sources must normalise into the existing Job model, handle malformed data, surface per-source errors, and include fixtures.
+- Do not weaken remote-only eligibility or scoring just to increase result volume.
+- Preserve remote evidence and distinguish worldwide, region-limited, country-locked, onsite/hybrid, and unknown roles.
+- Tailoring and cover letters may rephrase or reorder facts, but may not invent tools, employers, dates, credentials, metrics, responsibilities, or achievements.
+- Generated content must remain editable and should expose missing or weak evidence instead of fabricating it.
+
+7. UI AND DESIGN SYSTEM
+
+- Preserve the Swiss/editorial research-desk direction: warm paper, ink, vermilion action colour, hairline rules, asymmetric layout, Instrument Serif display type, Inter body text, and JetBrains Mono metadata.
+- Prefer clarity and information hierarchy over decorative SaaS patterns.
+- Keep actions calm and explicit. Do not add celebratory or distracting motion.
+- Support keyboard navigation, readable focus states, accessible labels, reduced motion, and sufficient contrast in light and dark themes.
+- Test mobile layouts, print layouts, and the PWA offline shell when changing shared components.
+
+8. AGENT HANDOFF FORMAT
+
+Every agent handoff should include:
+
+- What changed.
+- Why it changed.
+- Files changed.
+- Tests run and exact results.
+- Data migration or privacy implications.
+- Known limitations and unresolved risks.
+- Branch and commit to continue from.
+- The smallest next task for the following agent.
+
+9. PRIORITY ORDER
+
+When choosing what to do next, use this order:
+
+P0 — data loss, privacy, unsafe submission, broken build, or failing required tests.
+P1 — correctness of scoring, rules, eligibility, evidence, persistence, and approval gates.
+P2 — browser adapters, source expansion, accessibility, CI, and operational diagnostics.
+P3 — visual polish, convenience features, and non-essential automation.
+
+10. DEFINITION OF DONE
+
+A change is done only when:
+
+- The implementation matches the documented product contract.
+- Existing user data is preserved or migrated deliberately.
+- The relevant tests pass, including all three baseline commands.
+- No sensitive data or credentials are introduced.
+- The UI explains uncertainty and user responsibility clearly.
+- The agent leaves a concise handoff for the next agent.

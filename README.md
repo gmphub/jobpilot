@@ -68,3 +68,4 @@ The research report, cover-letter sample and interview script live in the projec
 ## Licence and data
 
 Personal project. The starter jobs are labelled examples, not live listings. Job data belongs to the respective boards; check their terms before redistributing it.
+# Force redeploy Mon Dec  7 13:07:13 CET 2026

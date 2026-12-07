@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AppState, ApplicationDraft, CVAsset, Job, JobStatus, InterviewPrep, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
+import type { AppState, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs, filterRelevant } from '../lib/sources';
 import { isExcludedByFeedback, rescoreJobs, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
 import { normalize } from '../lib/text';
+import { DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 
 const defaultProfile: Profile = {
   name: 'Gian Mario Pintus',
@@ -139,7 +140,7 @@ const defaultSettings: Settings = {
   notifyOnNewJobs: true
 };
 
-const defaultCv: CVAsset = {
+export const defaultCv: CVAsset = {
   id: 'cv-master-default',
   label: 'Master CV — Learning Experience Design',
   category: 'lxd',
@@ -197,6 +198,7 @@ export const useStore = create<Store>()(
       cvs: [defaultCv],
       applicationDrafts: {},
       irrelevantFeedback: [],
+      applicationRules: DEFAULT_APPLICATION_RULES,
 
       updateProfile: (patch) =>
         set((state) => ({ profile: { ...state.profile, ...patch, updatedAt: new Date().toISOString() } })),
@@ -394,10 +396,11 @@ export const useStore = create<Store>()(
           lastScan: state.lastScan ?? current.lastScan,
           cvs: state.cvs?.length ? state.cvs : current.cvs,
           applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
-          irrelevantFeedback: state.irrelevantFeedback ?? current.irrelevantFeedback
+          irrelevantFeedback: state.irrelevantFeedback ?? current.irrelevantFeedback,
+          applicationRules: state.applicationRules ?? current.applicationRules
         })),
-
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [] })
+      
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES })
     }),
     {
       name: 'gmp-jobpilot-v1',
@@ -427,7 +430,8 @@ export const useStore = create<Store>()(
           lastScan: saved.lastScan,
           cvs: saved.cvs?.length ? saved.cvs : [defaultCv],
           applicationDrafts: saved.applicationDrafts ?? {},
-          irrelevantFeedback: saved.irrelevantFeedback ?? []
+          irrelevantFeedback: saved.irrelevantFeedback ?? [],
+          applicationRules: saved.applicationRules?.length ? saved.applicationRules : DEFAULT_APPLICATION_RULES
         };
       },
       merge: (persisted, current) => {
@@ -446,7 +450,8 @@ export const useStore = create<Store>()(
           },
           cvs: saved.cvs?.length ? saved.cvs : current.cvs,
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
-          irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback
+          irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
+          applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules
         };
       },
       partialize: (state) => ({
@@ -457,7 +462,8 @@ export const useStore = create<Store>()(
         lastScan: state.lastScan,
         cvs: state.cvs,
         applicationDrafts: state.applicationDrafts,
-        irrelevantFeedback: state.irrelevantFeedback
+        irrelevantFeedback: state.irrelevantFeedback,
+        applicationRules: state.applicationRules
       })
     }
   )

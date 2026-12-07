@@ -78,6 +78,70 @@ export interface CVAsset {
 export type ATSPlatform = 'greenhouse' | 'lever' | 'ashby' | 'workable' | 'smartrecruiters' | 'generic';
 export type ApplicationDraftState = 'created' | 'assets-selected' | 'prepared' | 'needs-user-input' | 'ready-for-approval' | 'approved' | 'submitted' | 'confirmed' | 'blocked-by-login' | 'captcha-required' | 'unsupported-form' | 'duplicate-suspected' | 'submission-uncertain';
 
+export type ApplicationApprovalMode = 'prepare-only' | 'approval-required' | 'trusted-auto-submit';
+export type ApplicationCheckKey = 'location' | 'salary' | 'workAuthorization' | 'availability' | 'duplicateApplication';
+
+export interface ApplicationRuleMatch {
+  titleAny?: string[];
+  titleAll?: string[];
+  titleNone?: string[];
+  keywordAny?: string[];
+  keywordAll?: string[];
+  sourceAny?: string[];
+  remoteScopeAny?: RemoteScope[];
+  seniorityAny?: string[];
+  languageAny?: string[];
+}
+
+export interface ApplicationRule {
+  id: string;
+  priority: number;
+  enabled: boolean;
+  match: ApplicationRuleMatch;
+  cvId: string;
+  coverLetterId: string;
+  generateTailoredCoverLetter: boolean;
+  approvalMode: ApplicationApprovalMode;
+  requiredChecks: ApplicationCheckKey[];
+}
+
+export interface ApplicationCheck {
+  key: ApplicationCheckKey;
+  label: string;
+  status: 'pass' | 'warning' | 'blocker' | 'needs-user-input';
+  detail: string;
+  required: boolean;
+}
+
+export interface ApplicationDecision {
+  selectedCvId?: string;
+  selectedCoverLetterId: string;
+  matchedRuleId?: string;
+  ruleScore: number;
+  fallback: boolean;
+  reasons: string[];
+  warnings: string[];
+}
+
+export interface ApplicationUpload {
+  id: string;
+  label: string;
+  assetId?: string;
+  mimeType?: string;
+  status: 'ready' | 'uploaded' | 'missing' | 'blocked';
+}
+
+export interface ApplicationEvidence {
+  id: string;
+  kind: 'field' | 'decision' | 'upload' | 'browser' | 'confirmation';
+  label: string;
+  value?: string;
+  source: 'profile' | 'rule' | 'job' | 'user-entered' | 'browser';
+  confidence: 'high' | 'medium' | 'low';
+  capturedAt: string;
+  reference?: string;
+}
+
 export interface ApplicationAnswer {
   id: string;
   label: string;
@@ -86,6 +150,7 @@ export interface ApplicationAnswer {
   confidence: 'high' | 'medium' | 'low';
   sensitive: boolean;
   requiresApproval: boolean;
+  approved?: boolean;
 }
 
 export interface ApplicationDraft {
@@ -94,12 +159,16 @@ export interface ApplicationDraft {
   ats: ATSPlatform;
   state: ApplicationDraftState;
   cvAssetId?: string;
+  selectedCoverLetterId?: string;
   coverLetter?: string;
   answers: ApplicationAnswer[];
+  checks: ApplicationCheck[];
+  decision: ApplicationDecision;
+  uploads: ApplicationUpload[];
+  evidence: ApplicationEvidence[];
   blockers: string[];
   warnings: string[];
   selectedReason: string;
-  evidence?: { screenshotPath?: string; fieldResultsPath?: string };
   createdAt: string;
   updatedAt: string;
 }
@@ -228,4 +297,5 @@ export interface AppState {
   cvs: CVAsset[];
   applicationDrafts: Record<string, ApplicationDraft>;
   irrelevantFeedback: RelevanceFeedback[];
+  applicationRules: ApplicationRule[];
 }

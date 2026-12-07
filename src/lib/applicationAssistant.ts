@@ -1,6 +1,41 @@
-import type { ApplicationAnswer, ApplicationDraft, ATSPlatform, CVAsset, Job, Profile } from '../types';
+import type {
+  ApplicationAnswer,
+  ApplicationCheck,
+  ApplicationDecision,
+  ApplicationDraft,
+  ApplicationEvidence,
+  ApplicationRule,
+  ApplicationRuleMatch,
+  ApplicationUpload,
+  ATSPlatform,
+  CVAsset,
+  Job,
+  Profile
+} from '../types';
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
+import { normalize } from './text';
+
+export const DEFAULT_APPLICATION_RULES: ApplicationRule[] = [
+  {
+    id: 'instructional-design', priority: 100, enabled: true,
+    match: { titleAny: ['instructional designer', 'instructional design', 'e-learning designer', 'curriculum designer'], keywordAny: ['ADDIE', 'Articulate Storyline', 'Articulate Rise', 'SCORM', 'LMS'] },
+    cvId: 'cv-instructional-design', coverLetterId: 'cl-instructional-design', generateTailoredCoverLetter: true,
+    approvalMode: 'approval-required', requiredChecks: ['location', 'salary', 'workAuthorization', 'duplicateApplication']
+  },
+  {
+    id: 'learning-experience-design', priority: 90, enabled: true,
+    match: { titleAny: ['learning experience designer', 'learning designer', 'learning experience design'], keywordAny: ['learner experience', 'learner journey', 'learning journey', 'UX', 'adult learning', 'adult learners'] },
+    cvId: 'cv-master-default', coverLetterId: 'cl-lxd', generateTailoredCoverLetter: true,
+    approvalMode: 'approval-required', requiredChecks: ['location', 'salary', 'workAuthorization', 'duplicateApplication']
+  },
+  {
+    id: 'senior-or-lead', priority: 80, enabled: true,
+    match: { titleAny: ['senior', 'lead', 'principal', 'director', 'head'], titleNone: ['instructional design manager'] },
+    cvId: 'cv-master-default', coverLetterId: 'cl-lxd', generateTailoredCoverLetter: true,
+    approvalMode: 'approval-required', requiredChecks: ['location', 'salary', 'workAuthorization', 'duplicateApplication']
+  }
+];
 
 export function detectATS(url: string): ATSPlatform {
   const host = url.toLowerCase();
@@ -24,59 +59,117 @@ function categoryForJob(job: Job): CVAsset['category'] {
   return 'lxd';
 }
 
-export function selectCV(job: Job, cvs: CVAsset[]): { cv?: CVAsset; reason: string; warning?: string } {
+export function selectCV(job: Job, cvs: CVAsset[], preferredId?: string): { cv?: CVAsset; reason: string; warning?: string } {
   const category = categoryForJob(job);
   const active = cvs.filter((cv) => cv.active);
-  const preferred = active.find((cv) => cv.defaultForCategories.includes(category) && cv.category === category)
+  const preferredByRule = preferredId ? active.find((cv) => cv.id === preferredId) : undefined;
+  const preferred = preferredByRule
+    ?? active.find((cv) => cv.defaultForCategories.includes(category) && cv.category === category)
     ?? active.find((cv) => cv.defaultForCategories.includes(category))
     ?? active.find((cv) => cv.category === category)
     ?? active[0];
   if (!preferred) return { reason: 'No active CV has been uploaded.', warning: 'Upload a CV before preparing an application.' };
   return {
     cv: preferred,
-    reason: `Selected for ${category.replace('-', ' ')} roles from the job title and description.`,
+    reason: preferredByRule ? `Selected by the ${preferredId} application rule.` : `Selected for ${category.replace('-', ' ')} roles from the job title and description.`,
     warning: preferred.category !== category ? `Fallback CV used; this role looks like ${category.replace('-', ' ')}.` : undefined
   };
 }
 
+function containsAny(haystack: string, terms?: string[]) {
+  return !terms?.length || terms.some((term) => haystack.includes(normalize(term)));
+}
+function containsAll(haystack: string, terms?: string[]) {
+  return !terms?.length || terms.every((term) => haystack.includes(normalize(term)));
+}
+
+function matchesRule(job: Job, rule: ApplicationRule): { matched: boolean; reasons: string[]; score: number } {
+  const title = normalize(job.title);
+  const text = normalize(`${job.title} ${job.description} ${job.tags.join(' ')}`);
+  const match: ApplicationRuleMatch = rule.match;
+  const titleAny = containsAny(title, match.titleAny);
+  const titleAll = containsAll(title, match.titleAll);
+  const titleNone = !(match.titleNone ?? []).some((term) => title.includes(normalize(term)));
+  const keywordAny = containsAny(text, match.keywordAny);
+  const keywordAll = containsAll(text, match.keywordAll);
+  const source = !match.sourceAny?.length || match.sourceAny.some((item) => normalize(item) === normalize(job.source));
+  const remote = !match.remoteScopeAny?.length || match.remoteScopeAny.includes(job.remoteScope);
+  const seniority = !match.seniorityAny?.length || match.seniorityAny.includes(seniorityCategory(job.title));
+  const matched = titleAny && titleAll && titleNone && keywordAny && keywordAll && source && remote && seniority;
+  const reasons: string[] = [];
+  if (match.titleAny?.length && titleAny) reasons.push(`Title contains ${match.titleAny.find((term) => title.includes(normalize(term))) ?? 'a configured target'}`);
+  if (match.keywordAny?.length && keywordAny) reasons.push('Description contains a configured skill signal');
+  if (match.sourceAny?.length && source) reasons.push(`Source is ${job.source}`);
+  if (match.remoteScopeAny?.length && remote) reasons.push(`Remote scope is ${job.remoteScope}`);
+  const criteria = [match.titleAny, match.titleAll, match.titleNone, match.keywordAny, match.keywordAll, match.sourceAny, match.remoteScopeAny, match.seniorityAny].filter((item) => item?.length).length || 1;
+  const satisfied = [titleAny, titleAll, titleNone, keywordAny, keywordAll, source, remote, seniority].filter(Boolean).length;
+  return { matched, reasons, score: satisfied / (criteria + (8 - criteria)) };
+}
+
+export function evaluateApplicationRules(job: Job, rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES): ApplicationDecision {
+  const ordered = rules.filter((rule) => rule.enabled).sort((a, b) => b.priority - a.priority);
+  for (const rule of ordered) {
+    const result = matchesRule(job, rule);
+    if (result.matched) {
+      return { selectedCvId: rule.cvId, selectedCoverLetterId: rule.coverLetterId, matchedRuleId: rule.id, ruleScore: result.score, fallback: false, reasons: result.reasons.length ? result.reasons : [`Matched rule ${rule.id}`], warnings: [] };
+    }
+  }
+  return { selectedCoverLetterId: 'cl-general', ruleScore: 0, fallback: true, reasons: ['No enabled rule fully matched this job.'], warnings: ['Fallback selection — verify the documents and required checks.'] };
+}
+
 function profileAnswers(profile: Profile): ApplicationAnswer[] {
   return [
-    { id: 'name', label: 'Full name', value: profile.name, source: 'profile', confidence: 'high', sensitive: false, requiresApproval: true },
-    { id: 'email', label: 'Email', value: profile.email, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true },
-    { id: 'phone', label: 'Phone', value: profile.phone, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true },
-    { id: 'location', label: 'Current location', value: profile.location, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true }
+    { id: 'name', label: 'Full name', value: profile.name, source: 'profile', confidence: 'high', sensitive: false, requiresApproval: true, approved: false },
+    { id: 'email', label: 'Email', value: profile.email, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false },
+    { id: 'phone', label: 'Phone', value: profile.phone, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false },
+    { id: 'location', label: 'Current location', value: profile.location, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false }
   ];
 }
 
-export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], existing?: ApplicationDraft): ApplicationDraft {
-  const selected = selectCV(job, cvs);
+function check(key: ApplicationCheck['key'], label: string, status: ApplicationCheck['status'], detail: string, required = true): ApplicationCheck {
+  return { key, label, status, detail, required };
+}
+
+function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][]): ApplicationCheck[] {
+  const required = new Set(requiredChecks);
+  const checks: ApplicationCheck[] = [];
+  if (required.has('location')) checks.push(check('location', 'Location eligibility', job.remoteScope === 'country' || job.remoteScope === 'onsite' ? 'blocker' : job.remoteScope === 'region' || job.remoteScope === 'unknown' ? 'needs-user-input' : 'pass', job.remoteScope === 'worldwide' ? 'Worldwide remote scope is compatible with the current search.' : job.remoteEvidence));
+  if (required.has('salary')) checks.push(check('salary', 'Salary signal', job.salary ? 'pass' : 'needs-user-input', job.salary ?? 'No salary is stated; confirm whether to proceed.'));
+  if (required.has('workAuthorization')) checks.push(check('workAuthorization', 'Work authorisation', 'needs-user-input', 'User confirmation is required; JobPilot never infers authorisation from location.'));
+  if (required.has('availability')) checks.push(check('availability', 'Availability', 'needs-user-input', 'Confirm notice period or availability before sending.'));
+  if (required.has('duplicateApplication')) checks.push(check('duplicateApplication', 'Duplicate application', 'pass', 'No duplicate was detected during local draft preparation.'));
+  return checks;
+}
+
+function evidenceForDraft(job: Job, decision: ApplicationDecision, answers: ApplicationAnswer[], now: string): ApplicationEvidence[] {
+  return [
+    { id: `decision:${job.id}`, kind: 'decision', label: 'Rule decision', value: decision.matchedRuleId ?? 'fallback', source: 'rule', confidence: decision.fallback ? 'medium' : 'high', capturedAt: now },
+    ...answers.map((answer) => ({ id: `field:${job.id}:${answer.id}`, kind: 'field' as const, label: answer.label, value: answer.value, source: 'profile' as const, confidence: answer.confidence, capturedAt: now }))
+  ];
+}
+
+export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft): ApplicationDraft {
+  const decision = evaluateApplicationRules(job, rules);
+  const selected = selectCV(job, cvs, decision.selectedCvId);
   const now = new Date().toISOString();
   const ats = detectATS(job.url);
-  const blockers = [...(selected.cv ? [] : ['No CV selected'])];
-  if (!job.url) blockers.push('The job has no application URL');
-  if (job.remoteScope === 'country' || job.remoteScope === 'onsite') blockers.push('Role is outside the Italy/worldwide eligibility rules');
-  const warnings = [selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
+  const selectedRule = rules.find((rule) => rule.id === decision.matchedRuleId);
+  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication']);
+  const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.status === 'blocker').map((item) => item.detail)];
+  const warnings = [...decision.warnings, selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
   const answers = profileAnswers(selected.cv?.profile ?? profile);
+  const uploads: ApplicationUpload[] = selected.cv ? [{ id: `cv:${selected.cv.id}`, label: selected.cv.label, assetId: selected.cv.id, mimeType: selected.cv.mimeType, status: 'ready' }] : [];
+  const evidence = evidenceForDraft(job, decision, answers, now);
   return {
-    id: existing?.id ?? `application:${job.id}`,
-    jobId: job.id,
-    ats,
-    state: blockers.length ? 'needs-user-input' : 'ready-for-approval',
-    cvAssetId: selected.cv?.id,
-    coverLetter: generateCoverLetter(job, selected.cv?.profile ?? profile, 'formal'),
-    answers,
-    blockers,
-    warnings,
-    selectedReason: selected.reason,
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now
+    id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats, state: blockers.length || checks.some((item) => item.status === 'needs-user-input') ? 'needs-user-input' : 'ready-for-approval',
+    cvAssetId: selected.cv?.id, selectedCoverLetterId: decision.selectedCoverLetterId,
+    coverLetter: generateCoverLetter(job, selected.cv?.profile ?? profile, 'formal'), answers, checks, decision, uploads, evidence,
+    blockers, warnings, selectedReason: selected.reason, createdAt: existing?.createdAt ?? now, updatedAt: now
   };
 }
 
 export function draftReady(draft: ApplicationDraft): boolean {
-  return draft.state === 'ready-for-approval' && draft.blockers.length === 0;
+  return draft.state === 'ready-for-approval' && draft.blockers.length === 0 && draft.answers.every((answer) => !answer.requiresApproval || answer.approved === true) && draft.checks.every((item) => item.status === 'pass' || !item.required);
 }
 
-export function seniorityForJob(job: Job): string {
-  return seniorityCategory(job.title);
-}
+export function seniorityForJob(job: Job): string { return seniorityCategory(job.title); }
