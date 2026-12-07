@@ -73,13 +73,15 @@ function safeFilename(name: string): string {
 }
 
 /**
- * Render the same print HTML to a real PDF file in the browser — no printer,
- * no print dialog. Uses a locally rendered canvas, so it works offline.
+ * Extract text content from HTML and render as a true text-based PDF.
+ * Parses HTML to extract text, headings, and list items.
  */
 export async function savePdf(title: string, bodyHtml: string, filename?: string): Promise<void> {
-  const [{ jsPDF }, html2canvasModule] = await Promise.all([import('jspdf'), import('html2canvas')]);
-  const html2canvas = html2canvasModule.default;
-
+  const { jsPDF } = await import('jspdf');
+  const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
+  const margin = 34; // ≈ 12mm in points
+  const pageWidth = pdf.internal.pageSize.getWidth() - margin * 2;
+  
   const holder = document.createElement('div');
   holder.style.cssText = [
     'position:fixed',
@@ -92,58 +94,64 @@ export async function savePdf(title: string, bodyHtml: string, filename?: string
     'z-index:-1',
     "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif",
     'color:#1b1714',
-    'font-size:14px',
-    'line-height:1.5'
+    'font-size:12.5px',
+    'line-height:1.6'
   ].join(';');
   holder.innerHTML = `<style>${PRINT_CSS}</style><div style="padding:12mm 0">${bodyHtml}</div>`;
   document.body.appendChild(holder);
 
   try {
-    const canvas = await html2canvas(holder, {
-      scale: 2,
-      backgroundColor: '#ffffff',
-      useCORS: true,
-      logging: false,
-      windowWidth: 794
-    });
-
-    const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
-    const pageWidth = pdf.internal.pageSize.getWidth();
+    let y = margin;
+    const lineHeight = 14;
+    const marginTop = margin;
     const pageHeight = pdf.internal.pageSize.getHeight();
-    const margin = 34; // ≈ 12 mm
-    const contentWidth = pageWidth - margin * 2;
-    const contentHeight = pageHeight - margin * 2;
-    const pxPerPoint = canvas.width / contentWidth;
-    const pageSlicePx = Math.max(1, Math.floor(contentHeight * pxPerPoint));
-
-    let offset = 0;
-    let page = 0;
-    while (offset < canvas.height) {
-      const sliceHeight = Math.min(pageSlicePx, canvas.height - offset);
-      const slice = document.createElement('canvas');
-      slice.width = canvas.width;
-      slice.height = sliceHeight;
-      const context = slice.getContext('2d');
-      if (!context) throw new Error('Could not prepare the PDF canvas.');
-      context.fillStyle = '#ffffff';
-      context.fillRect(0, 0, slice.width, slice.height);
-      context.drawImage(canvas, 0, offset, canvas.width, sliceHeight, 0, 0, contentWidth, sliceHeight);
-
-      if (page > 0) pdf.addPage();
-      // PNG preserves sharp text for CVs.
-      pdf.addImage(
-        slice.toDataURL('image/png'),
-        'PNG',
-        margin,
-        margin,
-        contentWidth,
-        sliceHeight / pxPerPoint
-      );
-
-      offset += sliceHeight;
-      page += 1;
+    
+    function addText(text: string, fontSize: number = 11, isBold: boolean = false): void {
+      pdf.setFontSize(fontSize);
+      pdf.setFont('helvetica', isBold ? 'bold' : 'normal');
+      const lines = pdf.splitTextToSize(text, pageWidth);
+      for (const line of lines) {
+        if (y + lineHeight > pageHeight - margin) {
+          pdf.addPage();
+          y = margin;
+        }
+        pdf.text(line, margin, y);
+        y += lineHeight;
+      }
     }
-
+    
+    function processElement(el: Element): void {
+      const tagName = el.tagName.toLowerCase();
+      const text = el.textContent?.trim() ?? '';
+      
+      if (tagName === 'h1') {
+        addText(text, 22, true);
+        y += 8;
+      } else if (tagName === 'h2') {
+        addText(text.toUpperCase(), 9, true);
+        y += 4;
+      } else if (tagName === 'strong') {
+        addText(text, 10, true);
+      } else if (tagName === 'p') {
+        addText(text, 10);
+        y += 4;
+      } else if (tagName === 'li') {
+        addText('• ' + text, 10);
+        y += 2;
+      } else if (tagName === 'ul') {
+        Array.from(el.children).forEach(child => processElement(child as Element));
+        y += 2;
+      } else if (el.children.length > 0) {
+        Array.from(el.children).forEach(child => processElement(child as Element));
+      } else if (text) {
+        addText(text, 10);
+      }
+    }
+    
+    Array.from(holder.children[0].children).forEach(child => {
+      processElement(child as Element);
+    });
+    
     pdf.save(safeFilename(filename ?? `${title}.pdf`));
   } finally {
     holder.remove();
