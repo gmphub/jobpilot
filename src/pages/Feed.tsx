@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
@@ -50,6 +50,22 @@ export function Feed() {
   const [showClosed, setShowClosed] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+
+  // Scroll to top when active job changes
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeId]);
+
+  // Listen for 'Not relevant' from JobRow
+  useEffect(() => {
+    const handleNotRelevant = (event: CustomEvent<string>) => {
+      markJobNotRelevant(event.detail);
+      toast('Removed — future similar unrelated titles will be filtered');
+      setActiveId(null);
+    };
+    window.addEventListener('mark-not-relevant', handleNotRelevant as EventListener);
+    return () => window.removeEventListener('mark-not-relevant', handleNotRelevant as EventListener);
+  }, [markJobNotRelevant]);
 
   const sources = useMemo(
     () => [...new Set([...jobs.map((job) => job.source), ...(lastScan?.sources.map((item) => item.name) ?? [])])].sort(),

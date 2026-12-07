@@ -72,6 +72,14 @@ export function JobRow({ job, active, compact, position }: Props) {
         <Link className="btn btn-ghost btn-sm" to={`/jobs/${encodeURIComponent(job.id)}`}>
           Open
         </Link>
+        <button className="btn btn-ghost btn-sm" onClick={(event) => {
+          event.stopPropagation();
+          if (confirm('Mark as not relevant? Future similar titles will be hidden.')) {
+            window.dispatchEvent(new CustomEvent('mark-not-relevant', { detail: job.id }));
+          }
+        }}>
+          Not relevant
+        </button>
       </div>
     </article>
   );
