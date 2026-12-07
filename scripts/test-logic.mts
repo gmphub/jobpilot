@@ -1,3 +1,5 @@
+import { strict as assert } from 'node:assert';
+
 const store = new Map<string, string>();
 (globalThis as any).localStorage = {
   getItem: (k: string) => store.get(k) ?? null,
@@ -11,13 +13,25 @@ const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
 
+assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
+assert.deepEqual(
+  new Set(STARTER_JOBS.map((job) => job.remoteScope)),
+  new Set(['worldwide', 'region', 'country', 'onsite']),
+  'fixtures should cover worldwide, region, country and onsite roles'
+);
+assert.ok(STARTER_JOBS.some((job) => job.employmentType === 'Contract'), 'fixtures should include a contract role');
+
 for (const job of STARTER_JOBS) {
   const score = scoreJob(job, defaultProfile, { remoteOnly: true });
   const tailor = tailorCV(job, defaultProfile);
   const letter = generateCoverLetter(job, defaultProfile, 'direct');
+  const questions = buildQuestionBank(job);
   console.log(`${String(score.total).padStart(3)} | ${job.remoteScope.padEnd(9)} | ${job.title} @ ${job.company}`);
   console.log(`    comps: ${score.components.map((c) => `${c.key}:${c.points}`).join(' ')}`);
-  console.log(`    matched ${score.matchedKeywords.length}, missing ${score.missingKeywords.length}, bullets ${tailor.bullets.length}, letter ${wordCount(letter)} words, questions ${buildQuestionBank(job).length}`);
-  if (Number.isNaN(score.total) || !tailor.summary || wordCount(letter) < 150) console.log('    !! PROBLEM');
+  console.log(`    matched ${score.matchedKeywords.length}, missing ${score.missingKeywords.length}, bullets ${tailor.bullets.length}, letter ${wordCount(letter)} words, questions ${questions.length}`);
+  assert.ok(!Number.isNaN(score.total), `${job.id}: score must be numeric`);
+  assert.ok(tailor.summary, `${job.id}: tailoring must produce a summary`);
+  assert.ok(wordCount(letter) >= 150, `${job.id}: cover letter must be at least 150 words`);
+  assert.ok(questions.length > 0, `${job.id}: interview question bank must not be empty`);
 }
 console.log('\n--- SAMPLE LETTER ---\n' + generateCoverLetter(STARTER_JOBS[0], defaultProfile, 'warm'));
