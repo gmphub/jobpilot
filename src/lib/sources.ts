@@ -512,6 +512,66 @@ async function fetchFoundever(): Promise<Job[]> {
   });
 }
 
+async function fetchWorkingNomads(): Promise<Job[]> {
+  const xml = await getText('https://workingnomads.com/jobs/rss');
+  return rssItems(xml).flatMap((item, index) => {
+    const title = rssText(item, 'title');
+    const description = rssText(item, 'description');
+    const url = rssText(item, 'link');
+    if (!title || !description || !url) return [];
+    const location = rssText(item, 'region') || 'Remote';
+    const scope = detectRemoteScope(`${description}\n${location}`, location);
+    return [makeJob({ id: `workingnomads:${url || index}`, source: 'Working Nomads', externalId: url || String(index), title,
+      company: title.split(':')[0] || 'Working Nomads listing', location, remoteScope: scope.scope, remoteEvidence: scope.evidence,
+      url, description, tags: [rssText(item, 'category'), rssText(item, 'skills')].filter(Boolean), postedAt: rssText(item, 'pubDate') })];
+  });
+}
+
+async function fetchJobspresso(): Promise<Job[]> {
+  const xml = await getText('https://jobspresso.co/feed/');
+  return rssItems(xml).flatMap((item, index) => {
+    const title = rssText(item, 'title');
+    const description = rssText(item, 'description');
+    const url = rssText(item, 'link');
+    if (!title || !description || !url) return [];
+    const location = rssText(item, 'location') || 'Remote';
+    const scope = detectRemoteScope(`${description}\n${location}`, location);
+    return [makeJob({ id: `jobspresso:${url || index}`, source: 'Jobspresso', externalId: url || String(index), title,
+      company: title.split(' at ')[1]?.split(' - ')[0] || 'Jobspresso listing', location, remoteScope: scope.scope, remoteEvidence: scope.evidence,
+      url, description, tags: [rssText(item, 'category')].filter(Boolean), postedAt: rssText(item, 'pubDate') })];
+  });
+}
+
+async function fetchRemoteLeaf(): Promise<Job[]> {
+  const xml = await getText('https://remoteleaf.com/jobs/feed');
+  return rssItems(xml).flatMap((item, index) => {
+    const title = rssText(item, 'title');
+    const description = rssText(item, 'description');
+    const url = rssText(item, 'link');
+    if (!title || !description || !url) return [];
+    const location = 'Remote';
+    const scope = detectRemoteScope(`${description}\n${location}`, location);
+    return [makeJob({ id: `remoteleaf:${url || index}`, source: 'Remote Leaf', externalId: url || String(index), title,
+      company: title.split(' at ')[1]?.split(' - ')[0] || 'Remote Leaf listing', location, remoteScope: scope.scope, remoteEvidence: scope.evidence,
+      url, description, tags: [rssText(item, 'category')].filter(Boolean), postedAt: rssText(item, 'pubDate') })];
+  });
+}
+
+async function fetchAuthenticJobs(): Promise<Job[]> {
+  const xml = await getText('https://authenticjobs.com/feed/');
+  return rssItems(xml).flatMap((item, index) => {
+    const title = rssText(item, 'title');
+    const description = rssText(item, 'description');
+    const url = rssText(item, 'link');
+    if (!title || !description || !url) return [];
+    const location = rssText(item, 'location') || 'Remote';
+    const scope = detectRemoteScope(`${description}\n${location}`, location);
+    return [makeJob({ id: `authenticjobs:${url || index}`, source: 'Authentic Jobs', externalId: url || String(index), title,
+      company: title.split(' at ')[1]?.split(' - ')[0] || 'Authentic Jobs listing', location, remoteScope: scope.scope, remoteEvidence: scope.evidence,
+      url, description, tags: [rssText(item, 'category')].filter(Boolean), postedAt: rssText(item, 'pubDate') })];
+  });
+}
+
 const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
 
 export function isRelevantTitle(title: string): boolean {
@@ -535,6 +595,10 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
   if (settings.enabledSources.Foundever !== false) tasks.push({ name: 'Foundever', run: fetchFoundever });
+  if (settings.enabledSources['Working Nomads'] !== false) tasks.push({ name: 'Working Nomads', run: fetchWorkingNomads });
+  if (settings.enabledSources.Jobspresso !== false) tasks.push({ name: 'Jobspresso', run: fetchJobspresso });
+  if (settings.enabledSources['Remote Leaf'] !== false) tasks.push({ name: 'Remote Leaf', run: fetchRemoteLeaf });
+  if (settings.enabledSources['Authentic Jobs'] !== false) tasks.push({ name: 'Authentic Jobs', run: fetchAuthenticJobs });
 
   const results = await Promise.all(
     tasks.map(async (task) => {

@@ -120,7 +120,11 @@ const defaultSettings: Settings = {
     Arbeitnow: true,
     'Remote OK': true,
     'We Work Remotely': true,
-    Foundever: false
+    Foundever: false,
+    'Working Nomads': true,
+    Jobspresso: true,
+    'Remote Leaf': true,
+    'Authentic Jobs': true
   },
   scanOnOpen: true,
   minScore: 40,
