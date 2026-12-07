@@ -274,11 +274,11 @@ function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismi
         <Link className="btn" to={`/jobs/${encodeURIComponent(job.id)}`}>
           Open workspace
         </Link>
-        <button className="btn btn-ghost btn-sm" onClick={onDismiss}>
-          Dismiss
-        </button>
         <button className="btn btn-ghost btn-sm" onClick={onNotRelevant}>
           Not relevant
+        </button>
+        <button className="btn btn-ghost btn-sm" onClick={onDismiss}>
+          Dismiss
         </button>
       </div>
     </div>

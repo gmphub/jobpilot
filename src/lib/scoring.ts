@@ -65,18 +65,20 @@ export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'ta
 }
 
 const LEARNED_TITLE_SIGNALS = [
-  'teacher',
-  'tutor',
-  'classroom',
-  'school teacher',
-  'language teacher',
-  'teaching assistant',
-  'professor',
-  'lecturer',
-  'faculty',
-  'kindergarten',
-  'childcare',
-  'nanny'
+  'astrophysics',
+  'astronomy',
+  'physics',
+  'chemistry',
+  'biology',
+  'mathematics',
+  'calculus',
+  'algebra',
+  'geology',
+  'medicine',
+  'nursing',
+  'law',
+  'accounting',
+  'engineering'
 ];
 
 export function titleSignalsForFeedback(title: string): string[] {
