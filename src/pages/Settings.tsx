@@ -442,6 +442,30 @@ export function Settings() {
           </section>
 
           <section className="card card-pad mt-16">
+            <div className="mono mb-16">Form autofill</div>
+            <p className="small muted mb-16">
+              Copy this bookmarklet, save it as a browser bookmark, then click it on an Ashby/Greenhouse/Lever form to fill common fields.
+            </p>
+            <button
+              className="btn btn-ghost"
+              onClick={() => {
+                const d = {
+                  name: profile.name,
+                  email: profile.email,
+                  phone: profile.phone,
+                  location: profile.location,
+                  linkedin: profile.linkedin?.startsWith('http') ? profile.linkedin : `https://${profile.linkedin}`
+                };
+                const code = `javascript:(()=>{const d=${JSON.stringify(d)};const set=(el,val)=>{if(!el||!val)return;const p=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;const s=Object.getOwnPropertyDescriptor(p,'value')?.set;if(s)s.call(el,val);else el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};const by=(rx)=>[...document.querySelectorAll('input,textarea')].find(e=>rx.test(((e.name||'')+' '+(e.id||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+(Array.from(e.labels||[]).map(l=>l.textContent).join(' '))).toLowerCase()));set(by(/full.?name|^name|first.?last|your.?name/),d.name);set(by(/e.?mail/),d.email);set(by(/phone|mobile|tel/),d.phone);set(by(/location|city|where.*based|current.*location/),d.location);set(by(/linkedin/),d.linkedin);alert('JobPilot filled common fields. Review before submitting.');})();`;
+                navigator.clipboard.writeText(code).then(() => toast('Autofill bookmarklet copied')).catch(() => toast('Could not copy'));
+              }}
+            >
+              Copy autofill bookmarklet
+            </button>
+            <p className="hint mt-8">It only fills fields on the page you click it on. Nothing is submitted automatically.</p>
+          </section>
+
+          <section className="card card-pad mt-16">
             <div className="mono mb-16">Install</div>
             <p className="small muted mb-16">
               <strong>macOS:</strong> open JobPilot in Chrome or Edge and choose “Install gmp JobPilot” from the address
