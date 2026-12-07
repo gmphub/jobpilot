@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Download, RotateCcw, Upload } from 'lucide-react';
+import { Download, RotateCcw, Upload, Github, Loader2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { downloadJson } from '../lib/export';
 import { toast } from '../components/Toast';
@@ -17,6 +17,10 @@ export function Settings() {
   const resetAll = useStore((state) => state.resetAll);
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [githubToken, setGithubToken] = useState(() => localStorage.getItem('github-gist-token') ?? '');
+  const [githubGistId, setGithubGistId] = useState(() => localStorage.getItem('github-gist-id') ?? '');
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [syncMessage, setSyncMessage] = useState('');
 
   function exportAll() {
     downloadJson(`jobpilot-backup-${new Date().toISOString().slice(0, 10)}.json`, {
@@ -40,6 +44,109 @@ export function Settings() {
     } catch (error) {
       toast(error instanceof Error ? `Restore failed: ${error.message}` : 'Restore failed');
     }
+  }
+
+  async function pushToGist() {
+    if (!githubToken.trim()) {
+      toast('Enter your GitHub token first');
+      return;
+    }
+    setSyncStatus('loading');
+    setSyncMessage('Pushing to GitHub Gist…');
+    try {
+      const state = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        profile,
+        jobs,
+        preps,
+        settings,
+        lastScan
+      };
+      const body = {
+        description: 'JobPilot backup',
+        public: false,
+        files: {
+          'jobpilot-backup.json': {
+            content: JSON.stringify(state, null, 2)
+          }
+        }
+      };
+      let gistId = githubGistId.trim();
+      let url = gistId ? `https://api.github.com/gists/${gistId}` : 'https://api.github.com/gists';
+      let method = gistId ? 'PATCH' : 'POST';
+      const response = await fetch(url, {
+        method,
+        headers: {
+          Authorization: `Bearer ${githubToken.trim()}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.message ?? `HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      if (!gistId) {
+        setGithubGistId(data.id);
+        localStorage.setItem('github-gist-id', data.id);
+      }
+      setSyncStatus('success');
+      setSyncMessage(`Pushed to Gist ${data.id.slice(0, 8)}…`);
+      toast('Pushed to GitHub');
+    } catch (error) {
+      setSyncStatus('error');
+      setSyncMessage(error instanceof Error ? error.message : 'Push failed');
+      toast(error instanceof Error ? error.message : 'Push failed');
+    }
+  }
+
+  async function pullFromGist() {
+    if (!githubToken.trim() || !githubGistId.trim()) {
+      toast('Enter token and Gist ID first');
+      return;
+    }
+    setSyncStatus('loading');
+    setSyncMessage('Pulling from GitHub Gist…');
+    try {
+      const response = await fetch(`https://api.github.com/gists/${githubGistId.trim()}`, {
+        headers: {
+          Authorization: `Bearer ${githubToken.trim()}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        }
+      });
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.message ?? `HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      const file = data.files?.['jobpilot-backup.json'];
+      if (!file) throw new Error('No backup file in Gist');
+      const imported = JSON.parse(file.content);
+      importState(imported);
+      setTimeout(rescoreAll, 50);
+      setSyncStatus('success');
+      setSyncMessage(`Pulled from Gist ${githubGistId.slice(0, 8)}…`);
+      toast('Pulled from GitHub');
+    } catch (error) {
+      setSyncStatus('error');
+      setSyncMessage(error instanceof Error ? error.message : 'Pull failed');
+      toast(error instanceof Error ? error.message : 'Pull failed');
+    }
+  }
+
+  function saveToken() {
+    localStorage.setItem('github-gist-token', githubToken);
+    toast('Token saved');
+  }
+
+  function saveGistId() {
+    localStorage.setItem('github-gist-id', githubGistId);
+    toast('Gist ID saved');
   }
 
   return (
@@ -254,6 +361,84 @@ export function Settings() {
                 <RotateCcw size={13} /> Reset workspace
               </button>
             )}
+          </section>
+
+          <section className="card card-pad mt-16">
+            <div className="section-head">
+              <span className="section-num">05</span>
+              <h2 className="section-title">GitHub Sync</h2>
+              <span className="section-rule" />
+            </div>
+            <p className="small muted mb-16">
+              Push your local workspace (jobs, feedback, CVs, settings) to a private GitHub Gist.
+              Pull to restore on another device. Token never leaves this browser.
+            </p>
+            <div className="stack-sm">
+              <div className="field">
+                <label>GitHub Personal Access Token</label>
+                <input
+                  className="input"
+                  type="password"
+                  placeholder="ghp_… (gist scope)"
+                  value={githubToken}
+                  onChange={(event) => setGithubToken(event.target.value)}
+                  aria-label="GitHub PAT with gist scope"
+                />
+                <div className="row mt-8">
+                  <button className="btn btn-ghost btn-sm" onClick={saveToken}>
+                    <Github size={12} /> Save token
+                  </button>
+                  {githubToken && <span className="small muted">Token stored locally</span>}
+                </div>
+              </div>
+              <div className="field">
+                <label>Gist ID (optional — auto-created on first push)</label>
+                <input
+                  className="input"
+                  placeholder="abc123…"
+                  value={githubGistId}
+                  onChange={(event) => setGithubGistId(event.target.value)}
+                  aria-label="GitHub Gist ID"
+                />
+                <div className="row mt-8">
+                  <button className="btn btn-ghost btn-sm" onClick={saveGistId}>
+                    <Github size={12} /> Save Gist ID
+                  </button>
+                  {githubGistId && <span className="small muted">Gist ID stored locally</span>}
+                </div>
+              </div>
+            </div>
+            <div className="row wrap mt-16">
+              <button
+                className="btn"
+                onClick={pushToGist}
+                disabled={syncStatus === 'loading' || !githubToken.trim()}
+              >
+                {syncStatus === 'loading' ? <Loader2 size={13} className="spin" /> : <Upload size={13} />}
+                Push to GitHub
+              </button>
+              <button
+                className="btn btn-ghost"
+                onClick={pullFromGist}
+                disabled={syncStatus === 'loading' || !githubToken.trim() || !githubGistId.trim()}
+              >
+                {syncStatus === 'loading' ? <Loader2 size={13} className="spin" /> : <Download size={13} />}
+                Pull from GitHub
+              </button>
+            </div>
+            {syncMessage && (
+              <p className={`small mt-8 ${syncStatus === 'success' ? 'success' : syncStatus === 'error' ? 'error' : 'muted'}`}>
+                {syncMessage}
+              </p>
+            )}
+            <details className="small muted mt-16">
+              <summary>How to get a token</summary>
+              <ol className="stack-sm mt-8" style={{ paddingLeft: 20 }}>
+                <li>Go to <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</a></li>
+                <li>Name it "JobPilot Sync", set expiration, select <strong>Gists</strong> permission (Read & Write)</li>
+                <li>Generate token, copy it, paste above</li>
+              </ol>
+            </details>
           </section>
 
           <section className="card card-pad mt-16">
