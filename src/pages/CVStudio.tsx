@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Copy, FileDown, Printer, Upload, Wand2 } from 'lucide-react';
+import { Check, Copy, FileDown, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
-import { copyText, downloadText, escapeHtml, printHtml } from '../lib/export';
+import { copyText, downloadText, escapeHtml, savePdf } from '../lib/export';
 import { toast } from '../components/Toast';
 import { extractPdfText } from '../lib/pdf';
 import type { CVCategory, Experience, Profile, TailoredBullet } from '../types';
@@ -106,7 +106,7 @@ export function CVStudio() {
     return lines.join('\n');
   }
 
-  function printCv() {
+  async function saveCvPdf() {
     const p = draft;
     const html = `
       <div class="cv-page">
@@ -127,7 +127,7 @@ export function CVStudio() {
             <h2>Education</h2>${p.education.map((education) => `<p>${escapeHtml(education.period)}<br>${escapeHtml(education.institution)} — ${escapeHtml(education.degree)}</p>`).join('')}
           </main>
           <aside class="cv-side">
-            <h2>Online</h2><p>${[p.linkedin, p.portfolio].filter(Boolean).map(escapeHtml).join('<br>')}</p>
+            <h2>Online</h2><p>${[p.linkedin, ...(p.portfolio ? p.portfolio.split('·').map((item) => item.trim()) : [])].filter(Boolean).map(escapeHtml).join('<br>')}</p>
             <h2>Core skills</h2><ul>${p.skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join('')}</ul>
             <h2>Digital tools</h2><ul>${p.tools.map((tool) => `<li>${escapeHtml(tool)}</li>`).join('')}</ul>
             <h2>Languages</h2><ul>${p.languages.map((language) => `<li>${escapeHtml(language.name)} — ${escapeHtml(language.level)}</li>`).join('')}</ul>
@@ -136,7 +136,12 @@ export function CVStudio() {
         </div>
       </div>
     `;
-    printHtml(`${p.name} — CV`, html);
+    try {
+      await savePdf(`${p.name} — CV`, html, `${p.name} — CV.pdf`);
+      toast('CV saved as PDF');
+    } catch {
+      toast('Could not create the PDF in this browser');
+    }
   }
 
   return (
@@ -156,8 +161,8 @@ export function CVStudio() {
           <button className="btn btn-ghost" onClick={() => copyText(cvText()).then(() => toast('CV copied'))}>
             <Copy size={14} /> Copy
           </button>
-          <button className="btn btn-ghost" onClick={printCv}>
-            <Printer size={14} /> Print / PDF
+          <button className="btn btn-ghost" onClick={saveCvPdf}>
+            <FileDown size={14} /> Save PDF
           </button>
           <button className="btn" onClick={saveMaster} disabled={!dirty}>
             <Check size={14} /> Save master
@@ -530,8 +535,8 @@ export function CVStudio() {
                     <button className="btn btn-ghost btn-sm" onClick={() => copyText(cvText()).then(() => toast('Tailored CV copied'))}>
                       <Copy size={12} /> Copy
                     </button>
-                    <button className="btn btn-ghost btn-sm" onClick={printCv}>
-                      <Printer size={12} /> Print
+                    <button className="btn btn-ghost btn-sm" onClick={saveCvPdf}>
+                      <FileDown size={12} /> PDF
                     </button>
                   </div>
                 </div>

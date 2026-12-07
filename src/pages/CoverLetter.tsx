@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Copy, Printer, Wand2 } from 'lucide-react';
+import { Check, Copy, FileDown, Wand2 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { generateCoverLetter, wordCount } from '../lib/coverLetter';
 import { jobCompetencies, profileCompetencies } from '../lib/scoring';
-import { copyText, escapeHtml, paragraphsToHtml, printHtml } from '../lib/export';
+import { copyText, escapeHtml, paragraphsToHtml, savePdf } from '../lib/export';
 import { toast } from '../components/Toast';
 import type { Tone } from '../types';
 
@@ -60,7 +60,7 @@ export function CoverLetter() {
     toast('Letter saved to this job');
   }
 
-  function print() {
+  async function saveLetterPdf() {
     if (!job) return;
     const html = `<div class="letter">
       <h1>${escapeHtml(profile.name)}</h1>
@@ -69,7 +69,12 @@ export function CoverLetter() {
       <p><strong>${escapeHtml(job.title)}</strong><br>${escapeHtml(job.company)}</p>
       ${paragraphsToHtml(letter)}
     </div>`;
-    printHtml(`Cover letter — ${job.company}`, html);
+    try {
+      await savePdf(`Cover letter — ${job.company}`, html, `Cover letter — ${job.company}.pdf`);
+      toast('Cover letter saved as PDF');
+    } catch {
+      toast('Could not create the PDF in this browser');
+    }
   }
 
   const words = wordCount(letter);
@@ -91,8 +96,8 @@ export function CoverLetter() {
           <button className="btn btn-ghost" onClick={() => copyText(letter).then(() => toast('Letter copied'))} disabled={!letter}>
             <Copy size={14} /> Copy
           </button>
-          <button className="btn btn-ghost" onClick={print} disabled={!letter}>
-            <Printer size={14} /> Print
+          <button className="btn btn-ghost" onClick={saveLetterPdf} disabled={!letter}>
+            <FileDown size={14} /> Save PDF
           </button>
           <button className="btn" onClick={save} disabled={!letter}>
             <Check size={14} /> Save to job

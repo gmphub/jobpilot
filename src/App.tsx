@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
 import { Layout } from './components/Layout';
-import { Toaster } from './components/Toast';
+import { Toaster, toast } from './components/Toast';
 import { Dashboard } from './pages/Dashboard';
 import { Feed } from './pages/Feed';
 import { JobDetail } from './pages/JobDetail';
@@ -20,9 +21,19 @@ function Gate() {
   return <Layout />;
 }
 
+function AppliedWatcher() {
+  useEffect(() => {
+    const onApplied = () => toast('Application recorded · moved to Pipeline');
+    window.addEventListener('jobpilot:applied', onApplied as EventListener);
+    return () => window.removeEventListener('jobpilot:applied', onApplied as EventListener);
+  }, []);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <AppliedWatcher />
       <Routes>
         <Route path="/onboarding" element={<Onboarding />} />
         <Route element={<Gate />}>

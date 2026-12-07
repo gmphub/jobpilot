@@ -33,6 +33,21 @@ if (window.location.hash.startsWith('#setup-sync=')) {
   }
 }
 
+// Application tracker: the autofill bookmarklet opens #applied=<jobId>&ats=<form url>
+// when the user presses the form's submit button. Record it and move the job to Pipeline.
+if (window.location.hash.startsWith('#applied=')) {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const jobId = params.get('applied') ?? '';
+  const ats = params.get('ats') ?? '';
+  if (jobId) {
+    useStore.getState().markJobApplied(jobId, {
+      applicationUrl: ats || undefined
+    });
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    window.dispatchEvent(new CustomEvent('jobpilot:applied', { detail: jobId }));
+  }
+}
+
 // Auto-sync to GitHub when configured (debounced)
 let syncTimer: number | undefined;
 let lastSynced = '';

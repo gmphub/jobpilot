@@ -233,6 +233,7 @@ export interface Job {
   followUpAt?: string;
   selectedCvId?: string;
   applicationDraftId?: string;
+  applicationUrl?: string;
   timeline: TimelineEvent[];
   contacts: Contact[];
 }

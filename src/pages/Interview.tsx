@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Copy, Download, Printer } from 'lucide-react';
+import { Copy, Download, FileDown } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { buildQuestionBank, buildStarStories, interviewScriptMarkdown, QUESTIONS_TO_ASK } from '../lib/interview';
-import { copyText, downloadText, escapeHtml, printHtml } from '../lib/export';
+import { copyText, downloadText, escapeHtml, savePdf } from '../lib/export';
 import { toast } from '../components/Toast';
 import type { StarStory } from '../types';
 
@@ -42,7 +42,7 @@ export function Interview() {
     updatePrep(jobId, { stories: stories.map((story) => (story.id === id ? { ...story, ...patch } : story)) });
   }
 
-  function printScript() {
+  async function saveScriptPdf() {
     if (!job) return;
     const html = `<h1>Interview script</h1><div class="meta">${escapeHtml(job.title)} · ${escapeHtml(job.company)}</div>${script
       .split('\n')
@@ -55,7 +55,12 @@ export function Interview() {
         return line.trim() ? `<p>${escapeHtml(line)}</p>` : '';
       })
       .join('')}`;
-    printHtml(`Interview script — ${job.company}`, html);
+    try {
+      await savePdf(`Interview script — ${job.company}`, html, `Interview script — ${job.company}.pdf`);
+      toast('Interview script saved as PDF');
+    } catch {
+      toast('Could not create the PDF in this browser');
+    }
   }
 
   return (
@@ -68,7 +73,7 @@ export function Interview() {
           </h1>
           <p className="page-lede">
             Role-specific questions, a STAR builder that draws on your own projects, and the questions worth asking
-            them. Print one page and take it into the call.
+            them. Save a one-page PDF and take it into the call.
           </p>
         </div>
         <div className="head-actions">
@@ -78,8 +83,8 @@ export function Interview() {
           <button className="btn btn-ghost" onClick={() => downloadText('interview-script.md', script, 'text/markdown')} disabled={!job}>
             <Download size={14} /> Markdown
           </button>
-          <button className="btn" onClick={printScript} disabled={!job}>
-            <Printer size={14} /> Print
+          <button className="btn" onClick={saveScriptPdf} disabled={!job}>
+            <FileDown size={14} /> Save PDF
           </button>
         </div>
       </header>

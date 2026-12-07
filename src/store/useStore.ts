@@ -6,6 +6,8 @@ import { isExcludedByFeedback, rescoreJobs, scoreJob, titleSignalsForFeedback } 
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 
+const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
+
 const defaultProfile: Profile = {
   name: 'Gian Mario Pintus',
   headline: 'Learning Experience Designer · Information Designer · EdTech',
@@ -13,7 +15,7 @@ const defaultProfile: Profile = {
   phone: '+39 350 163 5770',
   location: 'Sennori (SS), Italy',
   linkedin: 'linkedin.com/in/gian-mario-pintus',
-  portfolio: 'behance.net/gmpintus',
+  portfolio: PORTFOLIO_LINKS,
   summary:
     'Educator and information designer who builds learning experiences end to end — from the first onboarding step to the moment a concept finally clicks — with twenty years of watching how people understand, organise and remember information.',
   skills: [
@@ -108,6 +110,14 @@ const defaultProfile: Profile = {
   updatedAt: new Date().toISOString()
 };
 
+// Keep the portfolio links current across the master profile and every saved CV.
+// Behance is retired; the LXD portfolio and the free language classes are the live links.
+function withPortfolioLinks(profile: Profile): Profile {
+  if (!profile) return profile;
+  if ((profile.portfolio ?? '').trim() === PORTFOLIO_LINKS) return profile;
+  return { ...profile, portfolio: PORTFOLIO_LINKS };
+}
+
 const defaultSettings: Settings = {
   enabledSources: {
     Remotive: true,
@@ -166,6 +176,7 @@ interface StoreActions {
   updateJob: (id: string, patch: Partial<Job>) => void;
   setJobStatus: (id: string, status: JobStatus) => void;
   markJobNotRelevant: (id: string) => void;
+  markJobApplied: (id: string, options?: { applicationUrl?: string; at?: string }) => void;
   removeJob: (id: string) => void;
   saveTailored: (id: string, summary: string, bullets: TailoredBullet[]) => void;
   saveCoverLetter: (id: string, letter: string) => void;
@@ -328,6 +339,34 @@ export const useStore = create<Store>()(
           };
         }),
 
+      markJobApplied: (id, options) =>
+        set((state) => ({
+          jobs: state.jobs.map((job) => {
+            if (job.id !== id) return job;
+            if (job.status === 'interview' || job.status === 'offer') return job;
+            const at = options?.at ?? new Date().toISOString();
+            const followUpAt = job.followUpAt ?? new Date(new Date(at).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString();
+            const applicationUrl = options?.applicationUrl ?? job.applicationUrl ?? job.url;
+            const alreadyApplied = job.status === 'applied';
+            return {
+              ...job,
+              status: 'applied' as JobStatus,
+              applicationUrl,
+              followUpAt,
+              timeline: alreadyApplied
+                ? job.timeline
+                : [
+                    ...job.timeline,
+                    {
+                      id: `${Date.now()}-applied`,
+                      date: at,
+                      label: applicationUrl ? `Application sent — ${applicationUrl}` : 'Application sent'
+                    }
+                  ]
+            };
+          })
+        })),
+
       removeJob: (id) => set((state) => ({ jobs: state.jobs.filter((job) => job.id !== id) })),
 
       saveTailored: (id, summary, bullets) =>
@@ -364,7 +403,7 @@ export const useStore = create<Store>()(
           )
         })),
 
-      upsertCv: (cv) => set((state) => ({ cvs: [...state.cvs.filter((item) => item.id !== cv.id), cv] })),
+      upsertCv: (cv) => set((state) => ({ cvs: [...state.cvs.filter((item) => item.id !== cv.id), { ...cv, profile: withPortfolioLinks(cv.profile) }] })),
 
       updateCv: (id, patch) => set((state) => ({ cvs: state.cvs.map((cv) => cv.id === id ? { ...cv, ...patch, updatedAt: new Date().toISOString() } : cv) })),
 
@@ -408,12 +447,12 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'gmp-jobpilot-v1',
-      version: 5,
+      version: 6,
       migrate: (persisted) => {
         const saved = persisted as Partial<AppState>;
         return {
           profile: saved.profile
-            ? { ...defaultProfile, ...saved.profile, excludeKeywords: Array.from(new Set(['Arabic', ...(saved.profile.excludeKeywords ?? [])])) }
+            ? withPortfolioLinks({ ...defaultProfile, ...saved.profile, excludeKeywords: Array.from(new Set(['Arabic', ...(saved.profile.excludeKeywords ?? [])])) })
             : defaultProfile,
           jobs: saved.jobs ?? [],
           preps: saved.preps ?? {},
@@ -432,7 +471,7 @@ export const useStore = create<Store>()(
             }
           },
           lastScan: saved.lastScan,
-          cvs: saved.cvs?.length ? saved.cvs : [defaultCv],
+          cvs: (saved.cvs?.length ? saved.cvs : [defaultCv]).map((cv) => ({ ...cv, profile: withPortfolioLinks(cv.profile) })),
           applicationDrafts: saved.applicationDrafts ?? {},
           irrelevantFeedback: saved.irrelevantFeedback ?? [],
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : DEFAULT_APPLICATION_RULES
@@ -443,6 +482,7 @@ export const useStore = create<Store>()(
         return {
           ...current,
           ...saved,
+          profile: saved.profile ? withPortfolioLinks({ ...current.profile, ...saved.profile }) : current.profile,
           jobs: (saved.jobs ?? current.jobs).filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:')),
           settings: {
             ...current.settings,
@@ -452,7 +492,7 @@ export const useStore = create<Store>()(
               ...(saved.settings?.enabledSources ?? {})
             }
           },
-          cvs: saved.cvs?.length ? saved.cvs : current.cvs,
+          cvs: (saved.cvs?.length ? saved.cvs : current.cvs).map((cv) => ({ ...cv, profile: withPortfolioLinks(cv.profile) })),
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
           irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules
