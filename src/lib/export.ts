@@ -130,9 +130,10 @@ export async function savePdf(title: string, bodyHtml: string, filename?: string
       context.drawImage(canvas, 0, offset, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
 
       if (page > 0) pdf.addPage();
+      // JPEG keeps a multi-page CV in the hundreds of KB instead of many MB.
       pdf.addImage(
-        slice.toDataURL('image/png'),
-        'PNG',
+        slice.toDataURL('image/jpeg', 0.85),
+        'JPEG',
         margin,
         margin,
         contentWidth,
