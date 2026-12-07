@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "exportedAt": "2026-12-07T00:00:00.000Z",
+  "profile": {
+    "name": "Backup profile"
+  },
+  "jobs": [
+    {
+      "id": "starter:backup-example",
+      "source": "Starter example",
+      "title": "Starter role"
+    },
+    {
+      "id": "fixture:backup-job",
+      "source": "Fixture board",
+      "title": "Instructional Designer",
+      "company": "Backup employer"
+    }
+  ],
+  "preps": {
+    "fixture:backup-job": {
+      "jobId": "fixture:backup-job",
+      "notes": "Keep this note",
+      "stories": [],
+      "questionsToAsk": [],
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    }
+  },
+  "settings": {
+    "theme": "dark"
+  },
+  "lastScan": {
+    "startedAt": "2026-12-07T00:00:00.000Z",
+    "finishedAt": "2026-12-07T00:01:00.000Z",
+    "fetched": 1,
+    "sources": []
+  },
+  "cvs": [
+    {
+      "id": "cv:backup",
+      "label": "Backup CV"
+    }
+  ],
+  "applicationDrafts": {
+    "application:fixture:backup-job": {
+      "id": "application:fixture:backup-job"
+    }
+  },
+  "applicationRules": [
+    {
+      "id": "backup-rule",
+      "priority": 1
+    }
+  ]
+}

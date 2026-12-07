@@ -12,6 +12,9 @@ export function Settings() {
   const settings = useStore((state) => state.settings);
   const jobs = useStore((state) => state.jobs);
   const preps = useStore((state) => state.preps);
+  const cvs = useStore((state) => state.cvs);
+  const applicationDrafts = useStore((state) => state.applicationDrafts);
+  const applicationRules = useStore((state) => state.applicationRules);
   const lastScan = useStore((state) => state.lastScan);
   const updateSettings = useStore((state) => state.updateSettings);
   const updateProfile = useStore((state) => state.updateProfile);

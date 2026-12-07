@@ -1,0 +1,26 @@
+{
+  "profile": {
+    "name": "Legacy profile",
+    "excludeKeywords": ["Arabic", "Remote", "Arabic"]
+  },
+  "jobs": [
+    {
+      "id": "starter:legacy-example",
+      "source": "Starter example",
+      "title": "Starter role"
+    },
+    {
+      "id": "fixture:legacy-job",
+      "source": "Fixture board",
+      "title": "Learning Designer",
+      "company": "Fixture employer"
+    }
+  ],
+  "settings": {
+    "scanOnOpen": false,
+    "enabledSources": {
+      "Remotive": false
+    }
+  },
+  "preps": {}
+}
