@@ -92,8 +92,8 @@ export async function savePdf(title: string, bodyHtml: string, filename?: string
     'z-index:-1',
     "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif",
     'color:#1b1714',
-    'font-size:12.5px',
-    'line-height:1.6'
+    'font-size:14px',
+    'line-height:1.5'
   ].join(';');
   holder.innerHTML = `<style>${PRINT_CSS}</style><div style="padding:12mm 0">${bodyHtml}</div>`;
   document.body.appendChild(holder);
@@ -127,13 +127,13 @@ export async function savePdf(title: string, bodyHtml: string, filename?: string
       if (!context) throw new Error('Could not prepare the PDF canvas.');
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, slice.width, slice.height);
-      context.drawImage(canvas, 0, offset, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+      context.drawImage(canvas, 0, offset, canvas.width, sliceHeight, 0, 0, contentWidth, sliceHeight);
 
       if (page > 0) pdf.addPage();
-      // JPEG keeps a multi-page CV in the hundreds of KB instead of many MB.
+      // PNG preserves sharp text for CVs.
       pdf.addImage(
-        slice.toDataURL('image/jpeg', 0.85),
-        'JPEG',
+        slice.toDataURL('image/png'),
+        'PNG',
         margin,
         margin,
         contentWidth,
