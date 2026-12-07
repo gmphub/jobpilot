@@ -10,6 +10,8 @@ const { scoreJob } = await import('../src/lib/scoring.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
+const { defaultCv } = await import('../src/store/useStore.ts');
+const { prepareApplicationDraft, draftReady } = await import('../src/lib/applicationAssistant.ts');
 
 for (const job of STARTER_JOBS) {
   const score = scoreJob(job, defaultProfile, { remoteOnly: true });
@@ -21,3 +23,12 @@ for (const job of STARTER_JOBS) {
   if (Number.isNaN(score.total) || !tailor.summary || wordCount(letter) < 150) console.log('    !! PROBLEM');
 }
 console.log('\n--- SAMPLE LETTER ---\n' + generateCoverLetter(STARTER_JOBS[0], defaultProfile, 'warm'));
+
+const worldwideDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv]);
+if (worldwideDraft.decision.fallback || worldwideDraft.decision.matchedRuleId !== 'learning-experience-design') throw new Error('Rule evaluator did not select the expected LXD rule');
+if (!worldwideDraft.evidence.length || worldwideDraft.evidence.every((item) => item.kind !== 'decision')) throw new Error('Application draft has no decision evidence');
+if (draftReady(worldwideDraft)) throw new Error('Draft should not be ready before answer approval and required checks');
+
+const restrictedDraft = prepareApplicationDraft(STARTER_JOBS.find((job) => job.remoteScope === 'country')!, defaultProfile, [defaultCv]);
+if (!restrictedDraft.blockers.length || restrictedDraft.checks.every((item) => item.status !== 'blocker')) throw new Error('Restricted role should create an eligibility blocker');
+console.log(`\nApplication assistant checks passed: ${worldwideDraft.evidence.length} evidence records; restricted role blocked safely.`);
