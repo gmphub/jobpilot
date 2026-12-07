@@ -21,6 +21,16 @@ export function isSyncConfigured() {
   return Boolean(token);
 }
 
+export function ensureSyncConfiguredInteractive(): boolean {
+  const { token } = getSyncConfig();
+  if (token) return true;
+  const entered = window.prompt('Paste the GitHub sync key (one-time setup):');
+  if (!entered || !entered.trim()) return false;
+  localStorage.setItem(TOKEN_KEY, entered.trim());
+  localStorage.setItem(GIST_ID_KEY, DEFAULT_GIST_ID);
+  return true;
+}
+
 export async function pushWorkspaceToGitHub(): Promise<{ ok: boolean; message: string }> {
   const { token, gistId } = getSyncConfig();
   if (!token) {

@@ -12,7 +12,7 @@ import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPip
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
-import { isSyncConfigured, pushWorkspaceToGitHub } from '../lib/githubSync';
+import { ensureSyncConfiguredInteractive, isSyncConfigured, pushWorkspaceToGitHub } from '../lib/githubSync';
 
 type ScopeFilter = 'all' | RemoteScope;
 
@@ -44,15 +44,14 @@ export function Feed() {
   const [syncBusy, setSyncBusy] = useState(false);
 
   async function handleSync() {
-    if (!isSyncConfigured()) {
-      toast('One-time setup needed: open Settings → GitHub Sync and paste the token I prepared.');
-      navigate('/settings#github-sync');
+    if (!ensureSyncConfiguredInteractive()) {
+      toast('Sync not set up.');
       return;
     }
     setSyncBusy(true);
     const result = await pushWorkspaceToGitHub();
     setSyncBusy(false);
-    toast(result.message);
+    toast(result.ok ? 'Saved to GitHub' : result.message);
   }
 
   const [query, setQuery] = useState(params.get('q') ?? '');

@@ -22,6 +22,17 @@ if (redirect) {
   window.history.replaceState(null, '', base + redirect);
 }
 
+// One-time sync setup via URL hash: #setup-sync=<token>
+if (window.location.hash.startsWith('#setup-sync=')) {
+  const token = decodeURIComponent(window.location.hash.slice('#setup-sync='.length)).trim();
+  if (token) {
+    localStorage.setItem('github-gist-token', token);
+    localStorage.setItem('github-gist-id', 'a73fa25b1880ad0f638a54b305500809');
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    window.dispatchEvent(new CustomEvent('jobpilot:sync-connected'));
+  }
+}
+
 // Auto-sync to GitHub when configured (debounced)
 let syncTimer: number | undefined;
 let lastSynced = '';

@@ -8,7 +8,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 import { toast } from '../components/Toast';
-import { isSyncConfigured, pushWorkspaceToGitHub } from '../lib/githubSync';
+import { ensureSyncConfiguredInteractive, pushWorkspaceToGitHub } from '../lib/githubSync';
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -20,15 +20,14 @@ export function Dashboard() {
   const [syncBusy, setSyncBusy] = useState(false);
 
   async function handleSync() {
-    if (!isSyncConfigured()) {
-      toast('One-time setup needed: open Settings → GitHub Sync and paste the token I prepared.');
-      navigate('/settings#github-sync');
+    if (!ensureSyncConfiguredInteractive()) {
+      toast('Sync not set up.');
       return;
     }
     setSyncBusy(true);
     const result = await pushWorkspaceToGitHub();
     setSyncBusy(false);
-    toast(result.message);
+    toast(result.ok ? 'Saved to GitHub' : result.message);
   }
 
   const seniorityOptions: { value: SeniorityCategory; label: string }[] = [
