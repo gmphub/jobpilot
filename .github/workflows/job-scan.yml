@@ -9,7 +9,7 @@ on:
       min_score:
         description: Minimum match score
         required: false
-        default: '40'
+        default: '30'
         type: string
 
 permissions:
