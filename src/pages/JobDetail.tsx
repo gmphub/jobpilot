@@ -26,6 +26,7 @@ export function JobDetail() {
   const profile = useStore((state) => state.profile);
   const updateJob = useStore((state) => state.updateJob);
   const setJobStatus = useStore((state) => state.setJobStatus);
+  const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const saveTailored = useStore((state) => state.saveTailored);
   const removeJob = useStore((state) => state.removeJob);
 
@@ -106,6 +107,16 @@ export function JobDetail() {
                 </button>
               ) : null}
               {job.url ? <button className="btn" onClick={() => navigate(`/apply/${encodeURIComponent(job.id)}`)}>Apply</button> : null}
+              <button
+                className="btn btn-ghost"
+                onClick={() => {
+                  markJobNotRelevant(job.id);
+                  toast('Removed — future similar unrelated titles will be filtered');
+                  navigate('/feed');
+                }}
+              >
+                Not relevant
+              </button>
               <button className="btn btn-ghost" onClick={tailor}>
                 <PenLine size={14} /> Tailor CV
               </button>

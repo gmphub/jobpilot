@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AppState, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, Profile, ScanReport, Settings, TailoredBullet } from '../types';
+import type { AppState, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs, filterRelevant } from '../lib/sources';
-import { rescoreJobs, scoreJob } from '../lib/scoring';
+import { isExcludedByFeedback, rescoreJobs, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 
@@ -161,6 +161,7 @@ interface StoreActions {
   syncSourceActivity: (sources: string[], activeIds: string[]) => void;
   updateJob: (id: string, patch: Partial<Job>) => void;
   setJobStatus: (id: string, status: JobStatus) => void;
+  markJobNotRelevant: (id: string) => void;
   removeJob: (id: string) => void;
   saveTailored: (id: string, summary: string, bullets: TailoredBullet[]) => void;
   saveCoverLetter: (id: string, letter: string) => void;
@@ -196,6 +197,7 @@ export const useStore = create<Store>()(
       lastScan: undefined,
       cvs: [defaultCv],
       applicationDrafts: {},
+      irrelevantFeedback: [],
       applicationRules: DEFAULT_APPLICATION_RULES,
 
       updateProfile: (patch) =>
@@ -236,7 +238,9 @@ export const useStore = create<Store>()(
             added += 1;
           }
         }
-        const jobs = filterRelevant([...existing.values()]);
+        const jobs = filterRelevant([...existing.values()]).filter(
+          (job) => !isExcludedByFeedback(job, state.irrelevantFeedback)
+        );
         set({ jobs });
         return { added, updated };
       },
@@ -285,6 +289,40 @@ export const useStore = create<Store>()(
             };
           })
         })),
+
+      markJobNotRelevant: (id) =>
+        set((state) => {
+          const job = state.jobs.find((item) => item.id === id);
+          if (!job) return state;
+          const feedback: RelevanceFeedback = {
+            jobId: job.id,
+            company: job.company,
+            title: job.title,
+            titleSignals: titleSignalsForFeedback(job.title),
+            createdAt: new Date().toISOString()
+          };
+          const label = feedback.titleSignals.length
+            ? `Marked unrelated; future “${feedback.titleSignals.join(', ')}” titles will be hidden`
+            : 'Marked unrelated; this posting will stay hidden';
+          return {
+            irrelevantFeedback: [
+              ...state.irrelevantFeedback.filter((item) => item.jobId !== id),
+              feedback
+            ],
+            jobs: state.jobs.map((item) =>
+              item.id === id
+                ? {
+                    ...item,
+                    status: 'dismissed' as const,
+                    timeline: [
+                      ...item.timeline,
+                      { id: `${Date.now()}-nr`, date: new Date().toISOString(), label }
+                    ]
+                  }
+                : item
+            )
+          };
+        }),
 
       removeJob: (id) => set((state) => ({ jobs: state.jobs.filter((job) => job.id !== id) })),
 
@@ -357,14 +395,16 @@ export const useStore = create<Store>()(
           settings: { ...current.settings, ...(state.settings ?? {}) },
           lastScan: state.lastScan ?? current.lastScan,
           cvs: state.cvs?.length ? state.cvs : current.cvs,
-          applicationDrafts: state.applicationDrafts ?? current.applicationDrafts
+          applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
+          irrelevantFeedback: state.irrelevantFeedback ?? current.irrelevantFeedback,
+          applicationRules: state.applicationRules ?? current.applicationRules
         })),
-
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, applicationRules: DEFAULT_APPLICATION_RULES })
+      
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES })
     }),
     {
       name: 'gmp-jobpilot-v1',
-      version: 4,
+      version: 5,
       migrate: (persisted) => {
         const saved = persisted as Partial<AppState>;
         return {
@@ -390,6 +430,7 @@ export const useStore = create<Store>()(
           lastScan: saved.lastScan,
           cvs: saved.cvs?.length ? saved.cvs : [defaultCv],
           applicationDrafts: saved.applicationDrafts ?? {},
+          irrelevantFeedback: saved.irrelevantFeedback ?? [],
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : DEFAULT_APPLICATION_RULES
         };
       },
@@ -409,6 +450,7 @@ export const useStore = create<Store>()(
           },
           cvs: saved.cvs?.length ? saved.cvs : current.cvs,
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
+          irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules
         };
       },
@@ -420,6 +462,7 @@ export const useStore = create<Store>()(
         lastScan: state.lastScan,
         cvs: state.cvs,
         applicationDrafts: state.applicationDrafts,
+        irrelevantFeedback: state.irrelevantFeedback,
         applicationRules: state.applicationRules
       })
     }

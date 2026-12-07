@@ -5,7 +5,7 @@ import {
   TARGET_TITLE_PATTERNS,
   TITLE_NEGATIVE_PATTERNS
 } from './constants';
-import type { Job, Profile, RemoteScope, ScoreComponent, ScoreResult } from '../types';
+import type { Job, Profile, RelevanceFeedback, RemoteScope, ScoreComponent, ScoreResult } from '../types';
 import { daysAgo, includesPhrase, keywordsFromText, normalize, sentenceAround, unique } from './text';
 
 const JOB_BOILERPLATE = new Set(
@@ -62,6 +62,42 @@ export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' 
 export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'tags'>, profile: Pick<Profile, 'excludeKeywords'>): boolean {
   const text = normalize(`${job.title}\n${job.description}\n${job.tags.join(' ')}`);
   return profile.excludeKeywords.some((keyword) => keyword.trim() && text.includes(normalize(keyword)));
+}
+
+const LEARNED_TITLE_SIGNALS = [
+  'astrophysics',
+  'astronomy',
+  'physics',
+  'chemistry',
+  'biology',
+  'mathematics',
+  'calculus',
+  'algebra',
+  'geology',
+  'medicine',
+  'nursing',
+  'law',
+  'accounting',
+  'engineering'
+];
+
+export function titleSignalsForFeedback(title: string): string[] {
+  const normalizedTitle = normalize(title);
+  return LEARNED_TITLE_SIGNALS.filter((signal) => includesPhrase(normalizedTitle, signal));
+}
+
+export function isExcludedByFeedback(
+  job: Pick<Job, 'id' | 'title' | 'company'>,
+  feedback: RelevanceFeedback[]
+): boolean {
+  const company = normalize(job.company);
+  const title = normalize(job.title);
+  return feedback.some(
+    (item) =>
+      item.jobId === job.id ||
+      (normalize(item.company) === company && normalize(item.title) === title) ||
+      (item.titleSignals ?? []).some((signal) => includesPhrase(title, signal))
+  );
 }
 
 export function isPipelineJob(job: Pick<Job, 'status'>): boolean {
