@@ -12,7 +12,7 @@ import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPip
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
-import { ensureSyncConfiguredInteractive, isSyncConfigured, pushWorkspaceToGitHub } from '../lib/githubSync';
+import { ensureSyncConfiguredInteractive, isSyncConfigured, pushWorkspaceToGitHub, syncFromGitHub } from '../lib/githubSync';
 
 type ScopeFilter = 'all' | RemoteScope;
 
@@ -49,9 +49,10 @@ export function Feed() {
       return;
     }
     setSyncBusy(true);
+    await syncFromGitHub(); // merge in the other browsers' changes first
     const result = await pushWorkspaceToGitHub();
     setSyncBusy(false);
-    toast(result.ok ? 'Saved to GitHub' : result.message);
+    toast(result.ok ? 'Synced with GitHub' : result.message);
   }
 
   const [query, setQuery] = useState(params.get('q') ?? '');

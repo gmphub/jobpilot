@@ -8,7 +8,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 import { toast } from '../components/Toast';
-import { ensureSyncConfiguredInteractive, pushWorkspaceToGitHub } from '../lib/githubSync';
+import { ensureSyncConfiguredInteractive, pushWorkspaceToGitHub, syncFromGitHub } from '../lib/githubSync';
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -25,9 +25,10 @@ export function Dashboard() {
       return;
     }
     setSyncBusy(true);
+    await syncFromGitHub(); // merge in the other browsers' changes first
     const result = await pushWorkspaceToGitHub();
     setSyncBusy(false);
-    toast(result.ok ? 'Saved to GitHub' : result.message);
+    toast(result.ok ? 'Synced with GitHub' : result.message);
   }
 
   const seniorityOptions: { value: SeniorityCategory; label: string }[] = [

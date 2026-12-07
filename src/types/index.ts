@@ -299,4 +299,6 @@ export interface AppState {
   applicationDrafts: Record<string, ApplicationDraft>;
   irrelevantFeedback: RelevanceFeedback[];
   applicationRules: ApplicationRule[];
+  /** Jobs deleted by the user on any device. Tombstones keep sync from resurrecting them. */
+  deletedJobIds: string[];
 }

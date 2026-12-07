@@ -210,6 +210,12 @@ interface StoreActions {
   updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
   recordScan: (report: ScanReport) => void;
   importState: (state: Partial<AppState>) => void;
+  /**
+   * Non-destructive union merge used by GitHub sync: keeps everything from
+   * both sides, drops tombstoned jobs and feedback-excluded jobs, remote wins
+   * on per-entity conflicts.
+   */
+  mergeRemoteState: (remote: Partial<AppState>) => void;
   resetAll: () => void;
 }
 
@@ -235,6 +241,7 @@ export const useStore = create<Store>()(
       applicationDrafts: {},
       irrelevantFeedback: [],
       applicationRules: DEFAULT_APPLICATION_RULES,
+      deletedJobIds: [],
 
       updateProfile: (patch) =>
         set((state) => ({ profile: { ...state.profile, ...patch, updatedAt: new Date().toISOString() } })),
@@ -388,7 +395,11 @@ export const useStore = create<Store>()(
           })
         })),
 
-      removeJob: (id) => set((state) => ({ jobs: state.jobs.filter((job) => job.id !== id) })),
+      removeJob: (id) =>
+        set((state) => ({
+          jobs: state.jobs.filter((job) => job.id !== id),
+          deletedJobIds: Array.from(new Set([...(state.deletedJobIds ?? []), id]))
+        })),
 
       saveTailored: (id, summary, bullets) =>
         set((state) => ({
@@ -452,23 +463,122 @@ export const useStore = create<Store>()(
       recordScan: (report) => set({ lastScan: report }),
 
       importState: (state) =>
-        set((current) => ({
-          profile: state.profile ?? current.profile,
-          jobs: (state.jobs ?? current.jobs).filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:')),
-          preps: state.preps ?? current.preps,
-          settings: { ...current.settings, ...(state.settings ?? {}) },
-          lastScan: state.lastScan ?? current.lastScan,
-          cvs: state.cvs?.length ? state.cvs : current.cvs,
-          applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
-          irrelevantFeedback: state.irrelevantFeedback ?? current.irrelevantFeedback,
-          applicationRules: state.applicationRules ?? current.applicationRules
-        })),
-      
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES })
+        set((current) => {
+          const deletedJobIds = Array.from(
+            new Set([...(current.deletedJobIds ?? []), ...(state.deletedJobIds ?? [])])
+          );
+          const deleted = new Set(deletedJobIds);
+          return {
+            profile: state.profile ?? current.profile,
+            jobs: (state.jobs ?? current.jobs).filter(
+              (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
+            ),
+            preps: state.preps ?? current.preps,
+            settings: { ...current.settings, ...(state.settings ?? {}) },
+            lastScan: state.lastScan ?? current.lastScan,
+            cvs: state.cvs?.length ? state.cvs : current.cvs,
+            applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
+            irrelevantFeedback: state.irrelevantFeedback ?? current.irrelevantFeedback,
+            applicationRules: state.applicationRules ?? current.applicationRules,
+            deletedJobIds
+          };
+        }),
+
+      mergeRemoteState: (remote) =>
+        set((state) => {
+          const filterStarters = (jobs: Job[]) =>
+            jobs.filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:'));
+
+          // Union of deletion tombstones, filtered out everywhere below.
+          const deletedJobIds = Array.from(
+            new Set([...(state.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])])
+          );
+          const deleted = new Set(deletedJobIds);
+
+          // Feedback: union, de-duplicated by jobId+createdAt (and by jobId alone for legacy entries).
+          const feedbackMap = new Map<string, RelevanceFeedback>();
+          for (const item of [...(state.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])]) {
+            feedbackMap.set(`${item.jobId}|${item.createdAt ?? ''}`, item);
+          }
+          const irrelevantFeedback = [...feedbackMap.values()];
+
+          // Jobs: union by id, remote wins on conflict; drop tombstoned and feedback-excluded jobs.
+          const jobMap = new Map(state.jobs.map((job) => [job.id, job]));
+          for (const job of remote.jobs ?? []) jobMap.set(job.id, job);
+          const jobs = filterStarters([...jobMap.values()]).filter(
+            (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
+          );
+
+          // Interview preps: per job, keep the most recently updated.
+          const preps: Record<string, InterviewPrep> = { ...state.preps };
+          for (const [jobId, prep] of Object.entries(remote.preps ?? {})) {
+            const local = preps[jobId];
+            preps[jobId] = !local || (prep.updatedAt ?? '') >= (local.updatedAt ?? '') ? prep : local;
+          }
+
+          // CVs: union by id, newest updatedAt wins.
+          const cvMap = new Map(state.cvs.map((cv) => [cv.id, cv]));
+          for (const cv of remote.cvs ?? []) {
+            const local = cvMap.get(cv.id);
+            const winner = !local || (cv.updatedAt ?? '') >= (local.updatedAt ?? '') ? cv : local;
+            cvMap.set(cv.id, withCurrentCv(winner));
+          }
+          // Re-normalize local CVs too (e.g. portfolio links) while we are here.
+          for (const [id, cv] of cvMap) cvMap.set(id, withCurrentCv(cv));
+
+          // Application drafts: union by id, newest updatedAt wins.
+          const draftMap = new Map(Object.entries(state.applicationDrafts));
+          for (const [id, draft] of Object.entries(remote.applicationDrafts ?? {})) {
+            const local = draftMap.get(id);
+            draftMap.set(id, !local || (draft.updatedAt ?? '') >= (local.updatedAt ?? '') ? draft : local);
+          }
+
+          // Application rules: union by id, remote wins (rules are rarely device-specific).
+          const ruleMap = new Map(state.applicationRules.map((rule) => [rule.id, rule]));
+          for (const rule of remote.applicationRules ?? []) ruleMap.set(rule.id, rule);
+          const applicationRules = [...ruleMap.values()].sort((a, b) => a.priority - b.priority);
+
+          // Profile: newest updatedAt wins.
+          const remoteProfile = remote.profile;
+          const profile =
+            remoteProfile && (remoteProfile.updatedAt ?? '') >= (state.profile.updatedAt ?? '')
+              ? withCurrentContent(remoteProfile)
+              : state.profile;
+
+          // Settings: remote wins shallowly; merge source toggles so no browser loses one.
+          const settings = remote.settings
+            ? {
+                ...state.settings,
+                ...remote.settings,
+                enabledSources: { ...state.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) }
+              }
+            : state.settings;
+
+          // Last scan: newest report wins.
+          const lastScan =
+            !remote.lastScan || (state.lastScan && (state.lastScan.finishedAt ?? '') >= (remote.lastScan.finishedAt ?? ''))
+              ? state.lastScan
+              : remote.lastScan;
+
+          return {
+            jobs,
+            preps,
+            settings,
+            lastScan,
+            cvs: [...cvMap.values()],
+            applicationDrafts: Object.fromEntries(draftMap),
+            irrelevantFeedback,
+            applicationRules,
+            profile,
+            deletedJobIds
+          };
+        }),
+
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, deletedJobIds: [] })
     }),
     {
       name: 'gmp-jobpilot-v1',
-      version: 6,
+      version: 7,
       migrate: (persisted) => {
         const saved = persisted as Partial<AppState>;
         return {
@@ -495,16 +605,24 @@ export const useStore = create<Store>()(
           cvs: (saved.cvs?.length ? saved.cvs : [defaultCv]).map(withCurrentCv),
           applicationDrafts: saved.applicationDrafts ?? {},
           irrelevantFeedback: saved.irrelevantFeedback ?? [],
-          applicationRules: saved.applicationRules?.length ? saved.applicationRules : DEFAULT_APPLICATION_RULES
+          applicationRules: saved.applicationRules?.length ? saved.applicationRules : DEFAULT_APPLICATION_RULES,
+          deletedJobIds: Array.isArray(saved.deletedJobIds) ? saved.deletedJobIds : []
         };
       },
       merge: (persisted, current) => {
         const saved = persisted as Partial<AppState>;
+        const deletedJobIds = Array.from(
+          new Set([...(current.deletedJobIds ?? []), ...(saved.deletedJobIds ?? [])])
+        );
+        const deleted = new Set(deletedJobIds);
         return {
           ...current,
           ...saved,
+          deletedJobIds,
           profile: saved.profile ? withCurrentContent({ ...current.profile, ...saved.profile }) : current.profile,
-          jobs: (saved.jobs ?? current.jobs).filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:')),
+          jobs: (saved.jobs ?? current.jobs).filter(
+            (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
+          ),
           settings: {
             ...current.settings,
             ...(saved.settings ?? {}),
@@ -528,7 +646,8 @@ export const useStore = create<Store>()(
         cvs: state.cvs,
         applicationDrafts: state.applicationDrafts,
         irrelevantFeedback: state.irrelevantFeedback,
-        applicationRules: state.applicationRules
+        applicationRules: state.applicationRules,
+        deletedJobIds: state.deletedJobIds
       })
     }
   )

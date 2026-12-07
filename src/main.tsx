@@ -11,7 +11,7 @@ registerSW({
   }
 });
 
-import { isSyncConfigured, pushWorkspaceToGitHub } from './lib/githubSync';
+import { isSyncConfigured, installAutoSync, syncFromGitHub } from './lib/githubSync';
 import { useStore } from './store/useStore';
 
 // Restore SPA route after GitHub Pages 404 redirect
@@ -48,35 +48,14 @@ if (window.location.hash.startsWith('#applied=')) {
   }
 }
 
-// Auto-sync to GitHub when configured (debounced)
-let syncTimer: number | undefined;
-let lastSynced = '';
-useStore.subscribe((state) => {
-  if (!isSyncConfigured()) return;
-  // Only sync meaningful workspace changes
-  const snapshot = JSON.stringify({
-    jobs: state.jobs,
-    profile: state.profile,
-    settings: state.settings,
-    preps: state.preps,
-    cvs: state.cvs,
-    applicationDrafts: state.applicationDrafts,
-    irrelevantFeedback: state.irrelevantFeedback,
-    applicationRules: state.applicationRules,
+// Auto-push local changes to the shared Gist (debounced) and pull the latest
+// merged state on launch so every browser converges on the same data.
+installAutoSync();
+if (isSyncConfigured()) {
+  void syncFromGitHub().then((result) => {
+    if (!result.ok) console.warn('Initial GitHub sync failed:', result.message);
   });
-  if (snapshot === lastSynced) return;
-  window.clearTimeout(syncTimer);
-  syncTimer = window.setTimeout(async () => {
-    const result = await pushWorkspaceToGitHub();
-    if (result.ok) {
-      lastSynced = snapshot;
-      window.dispatchEvent(new CustomEvent('jobpilot:synced', { detail: result.message }));
-    } else {
-      console.warn('Auto-sync failed:', result.message);
-      window.dispatchEvent(new CustomEvent('jobpilot:sync-error', { detail: result.message }));
-    }
-  }, 1500);
-});
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
