@@ -118,11 +118,15 @@ export function evaluateApplicationRules(job: Job, rules: ApplicationRule[] = DE
 }
 
 function profileAnswers(profile: Profile): ApplicationAnswer[] {
+  const linkedin = profile.linkedin ? (profile.linkedin.startsWith('http') ? profile.linkedin : `https://${profile.linkedin}`) : '';
+  const portfolio = profile.portfolio ? (profile.portfolio.startsWith('http') ? profile.portfolio : `https://${profile.portfolio}`) : '';
   return [
     { id: 'name', label: 'Full name', value: profile.name, source: 'profile', confidence: 'high', sensitive: false, requiresApproval: true, approved: false },
     { id: 'email', label: 'Email', value: profile.email, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false },
     { id: 'phone', label: 'Phone', value: profile.phone, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false },
-    { id: 'location', label: 'Current location', value: profile.location, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false }
+    { id: 'location', label: 'Current location', value: profile.location, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false },
+    { id: 'linkedin', label: 'LinkedIn', value: linkedin, source: 'profile', confidence: 'high', sensitive: false, requiresApproval: true, approved: false },
+    { id: 'portfolio', label: 'Portfolio / Website', value: portfolio, source: 'profile', confidence: 'medium', sensitive: false, requiresApproval: true, approved: false }
   ];
 }
 

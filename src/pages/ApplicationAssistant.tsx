@@ -60,11 +60,31 @@ export function ApplicationAssistant() {
     toast('Draft approved. The final ATS send remains a separate human action.');
   }
 
+  async function copyAll() {
+    const lines = [
+      `Name: ${activeDraft.answers.find(a=>a.id==='name')?.value ?? ''}`,
+      `Email: ${activeDraft.answers.find(a=>a.id==='email')?.value ?? ''}`,
+      `Phone: ${activeDraft.answers.find(a=>a.id==='phone')?.value ?? ''}`,
+      `Location: ${activeDraft.answers.find(a=>a.id==='location')?.value ?? ''}`,
+      `LinkedIn: ${activeDraft.answers.find(a=>a.id==='linkedin')?.value ?? ''}`,
+      `Portfolio: ${activeDraft.answers.find(a=>a.id==='portfolio')?.value ?? ''}`,
+      '',
+      'Cover letter:',
+      activeDraft.coverLetter ?? ''
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(lines);
+      toast('Copied all fields');
+    } catch {
+      toast('Could not copy automatically');
+    }
+  }
+
   return <div className="page">
     <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="mono row" style={{ gap: 6, marginBottom: 20 }}><ArrowLeft size={12} /> Back to job</Link>
     <header className="page-head"><div><div className="eyebrow">Application Assistant · approval required</div><h1 className="page-title">Review before <em>anything is sent.</em></h1><p className="page-lede">Rules select the documents. Checks surface uncertainty. Evidence records what JobPilot decided. You approve this application, not a blanket automation policy.</p></div></header>
 
-    <div className="card card-pad mb-24"><div className="row-between"><div className="row"><span className="section-num">01</span><strong>Select assets</strong></div><span className="tag">{activeDraft.decision.fallback ? 'Fallback selection' : `Rule: ${activeDraft.decision.matchedRuleId}`}</span></div><div className="split-even mt-16"><div><h2 className="card-title">{job.title}</h2><p className="detail-company mt-8">{job.company} · {job.location}</p><div className="tags mt-16"><span className="tag">{atsLabel(activeDraft.ats)}</span><span className="tag">{activeDraft.state}</span><span className="tag">{Math.round(activeDraft.decision.ruleScore * 100)}% rule confidence</span></div></div><div><div className="row-between"><span className="muted">CV</span><strong>{selectedCv?.label ?? 'Not selected'}</strong></div><p className="hint mt-8">{activeDraft.selectedReason}</p><p className="small mt-8">{activeDraft.decision.reasons.join(' · ')}</p><label className="field mt-16"><span>Cover letter draft</span><textarea className="textarea" rows={7} value={activeDraft.coverLetter ?? ''} onChange={(event) => updateDraft(activeDraft.id, { coverLetter: event.target.value })} /></label></div></div></div>
+    <div className="card card-pad mb-24"><div className="row-between"><div className="row"><span className="section-num">01</span><strong>Select assets</strong></div><span className="tag">{activeDraft.decision.fallback ? 'Fallback selection' : `Rule: ${activeDraft.decision.matchedRuleId}`}</span></div><div className="split-even mt-16"><div><h2 className="card-title">{job.title}</h2><p className="detail-company mt-8">{job.company} · {job.location}</p><div className="tags mt-16"><span className="tag">{atsLabel(activeDraft.ats)}</span><span className="tag">{activeDraft.state}</span><span className="tag">{Math.round(activeDraft.decision.ruleScore * 100)}% rule confidence</span></div><div className="row mt-16 wrap"><button className="btn btn-ghost btn-sm" onClick={copyAll}>Copy all fields</button>{job.url ? <button className="btn btn-ghost btn-sm" onClick={openPreview}><ExternalLink size={14} /> Open form</button> : null}</div></div><div><div className="row-between"><span className="muted">CV</span><strong>{selectedCv?.label ?? 'Not selected'}</strong></div><p className="hint mt-8">{activeDraft.selectedReason}</p><p className="small mt-8">{activeDraft.decision.reasons.join(' · ')}</p><label className="field mt-16"><span>Cover letter draft</span><textarea className="textarea" rows={7} value={activeDraft.coverLetter ?? ''} onChange={(event) => updateDraft(activeDraft.id, { coverLetter: event.target.value })} /></label></div></div></div>
 
     <section className="section"><div className="section-head"><span className="section-num">02</span><h2 className="section-title">Review answers and checks</h2><span className="section-rule" /></div><div className="split-even"><div className="card card-pad"><h3 className="card-title">Candidate fields</h3><p className="hint mt-8">Every value has a source and must be confirmed before approval.</p><div className="stack-sm mt-16">{activeDraft.answers.map((answer) => <div key={answer.id} className="row-between small"><span><strong>{answer.label}</strong><br /><span className="hint">{answer.source} · {answer.confidence}{answer.sensitive ? ' · sensitive' : ''}</span></span><span className="row"><span>{answer.value || 'Not provided'}</span><button className={`btn btn-sm ${answer.approved ? 'btn-ghost' : ''}`} onClick={() => approveAnswer(answer.id, !answer.approved)}><Check size={12} /> {answer.approved ? 'Confirmed' : 'Confirm'}</button></span></div>)}</div></div><div className="card card-pad"><h3 className="card-title">Required checks</h3><p className="hint mt-8">JobPilot never infers authorisation, availability, or salary acceptance.</p><div className="stack-sm mt-16">{activeDraft.checks.map((item) => <div key={item.key} className="small"><div className="row-between"><strong>{item.label}</strong><select className="select" value={item.status} onChange={(event) => updateCheck(item, event.target.value as ApplicationCheck['status'])}><option value="pass">Pass</option><option value="needs-user-input">Needs input</option><option value="blocker">Blocker</option><option value="warning">Warning</option></select></div><p className="hint mt-8">{item.detail}</p></div>)}</div></div></div></section>
 
