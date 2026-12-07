@@ -22,6 +22,7 @@ export function CVStudio() {
   const [tab, setTab] = useState<'master' | 'tailor'>('master');
   const [draft, setDraft] = useState<Profile>(profile);
   const [dirty, setDirty] = useState(false);
+  const [saveFromCv, setSaveFromCv] = useState<string | null>(null); // CV id to save PDF from
 
   const jobId = params.get('job') ?? jobs[0]?.id ?? '';
   const job = jobs.find((item) => item.id === jobId);
@@ -107,7 +108,9 @@ export function CVStudio() {
   }
 
   async function saveCvPdf() {
-    const p = draft;
+    // Use the selected CV's profile if one is selected, otherwise use the draft
+    const profileToSave = cvs.find((cv) => cv.id === saveFromCv)?.profile ?? draft;
+    const p = profileToSave;
     const html = `
       <div class="cv-page">
         <header class="cv-header">
@@ -161,6 +164,14 @@ export function CVStudio() {
           <button className="btn btn-ghost" onClick={() => copyText(cvText()).then(() => toast('CV copied'))}>
             <Copy size={14} /> Copy
           </button>
+          {cvs.length > 1 ? (
+            <select className="select" value={saveFromCv ?? ''} onChange={(event) => setSaveFromCv(event.target.value || null)} title="Select CV to save">
+              <option value="">From master CV</option>
+              {cvs.map((cv) => (
+                <option key={cv.id} value={cv.id}>{cv.label}</option>
+              ))}
+            </select>
+          ) : null}
           <button className="btn btn-ghost" onClick={saveCvPdf}>
             <FileDown size={14} /> Save PDF
           </button>
