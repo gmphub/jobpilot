@@ -83,7 +83,7 @@ const defaultProfile: Profile = {
       location: 'Remote',
       bullets: [
         'Applied information design, usability and visual communication to digital projects and teaching materials, working in Figma, Adobe XD and Adobe Photoshop.',
-        'Structured complex information into clear, logical learning content. Selected projects on Behance.'
+        'Structured complex information into clear, logical learning content. Selected LXD and information-design projects at professorparticular.info/LXD.'
       ]
     },
     {
@@ -116,6 +116,27 @@ function withPortfolioLinks(profile: Profile): Profile {
   if (!profile) return profile;
   if ((profile.portfolio ?? '').trim() === PORTFOLIO_LINKS) return profile;
   return { ...profile, portfolio: PORTFOLIO_LINKS };
+}
+
+const PORTFOLIO_BULLET = 'Selected LXD and information-design projects at professorparticular.info/LXD.';
+
+// Also refresh the one profile bullet that still pointed at Behance.
+function withCurrentContent(profile: Profile): Profile {
+  if (!profile) return profile;
+  const experiences = (profile.experiences ?? []).map((experience) => ({
+    ...experience,
+    bullets: (experience.bullets ?? []).map((bullet) =>
+      bullet.includes('Selected projects on Behance') ? PORTFOLIO_BULLET : bullet
+    )
+  }));
+  return { ...withPortfolioLinks(profile), experiences };
+}
+
+function withCurrentCv(cv: CVAsset): CVAsset {
+  const extractedText = cv.extractedText
+    ?.replace(/behance(?:\.net\/[^\s,;)]*)?/gi, 'professorparticular.info/LXD/index.html')
+    .replace(/www\.behance\.net\/[^\s,;)]*/gi, 'professorparticular.info/LXD/index.html');
+  return { ...cv, profile: withCurrentContent(cv.profile), extractedText };
 }
 
 const defaultSettings: Settings = {
@@ -403,7 +424,7 @@ export const useStore = create<Store>()(
           )
         })),
 
-      upsertCv: (cv) => set((state) => ({ cvs: [...state.cvs.filter((item) => item.id !== cv.id), { ...cv, profile: withPortfolioLinks(cv.profile) }] })),
+      upsertCv: (cv) => set((state) => ({ cvs: [...state.cvs.filter((item) => item.id !== cv.id), withCurrentCv(cv)] })),
 
       updateCv: (id, patch) => set((state) => ({ cvs: state.cvs.map((cv) => cv.id === id ? { ...cv, ...patch, updatedAt: new Date().toISOString() } : cv) })),
 
@@ -452,7 +473,7 @@ export const useStore = create<Store>()(
         const saved = persisted as Partial<AppState>;
         return {
           profile: saved.profile
-            ? withPortfolioLinks({ ...defaultProfile, ...saved.profile, excludeKeywords: Array.from(new Set(['Arabic', ...(saved.profile.excludeKeywords ?? [])])) })
+            ? withCurrentContent({ ...defaultProfile, ...saved.profile, excludeKeywords: Array.from(new Set(['Arabic', ...(saved.profile.excludeKeywords ?? [])])) })
             : defaultProfile,
           jobs: saved.jobs ?? [],
           preps: saved.preps ?? {},
@@ -471,7 +492,7 @@ export const useStore = create<Store>()(
             }
           },
           lastScan: saved.lastScan,
-          cvs: (saved.cvs?.length ? saved.cvs : [defaultCv]).map((cv) => ({ ...cv, profile: withPortfolioLinks(cv.profile) })),
+          cvs: (saved.cvs?.length ? saved.cvs : [defaultCv]).map(withCurrentCv),
           applicationDrafts: saved.applicationDrafts ?? {},
           irrelevantFeedback: saved.irrelevantFeedback ?? [],
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : DEFAULT_APPLICATION_RULES
@@ -482,7 +503,7 @@ export const useStore = create<Store>()(
         return {
           ...current,
           ...saved,
-          profile: saved.profile ? withPortfolioLinks({ ...current.profile, ...saved.profile }) : current.profile,
+          profile: saved.profile ? withCurrentContent({ ...current.profile, ...saved.profile }) : current.profile,
           jobs: (saved.jobs ?? current.jobs).filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:')),
           settings: {
             ...current.settings,
@@ -492,7 +513,7 @@ export const useStore = create<Store>()(
               ...(saved.settings?.enabledSources ?? {})
             }
           },
-          cvs: (saved.cvs?.length ? saved.cvs : current.cvs).map((cv) => ({ ...cv, profile: withPortfolioLinks(cv.profile) })),
+          cvs: (saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv),
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
           irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules
