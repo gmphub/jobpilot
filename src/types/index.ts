@@ -211,6 +211,14 @@ export interface ScanReport {
   sources: { name: string; status: 'ok' | 'error'; count: number; visibleCount?: number; message?: string }[];
 }
 
+export interface RelevanceFeedback {
+  jobId: string;
+  company: string;
+  title: string;
+  titleSignals: string[];
+  createdAt: string;
+}
+
 export interface AppState {
   profile: Profile;
   jobs: Job[];
@@ -219,4 +227,5 @@ export interface AppState {
   lastScan?: ScanReport;
   cvs: CVAsset[];
   applicationDrafts: Record<string, ApplicationDraft>;
+  irrelevantFeedback: RelevanceFeedback[];
 }

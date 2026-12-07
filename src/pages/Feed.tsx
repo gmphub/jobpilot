@@ -8,7 +8,7 @@ import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { detectRemoteScope } from '../lib/scoring';
-import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
@@ -29,9 +29,11 @@ export function Feed() {
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
+  const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const lastScan = useStore((state) => state.lastScan);
   const upsertJobs = useStore((state) => state.upsertJobs);
   const updateJob = useStore((state) => state.updateJob);
+  const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const settings = useStore((state) => state.settings);
   const { run, busy } = useScan();
 
@@ -60,6 +62,7 @@ export function Feed() {
       if (job.active === false) return false;
       if (!isItalyEligibleRemote(job)) return false;
       if (isExcludedByProfile(job, profile)) return false;
+      if (isExcludedByFeedback(job, irrelevantFeedback)) return false;
       if (isPipelineJob(job)) return false;
       if (!showClosed && (job.status === 'dismissed' || job.status === 'rejected')) return false;
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
@@ -75,7 +78,7 @@ export function Feed() {
         ? (b.score?.total ?? 0) - (a.score?.total ?? 0)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
-  }, [jobs, profile, query, scope, minScore, source, sort, showClosed, seniority, settings.includeUnknownRemote]);
+  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, seniority, settings.includeUnknownRemote]);
 
   const active = filtered.find((job) => job.id === activeId) ?? filtered[0];
 
@@ -203,7 +206,18 @@ export function Feed() {
         </div>
 
         <aside className="feed-aside">
-          {active ? <Preview job={active} onDismiss={() => updateJob(active.id, { status: 'dismissed' })} onApply={() => navigate(`/apply/${encodeURIComponent(active.id)}`)} /> : null}
+          {active ? (
+            <Preview
+              job={active}
+              onDismiss={() => updateJob(active.id, { status: 'dismissed' })}
+              onNotRelevant={() => {
+                markJobNotRelevant(active.id);
+                toast('Removed — future similar unrelated titles will be filtered');
+                setActiveId(null);
+              }}
+              onApply={() => navigate(`/apply/${encodeURIComponent(active.id)}`)}
+            />
+          ) : null}
         </aside>
       </div>
 
@@ -221,7 +235,7 @@ export function Feed() {
   );
 }
 
-function Preview({ job, onDismiss, onApply }: { job: Job; onDismiss: () => void; onApply: () => void }) {
+function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismiss: () => void; onNotRelevant: () => void; onApply: () => void }) {
   return (
     <div className="card card-pad">
       <div className="row-between mb-16">
@@ -262,6 +276,9 @@ function Preview({ job, onDismiss, onApply }: { job: Job; onDismiss: () => void;
         </Link>
         <button className="btn btn-ghost btn-sm" onClick={onDismiss}>
           Dismiss
+        </button>
+        <button className="btn btn-ghost btn-sm" onClick={onNotRelevant}>
+          Not relevant
         </button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
 import { dedupeJobs, filterRelevant, scanSources } from '../lib/sources';
-import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import type { ScanReport } from '../types';
 
@@ -10,6 +10,7 @@ let scanning = false;
 export function useScan() {
   const settings = useStore((state) => state.settings);
   const profile = useStore((state) => state.profile);
+  const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const upsertJobs = useStore((state) => state.upsertJobs);
   const syncSourceActivity = useStore((state) => state.syncSourceActivity);
   const recordScan = useStore((state) => state.recordScan);
@@ -22,7 +23,9 @@ export function useScan() {
     const startedAt = new Date().toISOString();
     try {
       const results = await scanSources(settings);
-      const combined = filterRelevant(dedupeJobs(results.flatMap((result) => result.jobs))).filter((job) => isItalyEligibleRemote(job) && !isExcludedByProfile(job, profile));
+      const combined = filterRelevant(dedupeJobs(results.flatMap((result) => result.jobs))).filter(
+        (job) => isItalyEligibleRemote(job) && !isExcludedByProfile(job, profile) && !isExcludedByFeedback(job, irrelevantFeedback)
+      );
       const { added, updated } = upsertJobs(combined);
       const successful = results.filter((result) => result.status === 'ok');
       syncSourceActivity(
@@ -30,7 +33,7 @@ export function useScan() {
         successful.flatMap((result) => result.jobs.map((job) => job.id))
       );
       const retained = useStore.getState().jobs.filter(
-        (job) => job.active !== false && isItalyEligibleRemote(job) && !isExcludedByProfile(job, profile) && !isPipelineJob(job) && job.status !== 'dismissed' && job.status !== 'rejected'
+        (job) => job.active !== false && isItalyEligibleRemote(job) && !isExcludedByProfile(job, profile) && !isExcludedByFeedback(job, irrelevantFeedback) && !isPipelineJob(job) && job.status !== 'dismissed' && job.status !== 'rejected'
       );
       const report: ScanReport = {
         startedAt,
@@ -67,7 +70,7 @@ export function useScan() {
       scanning = false;
       setBusy(false);
     }
-  }, [settings, profile, upsertJobs, syncSourceActivity, recordScan]);
+  }, [settings, profile, irrelevantFeedback, upsertJobs, syncSourceActivity, recordScan]);
 
   return { run, busy };
 }
