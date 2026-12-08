@@ -33,3 +33,15 @@ The follow-up code fix adds `settingsUpdatedAt` to Settings and makes both local
 PR #30 was merged as commit `143f0e0`: https://github.com/gmphub/jobpilot/pull/30. Quality gates run `48040527653` and Pages deploy run `48040527756` both completed successfully.
 
 On the authenticated published app, the theme toggle changed the UI to dark mode and a full reload preserved dark mode. The sync indicator was `SYNCED` after the change and after reload. The Dashboard showed 4 open roles and 2 pipeline roles; the Pipeline page showed Senior Learning Solutions Partner under `APPLIED` with a 22/12/2026 follow-up. The live browser test therefore confirms the manual application correction, Firebase persistence, and deployed theme persistence.
+
+
+## Source ingestion validation — 2026-12-08
+
+The source audit confirmed two independent causes for the reported Jobicy-only result:
+
+- GitHub Pages is a static host. The deployed `https://gmphub.github.io/jobpilot/api/health` and `/api/relay/*` paths return 404, so relay-dependent sources cannot work from the published PWA without a separate relay deployment.
+- The application and scheduled scanner had narrower title gates than the documented target-title families. Roles such as `Senior Learning Solutions Partner`, `Europe Learning Partner`, `AI Enablement and Learning Specialist`, `Customer Education Program Manager`, `Training Specialist` and `Educational Consultant` could be discarded before scoring.
+
+PR #34 (`https://github.com/gmphub/jobpilot/pull/34`) merged as commit `b9f6050` and adds a server-generated static feed at `/jobpilot/automation/jobs.json`, consumed by the published PWA as an additional source. It also aligns the app and scanner relevance gates and adds regressions. Quality gates passed in `48061683580`; Pages deploy passed in `48061862860`.
+
+Live validation after deploy downloaded `https://gmphub.github.io/jobpilot/automation/jobs.json` successfully with HTTP 200. The feed contained 9 deduplicated roles: 7 from Jobicy and 2 from Remote OK, including the previously rejected Learning Solutions Partner, AI Enablement and Learning Specialist, Europe Learning Partner and Training Specialist families. This fixes the transport path for the scheduled feed and the title-gate loss; relay-only sources still require a separately deployed relay or a future server-side feed extension.
