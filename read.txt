@@ -35,8 +35,9 @@ When the project gains CI, the same three commands must be required checks. Add 
 
 3. PRODUCT BOUNDARIES
 
-- Preserve the local-first privacy model. Candidate CVs, application history, notes, and drafts remain local unless the user deliberately exports them or uses an explicitly configured external runner.
-- Do not add a backend, account, telemetry, or credential store without an explicit product decision.
+- Preserve the local-first privacy model. Browser storage remains the working copy. Candidate CVs, application history, notes, and drafts leave the browser only when the user deliberately exports them, uses an explicitly configured external runner, or signs in to the approved private Firebase workspace.
+- Firebase Google sign-in and Firestore are the explicit account-sync decision. Sync only the documented privacy-scoped projection to `users/{uid}/workspace/main` under the per-user rules; never send CV binary `localDataUrl` data or service-account credentials.
+- Do not add telemetry, job-board credentials, a second account system, or another workspace backend without an explicit product decision.
 - JobPilot discovers and ranks jobs; it does not mass-apply.
 - Never submit an application automatically by default.
 - Keep the final ATS submission behind an explicit, application-specific user approval.
