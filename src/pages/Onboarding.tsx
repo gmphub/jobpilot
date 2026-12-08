@@ -80,7 +80,7 @@ export function Onboarding() {
           </p>
         </div>
         <div className="mono" style={{ color: 'rgba(246,242,234,.45)' }}>
-          Local-first · no account · your CV stays here
+          Local-first · optional account sync · your CV stays here until you choose otherwise
         </div>
       </div>
 
@@ -98,7 +98,7 @@ export function Onboarding() {
               Let’s set the desk.
             </h1>
             <p className="page-lede mb-16">
-              These details appear on tailored CVs and cover letters. Nothing is uploaded anywhere.
+              These details appear on tailored CVs and cover letters. They stay local unless you deliberately enable account sync.
             </p>
             <div className="form-grid">
               <div className="field span-2">

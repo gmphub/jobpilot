@@ -254,6 +254,10 @@ export interface Job {
   coverLetter?: string;
   coverLetterTone?: Tone;
   followUpAt?: string;
+  /** Last mutation to user-managed job state; independent from source freshness. */
+  userStateUpdatedAt?: string;
+  /** Last mutation to application URL/follow-up metadata. */
+  applicationUpdatedAt?: string;
   selectedCvId?: string;
   applicationDraftId?: string;
   applicationUrl?: string;

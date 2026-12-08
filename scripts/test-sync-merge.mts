@@ -1,0 +1,67 @@
+import { strict as assert } from 'node:assert';
+import { useStore } from '../src/store/useStore.ts';
+import { buildBackupPayload } from '../src/lib/backup.ts';
+import type { Job } from '../src/types/index.ts';
+
+const job = (overrides: Partial<Job> = {}): Job => ({
+  id: 'board:role-1',
+  source: 'Test board',
+  externalId: 'role-1',
+  title: 'Learning Experience Designer',
+  company: 'Example Learning',
+  location: 'Remote',
+  remoteScope: 'worldwide',
+  remoteEvidence: 'Worldwide remote',
+  url: 'https://example.test/role-1',
+  description: 'Design learning experiences.',
+  tags: ['learning'],
+  fetchedAt: '2026-12-08T10:00:00.000Z',
+  status: 'new',
+  notes: '',
+  research: '',
+  timeline: [],
+  contacts: [],
+  ...overrides
+});
+
+useStore.getState().resetAll();
+useStore.setState({ cvs: [{ ...useStore.getState().cvs[0], localDataUrl: 'data:application/pdf;base64,private' }] });
+const syncProjection = buildBackupPayload({ sync: true });
+assert.equal('localDataUrl' in syncProjection.cvs[0], false, 'local CV binaries must not enter the Firebase projection');
+
+const applied = job({
+  status: 'applied',
+  fetchedAt: '2026-12-08T10:00:00.000Z',
+  userStateUpdatedAt: '2026-12-08T10:01:00.000Z',
+  applicationUpdatedAt: '2026-12-08T10:01:00.000Z',
+  applicationUrl: 'https://example.test/applied',
+  timeline: [{ id: 'applied', date: '2026-12-08T10:01:00.000Z', label: 'Application sent' }]
+});
+useStore.setState({ jobs: [applied] });
+useStore.getState().mergeRemoteState({
+  jobs: [job({ fetchedAt: '2026-12-08T10:02:00.000Z', status: 'new', timeline: [] })]
+});
+assert.equal(useStore.getState().jobs[0]?.status, 'applied', 'a newer feed fetch must not undo Applied');
+assert.equal(useStore.getState().jobs[0]?.applicationUrl, 'https://example.test/applied', 'application URL must survive a stale remote copy');
+
+useStore.getState().resetAll();
+useStore.setState({ jobs: [job()] });
+useStore.getState().markJobNotRelevant('board:role-1');
+const dismissed = useStore.getState().jobs[0];
+assert.equal(dismissed?.status, 'dismissed');
+useStore.getState().mergeRemoteState({
+  jobs: [job({ fetchedAt: '2026-12-08T10:03:00.000Z', status: 'new', timeline: [] })],
+  irrelevantFeedback: useStore.getState().irrelevantFeedback
+});
+assert.ok(useStore.getState().irrelevantFeedback.some((item) => item.jobId === 'board:role-1'), 'feedback must remain durable');
+assert.equal(useStore.getState().jobs.length, 0, 'a feedback-excluded job must stay out of the feed after a scan merge');
+
+useStore.getState().resetAll();
+useStore.setState({ jobs: [job({ status: 'applied', applicationUrl: 'https://example.test/old', userStateUpdatedAt: '2026-12-08T10:01:00.000Z' })] });
+useStore.getState().markJobApplied('board:role-1', { applicationUrl: 'https://example.test/new' });
+const updated = useStore.getState().jobs[0];
+assert.equal(updated?.applicationUrl, 'https://example.test/new');
+assert.ok(updated?.applicationUpdatedAt, 'application metadata changes must carry mutation evidence');
+assert.ok((updated?.timeline.length ?? 0) > 0, 'application metadata changes must be visible in the timeline');
+
+console.log('sync merge checks passed');
