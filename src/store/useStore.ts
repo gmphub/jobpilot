@@ -202,6 +202,14 @@ function withoutStarterJobs(value: unknown): Job[] {
   });
 }
 
+/** Return the newest local evidence that a job changed on any browser. */
+export function jobChangedAt(job: Pick<Job, 'fetchedAt' | 'timeline'>): string {
+  return [job.fetchedAt, ...(job.timeline ?? []).map((event) => event.date)]
+    .filter(Boolean)
+    .sort()
+    .at(-1) ?? '';
+}
+
 /** Convert the versioned Zustand payload into the current persisted shape. */
 export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const saved = asRecord(persisted) ?? {};
@@ -587,9 +595,12 @@ export const useStore = create<Store>()(
           }
           const irrelevantFeedback = [...feedbackMap.values()];
 
-          // Jobs: union by id, remote wins on conflict; drop tombstoned and feedback-excluded jobs.
+          // Jobs: union by id, newest local evidence wins on conflict; drop tombstoned and feedback-excluded jobs.
           const jobMap = new Map(state.jobs.map((job) => [job.id, job]));
-          for (const job of remote.jobs ?? []) jobMap.set(job.id, job);
+          for (const job of remote.jobs ?? []) {
+            const local = jobMap.get(job.id);
+            if (!local || jobChangedAt(job) >= jobChangedAt(local)) jobMap.set(job.id, job);
+          }
           const jobs = filterStarters([...jobMap.values()]).filter(
             (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
           );

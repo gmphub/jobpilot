@@ -4,6 +4,7 @@ import { Bell, Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { isSyncConfigured } from '../lib/githubSync';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -40,6 +41,7 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [syncConnected, setSyncConnected] = useState(() => isSyncConfigured());
 
   const counts = useMemo(
     () => ({
@@ -75,6 +77,16 @@ export function Layout() {
     const onUpdate = () => setUpdateAvailable(true);
     window.addEventListener('jobpilot:update-available', onUpdate);
     return () => window.removeEventListener('jobpilot:update-available', onUpdate);
+  }, []);
+
+  useEffect(() => {
+    const refreshSyncStatus = () => setSyncConnected(isSyncConfigured());
+    window.addEventListener('jobpilot:sync-connected', refreshSyncStatus);
+    window.addEventListener('jobpilot:synced', refreshSyncStatus);
+    return () => {
+      window.removeEventListener('jobpilot:sync-connected', refreshSyncStatus);
+      window.removeEventListener('jobpilot:synced', refreshSyncStatus);
+    };
   }, []);
 
   useEffect(() => {
@@ -144,6 +156,11 @@ export function Layout() {
                 title="Reload to activate the published update"
               >
                 Update available
+              </button>
+            ) : null}
+            {!syncConnected ? (
+              <button className="btn btn-ghost btn-sm" onClick={() => navigate('/settings')} title="Connect this browser to shared JobPilot data">
+                Sync this browser
               </button>
             ) : null}
             <button className="btn btn-ghost btn-sm" onClick={() => run()} disabled={busy} title="Refresh all enabled sources">

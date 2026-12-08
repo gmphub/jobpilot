@@ -9,7 +9,7 @@ const store = new Map<string, string>();
   removeItem: (k: string) => store.delete(k)
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
-const { defaultProfile, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
+const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob } = await import('../src/lib/scoring.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
@@ -24,6 +24,11 @@ assert.deepEqual(
   'fixtures should cover worldwide, region, country and onsite roles'
 );
 assert.ok(STARTER_JOBS.some((job) => job.employmentType === 'Contract'), 'fixtures should include a contract role');
+assert.equal(
+  jobChangedAt({ fetchedAt: '2026-12-08T07:00:00.000Z', timeline: [{ id: 'applied', date: '2026-12-08T07:05:00.000Z', label: 'Application sent' }] }),
+  '2026-12-08T07:05:00.000Z',
+  'job merge freshness must prefer the newest pipeline timeline event'
+);
 
 for (const job of STARTER_JOBS) {
   const score = scoreJob(job, defaultProfile, { remoteOnly: true });
