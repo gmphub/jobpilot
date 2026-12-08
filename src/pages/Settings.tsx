@@ -284,7 +284,7 @@ export function Settings() {
               <strong>Android:</strong> open in Chrome, tap the three-dot menu and choose “Add to Home screen”. The app
               then runs full-screen and works offline for everything except live scans.
             </p>
-            <p className="hint">Version 1.0 · local-first · no telemetry</p>
+            <p className="hint">Version 1.1 · local-first · optional Firebase sync · no telemetry</p>
           </section>
         </aside>
       </div>
