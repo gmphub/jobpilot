@@ -21,7 +21,14 @@ This repository is a local-first job-search workspace for Gian Mario Pintus. Age
 - Do not auto-commit or auto-push. Push only when the user or project workflow explicitly authorises it.
 - Before handoff, report branch, commit, changed files, tests, known limitations, and the next recommended action.
 
-2. QUALITY GATES
+3. PROJECT BOARD COORDINATION
+
+- Before starting any implementation, fix, test, or deploy, consult the official project panel: https://github.com/users/gmphub/projects/4/views/1.
+- Treat the panel as the coordination source of truth for work in progress, dependencies, and items already being handled. Do not start parallel work that duplicates or conflicts with an active item.
+- After a change is validated and permanent, update the corresponding project item to the accurate status and add traceable references to the issue, PR, commit, workflow, or relevant limitation.
+- If no corresponding item exists, add a traceable project-panel update before handoff. Project-panel synchronization is part of completion, not optional documentation.
+
+4. QUALITY GATES
 
 Run these commands before declaring a change complete:
 
@@ -33,7 +40,7 @@ If a command fails, report the exact failure. Do not claim completion because th
 
 When the project gains CI, the same three commands must be required checks. Add browser, accessibility, and migration tests before calling ATS automation production-ready.
 
-3. PRODUCT BOUNDARIES
+5. PRODUCT BOUNDARIES
 
 - Preserve the local-first privacy model. Browser storage remains the working copy. Candidate CVs, application history, notes, and drafts leave the browser only when the user deliberately exports them, uses an explicitly configured external runner, or signs in to the approved private Firebase workspace.
 - Firebase Google sign-in and Firestore are the explicit account-sync decision. Sync only the documented privacy-scoped projection to `users/{uid}/workspace/main` under the per-user rules; never send CV binary `localDataUrl` data or service-account credentials.
@@ -46,7 +53,7 @@ When the project gains CI, the same three commands must be required checks. Add 
 - Never retry an uncertain submission automatically.
 - Do not rely on undocumented private ATS APIs when visible browser interaction is appropriate.
 
-4. APPLICATION ASSISTANT CONTRACT
+6. APPLICATION ASSISTANT CONTRACT
 
 The Application Assistant must remain explainable and evidence-based:
 
@@ -61,7 +68,7 @@ The Application Assistant must remain explainable and evidence-based:
 - Approval must remain disabled while blockers exist, required checks have not passed, or required answers are unconfirmed.
 - Do not copy unnecessary third-party page content or store raw credentials.
 
-5. DATA AND MIGRATIONS
+7. DATA AND MIGRATIONS
 
 - Treat persisted Zustand data as user data. Any shape change requires a migration and a backward-compatible fallback.
 - Preserve user notes, contacts, timelines, statuses, drafts, and imported profile data during refreshes and migrations.
@@ -69,7 +76,7 @@ The Application Assistant must remain explainable and evidence-based:
 - Keep one canonical field for each concept. Do not add a second evidence, status, asset, or approval field with a competing meaning.
 - Use stable IDs. Do not derive identity from array position.
 
-6. SOURCE, SCORING, AND CONTENT SAFETY
+8. SOURCE, SCORING, AND CONTENT SAFETY
 
 - New job sources must normalise into the existing Job model, handle malformed data, surface per-source errors, and include fixtures.
 - Do not weaken remote-only eligibility or scoring just to increase result volume.
@@ -77,7 +84,7 @@ The Application Assistant must remain explainable and evidence-based:
 - Tailoring and cover letters may rephrase or reorder facts, but may not invent tools, employers, dates, credentials, metrics, responsibilities, or achievements.
 - Generated content must remain editable and should expose missing or weak evidence instead of fabricating it.
 
-7. UI AND DESIGN SYSTEM
+9. UI AND DESIGN SYSTEM
 
 - Preserve the Swiss/editorial research-desk direction: warm paper, ink, vermilion action colour, hairline rules, asymmetric layout, Instrument Serif display type, Inter body text, and JetBrains Mono metadata.
 - Prefer clarity and information hierarchy over decorative SaaS patterns.
@@ -85,7 +92,7 @@ The Application Assistant must remain explainable and evidence-based:
 - Support keyboard navigation, readable focus states, accessible labels, reduced motion, and sufficient contrast in light and dark themes.
 - Test mobile layouts, print layouts, and the PWA offline shell when changing shared components.
 
-8. AGENT HANDOFF FORMAT
+10. AGENT HANDOFF FORMAT
 
 Every agent handoff should include:
 
@@ -98,7 +105,7 @@ Every agent handoff should include:
 - Branch and commit to continue from.
 - The smallest next task for the following agent.
 
-9. PRIORITY ORDER
+11. PRIORITY ORDER
 
 When choosing what to do next, use this order:
 
@@ -107,7 +114,7 @@ P1 — correctness of scoring, rules, eligibility, evidence, persistence, and ap
 P2 — browser adapters, source expansion, accessibility, CI, and operational diagnostics.
 P3 — visual polish, convenience features, and non-essential automation.
 
-10. DEFINITION OF DONE
+12. DEFINITION OF DONE
 
 A change is done only when:
 
