@@ -3,7 +3,7 @@ Version: 1.0
 Updated: 2026-12-06
 
 PURPOSE
-This repository is a local-first job-search workspace for Gian Mario Pintus. Agents improve the same codebase sequentially or through isolated branches. The repository is the source of truth; do not exchange ZIP files for ordinary code handoffs.
+This repository is a local-first job-search workspace for the owner. Agents improve the same codebase sequentially or through isolated branches. The repository is the source of truth; do not exchange ZIP files for ordinary code handoffs.
 
 1. SOURCE CONTROL AND COLLABORATION
 

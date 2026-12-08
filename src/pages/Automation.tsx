@@ -106,7 +106,7 @@ export function Automation() {
             </p>
             <div className="code mb-16">
               {`Import: n8n → Workflows → Import from file
-Env:    DIGEST_EMAIL=gmpintus@gmail.com
+Env:    DIGEST_EMAIL=you@example.com
 Edit:   Filter node → score floor (default 40)`}
             </div>
             <div className="row wrap">

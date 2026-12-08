@@ -48,7 +48,7 @@ export function Dashboard() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">{today} · Sennori, Italy</div>
+          <div className="eyebrow">{today} · {profile?.location ?? 'Remote'}</div>
           <h1 className="page-title">
             {strong.length ? (
               <>

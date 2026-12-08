@@ -9,12 +9,12 @@ import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../
 const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
 
 const defaultProfile: Profile = {
-  name: 'Gian Mario Pintus',
+  name: 'Your Name',
   headline: 'Learning Experience Designer · Information Designer · EdTech',
-  email: 'gmpintus@gmail.com',
-  phone: '+39 350 163 5770',
-  location: 'Sennori (SS), Italy',
-  linkedin: 'linkedin.com/in/gian-mario-pintus',
+  email: 'you@example.com',
+  phone: '',
+  location: 'Europe (remote)',
+  linkedin: '',
   portfolio: PORTFOLIO_LINKS,
   summary:
     'Educator and information designer who builds learning experiences end to end — from the first onboarding step to the moment a concept finally clicks — with twenty years of watching how people understand, organise and remember information.',
@@ -166,7 +166,7 @@ const defaultSettings: Settings = {
     'e-learning designer'
   ],
   proxyUrl: '',
-  digestEmail: 'gmpintus@gmail.com',
+  digestEmail: 'you@example.com',
   theme: 'light',
   onboardingComplete: false,
   includeUnknownRemote: true,
