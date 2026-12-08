@@ -5,6 +5,8 @@ import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { isSyncConfigured } from '../lib/githubSync';
+import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync } from '../lib/firebaseSync';
+import type { User } from 'firebase/auth';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -43,6 +45,8 @@ export function Layout() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [syncConnected, setSyncConnected] = useState(() => isSyncConfigured());
   const [syncError, setSyncError] = useState('');
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [firebaseBusy, setFirebaseBusy] = useState(false);
 
   const counts = useMemo(
     () => ({
@@ -94,6 +98,23 @@ export function Layout() {
       window.removeEventListener('jobpilot:sync-error', showSyncError);
     };
   }, []);
+
+  useEffect(() => {
+    startFirebaseSync();
+    return observeFirebaseUser(setFirebaseUser);
+  }, []);
+
+  async function handleFirebaseAuth() {
+    setFirebaseBusy(true);
+    try {
+      if (firebaseUser) await signOutOfFirebase();
+      else await signInToFirebase();
+    } catch (error) {
+      window.dispatchEvent(new CustomEvent('jobpilot:firebase-error', { detail: error instanceof Error ? error.message : 'Firebase sign-in failed' }));
+    } finally {
+      setFirebaseBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!settings.scanOnOpen) return;
@@ -155,6 +176,9 @@ export function Layout() {
             JobPilot / <strong>{title}</strong>
           </div>
           <div className="topbar-actions">
+            <button className="btn btn-ghost btn-sm" onClick={() => void handleFirebaseAuth()} disabled={firebaseBusy} title="Use Firebase account sync">
+              {firebaseBusy ? 'Signing in…' : firebaseUser ? `Signed in${firebaseUser.email ? ` · ${firebaseUser.email}` : ''}` : 'Sign in to sync'}
+            </button>
             {updateAvailable ? (
               <button
                 className="btn btn-sm"
