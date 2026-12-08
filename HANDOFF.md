@@ -9,7 +9,7 @@
 
 ## 1. Mission and product contract
 
-JobPilot is Gian Mario Pintus's private job-search workspace. The target search is fully remote Learning Experience Design, Instructional Design, learning design, teaching-language, UX and related roles, operated from Italy/Europe. The app discovers, normalizes, scores and tracks jobs. It must not submit job applications automatically or mass-apply.
+JobPilot is the owner's private job-search workspace. The target search is fully remote Learning Experience Design, Instructional Design, learning design, teaching-language, UX and related roles, operated from Italy/Europe. The app discovers, normalizes, scores and tracks jobs. It must not submit job applications automatically or mass-apply.
 
 The user wants:
 
@@ -206,10 +206,10 @@ Do not change this handoff's Firebase facts without checking the source code and
 
 ### P0/P1: verify status propagation end to end
 
-Use three browsers (Edge, Chrome, Vivaldi), the same Google account `gmpintus@gmail.com`, and the live URL.
+Use three browsers (Edge, Chrome, Vivaldi), the same Google account `<the owner’s Google account>`, and the live URL.
 
 1. Force-refresh each browser after the latest deployment so the new service worker is active.
-2. Confirm each browser shows `Signed in · gmpintus@gmail.com`.
+2. Confirm each browser shows `Signed in · <the owner’s Google account>`.
 3. Confirm all three show the same role count.
 4. In one browser change a role to `Applied`.
 5. Verify the other two browsers receive the status and remove that job from the open feed without clicking Scan now.

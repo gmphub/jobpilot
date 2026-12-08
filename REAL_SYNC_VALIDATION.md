@@ -3,7 +3,7 @@
 - Live app: https://gmphub.github.io/jobpilot/
 - Firebase project: https://console.firebase.google.com/project/jobpilot-14bc5
 - Firestore rules page verified deployed rules for users/{uid}/workspace/{workspaceId}: https://console.firebase.google.com/project/jobpilot-14bc5/firestore/databases/-default-/security/rules
-- Authenticated account observed in My Browser: gmpintus@gmail.com
+- Authenticated account observed in My Browser: <the owner’s Google account>
 - Authenticated UID observed in Firebase Console: xjND75zaEMUIOCMZKmkhV3TrnJL2
 - Workspace path observed: users/xjND75zaEMUIOCMZKmkhV3TrnJL2/workspace/main
 - PR #24 sync transaction fixes: https://github.com/gmphub/jobpilot/pull/24, merged 244c506
@@ -18,7 +18,7 @@
 
 PR #29 was squash-merged as commit `cf6cf47` (`fix(ui): wire dashboard not relevant action`). Both workflows for that commit completed successfully: Quality gates run `48037996752` and Deploy to GitHub Pages run `48037996841`.
 
-In My Browser, already authenticated as `gmpintus@gmail.com`, the published app initially showed 12 roles and `SYNCED`. On Dashboard, clicking the first job's `Not relevant` opened the expected confirmation. After confirming, the job disappeared, the feed count changed from 12 to 11, the sync indicator briefly showed `SAVING`, then returned to `SYNCED`. Reloading `https://gmphub.github.io/jobpilot/` preserved 11 roles and the same job remained absent, with `SYNCED` visible. This validates the real deployed Dashboard action and persistence through the authenticated Firebase workspace.
+In My Browser, already authenticated as `<the owner’s Google account>`, the published app initially showed 12 roles and `SYNCED`. On Dashboard, clicking the first job's `Not relevant` opened the expected confirmation. After confirming, the job disappeared, the feed count changed from 12 to 11, the sync indicator briefly showed `SAVING`, then returned to `SYNCED`. Reloading `https://gmphub.github.io/jobpilot/` preserved 11 roles and the same job remained absent, with `SYNCED` visible. This validates the real deployed Dashboard action and persistence through the authenticated Firebase workspace.
 
 
 ## Follow-up incident — 2026-12-08

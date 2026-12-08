@@ -2,7 +2,7 @@
 
 ## Product summary
 
-GMP JobPilot is a local-first, installable web app (PWA) for Gian Mario Pintus's search for **fully remote Learning Experience Design (LXD) and Instructional Design (ID)** roles worldwide, managed from Italy. It replaces scattered job-board tabs, spreadsheets and generic cover letters with one calm workspace: a scored job feed, a tailoring studio, a cover-letter generator, an interview desk and an application pipeline. Browser storage is the default. If the user deliberately signs in with Google, a privacy-scoped workspace projection is synchronized to that user's private Firestore document.
+GMP JobPilot is a local-first, installable web app (PWA) for the owner's search for **fully remote Learning Experience Design (LXD) and Instructional Design (ID)** roles worldwide, managed from Italy. It replaces scattered job-board tabs, spreadsheets and generic cover letters with one calm workspace: a scored job feed, a tailoring studio, a cover-letter generator, an interview desk and an application pipeline. Browser storage is the default. If the user deliberately signs in with Google, a privacy-scoped workspace projection is synchronized to that user's private Firestore document.
 
 ## Architecture
 

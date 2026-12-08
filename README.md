@@ -2,7 +2,7 @@
 
 A local-first job-search workspace for fully remote Learning Experience Design (LXD) and Instructional Design (ID) roles. It monitors public job sources, scores every listing against a master CV, tailors applications and tracks the pipeline. The workspace remains in browser storage unless you deliberately sign in with Google to synchronize a privacy-scoped projection to your private Firebase workspace.
 
-Built for Gian Mario Pintus, based in Sennori, Italy, searching worldwide remote roles in Europe-friendly time zones.
+Built for a Europe-based, fully remote Learning Experience Design search — local-first, private by default, and explicit about everything your data does and does not leave the device.
 
 ## What it does
 

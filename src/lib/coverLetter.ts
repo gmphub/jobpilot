@@ -92,8 +92,8 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
 
   const remoteLine =
     job.remoteScope === 'worldwide'
-      ? `I am based in Sennori, Italy, and set up for fully remote work across time zones; I write and teach in Italian, Portuguese and English.`
-      : `I am based in Italy and experienced in remote, multilingual collaboration; I would be glad to confirm time-zone and location details early.`;
+      ? `I am based in ${profile.location || 'Europe'}, and set up for fully remote work across time zones; I write and teach in Italian, Portuguese and English.`
+      : `I am based in ${profile.location || 'Europe'} and experienced in remote, multilingual collaboration; I would be glad to confirm time-zone and location details early.`;
 
   const paragraphs = [
     OPENERS[tone](job, focusPhrase(job)),

@@ -407,7 +407,7 @@ If the rule engine falls back to defaults, show a yellow warning: **“Fallback 
 
 ```text
 ┌──────────────────────── Application fields ──────────────────────────┐
-│ ✓ Full name                 Gian Mario Pintus              High       │
+│ ✓ Full name                 Alex Example                 High       │
 │ ✓ Email                     gmp@example.com                High       │
 │ ✓ Phone                     +39 ...                        High       │
 │ ✓ LinkedIn                  linkedin.com/in/...            High       │
