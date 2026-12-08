@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, FileText, MessagesSquare, PenLine, Trash2 } from 'lucide-react';
 import { useStore } from '../store/useStore';
-import { isSyncConfigured, pushWorkspaceToGitHub } from '../lib/githubSync';
 import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
@@ -58,12 +57,6 @@ export function JobDetail() {
   }
 
   const age = daysAgo(job.postedAt);
-
-  async function syncIfConfigured() {
-    if (!isSyncConfigured()) return;
-    const r = await pushWorkspaceToGitHub();
-    if (!r.ok) console.warn('Sync failed:', r.message);
-  }
 
   function tailor() {
     if (!job) return;
@@ -123,7 +116,6 @@ export function JobDetail() {
                 onClick={() => {
                   markJobNotRelevant(job.id);
                   toast('Removed — future similar unrelated titles will be filtered');
-                  void syncIfConfigured();
                   navigate('/feed');
                 }}
               >

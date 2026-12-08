@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Search, SlidersHorizontal, Github, Loader2 } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
 import { Modal } from '../components/Modal';
@@ -12,7 +12,6 @@ import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPip
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, RemoteScope } from '../types';
-import { ensureSyncConfiguredInteractive, isSyncConfigured, pushWorkspaceToGitHub, syncFromGitHub } from '../lib/githubSync';
 
 type ScopeFilter = 'all' | RemoteScope;
 
@@ -41,19 +40,6 @@ export function Feed() {
   const applicationDrafts = useStore((state) => state.applicationDrafts);
   const applicationRules = useStore((state) => state.applicationRules);
   const { run, busy } = useScan();
-  const [syncBusy, setSyncBusy] = useState(false);
-
-  async function handleSync() {
-    if (!ensureSyncConfiguredInteractive()) {
-      toast('Sync not set up.');
-      return;
-    }
-    setSyncBusy(true);
-    await syncFromGitHub(); // merge in the other browsers' changes first
-    const result = await pushWorkspaceToGitHub();
-    setSyncBusy(false);
-    toast(result.ok ? 'Synced with GitHub' : result.message);
-  }
 
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [scope, setScope] = useState<ScopeFilter>('all');
@@ -135,15 +121,6 @@ export function Feed() {
           </button>
           <button className="btn" onClick={() => run()} disabled={busy}>
             {busy ? 'Scanning…' : 'Scan sources'}
-          </button>
-          <button
-            className="btn"
-            onClick={handleSync}
-            disabled={syncBusy}
-            title="Save your workspace to GitHub"
-          >
-            {syncBusy ? <Loader2 size={13} className="spin" /> : <Github size={13} />}
-            {syncBusy ? 'Saving…' : 'Update'}
           </button>
         </div>
       </header>

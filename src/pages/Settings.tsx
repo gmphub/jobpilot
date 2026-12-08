@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { Download, RotateCcw, Upload, Github, Loader2 } from 'lucide-react';
+import { Download, RotateCcw, Upload } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
-import { buildBackupPayload, clearSyncToken, getLastSyncAt, getSyncConfig, pullWorkspaceFromGitHub, pushWorkspaceToGitHub, setSyncConfig } from '../lib/githubSync';
+import { buildBackupPayload } from '../lib/backup';
 import { downloadJson } from '../lib/export';
 import { buildAutofillBookmarklet } from '../lib/bookmarklet';
 import { toast } from '../components/Toast';
@@ -22,10 +22,7 @@ export function Settings() {
   const resetAll = useStore((state) => state.resetAll);
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [githubToken, setGithubToken] = useState(() => getSyncConfig().token);
-  const [githubGistId, setGithubGistId] = useState(() => getSyncConfig().gistId);
-  const [syncStatus, setSyncStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [syncMessage, setSyncMessage] = useState('');
+
 
   function exportAll() {
     downloadJson(`jobpilot-backup-${new Date().toISOString().slice(0, 10)}.json`, buildBackupPayload());
@@ -43,62 +40,6 @@ export function Settings() {
     }
   }
 
-  async function pushToGist() {
-    if (!githubToken.trim()) {
-      toast('Enter your GitHub token first');
-      return;
-    }
-    setSyncStatus('loading');
-    setSyncMessage('Pushing to GitHub Gist…');
-    const result = await pushWorkspaceToGitHub();
-    if (result.ok) {
-      // Gist ID may have been auto-created on first push — reflect it in the field.
-      setGithubGistId(localStorage.getItem('github-gist-id') ?? '');
-      setSyncStatus('success');
-      setSyncMessage('Pushed to GitHub (jobs, CVs, drafts, feedback, rules)');
-      toast('Pushed to GitHub');
-    } else {
-      setSyncStatus('error');
-      setSyncMessage(result.message);
-      toast(result.message);
-    }
-  }
-
-  async function pullFromGist() {
-    if (!githubToken.trim() || !githubGistId.trim()) {
-      toast('Enter token and Gist ID first');
-      return;
-    }
-    setSyncStatus('loading');
-    setSyncMessage('Pulling from GitHub Gist…');
-    const result = await pullWorkspaceFromGitHub();
-    if (result.ok) {
-      setSyncStatus('success');
-      setSyncMessage(result.message);
-      toast('Pulled from GitHub');
-    } else {
-      setSyncStatus('error');
-      setSyncMessage(result.message);
-      toast(result.message);
-    }
-  }
-
-  function saveToken() {
-    setSyncConfig({ token: githubToken.trim() });
-    toast('Token saved');
-  }
-
-  function replaceToken() {
-    clearSyncToken();
-    setGithubToken('');
-    setSyncStatus('idle');
-    setSyncMessage('Saved token cleared. Paste the replacement token and choose Save token. Your local data and Gist ID are unchanged.');
-  }
-
-  function saveGistId() {
-    setSyncConfig({ gistId: githubGistId.trim() });
-    toast('Gist ID saved');
-  }
 
   return (
     <div className="page">
@@ -109,8 +50,7 @@ export function Settings() {
             Your desk, <em>your rules.</em>
           </h1>
           <p className="page-lede">
-            Identity, sources, appearance and data. Everything is stored locally; the only network calls are the job
-            boards you enable.
+            Identity, sources, appearance and data. Your workspace syncs privately through your Firebase account when you sign in.
           </p>
         </div>
       </header>
@@ -252,8 +192,7 @@ export function Settings() {
           <section className="card card-pad">
             <div className="mono mb-16">Data & privacy</div>
             <p className="small muted mb-16">
-              Your CV, applications and notes live in this browser's local storage. No account, no server, no
-              analytics. Job descriptions come from the boards you enable; nothing about you is sent to them.
+              Your CV, applications and notes are stored locally and synchronized privately through Firebase after Google sign-in. Job descriptions come from the boards you enable; nothing about you is sent to them.
             </p>
             <div className="stack-sm">
               <div className="row-between small">
@@ -314,95 +253,6 @@ export function Settings() {
             )}
           </section>
 
-          <section className="card card-pad mt-16">
-            <div className="section-head">
-              <span className="section-num">05</span>
-              <h2 className="section-title">GitHub Sync</h2>
-              <span className="section-rule" />
-            </div>
-            <p className="small muted mb-16">
-              Your workspace syncs through one private GitHub Gist shared by every browser you use. Changes are
-              pushed automatically and open browsers pull and merge updates about every 15 seconds, on focus, and
-              when returning to the tab. Pulling merges, it never wipes local-only work. The token never leaves this
-              browser.
-            </p>
-            <p className="small warning mb-16">
-              Because this Gist is private, enter the same token and Gist ID in every browser or installed app you want
-              synchronized. A browser without a token remains local-only.
-            </p>
-            <div className="stack-sm">
-              <div className="field">
-                <label>GitHub Personal Access Token</label>
-                <input
-                  className="input"
-                  type="password"
-                  placeholder="ghp_… (gist scope)"
-                  value={githubToken}
-                  onChange={(event) => setGithubToken(event.target.value)}
-                  aria-label="GitHub PAT with gist scope"
-                />
-                <div className="row mt-8">
-                  <button className="btn btn-ghost btn-sm" onClick={saveToken}>
-                    <Github size={12} /> Save token
-                  </button>
-                  <button className="btn btn-ghost btn-sm" onClick={replaceToken}>
-                    Replace / clear token
-                  </button>
-                  {githubToken && <span className="small muted">Token stored locally</span>}
-                </div>
-              </div>
-              <div className="field">
-                <label>Gist ID (optional — auto-created on first push)</label>
-                <input
-                  className="input"
-                  placeholder="abc123…"
-                  value={githubGistId}
-                  onChange={(event) => setGithubGistId(event.target.value)}
-                  aria-label="GitHub Gist ID"
-                />
-                <div className="row mt-8">
-                  <button className="btn btn-ghost btn-sm" onClick={saveGistId}>
-                    <Github size={12} /> Save Gist ID
-                  </button>
-                  {githubGistId && <span className="small muted">Gist ID stored locally</span>}
-                </div>
-              </div>
-            </div>
-            <div className="row wrap mt-16">
-              <button
-                className="btn"
-                onClick={pushToGist}
-                disabled={syncStatus === 'loading' || !githubToken.trim()}
-              >
-                {syncStatus === 'loading' ? <Loader2 size={13} className="spin" /> : <Upload size={13} />}
-                Push to GitHub
-              </button>
-              <button
-                className="btn btn-ghost"
-                onClick={pullFromGist}
-                disabled={syncStatus === 'loading' || !githubToken.trim() || !githubGistId.trim()}
-              >
-                {syncStatus === 'loading' ? <Loader2 size={13} className="spin" /> : <Download size={13} />}
-                Pull from GitHub
-              </button>
-            </div>
-            {syncMessage && (
-              <p className={`small mt-8 ${syncStatus === 'success' ? 'success' : syncStatus === 'error' ? 'error' : 'muted'}`}>
-                {syncMessage}
-              </p>
-            )}
-            {getLastSyncAt() && (
-              <p className="small muted mt-8">Last synced: {new Date(getLastSyncAt() as string).toLocaleString('en-GB')}</p>
-            )}
-            <details className="small muted mt-16">
-              <summary>How to get a token</summary>
-              <ol className="stack-sm mt-8" style={{ paddingLeft: 20 }}>
-                <li>Go to <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</a></li>
-                <li>Name it "JobPilot Sync", set expiration, select <strong>Gists</strong> permission (Read & Write)</li>
-                <li>Generate token, copy it, paste above</li>
-              </ol>
-            </details>
-          </section>
 
           <section className="card card-pad mt-16">
             <div className="mono mb-16">Form autofill</div>
