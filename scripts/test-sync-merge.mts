@@ -65,6 +65,16 @@ assert.ok(updated?.applicationUpdatedAt, 'application metadata changes must carr
 assert.ok((updated?.timeline.length ?? 0) > 0, 'application metadata changes must be visible in the timeline');
 
 useStore.getState().resetAll();
+const liveJob = job({ id: 'jobicy:live-1', source: 'Jobicy', externalId: 'live-1' });
+const scheduledJob = job({ id: 'scheduled:jobicy-1', source: 'Jobicy', externalId: 'scheduled-1' });
+useStore.setState({ jobs: [liveJob, scheduledJob] });
+useStore.getState().syncSourceActivity({
+  Jobicy: ['jobicy:live-1', 'scheduled:jobicy-1'],
+  'Scheduled feed': ['scheduled:jobicy-1']
+});
+assert.equal(useStore.getState().jobs.every((item) => item.active !== false), true, 'scheduled jobs must remain active under their original source');
+
+useStore.getState().resetAll();
 useStore.getState().updateSettings({ theme: 'dark' });
 const darkSettings = useStore.getState().settings;
 useStore.getState().mergeRemoteState({
