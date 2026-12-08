@@ -34,6 +34,11 @@ function notify(name: string, detail?: string) {
   window.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
+function comparableWorkspace() {
+  const { exportedAt: _exportedAt, ...workspace } = buildBackupPayload();
+  return JSON.stringify(workspace);
+}
+
 async function saveWorkspace(user: User) {
   await setDoc(workspaceRef(user), {
     version: WORKSPACE_VERSION,
@@ -55,7 +60,7 @@ function startWorkspaceSync(user: User) {
       void saveWorkspace(user).catch((error) => notify('jobpilot:firebase-error', error instanceof Error ? error.message : 'Firebase save failed'));
       return;
     }
-    const before = JSON.stringify(buildBackupPayload());
+    const before = comparableWorkspace();
     suppressSave = true;
     try {
       useStore.getState().mergeRemoteState(remote);
@@ -65,7 +70,7 @@ function startWorkspaceSync(user: User) {
     // mergeRemoteState deliberately suppresses store-triggered writes. Persist
     // the merged union once when local data contributed anything, otherwise
     // another browser can remain stuck on an older workspace snapshot.
-    if (JSON.stringify(buildBackupPayload()) !== before) {
+    if (comparableWorkspace() !== before) {
       void saveWorkspace(user).catch((error) => notify('jobpilot:firebase-error', error instanceof Error ? error.message : 'Firebase save failed'));
     }
     notify('jobpilot:firebase-synced');
