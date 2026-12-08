@@ -12,7 +12,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseAuth, firebaseDb } from './firebase';
-import { buildBackupPayload } from './githubSync';
+import { buildBackupPayload } from './backup';
 import { useStore } from '../store/useStore';
 import type { AppState } from '../types';
 
@@ -55,11 +55,18 @@ function startWorkspaceSync(user: User) {
       void saveWorkspace(user).catch((error) => notify('jobpilot:firebase-error', error instanceof Error ? error.message : 'Firebase save failed'));
       return;
     }
+    const before = JSON.stringify(buildBackupPayload());
     suppressSave = true;
     try {
       useStore.getState().mergeRemoteState(remote);
     } finally {
       suppressSave = false;
+    }
+    // mergeRemoteState deliberately suppresses store-triggered writes. Persist
+    // the merged union once when local data contributed anything, otherwise
+    // another browser can remain stuck on an older workspace snapshot.
+    if (JSON.stringify(buildBackupPayload()) !== before) {
+      void saveWorkspace(user).catch((error) => notify('jobpilot:firebase-error', error instanceof Error ? error.message : 'Firebase save failed'));
     }
     notify('jobpilot:firebase-synced');
   }, (error) => notify('jobpilot:firebase-error', error.message));

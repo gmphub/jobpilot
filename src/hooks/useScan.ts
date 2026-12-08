@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
-import { isSyncConfigured, syncFromGitHub } from '../lib/githubSync';
 import { dedupeJobs, filterRelevant, scanSources } from '../lib/sources';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
@@ -20,14 +19,6 @@ export function useScan() {
     setBusy(true);
     const startedAt = new Date().toISOString();
     try {
-      // Align with the shared GitHub backup first so this browser scans on top of
-      // the latest jobs/pipeline changes from the other browsers.
-      if (isSyncConfigured()) {
-        const sync = await syncFromGitHub();
-        if (!sync.ok && !silent) {
-          toast(`GitHub sync failed (${sync.message}) — scanning local data`);
-        }
-      }
       // Re-read state: the sync above may have merged fresh jobs/feedback in.
       const fresh = useStore.getState();
       const currentSettings = fresh.settings;

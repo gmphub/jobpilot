@@ -11,8 +11,12 @@ registerSW({
   }
 });
 
-import { isSyncConfigured, installAutoSync, setSyncConfig, syncFromGitHub } from './lib/githubSync';
 import { useStore } from './store/useStore';
+
+// Remove credentials left by pre-Firebase releases; Firebase is now the only account sync.
+localStorage.removeItem('github-gist-id');
+localStorage.removeItem('github-gist-token');
+localStorage.removeItem('github-gist-last-sync');
 
 // Restore SPA route after GitHub Pages 404 redirect
 const redirect = sessionStorage.getItem('spa-redirect');
@@ -20,16 +24,6 @@ if (redirect) {
   sessionStorage.removeItem('spa-redirect');
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   window.history.replaceState(null, '', base + redirect);
-}
-
-// One-time sync setup via URL hash: #setup-sync=<token>
-if (window.location.hash.startsWith('#setup-sync=')) {
-  const token = decodeURIComponent(window.location.hash.slice('#setup-sync='.length)).trim();
-  if (token) {
-    setSyncConfig({ token, gistId: 'a73fa25b1880ad0f638a54b305500809' });
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    window.dispatchEvent(new CustomEvent('jobpilot:sync-connected'));
-  }
 }
 
 // Application tracker: the autofill bookmarklet opens #applied=<jobId>&ats=<form url>
@@ -45,15 +39,6 @@ if (window.location.hash.startsWith('#applied=')) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     window.dispatchEvent(new CustomEvent('jobpilot:applied', { detail: jobId }));
   }
-}
-
-// Auto-push local changes to the shared Gist (debounced) and pull the latest
-// merged state on launch so every browser converges on the same data.
-installAutoSync();
-if (isSyncConfigured()) {
-  void syncFromGitHub().then((result) => {
-    if (!result.ok) console.warn('Initial GitHub sync failed:', result.message);
-  });
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

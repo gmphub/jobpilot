@@ -4,7 +4,6 @@ import { Bell, Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
-import { isSyncConfigured } from '../lib/githubSync';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
 
@@ -43,8 +42,6 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
-  const [syncConnected, setSyncConnected] = useState(() => isSyncConfigured());
-  const [syncError, setSyncError] = useState('');
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [firebaseBusy, setFirebaseBusy] = useState(false);
 
@@ -84,20 +81,6 @@ export function Layout() {
     return () => window.removeEventListener('jobpilot:update-available', onUpdate);
   }, []);
 
-  useEffect(() => {
-    const refreshSyncStatus = () => { setSyncConnected(isSyncConfigured()); setSyncError(''); };
-    const showSyncError = (event: Event) => setSyncError((event as CustomEvent<string>).detail ?? 'Sync needs attention');
-    window.addEventListener('jobpilot:sync-connected', refreshSyncStatus);
-    window.addEventListener('jobpilot:synced', refreshSyncStatus);
-    window.addEventListener('jobpilot:sync-disconnected', refreshSyncStatus);
-    window.addEventListener('jobpilot:sync-error', showSyncError);
-    return () => {
-      window.removeEventListener('jobpilot:sync-connected', refreshSyncStatus);
-      window.removeEventListener('jobpilot:synced', refreshSyncStatus);
-      window.removeEventListener('jobpilot:sync-disconnected', refreshSyncStatus);
-      window.removeEventListener('jobpilot:sync-error', showSyncError);
-    };
-  }, []);
 
   useEffect(() => {
     startFirebaseSync();
@@ -186,11 +169,6 @@ export function Layout() {
                 title="Reload to activate the published update"
               >
                 Update available
-              </button>
-            ) : null}
-            {!syncConnected || syncError ? (
-              <button className="btn btn-ghost btn-sm" onClick={() => navigate('/settings')} title={syncError || 'Connect this browser to shared JobPilot data'}>
-                {syncError ? 'Fix sync' : 'Sync this browser'}
               </button>
             ) : null}
             <button className="btn btn-ghost btn-sm" onClick={() => run()} disabled={busy} title="Refresh all enabled sources">
