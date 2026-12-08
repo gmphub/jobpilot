@@ -1,0 +1,28 @@
+# JobPilot real sync validation
+
+- Live app: https://gmphub.github.io/jobpilot/
+- Firebase project: https://console.firebase.google.com/project/jobpilot-14bc5
+- Firestore rules page verified deployed rules for users/{uid}/workspace/{workspaceId}: https://console.firebase.google.com/project/jobpilot-14bc5/firestore/databases/-default-/security/rules
+- Authenticated account observed in My Browser: gmpintus@gmail.com
+- Authenticated UID observed in Firebase Console: xjND75zaEMUIOCMZKmkhV3TrnJL2
+- Workspace path observed: users/xjND75zaEMUIOCMZKmkhV3TrnJL2/workspace/main
+- PR #24 sync transaction fixes: https://github.com/gmphub/jobpilot/pull/24, merged 244c506
+- PR #25 docs: https://github.com/gmphub/jobpilot/pull/25, merged 1833fdf
+- PR #26 Firestore ignoreUndefinedProperties: https://github.com/gmphub/jobpilot/pull/26, merged 09610f9; deploy workflow https://github.com/gmphub/jobpilot/actions/runs/48034400548
+- PR #27 ignore pending Firestore snapshots: https://github.com/gmphub/jobpilot/pull/27, merged f4a1241; deploy workflow https://github.com/gmphub/jobpilot/actions/runs/48035589286
+- PR #28 canonical workspace comparison: https://github.com/gmphub/jobpilot/pull/28, merged c54dc49; quality https://github.com/gmphub/jobpilot/actions/runs/48036360792; deploy https://github.com/gmphub/jobpilot/actions/runs/48036360658
+- Authenticated result after c54dc49: status visibly changed from Saving to SYNCED.
+- Reproduction of Dashboard Not relevant: confirmation dialog appeared, but card remained because Dashboard JobRow only dispatched mark-not-relevant event; listener existed only in Feed. Fix merged in PR #29: https://github.com/gmphub/jobpilot/pull/29, squash commit `cf6cf47`.
+
+## Final deployed validation — 2026-12-08
+
+PR #29 was squash-merged as commit `cf6cf47` (`fix(ui): wire dashboard not relevant action`). Both workflows for that commit completed successfully: Quality gates run `48037996752` and Deploy to GitHub Pages run `48037996841`.
+
+In My Browser, already authenticated as `gmpintus@gmail.com`, the published app initially showed 12 roles and `SYNCED`. On Dashboard, clicking the first job's `Not relevant` opened the expected confirmation. After confirming, the job disappeared, the feed count changed from 12 to 11, the sync indicator briefly showed `SAVING`, then returned to `SYNCED`. Reloading `https://gmphub.github.io/jobpilot/` preserved 11 roles and the same job remained absent, with `SYNCED` visible. This validates the real deployed Dashboard action and persistence through the authenticated Firebase workspace.
+
+
+## Follow-up incident — 2026-12-08
+
+The authenticated Dashboard reproduced the reported state: Senior Learning Solutions Partner at Skillsoft was still `new` while the user had already completed the external application. The assistant recorded that confirmed application through the existing approval-gated `Mark applied` action; the navigation count changed from 1 to 2 and the page showed `Applied`, with Firebase status temporarily `Saving…`.
+
+The follow-up code fix adds `settingsUpdatedAt` to Settings and makes both local and Firebase merges prefer the newest preference mutation, preventing an older browser from reverting dark mode to light. The ATS tracker now listens to native form `submit` events in addition to button clicks and falls back to same-tab tracking if a browser blocks the tracking popup. Transient Firestore transaction contention is retried while the UI remains in `Saving`/`Connecting` instead of immediately exposing a misleading `Sync error`; actionable failures still surface as errors.
