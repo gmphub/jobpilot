@@ -32,9 +32,10 @@ interface Props {
   active?: boolean;
   compact?: boolean;
   position?: number;
+  onNotRelevant?: (id: string) => void;
 }
 
-export function JobRow({ job, active, compact, position }: Props) {
+export function JobRow({ job, active, compact, position, onNotRelevant }: Props) {
   const navigate = useNavigate();
   const age = daysAgo(job.postedAt);
   return (
@@ -75,7 +76,8 @@ export function JobRow({ job, active, compact, position }: Props) {
         <button className="btn btn-ghost btn-sm" onClick={(event) => {
           event.stopPropagation();
           if (confirm('Mark as not relevant? Future similar titles will be hidden.')) {
-            window.dispatchEvent(new CustomEvent('mark-not-relevant', { detail: job.id }));
+            if (onNotRelevant) onNotRelevant(job.id);
+            else window.dispatchEvent(new CustomEvent('mark-not-relevant', { detail: job.id }));
           }
         }}>
           Not relevant
