@@ -12,6 +12,7 @@ export function ApplicationAssistant() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const job = useStore((state) => state.jobs.find((item) => item.id === id));
+  const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const cvs = useStore((state) => state.cvs);
   const rules = useStore((state) => state.applicationRules);
@@ -24,10 +25,10 @@ export function ApplicationAssistant() {
   const selectedCv = cvs.find((cv) => cv.id === draft?.cvAssetId);
 
   useEffect(() => {
-    if (job && !draft) createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig));
-  }, [job, draft, profile, cvs, rules, applicationAssetConfig, createDraft]);
+    if (job && !draft) createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs));
+  }, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, createDraft]);
 
-  const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig)) : undefined, [job, draft, profile, cvs, rules, applicationAssetConfig]);
+  const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs)) : undefined, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs]);
 
   if (!job || !currentDraft) return <div className="page"><p className="hint">This job is no longer available.</p><Link className="btn btn-ghost mt-16" to="/feed"><ArrowLeft size={14} /> Back to feed</Link></div>;
   const activeJob = job;
