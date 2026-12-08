@@ -47,11 +47,23 @@ function status(status: 'signed-out' | 'connecting' | 'saving' | 'synced' | 'off
 
 function comparableWorkspace() {
   const { exportedAt: _exportedAt, ...workspace } = buildBackupPayload({ sync: true });
-  return JSON.stringify(workspace);
+  return JSON.stringify(canonicalize(workspace));
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+function canonicalize(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  const record = asRecord(value);
+  if (!record) return value;
+  return Object.fromEntries(
+    Object.keys(record)
+      .filter((key) => record[key] !== undefined)
+      .sort()
+      .map((key) => [key, canonicalize(record[key])])
+  );
 }
 
 function validateRemoteState(data: unknown): Partial<AppState> | undefined {
