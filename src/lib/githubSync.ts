@@ -21,6 +21,13 @@ export function setSyncConfig(config: { token?: string; gistId?: string }) {
   window.dispatchEvent(new CustomEvent('jobpilot:sync-connected'));
 }
 
+/** Remove only this browser's token so a replacement can be entered without losing the shared Gist ID. */
+export function clearSyncToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(LAST_SYNC_KEY);
+  window.dispatchEvent(new CustomEvent('jobpilot:sync-disconnected'));
+}
+
 export function isSyncConfigured() {
   const { token } = getSyncConfig();
   return Boolean(token);
@@ -105,6 +112,12 @@ async function gistFetch(path: string, init?: RequestInit) {
   });
 }
 
+function githubError(status: number, message: string): string {
+  if (status === 401) return 'GitHub rejected this token (bad credentials or expired token). Replace it in Settings › GitHub Sync.';
+  if (status === 403) return 'GitHub denied this token. Check that it has Gists read/write permission, then replace it in Settings › GitHub Sync.';
+  return message;
+}
+
 export async function pushWorkspaceToGitHub(): Promise<{ ok: boolean; message: string }> {
   const { token, gistId } = getSyncConfig();
   if (!token) {
@@ -124,7 +137,7 @@ export async function pushWorkspaceToGitHub(): Promise<{ ok: boolean; message: s
     // No gist configured yet → create one and remember its id (first-time setup).
     if (!gistId) {
       const created = await gistFetch('/gists', { method: 'POST', body });
-      if (!created.ok) return { ok: false, message: `HTTP ${created.status}` };
+      if (!created.ok) return { ok: false, message: githubError(created.status, `HTTP ${created.status}`) };
       const data = await created.json();
       if (data?.id) localStorage.setItem(GIST_ID_KEY, data.id);
       markSynced();
@@ -142,7 +155,7 @@ export async function pushWorkspaceToGitHub(): Promise<{ ok: boolean; message: s
       } catch {
         // keep generic message
       }
-      return { ok: false, message };
+      return { ok: false, message: githubError(response.status, message) };
     }
     markSynced();
     return { ok: true, message: 'Saved to GitHub' };
@@ -187,7 +200,7 @@ async function doPull(): Promise<{ ok: boolean; message: string; merged: boolean
     } catch {
       // keep generic message
     }
-    return { ok: false, message, merged: false };
+    return { ok: false, message: githubError(response.status, message), merged: false };
   }
 
   let remote: Partial<AppState> | null = null;
