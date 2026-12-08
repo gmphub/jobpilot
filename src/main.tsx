@@ -11,7 +11,7 @@ registerSW({
   }
 });
 
-import { isSyncConfigured, installAutoSync, syncFromGitHub } from './lib/githubSync';
+import { isSyncConfigured, installAutoSync, setSyncConfig, syncFromGitHub } from './lib/githubSync';
 import { useStore } from './store/useStore';
 
 // Restore SPA route after GitHub Pages 404 redirect
@@ -26,8 +26,7 @@ if (redirect) {
 if (window.location.hash.startsWith('#setup-sync=')) {
   const token = decodeURIComponent(window.location.hash.slice('#setup-sync='.length)).trim();
   if (token) {
-    localStorage.setItem('github-gist-token', token);
-    localStorage.setItem('github-gist-id', 'a73fa25b1880ad0f638a54b305500809');
+    setSyncConfig({ token, gistId: 'a73fa25b1880ad0f638a54b305500809' });
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     window.dispatchEvent(new CustomEvent('jobpilot:sync-connected'));
   }

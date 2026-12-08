@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, RotateCcw, Upload, Github, Loader2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
-import { buildBackupPayload, getLastSyncAt, pullWorkspaceFromGitHub, pushWorkspaceToGitHub } from '../lib/githubSync';
+import { buildBackupPayload, getLastSyncAt, pullWorkspaceFromGitHub, pushWorkspaceToGitHub, setSyncConfig } from '../lib/githubSync';
 import { downloadJson } from '../lib/export';
 import { buildAutofillBookmarklet } from '../lib/bookmarklet';
 import { toast } from '../components/Toast';
@@ -84,12 +84,12 @@ export function Settings() {
   }
 
   function saveToken() {
-    localStorage.setItem('github-gist-token', githubToken);
+    setSyncConfig({ token: githubToken.trim() });
     toast('Token saved');
   }
 
   function saveGistId() {
-    localStorage.setItem('github-gist-id', githubGistId);
+    setSyncConfig({ gistId: githubGistId.trim() });
     toast('Gist ID saved');
   }
 
@@ -315,9 +315,13 @@ export function Settings() {
             </div>
             <p className="small muted mb-16">
               Your workspace syncs through one private GitHub Gist shared by every browser you use. Changes are
-              pushed automatically; the app also pulls and merges the shared copy on launch and before every scan — so
-              Edge, Chrome and anything else converge on the same data. Pulling merges, it never wipes local-only work.
-              Token never leaves this browser.
+              pushed automatically and open browsers pull and merge updates about every 15 seconds, on focus, and
+              when returning to the tab. Pulling merges, it never wipes local-only work. The token never leaves this
+              browser.
+            </p>
+            <p className="small warning mb-16">
+              Because this Gist is private, enter the same token and Gist ID in every browser or installed app you want
+              synchronized. A browser without a token remains local-only.
             </p>
             <div className="stack-sm">
               <div className="field">

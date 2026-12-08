@@ -6,6 +6,7 @@ const TOKEN_KEY = 'github-gist-token';
 const LAST_SYNC_KEY = 'github-gist-last-sync';
 const DEFAULT_GIST_ID = 'a73fa25b1880ad0f638a54b305500809';
 const BACKUP_FILE = 'jobpilot-backup.json';
+const SYNC_POLL_MS = 15_000;
 
 export function getSyncConfig() {
   return {
@@ -17,6 +18,7 @@ export function getSyncConfig() {
 export function setSyncConfig(config: { token?: string; gistId?: string }) {
   if (config.token !== undefined) localStorage.setItem(TOKEN_KEY, config.token);
   if (config.gistId !== undefined) localStorage.setItem(GIST_ID_KEY, config.gistId);
+  window.dispatchEvent(new CustomEvent('jobpilot:sync-connected'));
 }
 
 export function isSyncConfigured() {
@@ -29,8 +31,7 @@ export function ensureSyncConfiguredInteractive(): boolean {
   if (token) return true;
   const entered = window.prompt('Paste the GitHub sync key (one-time setup):');
   if (!entered || !entered.trim()) return false;
-  localStorage.setItem(TOKEN_KEY, entered.trim());
-  localStorage.setItem(GIST_ID_KEY, DEFAULT_GIST_ID);
+  setSyncConfig({ token: entered.trim(), gistId: DEFAULT_GIST_ID });
   return true;
 }
 
@@ -245,4 +246,21 @@ export function installAutoSync(): void {
       }
     }, 1500);
   });
+
+  const pullLatest = () => {
+    if (document.visibilityState !== 'visible' || !isSyncConfigured()) return;
+    void pullWorkspaceFromGitHub().then((result) => {
+      if (result.ok) {
+        window.dispatchEvent(new CustomEvent('jobpilot:synced', { detail: result.message }));
+      } else if (result.message !== 'Sync not configured yet.') {
+        window.dispatchEvent(new CustomEvent('jobpilot:sync-error', { detail: result.message }));
+      }
+    });
+  };
+
+  // Keep multiple open browsers aligned without requiring a scan or reload.
+  window.setInterval(pullLatest, SYNC_POLL_MS);
+  window.addEventListener('focus', pullLatest);
+  document.addEventListener('visibilitychange', pullLatest);
+  window.addEventListener('jobpilot:sync-connected', pullLatest);
 }
