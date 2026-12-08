@@ -87,34 +87,34 @@ interface RemotiveJob {
   description: string;
 }
 
-async function fetchRemotive(terms: string[]): Promise<Job[]> {
+async function fetchRemotive(_terms: string[]): Promise<Job[]> {
   const collected: Job[] = [];
-  for (const term of terms) {
-    const data = await getJson<{ jobs: RemotiveJob[] }>(
-      `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(term)}&limit=40`
+  // Note: Remotive's API ignores `search=` and `category=` — every URL returns the same
+  // ~15-item current window. Fetch it once and rely on local relevance filtering.
+  const data = await getJson<{ jobs: RemotiveJob[] }>(
+    'https://remotive.com/api/remote-jobs?limit=40'
+  );
+  for (const item of data.jobs ?? []) {
+    const scope = detectRemoteScope(item.description, item.candidate_required_location ?? '');
+    collected.push(
+      makeJob({
+        id: `remotive:${item.id}`,
+        source: 'Remotive',
+        externalId: String(item.id),
+        title: item.title,
+        company: item.company_name,
+        companyLogo: item.company_logo,
+        location: item.candidate_required_location || 'Remote',
+        remoteScope: scope.scope,
+        remoteEvidence: scope.evidence,
+        url: item.url,
+        description: item.description,
+        tags: item.tags ?? [],
+        salary: item.salary,
+        employmentType: item.job_type,
+        postedAt: item.publication_date
+      })
     );
-    for (const item of data.jobs ?? []) {
-      const scope = detectRemoteScope(item.description, item.candidate_required_location ?? '');
-      collected.push(
-        makeJob({
-          id: `remotive:${item.id}`,
-          source: 'Remotive',
-          externalId: String(item.id),
-          title: item.title,
-          company: item.company_name,
-          companyLogo: item.company_logo,
-          location: item.candidate_required_location || 'Remote',
-          remoteScope: scope.scope,
-          remoteEvidence: scope.evidence,
-          url: item.url,
-          description: item.description,
-          tags: item.tags ?? [],
-          salary: item.salary,
-          employmentType: item.job_type,
-          postedAt: item.publication_date
-        })
-      );
-    }
   }
   return collected;
 }
@@ -473,17 +473,35 @@ function rssItems(xml: string): RssItem[] {
   return parseRssItems(xml);
 }
 
+const WWR_FEEDS = [
+  'https://weworkremotely.com/categories/remote-customer-support-jobs.rss',
+  'https://weworkremotely.com/categories/remote-design-jobs.rss'
+];
+
 async function fetchWeWorkRemotely(): Promise<Job[]> {
-  const xml = await getText('https://weworkremotely.com/categories/remote-design-jobs.rss');
-  return rssItems(xml).flatMap((item, index) => {
-    const title = rssText(item, 'title'); const description = rssText(item, 'description'); const url = rssText(item, 'link');
-    if (!title || !description || !url) return [];
-    const location = rssText(item, 'region') || 'Remote';
-    const scope = detectRemoteScope(`${description}\n${location}`, location);
-    return [makeJob({ id: `wwr:${url || index}`, source: 'We Work Remotely', externalId: url || String(index), title,
-      company: title.split(':')[0] || 'We Work Remotely listing', location, remoteScope: scope.scope, remoteEvidence: scope.evidence,
-      url, description, tags: [rssText(item, 'category'), rssText(item, 'skills')].filter(Boolean), postedAt: rssText(item, 'pubDate') })];
-  });
+  const seen = new Set<string>();
+  const jobs: Job[] = [];
+  for (const feed of WWR_FEEDS) {
+    let xml: string;
+    try {
+      xml = await getText(feed);
+    } catch {
+      continue; // one feed down must not sink the other
+    }
+    for (const [index, item] of rssItems(xml).entries()) {
+      const title = rssText(item, 'title'); const description = rssText(item, 'description'); const url = rssText(item, 'link');
+      if (!title || !description || !url) continue;
+      const key = url || `${title}-${index}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const location = rssText(item, 'region') || 'Remote';
+      const scope = detectRemoteScope(`${description}\n${location}`, location);
+      jobs.push(makeJob({ id: `wwr:${key}`, source: 'We Work Remotely', externalId: key, title,
+        company: title.split(':')[0] || 'We Work Remotely listing', location, remoteScope: scope.scope, remoteEvidence: scope.evidence,
+        url, description, tags: [rssText(item, 'category'), rssText(item, 'skills')].filter(Boolean), postedAt: rssText(item, 'pubDate') }));
+    }
+  }
+  return jobs;
 }
 
 async function fetchFoundever(): Promise<Job[]> {
@@ -542,19 +560,51 @@ async function fetchJobspresso(): Promise<Job[]> {
   });
 }
 
+// Remote Leaf no longer exposes an RSS feed (it is an SPA). Its XML sitemaps still
+// enumerate every live opening, so derive title/employer from the URL slug — good
+// enough for relevance filtering and one click away from the real posting.
+const REMOTELEAF_SITEMAPS = [
+  'https://remoteleaf.com/sitemap-jobs-worldwide.xml',
+  'https://remoteleaf.com/sitemap-jobs-europe.xml'
+];
+const REMOTELEAF_INTEREST = /(learning|instructional|design|curriculum|course|training|education|coach|faculty|customer|support|success|service|onboarding|trainer|facilitator|enablement)/i;
+
 async function fetchRemoteLeaf(): Promise<Job[]> {
-  const xml = await getText('https://remoteleaf.com/jobs/feed');
-  return rssItems(xml).flatMap((item, index) => {
-    const title = rssText(item, 'title');
-    const description = rssText(item, 'description');
-    const url = rssText(item, 'link');
-    if (!title || !description || !url) return [];
-    const location = 'Remote';
-    const scope = detectRemoteScope(`${description}\n${location}`, location);
-    return [makeJob({ id: `remoteleaf:${url || index}`, source: 'Remote Leaf', externalId: url || String(index), title,
-      company: title.split(' at ')[1]?.split(' - ')[0] || 'Remote Leaf listing', location, remoteScope: scope.scope, remoteEvidence: scope.evidence,
-      url, description, tags: [rssText(item, 'category')].filter(Boolean), postedAt: rssText(item, 'pubDate') })];
-  });
+  const jobs: Job[] = [];
+  const seen = new Set<string>();
+  for (const sitemap of REMOTELEAF_SITEMAPS) {
+    let xml: string;
+    try {
+      xml = await getText(sitemap);
+    } catch {
+      continue;
+    }
+    for (const match of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+      const url = match[1].trim();
+      if (seen.has(url)) continue;
+      const slug = url.replace(/\/$/, '').split('/').pop() ?? '';
+      if (!REMOTELEAF_INTEREST.test(slug)) continue;
+      seen.add(url);
+      const slugWords = slug.replace(/-anywhere$|-remote$/i, '').replace(/-/g, ' ').trim();
+      if (!slugWords) continue;
+      const title = slugWords.replace(/\s+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      jobs.push(makeJob({
+        id: `remoteleaf:${url}`,
+        source: 'Remote Leaf',
+        externalId: url,
+        title,
+        company: 'Remote Leaf listing',
+        location: 'Remote',
+        remoteScope: 'worldwide',
+        remoteEvidence: 'Listed in the Remote Leaf worldwide/Europe sitemap; remote by definition.',
+        url,
+        description: `${title}. Remote-first role listed on Remote Leaf; employment terms and exact eligibility are stated on the original posting.`,
+        tags: [],
+        postedAt: undefined
+      }));
+    }
+  }
+  return jobs;
 }
 
 async function fetchAuthenticJobs(): Promise<Job[]> {
@@ -574,11 +624,17 @@ async function fetchAuthenticJobs(): Promise<Job[]> {
 
 const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
 
+export const CUSTOMER_ROLE_PATTERN =
+  /(customer (support|success|service|care|experience|advocacy)|client support|customer happiness|cliente|atendimento|suporte ao cliente|assistenza|servizio clienti|supporto clienti|assistenza clienti|customer-facing)/;
+
 export function isRelevantTitle(title: string): boolean {
   const t = normalize(title);
   const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course|l&d|l and d)/.test(t);
   const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|enablement|strategist|coach|analyst|designer)/.test(t);
-  return learningFamily && roleFamily;
+  // Customer-facing roles (EN/IT/PT) are a deliberate second family: Italy/Portugal-time-zone
+  // support desks are the realistic entry route for it/en and it/pt language pairs.
+  const customerFamily = CUSTOMER_ROLE_PATTERN.test(t);
+  return (learningFamily && roleFamily) || customerFamily;
 }
 
 interface ScheduledFeedJob {
@@ -675,7 +731,7 @@ export function filterRelevant(jobs: Job[]): Job[] {
   return jobs.filter(
     (job) =>
       isRelevantTitle(job.title) ||
-      job.tags.some((tag) => /instructional|learning design|e-learning|customer education|enablement|curriculum|training/i.test(tag)) ||
-      /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b|\bcustomer education\b|\benablement\b|\bpartner enablement\b/i.test(job.description)
+      job.tags.some((tag) => /instructional|learning design|e-learning|customer education|enablement|curriculum|training|customer support|customer success|customer service|customer care/i.test(tag)) ||
+      /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b|\bcustomer education\b|\benablement\b|\bpartner enablement\b|\bcustomer (support|success|service|care|experience)\b|\bsupporto clienti\b|\bassistenza clienti\b|\bservizio clienti\b|\batendimento\b|\bsuporte ao cliente\b/i.test(job.description)
   );
 }

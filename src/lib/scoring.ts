@@ -115,6 +115,9 @@ export function titleMatchScore(title: string, targetTitles: string[]): { value:
   if (t.includes('learning') && t.includes('design')) return { value: 0.9, reason: 'Title combines learning and design.' };
   if (t.includes('instructional') || t.includes('curriculum')) return { value: 0.85, reason: 'Title sits in the instructional/curriculum family.' };
   if (t.includes('learning') || t.includes('education')) return { value: 0.6, reason: 'Learning-adjacent title; read the scope carefully.' };
+  if (/customer (support|success|service|care|experience)|client support|customer happiness|cliente|atendimento|suporte ao cliente|assistenza|servizio clienti|supporto clienti|customer-facing/.test(t)) {
+    return { value: 0.35, reason: 'Customer-facing support role; transferable communication and service skills, not an LXD/ID role.' };
+  }
   if (t.includes('design')) return { value: 0.45, reason: 'Design title outside the learning specialism.' };
   return { value: 0.2, reason: 'Title does not obviously match your target roles.' };
 }

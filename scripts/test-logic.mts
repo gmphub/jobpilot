@@ -29,6 +29,26 @@ for (const title of [
 ]) {
   assert.equal(isRelevantTitle(title), true, `${title} should pass the relevant-title gate`);
 }
+// Customer-facing support roles (EN/IT/PT) are a deliberate second relevance family.
+for (const title of [
+  'Customer Support Specialist, Italian/English',
+  'Customer Success Manager, EMEA',
+  'Suporte ao Cliente — remote',
+  'Assistenza Clienti (remote)'
+]) {
+  assert.equal(isRelevantTitle(title), true, `${title} should pass the relevant-title gate`);
+}
+assert.equal(isRelevantTitle('Warehouse Associate'), false, 'unrelated titles stay blocked');
+const csJob = {
+  id: 'cs-1', source: 'test', externalId: 'cs-1', title: 'Customer Support Specialist (Italian/English)',
+  company: 'Example', location: 'Remote worldwide', remoteScope: 'worldwide' as const,
+  remoteEvidence: 'Worldwide remote', url: 'https://example.com', tags: ['remote'], description: 'Worldwide remote customer support role, Italian and English required. Async friendly.',
+  fetchedAt: new Date().toISOString(), status: 'new' as const, notes: '', research: '', timeline: [], contacts: []
+};
+const csScore = scoreJob(csJob, defaultProfile, { remoteOnly: true });
+console.log('customer-support sample score:', csScore.total, '| relevant:', isRelevantTitle(csJob.title));
+assert.ok(csScore.total >= 30, 'customer-support role should score as eligible, not filtered as irrelevant');
+
 assert.deepEqual(
   new Set(STARTER_JOBS.map((job) => job.remoteScope)),
   new Set(['worldwide', 'region', 'country', 'onsite']),

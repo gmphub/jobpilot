@@ -152,10 +152,10 @@ const defaultSettings: Settings = {
     'Remote OK': true,
     'We Work Remotely': true,
     Foundever: false,
-    'Working Nomads': true,
-    Jobspresso: true,
-    'Remote Leaf': true,
-    'Authentic Jobs': true
+    'Working Nomads': false, // RSS endpoint is gone (SPA); disabled until a new source is wired up
+    Jobspresso: false, // feed returns an empty channel
+    'Remote Leaf': true, // now served via sitemap scrape (see sources.ts)
+    'Authentic Jobs': false // design-only feed; zero relevant matches
   },
   scanOnOpen: true,
   minScore: 40,
@@ -256,7 +256,11 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
         'eLearning Industry': true,
         HigherEdJobs: true,
         TES: true,
-        'Remote.co': true
+        'Remote.co': true,
+        // Dead or zero-relevance feeds: off by default; re-enable in Settings if wanted.
+        'Working Nomads': false,
+        Jobspresso: false,
+        'Authentic Jobs': false
       }
     },
     lastScan: asRecord(saved.lastScan) as ScanReport | undefined,
@@ -716,7 +720,7 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'gmp-jobpilot-v1',
-      version: 7,
+      version: 8,
       migrate: (persisted) => {
         const migrated = migratePersistedState(persisted);
         return {
