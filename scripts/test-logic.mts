@@ -1,4 +1,6 @@
 import { strict as assert } from 'node:assert';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 
 const store = new Map<string, string>();
 (globalThis as any).localStorage = {
@@ -7,7 +9,7 @@ const store = new Map<string, string>();
   removeItem: (k: string) => store.delete(k)
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
-const { defaultProfile } = await import('../src/store/useStore.ts');
+const { defaultProfile, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob } = await import('../src/lib/scoring.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
@@ -46,3 +48,33 @@ if (draftReady(worldwideDraft)) throw new Error('Draft should not be ready befor
 const restrictedDraft = prepareApplicationDraft(STARTER_JOBS.find((job) => job.remoteScope === 'country')!, defaultProfile, [defaultCv]);
 if (!restrictedDraft.blockers.length || restrictedDraft.checks.every((item) => item.status !== 'blocker')) throw new Error('Restricted role should create an eligibility blocker');
 console.log(`\nApplication assistant checks passed: ${worldwideDraft.evidence.length} evidence records; restricted role blocked safely.`);
+
+const fixturePath = (name: string) => path.join(process.cwd(), 'scripts', 'fixtures', name);
+const legacyFixture = JSON.parse(await readFile(fixturePath('persistence-legacy.json'), 'utf8')) as unknown;
+const migrated = migratePersistedState(legacyFixture);
+if (migrated.profile?.name !== 'Legacy profile') throw new Error('Legacy profile was not migrated');
+if (migrated.profile?.headline !== defaultProfile.headline) throw new Error('Legacy migration dropped a default profile field');
+if (migrated.profile?.excludeKeywords.filter((item) => item === 'Arabic').length !== 1) throw new Error('Legacy exclusions were not deduplicated');
+if (migrated.jobs?.length !== 1 || migrated.jobs[0]?.id !== 'fixture:legacy-job') throw new Error('Legacy migration did not remove starter jobs while preserving user jobs');
+if (migrated.settings?.scanOnOpen !== false || migrated.settings.enabledSources.Remotive !== false || migrated.settings.enabledSources.Himalayas !== true) throw new Error('Legacy settings migration did not preserve or backfill source settings');
+if (!migrated.cvs?.length || !migrated.applicationRules?.length) throw new Error('Legacy migration did not restore safe defaults for new persisted collections');
+
+const backupFixture = JSON.parse(await readFile(fixturePath('persistence-backup.json'), 'utf8')) as unknown;
+const imported = sanitizeImportedState(backupFixture);
+if (imported.jobs?.length !== 1 || imported.jobs[0]?.id !== 'fixture:backup-job') throw new Error('Backup import did not filter starter jobs');
+if (!imported.cvs?.length || imported.cvs[0]?.id !== 'cv:backup') throw new Error('Backup import dropped the CV library');
+if (!imported.applicationDrafts?.['application:fixture:backup-job'] || imported.applicationRules?.[0]?.id !== 'backup-rule') throw new Error('Backup import dropped application assistant data');
+if (imported.preps?.['fixture:backup-job']?.notes !== 'Keep this note') throw new Error('Backup import dropped interview notes');
+
+useStore.getState().importState(backupFixture);
+const restored = useStore.getState();
+if (restored.profile.name !== 'Backup profile' || restored.profile.headline !== defaultProfile.headline) throw new Error('Store import did not merge profile data safely');
+if (restored.jobs.length !== 1 || restored.cvs[0]?.id !== 'cv:backup' || !restored.applicationDrafts['application:fixture:backup-job']) throw new Error('Store import did not restore the complete local backup');
+let malformedRejected = false;
+try {
+  sanitizeImportedState({ jobs: 'not-an-array' });
+} catch {
+  malformedRejected = true;
+}
+if (!malformedRejected) throw new Error('Malformed backup container was accepted');
+console.log('Persistence migration and backup fixtures passed.');

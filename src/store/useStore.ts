@@ -188,6 +188,88 @@ export const defaultCv: CVAsset = {
   updatedAt: new Date().toISOString()
 };
 
+type RecordValue = Record<string, unknown>;
+
+function asRecord(value: unknown): RecordValue | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : undefined;
+}
+
+function withoutStarterJobs(value: unknown): Job[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is Job => {
+    const job = asRecord(item);
+    return Boolean(job && typeof job.id === 'string' && typeof job.source === 'string' && job.source !== 'Starter example' && !job.id.startsWith('starter:'));
+  });
+}
+
+/** Convert the versioned Zustand payload into the current persisted shape. */
+export function migratePersistedState(persisted: unknown): Partial<AppState> {
+  const saved = asRecord(persisted) ?? {};
+  const savedProfile = asRecord(saved.profile);
+  const savedSettings = asRecord(saved.settings);
+  const savedSources = asRecord(savedSettings?.enabledSources);
+
+  return {
+    profile: savedProfile
+      ? { ...defaultProfile, ...savedProfile, excludeKeywords: Array.from(new Set(['Arabic', ...Array.isArray(savedProfile.excludeKeywords) ? savedProfile.excludeKeywords.filter((item): item is string => typeof item === 'string') : []])) }
+      : defaultProfile,
+    jobs: withoutStarterJobs(saved.jobs),
+    preps: asRecord(saved.preps) as AppState['preps'] ?? {},
+    settings: {
+      ...defaultSettings,
+      ...(savedSettings ?? {}),
+      scanOnOpen: savedSettings?.scanOnOpen !== false,
+      enabledSources: {
+        ...defaultSettings.enabledSources,
+        ...(savedSources ?? {}),
+        Himalayas: true,
+        'eLearning Industry': true,
+        HigherEdJobs: true,
+        TES: true,
+        'Remote.co': true
+      }
+    },
+    lastScan: asRecord(saved.lastScan) as ScanReport | undefined,
+    cvs: Array.isArray(saved.cvs) && saved.cvs.length ? saved.cvs as CVAsset[] : [defaultCv],
+    applicationDrafts: asRecord(saved.applicationDrafts) as AppState['applicationDrafts'] ?? {},
+    applicationRules: Array.isArray(saved.applicationRules) && saved.applicationRules.length ? saved.applicationRules as ApplicationRule[] : DEFAULT_APPLICATION_RULES,
+    irrelevantFeedback: Array.isArray(saved.irrelevantFeedback) ? saved.irrelevantFeedback as RelevanceFeedback[] : [],
+    deletedJobIds: Array.isArray(saved.deletedJobIds)
+      ? saved.deletedJobIds.filter((item): item is string => typeof item === 'string')
+      : []
+  };
+}
+
+/** Validate backup containers before import; field-level omissions are merged with current state. */
+export function sanitizeImportedState(input: unknown): Partial<AppState> {
+  const state = asRecord(input);
+  if (!state) throw new Error('Backup must contain a JSON object');
+  const result: Partial<AppState> = {};
+
+  if ('profile' in state && !asRecord(state.profile)) throw new Error('Backup profile must be an object');
+  if ('jobs' in state && !Array.isArray(state.jobs)) throw new Error('Backup jobs must be an array');
+  if ('preps' in state && !asRecord(state.preps)) throw new Error('Backup interview preparation must be an object');
+  if ('settings' in state && !asRecord(state.settings)) throw new Error('Backup settings must be an object');
+  if ('lastScan' in state && state.lastScan !== undefined && !asRecord(state.lastScan)) throw new Error('Backup scan report must be an object');
+  if ('cvs' in state && !Array.isArray(state.cvs)) throw new Error('Backup CV library must be an array');
+  if ('applicationDrafts' in state && !asRecord(state.applicationDrafts)) throw new Error('Backup application drafts must be an object');
+  if ('applicationRules' in state && !Array.isArray(state.applicationRules)) throw new Error('Backup application rules must be an array');
+  if ('irrelevantFeedback' in state && !Array.isArray(state.irrelevantFeedback)) throw new Error('Backup relevance feedback must be an array');
+  if ('deletedJobIds' in state && !Array.isArray(state.deletedJobIds)) throw new Error('Backup deleted-job IDs must be an array');
+
+  if (state.profile) result.profile = state.profile as Profile;
+  if (state.jobs) result.jobs = withoutStarterJobs(state.jobs);
+  if (state.preps) result.preps = state.preps as AppState['preps'];
+  if (state.settings) result.settings = state.settings as Settings;
+  if (state.lastScan) result.lastScan = state.lastScan as ScanReport;
+  if (state.cvs) result.cvs = state.cvs as CVAsset[];
+  if (state.applicationDrafts) result.applicationDrafts = state.applicationDrafts as AppState['applicationDrafts'];
+  if (state.applicationRules) result.applicationRules = state.applicationRules as ApplicationRule[];
+  if (state.irrelevantFeedback) result.irrelevantFeedback = state.irrelevantFeedback as RelevanceFeedback[];
+  if (Array.isArray(state.deletedJobIds)) result.deletedJobIds = state.deletedJobIds.filter((item): item is string => typeof item === 'string');
+  return result;
+}
+
 interface StoreActions {
   updateProfile: (patch: Partial<Profile>) => void;
   setProfile: (profile: Profile) => void;
@@ -209,7 +291,7 @@ interface StoreActions {
   getPrep: (jobId: string) => InterviewPrep;
   updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
   recordScan: (report: ScanReport) => void;
-  importState: (state: Partial<AppState>) => void;
+  importState: (state: unknown) => void;
   /**
    * Non-destructive union merge used by GitHub sync: keeps everything from
    * both sides, drops tombstoned jobs and feedback-excluded jobs, remote wins
@@ -462,27 +544,30 @@ export const useStore = create<Store>()(
 
       recordScan: (report) => set({ lastScan: report }),
 
-      importState: (state) =>
+      importState: (input) => {
+        const state = sanitizeImportedState(input);
         set((current) => {
           const deletedJobIds = Array.from(
             new Set([...(current.deletedJobIds ?? []), ...(state.deletedJobIds ?? [])])
           );
           const deleted = new Set(deletedJobIds);
+          const irrelevantFeedback = state.irrelevantFeedback ?? current.irrelevantFeedback;
           return {
-            profile: state.profile ?? current.profile,
+            profile: state.profile ? withCurrentContent({ ...current.profile, ...state.profile }) : current.profile,
             jobs: (state.jobs ?? current.jobs).filter(
               (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
-            ),
+            ).filter((job) => !isExcludedByFeedback(job, irrelevantFeedback)),
             preps: state.preps ?? current.preps,
             settings: { ...current.settings, ...(state.settings ?? {}) },
             lastScan: state.lastScan ?? current.lastScan,
-            cvs: state.cvs?.length ? state.cvs : current.cvs,
+            cvs: state.cvs?.length ? state.cvs.map(withCurrentCv) : current.cvs,
             applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
-            irrelevantFeedback: state.irrelevantFeedback ?? current.irrelevantFeedback,
-            applicationRules: state.applicationRules ?? current.applicationRules,
+            irrelevantFeedback,
+            applicationRules: state.applicationRules?.length ? state.applicationRules : current.applicationRules,
             deletedJobIds
           };
-        }),
+        });
+      },
 
       mergeRemoteState: (remote) =>
         set((state) => {
@@ -580,33 +665,13 @@ export const useStore = create<Store>()(
       name: 'gmp-jobpilot-v1',
       version: 7,
       migrate: (persisted) => {
-        const saved = persisted as Partial<AppState>;
+        const migrated = migratePersistedState(persisted);
         return {
-          profile: saved.profile
-            ? withCurrentContent({ ...defaultProfile, ...saved.profile, excludeKeywords: Array.from(new Set(['Arabic', ...(saved.profile.excludeKeywords ?? [])])) })
-            : defaultProfile,
-          jobs: saved.jobs ?? [],
-          preps: saved.preps ?? {},
-          settings: {
-            ...defaultSettings,
-            ...(saved.settings ?? {}),
-            scanOnOpen: saved.settings?.scanOnOpen !== false,
-            enabledSources: {
-              ...defaultSettings.enabledSources,
-              ...(saved.settings?.enabledSources ?? {}),
-              Himalayas: true,
-              'eLearning Industry': true,
-              HigherEdJobs: true,
-              TES: true,
-              'Remote.co': true
-            }
-          },
-          lastScan: saved.lastScan,
-          cvs: (saved.cvs?.length ? saved.cvs : [defaultCv]).map(withCurrentCv),
-          applicationDrafts: saved.applicationDrafts ?? {},
-          irrelevantFeedback: saved.irrelevantFeedback ?? [],
-          applicationRules: saved.applicationRules?.length ? saved.applicationRules : DEFAULT_APPLICATION_RULES,
-          deletedJobIds: Array.isArray(saved.deletedJobIds) ? saved.deletedJobIds : []
+          ...migrated,
+          profile: migrated.profile ? withCurrentContent(migrated.profile) : defaultProfile,
+          cvs: (migrated.cvs?.length ? migrated.cvs : [defaultCv]).map(withCurrentCv),
+          irrelevantFeedback: migrated.irrelevantFeedback ?? [],
+          deletedJobIds: migrated.deletedJobIds ?? []
         };
       },
       merge: (persisted, current) => {
