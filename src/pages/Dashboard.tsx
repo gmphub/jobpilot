@@ -59,7 +59,7 @@ export function Dashboard() {
           </h1>
           <p className="page-lede">
             A private desk for fully remote Learning Experience Design and Instructional Design roles. Scores are
-            explainable, letters are drafted from your real experience, and nothing leaves this device.
+            explainable, letters are drafted from your real experience, and the workspace stays local unless you choose account sync.
           </p>
         </div>
         <div className="head-actions">

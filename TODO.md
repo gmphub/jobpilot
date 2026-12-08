@@ -3,7 +3,7 @@
 ## 1. Local-first foundation and onboarding
 - [x] App installs as a PWA on macOS and Android: web manifest, icons, offline service worker, responsive layout, light/dark theme.
 - [x] First run opens guided onboarding that imports the user's CV (PDF text extraction or paste), extracts skills and target titles, sets remote/timezone preferences, and seeds the first search without requiring an account.
-- [x] All workspace data persists locally and can be exported/imported as a single JSON file; privacy panel states that no data leaves the device unless exported.
+- [x] Workspace data persists locally and can be exported/imported as a single JSON file; optional Google sign-in synchronizes the documented projection to the user's private Firebase workspace.
 
 ## 2. Job feed aggregation and filters
 - [x] Feed aggregates jobs from public APIs (Remotive, Jobicy, Arbeitnow) through one normalised model, with per-source status and graceful failure.
@@ -48,8 +48,8 @@
 - [x] Research and roadmap report covering the 2025–2026 job-search automation landscape, remote LXD/ID market, job boards, compliance and a 90-day plan, grounded in video and web sources.
 - [x] Cover letter sample and job-interview script tailored to the user's CV.
 - [x] Manus skills installed for job search, CV tailoring and monitoring.
-- [ ] Repository pushed to the user's GitHub account. Blocked: GitHub connector not enabled in this session; the Manus project checkpoint is pushed to origin/main.
+- [x] Repository is maintained at `https://github.com/gmphub/jobpilot` with pull requests, CI quality gates and GitHub Pages deployment.
 
 ## Status
 
-Items 1–9 are implemented and verified with `pnpm build`, `pnpm exec tsc --noEmit` and `pnpm exec tsx scripts/test-logic.mts`. The research report, cover-letter sample, interview script and three Manus skills are delivered outside the repository. The GitHub push is the only open item.
+Items 1–10 are implemented and verified with the typecheck, logic, relevance-feedback, sync-merge and build gates. Firebase propagation still needs an authenticated three-browser smoke test after deployment; scheduled scans intentionally remain artifact-only and do not write to Firebase.

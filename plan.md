@@ -2,16 +2,16 @@
 
 ## Product summary
 
-GMP JobPilot is a local-first, installable web app (PWA) for Gian Mario Pintus's search for **fully remote Learning Experience Design (LXD) and Instructional Design (ID)** roles worldwide, managed from Italy. It replaces scattered job-board tabs, spreadsheets and generic cover letters with one calm workspace: a scored job feed, a tailoring studio, a cover-letter generator, an interview desk and an application pipeline. No account, no server, no telemetry — the CV and application history stay in the browser (IndexedDB/localStorage) and can be exported as JSON.
+GMP JobPilot is a local-first, installable web app (PWA) for Gian Mario Pintus's search for **fully remote Learning Experience Design (LXD) and Instructional Design (ID)** roles worldwide, managed from Italy. It replaces scattered job-board tabs, spreadsheets and generic cover letters with one calm workspace: a scored job feed, a tailoring studio, a cover-letter generator, an interview desk and an application pipeline. Browser storage is the default. If the user deliberately signs in with Google, a privacy-scoped workspace projection is synchronized to that user's private Firestore document.
 
 ## Architecture
 
 - **Stack:** Vite 6, React 18, TypeScript, React Router 6, Zustand (state + persistence), plain CSS with design tokens, `pdfjs-dist` for client-side CV text extraction, `vite-plugin-pwa` for installability and offline caching.
-- **No backend:** all data is local. Live job data comes directly from CORS-enabled public APIs (Remotive, Jobicy, Arbeitnow). Optional scheduled monitoring is delegated to user-owned n8n or GitHub Actions, whose workflow files the app generates.
+- **Local-first sync:** LocalStorage remains the working copy. Optional Firebase Auth/Firestore sync stores the authenticated user's workspace projection at `users/{uid}/workspace/main`; local CV binary data is excluded. Live job data comes from public APIs or the relay. Optional scheduled monitoring is delegated to user-owned n8n or GitHub Actions and does not write Firebase.
 - **Data model:** `Profile`, `Job`, `Application`, `Settings`, `InterviewPrep`. A single persisted Zustand store with versioned migrations and JSON import/export.
 - **Scoring engine** (`src/lib/scoring.ts`): deterministic, explainable score from title match, CV keyword overlap, remote-worldwide eligibility, Italy/Europe timezone fit, salary signal and recency. Every score returns weighted components with human-readable reasons.
 - **Tailoring engine** (`src/lib/tailoring.ts`): extracts requirements from the job description, ranks the user's master-CV bullets by keyword relevance, and rewrites the professional summary and bullet order without inventing facts.
-- **Sources layer** (`src/lib/sources/`): one adapter per job board, normalised into `Job`. Fetch failures degrade gracefully and are surfaced per source.
+- **Sources layer** (`src/lib/sources.ts`): adapters normalise listings into `Job`. Fetch failures degrade gracefully and are surfaced per source.
 - **Route manifest:** `public/manus-routes.json` mirrors every route.
 
 ## Project structure
@@ -59,5 +59,5 @@ docs/                          research report, roadmap, Claude Code recommendat
 ## Delivery
 
 - `pnpm build` produces a static `dist/`; PWA manifest and service worker included.
-- Checkpoint pushed to the project's canonical repository; optional GitHub mirror for the user.
+- Canonical source is the `gmphub/jobpilot` GitHub repository; GitHub Actions provides quality gates and Pages deployment.
 - Companion deliverables: research report, 90-day roadmap, cover letter sample, interview script, Manus skills, n8n workflow, GitHub Action, Claude Code automation recommendations.

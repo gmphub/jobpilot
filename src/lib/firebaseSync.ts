@@ -8,56 +8,191 @@ import {
 import {
   doc,
   onSnapshot,
-  setDoc,
+  runTransaction,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseAuth, firebaseDb } from './firebase';
-import { buildBackupPayload } from './backup';
-import { useStore } from '../store/useStore';
-import type { AppState } from '../types';
+import { BACKUP_PAYLOAD_VERSION, buildBackupPayload } from './backup';
+import { jobChangedAt, useStore } from '../store/useStore';
+import type { AppState, Job, RelevanceFeedback } from '../types';
 
 const provider = new GoogleAuthProvider();
-const WORKSPACE_VERSION = 1;
+const WORKSPACE_VERSION = 2;
+const SAVE_DEBOUNCE_MS = 700;
+
+type SyncPayload = ReturnType<typeof buildBackupPayload>;
+type WorkspaceEnvelope = { version: number; updatedAt?: string; state?: unknown };
 
 let started = false;
 let stopAuth: Unsubscribe | undefined;
 let stopWorkspace: Unsubscribe | undefined;
 let unsubscribeStore: (() => void) | undefined;
 let saveTimer: number | undefined;
+let saveInFlight: Promise<void> | undefined;
+let saveQueued = false;
 let suppressSave = false;
+let retryDelay = 0;
 
 function workspaceRef(user: User) {
   return doc(firebaseDb, 'users', user.uid, 'workspace', 'main');
 }
 
-function notify(name: string, detail?: string) {
-  window.dispatchEvent(new CustomEvent(name, { detail }));
+function notify(name: string, detail?: unknown) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
+function status(status: 'signed-out' | 'connecting' | 'saving' | 'synced' | 'offline' | 'error', message?: string) {
+  notify('jobpilot:firebase-status', { status, message, at: new Date().toISOString() });
 }
 
 function comparableWorkspace() {
-  const { exportedAt: _exportedAt, ...workspace } = buildBackupPayload();
+  const { exportedAt: _exportedAt, ...workspace } = buildBackupPayload({ sync: true });
   return JSON.stringify(workspace);
 }
 
-async function saveWorkspace(user: User) {
-  await setDoc(workspaceRef(user), {
-    version: WORKSPACE_VERSION,
-    updatedAt: new Date().toISOString(),
-    state: buildBackupPayload(),
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+function validateRemoteState(data: unknown): Partial<AppState> | undefined {
+  const envelope = asRecord(data) as WorkspaceEnvelope | undefined;
+  const state = asRecord(envelope?.state);
+  if (!envelope || !state) return undefined;
+  if (![1, WORKSPACE_VERSION].includes(Number(envelope.version))) return undefined;
+  if (state.version !== undefined && ![1, BACKUP_PAYLOAD_VERSION].includes(Number(state.version))) return undefined;
+  if (Number(state.version) === 1) state.version = BACKUP_PAYLOAD_VERSION;
+  if (state.jobs !== undefined && !Array.isArray(state.jobs)) return undefined;
+  if (state.irrelevantFeedback !== undefined && !Array.isArray(state.irrelevantFeedback)) return undefined;
+  const remote = state as Partial<AppState>;
+  if (Array.isArray(remote.cvs)) {
+    remote.cvs = remote.cvs.map(({ localDataUrl: _localDataUrl, ...cv }) => cv);
+  }
+  return remote;
+}
+
+function mergeJobs(local: Job[], remote: Job[]): Job[] {
+  const map = new Map(local.map((job) => [job.id, job]));
+  for (const incoming of remote) {
+    const current = map.get(incoming.id);
+    if (!current) {
+      map.set(incoming.id, incoming);
+      continue;
+    }
+    const source = (incoming.fetchedAt ?? '') >= (current.fetchedAt ?? '') ? incoming : current;
+    const user = jobChangedAt(incoming) >= jobChangedAt(current) ? incoming : current;
+    const merged = { ...current, ...source };
+    const mergedRecord = merged as Record<string, unknown>;
+    const userRecord = user as unknown as Record<string, unknown>;
+    for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt'] as const) {
+      mergedRecord[field] = userRecord[field];
+    }
+    merged.timeline = [...new Map([...(current.timeline ?? []), ...(incoming.timeline ?? [])].map((event) => [event.id, event])).values()]
+      .sort((a, b) => a.date.localeCompare(b.date));
+    map.set(incoming.id, merged);
+  }
+  return [...map.values()];
+}
+
+function newestByTimestamp<T extends { updatedAt?: string }>(local: Record<string, T>, remote: Record<string, T>): Record<string, T> {
+  const merged = { ...local };
+  for (const [id, item] of Object.entries(remote)) {
+    if (!merged[id] || (item.updatedAt ?? '') >= (merged[id].updatedAt ?? '')) merged[id] = item;
+  }
+  return merged;
+}
+
+function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefined): SyncPayload {
+  if (!remote) return local;
+  const feedback = new Map<string, RelevanceFeedback>();
+  for (const item of [...(local.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])]) feedback.set(`${item.jobId}|${item.createdAt}`, item);
+  const profile = remote.profile && (remote.profile.updatedAt ?? '') >= (local.profile.updatedAt ?? '') ? remote.profile : local.profile;
+  const lastScan = remote.lastScan && (remote.lastScan.finishedAt ?? '') >= (local.lastScan?.finishedAt ?? '') ? remote.lastScan : local.lastScan;
+  const cvs = newestByTimestamp(Object.fromEntries((local.cvs ?? []).map((cv) => [cv.id, cv])), Object.fromEntries((remote.cvs ?? []).map((cv) => [cv.id, cv])));
+  const applicationDrafts = newestByTimestamp(local.applicationDrafts ?? {}, remote.applicationDrafts ?? {});
+  const preps = newestByTimestamp(local.preps ?? {}, remote.preps ?? {});
+  const ruleMap = new Map([...(local.applicationRules ?? []), ...(remote.applicationRules ?? [])].map((rule) => [rule.id, rule]));
+  return {
+    ...local,
+    profile,
+    jobs: mergeJobs(local.jobs ?? [], remote.jobs ?? []),
+    preps,
+    settings: remote.settings ? { ...local.settings, ...remote.settings, enabledSources: { ...local.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) } } : local.settings,
+    lastScan,
+    cvs: Object.values(cvs),
+    applicationDrafts,
+    irrelevantFeedback: [...feedback.values()],
+    applicationRules: [...ruleMap.values()].sort((a, b) => a.priority - b.priority),
+    applicationAssetConfig: remote.applicationAssetConfig ?? local.applicationAssetConfig,
+    deletedJobIds: [...new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])])]
+  };
+}
+
+async function saveWorkspace(user: User): Promise<void> {
+  const local = buildBackupPayload({ sync: true });
+  await runTransaction(firebaseDb, async (transaction) => {
+    const snapshot = await transaction.get(workspaceRef(user));
+    const remote = snapshot.exists() ? validateRemoteState(snapshot.data()) : undefined;
+    if (snapshot.exists() && !remote) throw new Error('Firebase workspace has an unsupported or malformed version');
+    const merged = mergeSyncPayload(local, remote);
+    if (JSON.stringify(merged).length > 900 * 1024) {
+      throw new Error('Firebase workspace is too large to sync; remove large notes or CV text before retrying');
+    }
+    transaction.set(workspaceRef(user), {
+      version: WORKSPACE_VERSION,
+      updatedAt: new Date().toISOString(),
+      state: merged,
+    });
   });
+}
+
+function queueSave(user: User, delay = SAVE_DEBOUNCE_MS) {
+  saveQueued = true;
+  if (!retryDelay) status('saving');
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => void flushSave(user), Math.max(delay, retryDelay));
+}
+
+async function flushSave(user: User) {
+  if (!saveQueued || saveInFlight) return;
+  saveQueued = false;
+  saveInFlight = saveWorkspace(user)
+    .then(() => { retryDelay = 0; status('synced'); notify('jobpilot:firebase-synced'); })
+    .catch((error) => {
+      const message = error instanceof Error ? error.message : 'Firebase save failed';
+      retryDelay = retryDelay ? Math.min(retryDelay * 2, 30_000) : 1_000;
+      status(navigator.onLine === false ? 'offline' : 'error', message);
+      notify('jobpilot:firebase-error', message);
+      saveQueued = true;
+    })
+    .finally(() => {
+      saveInFlight = undefined;
+      if (saveQueued && firebaseAuth.currentUser) queueSave(firebaseAuth.currentUser);
+    });
+  await saveInFlight;
 }
 
 function stopWorkspaceSync() {
   stopWorkspace?.();
   stopWorkspace = undefined;
+  window.clearTimeout(saveTimer);
+  saveTimer = undefined;
+  saveQueued = false;
+  retryDelay = 0;
 }
 
 function startWorkspaceSync(user: User) {
   stopWorkspaceSync();
+  status('connecting');
   stopWorkspace = onSnapshot(workspaceRef(user), (snapshot) => {
-    const remote = snapshot.data()?.state as Partial<AppState> | undefined;
+    if (!snapshot.exists()) {
+      queueSave(user);
+      return;
+    }
+    const remote = validateRemoteState(snapshot.data());
     if (!remote) {
-      void saveWorkspace(user).catch((error) => notify('jobpilot:firebase-error', error instanceof Error ? error.message : 'Firebase save failed'));
+      const message = 'Firebase workspace has an unsupported or malformed version';
+      status('error', message);
+      notify('jobpilot:firebase-error', message);
       return;
     }
     const before = comparableWorkspace();
@@ -67,14 +202,13 @@ function startWorkspaceSync(user: User) {
     } finally {
       suppressSave = false;
     }
-    // mergeRemoteState deliberately suppresses store-triggered writes. Persist
-    // the merged union once when local data contributed anything, otherwise
-    // another browser can remain stuck on an older workspace snapshot.
-    if (comparableWorkspace() !== before) {
-      void saveWorkspace(user).catch((error) => notify('jobpilot:firebase-error', error instanceof Error ? error.message : 'Firebase save failed'));
-    }
+    if (comparableWorkspace() !== before) queueSave(user);
+    else status('synced');
     notify('jobpilot:firebase-synced');
-  }, (error) => notify('jobpilot:firebase-error', error.message));
+  }, (error) => {
+    status(navigator.onLine === false ? 'offline' : 'error', error.message);
+    notify('jobpilot:firebase-error', error.message);
+  });
 }
 
 export function startFirebaseSync() {
@@ -82,14 +216,7 @@ export function startFirebaseSync() {
   started = true;
   unsubscribeStore = useStore.subscribe(() => {
     if (suppressSave || !firebaseAuth.currentUser) return;
-    window.clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => {
-      const user = firebaseAuth.currentUser;
-      if (!user) return;
-      void saveWorkspace(user)
-        .then(() => notify('jobpilot:firebase-synced'))
-        .catch((error) => notify('jobpilot:firebase-error', error instanceof Error ? error.message : 'Firebase save failed'));
-    }, 1000);
+    queueSave(firebaseAuth.currentUser);
   });
   stopAuth = onAuthStateChanged(firebaseAuth, (user) => {
     if (user) {
@@ -97,6 +224,7 @@ export function startFirebaseSync() {
       notify('jobpilot:firebase-connected', user.email ?? user.displayName ?? 'Signed in');
     } else {
       stopWorkspaceSync();
+      status('signed-out');
       notify('jobpilot:firebase-disconnected');
     }
   });
@@ -111,12 +239,18 @@ export async function signInToFirebase() {
 }
 
 export async function signOutOfFirebase() {
+  const user = firebaseAuth.currentUser;
+  if (user && saveQueued) await flushSave(user);
+  if (saveInFlight) await saveInFlight;
   await signOut(firebaseAuth);
 }
 
 export function stopFirebaseSync() {
   stopWorkspaceSync();
   stopAuth?.();
+  stopAuth = undefined;
   unsubscribeStore?.();
+  unsubscribeStore = undefined;
   started = false;
+  status('signed-out');
 }

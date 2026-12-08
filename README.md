@@ -1,6 +1,6 @@
 # GMP JobPilot
 
-A local-first job-search workspace for fully remote Learning Experience Design (LXD) and Instructional Design (ID) roles. It monitors public job sources, scores every listing against a master CV, tailors applications and tracks the pipeline — without sending your data to a server.
+A local-first job-search workspace for fully remote Learning Experience Design (LXD) and Instructional Design (ID) roles. It monitors public job sources, scores every listing against a master CV, tailors applications and tracks the pipeline. The workspace remains in browser storage unless you deliberately sign in with Google to synchronize a privacy-scoped projection to your private Firebase workspace.
 
 Built for Gian Mario Pintus, based in Sennori, Italy, searching worldwide remote roles in Europe-friendly time zones.
 
@@ -12,11 +12,11 @@ Each job receives a transparent **0–100 match score** built from six weighted 
 
 The **pipeline** is a six-column Kanban board (Saved, Tailoring, Applied, Interview, Offer, Rejected) with drag-and-drop, follow-up dates and per-job timelines. The **CV Studio** produces a role-specific summary and a re-ordered bullet set with a before/after diff; the **cover letter generator** writes 250–265 words in three tones, flags gaps and stays editable. The **interview workspace** holds a question bank, STAR story builder, questions to ask and a printable script. Both documents print to PDF from the browser.
 
-Data lives in the browser via Zustand persistence under `gmp-jobpilot-v1`. The Settings page exports and imports the whole workspace as one JSON file and states the privacy position plainly: nothing leaves the device unless you export it. The app installs as a PWA on macOS and Android, works offline, and supports light and dark themes.
+Data lives in the browser via Zustand persistence under `gmp-jobpilot-v1`. The Settings page exports and imports the whole workspace as one JSON file. Optional Google sign-in synchronizes profile, jobs, notes, pipeline history, feedback, drafts and CV metadata/extracted text to `users/{uid}/workspace/main` under the published per-user Firestore rules; browser-only CV binary data is not sent. Job-board requests and the public relay have separate network/privacy behavior. The app installs as a PWA on macOS and Android, works offline, and supports light and dark themes.
 
 ## Stack
 
-Vite 6, React 18, TypeScript 5.9, React Router 6, Zustand 5 with `persist`, plain CSS with custom properties, `vite-plugin-pwa` (auto-update service worker), lazy-loaded `pdfjs-dist` for CV text extraction, `date-fns` and `lucide-react`. Fonts are self-hosted through `@fontsource`: Instrument Serif for display, Inter for body, JetBrains Mono for labels. No backend, no database, no account.
+Vite 6, React 18, TypeScript 5.9, React Router 6, Zustand 5 with `persist`, Firebase Auth/Firestore for optional account sync, plain CSS with custom properties, `vite-plugin-pwa` (auto-update service worker), lazy-loaded `pdfjs-dist` for CV text extraction, `date-fns` and `lucide-react`. Fonts are self-hosted through `@fontsource`: Instrument Serif for display, Inter for body, JetBrains Mono for labels. There is no application server for workspace data and no automatic application submission.
 
 ## Run it
 
@@ -43,7 +43,7 @@ On macOS, open the Preview or published URL in Chrome or Edge and choose **Insta
 
 The app is local-first, so unattended monitoring needs a runner you control. Two templates ship in `public/automation/` and are downloadable from the Automation page.
 
-`scan.mjs` is a dependency-free Node script that queries Remotive, Jobicy, Arbeitnow, Remote OK and We Work Remotely, normalises and scores the results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` runs it every six hours, uploads the outputs as artifacts and can email the digest if SMTP secrets are configured. Copy it to `.github/workflows/job-scan.yml` in your repository, enable Actions, and download `jobs.json` from the run to import into the app.
+`scan.mjs` is a dependency-free Node script that queries public sources, normalises and scores results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` runs it every six hours and uploads artifacts; it does not write to a user's Firebase workspace. Download `jobs.json` from the run to import into the app.
 
 `n8n-workflow.json` does the same in n8n: schedule trigger, three HTTP requests, a Code node for normalisation and scoring, a filter at score 40, a digest Code node and a Gmail node using `$env.DIGEST_EMAIL`. Import it, set the environment variable, and activate.
 
@@ -54,10 +54,10 @@ Neither template submits applications. LinkedIn's User Agreement (section 8.2) a
 ```
 src/pages/        Dashboard, Feed, JobDetail, Pipeline, CVStudio, CoverLetter,
                   Interview, Automation, Settings, Onboarding
-src/lib/          scoring, tailoring, coverLetter, interview, sources, export, pdf
+src/lib/          scoring, tailoring, coverLetter, interview, sources.ts, Firebase sync, backup, export, pdf
 src/store/        persisted store, default profile and settings
 public/automation scan.mjs, job-scan.yml, n8n-workflow.json
-scripts/          test-logic.mts
+scripts/          test-logic.mts, test-relevance-feedback.mts, test-sync-merge.mts
 docs/             Claude Code automation recommendations
 ```
 

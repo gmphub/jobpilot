@@ -202,12 +202,34 @@ function withoutStarterJobs(value: unknown): Job[] {
   });
 }
 
-/** Return the newest local evidence that a job changed on any browser. */
-export function jobChangedAt(job: Pick<Job, 'fetchedAt' | 'timeline'>): string {
-  return [job.fetchedAt, ...(job.timeline ?? []).map((event) => event.date)]
+/** Return the newest evidence for user-managed job state, never source freshness. */
+export function jobChangedAt(job: Pick<Job, 'userStateUpdatedAt' | 'timeline'>): string {
+  return [job.userStateUpdatedAt, ...(job.timeline ?? []).map((event) => event.date)]
     .filter(Boolean)
     .sort()
     .at(-1) ?? '';
+}
+
+const SOURCE_JOB_FIELDS: (keyof Job)[] = [
+  'title', 'company', 'companyLogo', 'description', 'url', 'salary', 'employmentType',
+  'postedAt', 'fetchedAt', 'remoteScope', 'remoteEvidence', 'tags', 'score', 'active'
+];
+
+function withUserJobMutation(job: Job, at: string, patch: Partial<Job> = {}): Job {
+  return { ...job, ...patch, userStateUpdatedAt: at };
+}
+
+function mergeJobState(local: Job, remote: Job): Job {
+  const source = (remote.fetchedAt ?? '') >= (local.fetchedAt ?? '') ? remote : local;
+  const user = jobChangedAt(remote) >= jobChangedAt(local) ? remote : local;
+  const merged = { ...local };
+  for (const field of SOURCE_JOB_FIELDS) merged[field] = source[field] as never;
+  for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt'] as const) {
+    merged[field] = user[field] as never;
+  }
+  const timeline = new Map([...(local.timeline ?? []), ...(remote.timeline ?? [])].map((event) => [event.id, event]));
+  merged.timeline = [...timeline.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return merged;
 }
 
 /** Convert the versioned Zustand payload into the current persisted shape. */
@@ -357,17 +379,22 @@ export const useStore = create<Store>()(
             if (previous.id !== job.id) existing.delete(previous.id);
             existing.set(job.id, {
               ...previous,
-              title: job.title,
-              company: job.company,
-              description: job.description,
-              url: job.url,
-              salary: job.salary,
-              tags: job.tags,
-              postedAt: job.postedAt,
-              fetchedAt: job.fetchedAt,
-              remoteScope: job.remoteScope,
-              remoteEvidence: job.remoteEvidence,
-              score: job.score
+              ...job,
+              status: previous.status,
+              notes: previous.notes,
+              research: previous.research,
+              tailoredSummary: previous.tailoredSummary,
+              tailoredBullets: previous.tailoredBullets,
+              coverLetter: previous.coverLetter,
+              coverLetterTone: previous.coverLetterTone,
+              followUpAt: previous.followUpAt,
+              selectedCvId: previous.selectedCvId,
+              applicationDraftId: previous.applicationDraftId,
+              applicationUrl: previous.applicationUrl,
+              timeline: previous.timeline,
+              contacts: previous.contacts,
+              userStateUpdatedAt: previous.userStateUpdatedAt,
+              applicationUpdatedAt: previous.applicationUpdatedAt
             });
             updated += 1;
           } else {
@@ -395,7 +422,7 @@ export const useStore = create<Store>()(
 
       updateJob: (id, patch) =>
         set((state) => ({
-          jobs: state.jobs.map((job) => (job.id === id ? { ...job, ...patch } : job))
+          jobs: state.jobs.map((job) => (job.id === id ? withUserJobMutation(job, new Date().toISOString(), patch) : job))
         })),
 
       setJobStatus: (id, status) =>
@@ -416,14 +443,14 @@ export const useStore = create<Store>()(
                         : status === 'rejected'
                           ? 'Closed — rejected'
                           : 'Reopened';
-            return {
-              ...job,
+            const at = new Date().toISOString();
+            return withUserJobMutation(job, at, {
               status,
               timeline: [
                 ...job.timeline,
-                { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, date: new Date().toISOString(), label }
+                { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, date: at, label }
               ]
-            };
+            });
           })
         })),
 
@@ -431,12 +458,13 @@ export const useStore = create<Store>()(
         set((state) => {
           const job = state.jobs.find((item) => item.id === id);
           if (!job) return state;
+          const at = new Date().toISOString();
           const feedback: RelevanceFeedback = {
             jobId: job.id,
             company: job.company,
             title: job.title,
             titleSignals: titleSignalsForFeedback(job.title),
-            createdAt: new Date().toISOString()
+            createdAt: at
           };
           const label = feedback.titleSignals.length
             ? `Marked unrelated; future “${feedback.titleSignals.join(', ')}” titles will be hidden`
@@ -448,14 +476,13 @@ export const useStore = create<Store>()(
             ],
             jobs: state.jobs.map((item) =>
               item.id === id
-                ? {
-                    ...item,
+                ? withUserJobMutation(item, at, {
                     status: 'dismissed' as const,
                     timeline: [
                       ...item.timeline,
-                      { id: `${Date.now()}-nr`, date: new Date().toISOString(), label }
+                      { id: `${Date.now()}-nr`, date: at, label }
                     ]
-                  }
+                  })
                 : item
             )
           };
@@ -470,22 +497,25 @@ export const useStore = create<Store>()(
             const followUpAt = job.followUpAt ?? new Date(new Date(at).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString();
             const applicationUrl = options?.applicationUrl ?? job.applicationUrl ?? job.url;
             const alreadyApplied = job.status === 'applied';
-            return {
-              ...job,
+            const applicationChanged = options?.applicationUrl !== undefined && options.applicationUrl !== job.applicationUrl;
+            const followUpChanged = followUpAt !== job.followUpAt;
+            const timeline = alreadyApplied && !applicationChanged && !followUpChanged
+              ? job.timeline
+              : [
+                  ...job.timeline,
+                  {
+                    id: `${Date.now()}-applied`,
+                    date: at,
+                    label: applicationUrl ? `Application sent — ${applicationUrl}` : 'Application details updated'
+                  }
+                ];
+            return withUserJobMutation(job, at, {
               status: 'applied' as JobStatus,
               applicationUrl,
               followUpAt,
-              timeline: alreadyApplied
-                ? job.timeline
-                : [
-                    ...job.timeline,
-                    {
-                      id: `${Date.now()}-applied`,
-                      date: at,
-                      label: applicationUrl ? `Application sent — ${applicationUrl}` : 'Application sent'
-                    }
-                  ]
-            };
+              applicationUpdatedAt: at,
+              timeline
+            });
           })
         })),
 
@@ -499,8 +529,7 @@ export const useStore = create<Store>()(
         set((state) => ({
           jobs: state.jobs.map((job) =>
             job.id === id
-              ? {
-                  ...job,
+              ? withUserJobMutation(job, new Date().toISOString(), {
                   tailoredSummary: summary,
                   tailoredBullets: bullets,
                   status: job.status === 'new' || job.status === 'saved' ? 'tailoring' : job.status,
@@ -508,7 +537,7 @@ export const useStore = create<Store>()(
                     ...job.timeline,
                     { id: `${Date.now()}-t`, date: new Date().toISOString(), label: 'CV tailored for this role' }
                   ]
-                }
+                })
               : job
           )
         })),
@@ -517,14 +546,13 @@ export const useStore = create<Store>()(
         set((state) => ({
           jobs: state.jobs.map((job) =>
             job.id === id
-              ? {
-                  ...job,
+              ? withUserJobMutation(job, new Date().toISOString(), {
                   coverLetter: letter,
                   timeline: [
                     ...job.timeline,
                     { id: `${Date.now()}-c`, date: new Date().toISOString(), label: 'Cover letter drafted' }
                   ]
-                }
+                })
               : job
           )
         })),
@@ -537,7 +565,9 @@ export const useStore = create<Store>()(
 
       createApplicationDraft: (draft) => set((state) => ({
         applicationDrafts: { ...state.applicationDrafts, [draft.id]: draft },
-        jobs: state.jobs.map((job) => job.id === draft.jobId ? { ...job, applicationDraftId: draft.id, selectedCvId: draft.cvAssetId } : job)
+        jobs: state.jobs.map((job) => job.id === draft.jobId
+          ? withUserJobMutation(job, new Date().toISOString(), { applicationDraftId: draft.id, selectedCvId: draft.cvAssetId })
+          : job)
       })),
 
       updateApplicationDraft: (id, patch) => set((state) => ({
@@ -600,11 +630,11 @@ export const useStore = create<Store>()(
           }
           const irrelevantFeedback = [...feedbackMap.values()];
 
-          // Jobs: union by id, newest local evidence wins on conflict; drop tombstoned and feedback-excluded jobs.
+          // Jobs: source fields follow fetchedAt; user fields follow explicit mutation evidence.
           const jobMap = new Map(state.jobs.map((job) => [job.id, job]));
           for (const job of remote.jobs ?? []) {
             const local = jobMap.get(job.id);
-            if (!local || jobChangedAt(job) >= jobChangedAt(local)) jobMap.set(job.id, job);
+            jobMap.set(job.id, local ? mergeJobState(local, job) : job);
           }
           const jobs = filterStarters([...jobMap.values()]).filter(
             (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
@@ -622,7 +652,7 @@ export const useStore = create<Store>()(
           for (const cv of remote.cvs ?? []) {
             const local = cvMap.get(cv.id);
             const winner = !local || (cv.updatedAt ?? '') >= (local.updatedAt ?? '') ? cv : local;
-            cvMap.set(cv.id, withCurrentCv(winner));
+            cvMap.set(cv.id, withCurrentCv(local && winner === cv ? { ...winner, localDataUrl: winner.localDataUrl ?? local.localDataUrl } : winner));
           }
           // Re-normalize local CVs too (e.g. portfolio links) while we are here.
           for (const [id, cv] of cvMap) cvMap.set(id, withCurrentCv(cv));

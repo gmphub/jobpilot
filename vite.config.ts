@@ -15,7 +15,7 @@ export default defineConfig({
         name: 'GMP JobPilot',
         short_name: 'JobPilot',
         description:
-          'Local-first job search command centre for remote Learning Experience Design and Instructional Design roles.',
+          'Local-first job search desk with optional private Google/Firebase workspace sync for remote Learning Experience Design and Instructional Design roles.',
         theme_color: '#14110F',
         background_color: '#F6F2EA',
         display: 'standalone',

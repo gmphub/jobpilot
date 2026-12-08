@@ -4,7 +4,7 @@ import { Bell, Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
-import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync } from '../lib/firebaseSync';
+import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
 
 const NAV = [
@@ -44,6 +44,7 @@ export function Layout() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [firebaseBusy, setFirebaseBusy] = useState(false);
+  const [firebaseStatus, setFirebaseStatus] = useState<{ status: string; message?: string; at?: string }>({ status: 'signed-out' });
 
   const counts = useMemo(
     () => ({
@@ -84,7 +85,14 @@ export function Layout() {
 
   useEffect(() => {
     startFirebaseSync();
-    return observeFirebaseUser(setFirebaseUser);
+    const stopUserObserver = observeFirebaseUser(setFirebaseUser);
+    const onStatus = (event: Event) => setFirebaseStatus((event as CustomEvent<{ status: string; message?: string; at?: string }>).detail ?? { status: 'signed-out' });
+    window.addEventListener('jobpilot:firebase-status', onStatus);
+    return () => {
+      window.removeEventListener('jobpilot:firebase-status', onStatus);
+      stopUserObserver();
+      stopFirebaseSync();
+    };
   }, []);
 
   async function handleFirebaseAuth() {
@@ -144,9 +152,9 @@ export function Layout() {
           ))}
         </nav>
         <div className="sidebar-foot">
-          LOCAL-FIRST · v1.0
+          LOCAL-FIRST · v1.1
           <br />
-          Your CV never leaves this device.
+          {firebaseUser ? 'Workspace sync is active for this account.' : 'Your workspace stays local until you sign in.'}
         </div>
       </aside>
 
@@ -162,6 +170,11 @@ export function Layout() {
             <button className="btn btn-ghost btn-sm" onClick={() => void handleFirebaseAuth()} disabled={firebaseBusy} title="Use Firebase account sync">
               {firebaseBusy ? 'Signing in…' : firebaseUser ? `Signed in${firebaseUser.email ? ` · ${firebaseUser.email}` : ''}` : 'Sign in to sync'}
             </button>
+            {firebaseUser ? (
+              <span className={`mono sync-status sync-status-${firebaseStatus.status}`} title={firebaseStatus.message ?? 'Firebase sync status'} aria-live="polite">
+                {firebaseStatus.status === 'saving' ? 'Saving…' : firebaseStatus.status === 'synced' ? 'Synced' : firebaseStatus.status === 'connecting' ? 'Connecting…' : firebaseStatus.status === 'offline' ? 'Offline · pending' : firebaseStatus.status === 'error' ? 'Sync error' : firebaseStatus.status}
+              </span>
+            ) : null}
             {updateAvailable ? (
               <button
                 className="btn btn-sm"

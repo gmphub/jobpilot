@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   quality-gates:
-    name: Typecheck, logic tests, and build
+    name: Typecheck, logic, persistence tests, and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -44,6 +44,9 @@ jobs:
 
       - name: Run logic tests
         run: pnpm exec tsx scripts/test-logic.mts
+
+      - name: Run relevance and persistence tests
+        run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts
 
       - name: Build production bundle
         run: pnpm build
