@@ -15,7 +15,7 @@ const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
 const { defaultCv } = await import('../src/store/useStore.ts');
-const { prepareApplicationDraft, draftReady } = await import('../src/lib/applicationAssistant.ts');
+const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, prepareApplicationDraft, draftReady, validateApplicationConfig } = await import('../src/lib/applicationAssistant.ts');
 
 assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
 assert.deepEqual(
@@ -49,6 +49,14 @@ const worldwideDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, 
 if (worldwideDraft.decision.fallback || worldwideDraft.decision.matchedRuleId !== 'learning-experience-design') throw new Error('Rule evaluator did not select the expected LXD rule');
 if (!worldwideDraft.evidence.length || worldwideDraft.evidence.every((item) => item.kind !== 'decision')) throw new Error('Application draft has no decision evidence');
 if (draftReady(worldwideDraft)) throw new Error('Draft should not be ready before answer approval and required checks');
+const invalidConfig = {
+  ...DEFAULT_APPLICATION_ASSET_CONFIG,
+  assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: [] },
+  defaults: { ...DEFAULT_APPLICATION_ASSET_CONFIG.defaults, cvId: 'cv-does-not-exist' }
+};
+if (!validateApplicationConfig(invalidConfig, [defaultCv]).some((item) => item.includes('unavailable'))) throw new Error('Invalid asset references were not reported');
+const blockedConfigDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv], DEFAULT_APPLICATION_RULES, undefined, invalidConfig);
+if (!blockedConfigDraft.blockers.some((item) => item.includes('ATS preparation'))) throw new Error('Invalid asset configuration did not block ATS preparation');
 
 const restrictedDraft = prepareApplicationDraft(STARTER_JOBS.find((job) => job.remoteScope === 'country')!, defaultProfile, [defaultCv]);
 if (!restrictedDraft.blockers.length || restrictedDraft.checks.every((item) => item.status !== 'blocker')) throw new Error('Restricted role should create an eligibility blocker');

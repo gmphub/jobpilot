@@ -15,6 +15,7 @@ export function ApplicationAssistant() {
   const profile = useStore((state) => state.profile);
   const cvs = useStore((state) => state.cvs);
   const rules = useStore((state) => state.applicationRules);
+  const applicationAssetConfig = useStore((state) => state.applicationAssetConfig);
   const drafts = useStore((state) => state.applicationDrafts);
   const createDraft = useStore((state) => state.createApplicationDraft);
   const updateDraft = useStore((state) => state.updateApplicationDraft);
@@ -23,10 +24,10 @@ export function ApplicationAssistant() {
   const selectedCv = cvs.find((cv) => cv.id === draft?.cvAssetId);
 
   useEffect(() => {
-    if (job && !draft) createDraft(prepareApplicationDraft(job, profile, cvs, rules));
-  }, [job, draft, profile, cvs, rules, createDraft]);
+    if (job && !draft) createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig));
+  }, [job, draft, profile, cvs, rules, applicationAssetConfig, createDraft]);
 
-  const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules)) : undefined, [job, draft, profile, cvs, rules]);
+  const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig)) : undefined, [job, draft, profile, cvs, rules, applicationAssetConfig]);
 
   if (!job || !currentDraft) return <div className="page"><p className="hint">This job is no longer available.</p><Link className="btn btn-ghost mt-16" to="/feed"><ArrowLeft size={14} /> Back to feed</Link></div>;
   const activeJob = job;
@@ -51,6 +52,10 @@ export function ApplicationAssistant() {
 
   function openPreview() {
     if (!activeJob.url) return;
+    if (activeDraft.blockers.length) {
+      toast('ATS preparation is blocked until the application configuration is corrected.');
+      return;
+    }
     updateDraft(activeDraft.id, { state: 'prepared', evidence: [...activeDraft.evidence, { id: `browser:${Date.now()}`, kind: 'browser', label: 'ATS form opened for manual preparation', value: activeJob.url, source: 'browser', confidence: 'medium', capturedAt: new Date().toISOString() }] });
     window.open(activeJob.url, '_blank', 'noopener,noreferrer');
     toast('ATS form opened. No submission was made.');
