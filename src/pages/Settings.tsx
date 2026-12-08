@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, RotateCcw, Upload, Github, Loader2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
-import { buildBackupPayload, getLastSyncAt, pullWorkspaceFromGitHub, pushWorkspaceToGitHub, setSyncConfig } from '../lib/githubSync';
+import { buildBackupPayload, clearSyncToken, getLastSyncAt, getSyncConfig, pullWorkspaceFromGitHub, pushWorkspaceToGitHub, setSyncConfig } from '../lib/githubSync';
 import { downloadJson } from '../lib/export';
 import { buildAutofillBookmarklet } from '../lib/bookmarklet';
 import { toast } from '../components/Toast';
@@ -22,8 +22,8 @@ export function Settings() {
   const resetAll = useStore((state) => state.resetAll);
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [githubToken, setGithubToken] = useState(() => localStorage.getItem('github-gist-token') ?? '');
-  const [githubGistId, setGithubGistId] = useState(() => localStorage.getItem('github-gist-id') ?? '');
+  const [githubToken, setGithubToken] = useState(() => getSyncConfig().token);
+  const [githubGistId, setGithubGistId] = useState(() => getSyncConfig().gistId);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [syncMessage, setSyncMessage] = useState('');
 
@@ -86,6 +86,13 @@ export function Settings() {
   function saveToken() {
     setSyncConfig({ token: githubToken.trim() });
     toast('Token saved');
+  }
+
+  function replaceToken() {
+    clearSyncToken();
+    setGithubToken('');
+    setSyncStatus('idle');
+    setSyncMessage('Saved token cleared. Paste the replacement token and choose Save token. Your local data and Gist ID are unchanged.');
   }
 
   function saveGistId() {
@@ -337,6 +344,9 @@ export function Settings() {
                 <div className="row mt-8">
                   <button className="btn btn-ghost btn-sm" onClick={saveToken}>
                     <Github size={12} /> Save token
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={replaceToken}>
+                    Replace / clear token
                   </button>
                   {githubToken && <span className="small muted">Token stored locally</span>}
                 </div>

@@ -42,6 +42,7 @@ export function Layout() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [syncConnected, setSyncConnected] = useState(() => isSyncConfigured());
+  const [syncError, setSyncError] = useState('');
 
   const counts = useMemo(
     () => ({
@@ -80,12 +81,17 @@ export function Layout() {
   }, []);
 
   useEffect(() => {
-    const refreshSyncStatus = () => setSyncConnected(isSyncConfigured());
+    const refreshSyncStatus = () => { setSyncConnected(isSyncConfigured()); setSyncError(''); };
+    const showSyncError = (event: Event) => setSyncError((event as CustomEvent<string>).detail ?? 'Sync needs attention');
     window.addEventListener('jobpilot:sync-connected', refreshSyncStatus);
     window.addEventListener('jobpilot:synced', refreshSyncStatus);
+    window.addEventListener('jobpilot:sync-disconnected', refreshSyncStatus);
+    window.addEventListener('jobpilot:sync-error', showSyncError);
     return () => {
       window.removeEventListener('jobpilot:sync-connected', refreshSyncStatus);
       window.removeEventListener('jobpilot:synced', refreshSyncStatus);
+      window.removeEventListener('jobpilot:sync-disconnected', refreshSyncStatus);
+      window.removeEventListener('jobpilot:sync-error', showSyncError);
     };
   }, []);
 
@@ -158,9 +164,9 @@ export function Layout() {
                 Update available
               </button>
             ) : null}
-            {!syncConnected ? (
-              <button className="btn btn-ghost btn-sm" onClick={() => navigate('/settings')} title="Connect this browser to shared JobPilot data">
-                Sync this browser
+            {!syncConnected || syncError ? (
+              <button className="btn btn-ghost btn-sm" onClick={() => navigate('/settings')} title={syncError || 'Connect this browser to shared JobPilot data'}>
+                {syncError ? 'Fix sync' : 'Sync this browser'}
               </button>
             ) : null}
             <button className="btn btn-ghost btn-sm" onClick={() => run()} disabled={busy} title="Refresh all enabled sources">
