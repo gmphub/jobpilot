@@ -13,6 +13,7 @@ export function Dashboard() {
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const lastScan = useStore((state) => state.lastScan);
+  const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const { run, busy } = useScan();
   const [seniority, setSeniority] = useState<SeniorityCategory[]>([]);
 
@@ -138,7 +139,7 @@ export function Dashboard() {
         {top.length ? (
           <div className="job-list">
             {top.map((job, index) => (
-              <JobRow key={job.id} job={job} compact position={index + 1} />
+              <JobRow key={job.id} job={job} compact position={index + 1} onNotRelevant={markJobNotRelevant} />
             ))}
           </div>
         ) : (
