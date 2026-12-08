@@ -11,6 +11,7 @@ const store = new Map<string, string>();
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob } = await import('../src/lib/scoring.ts');
+const { isRelevantTitle } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
@@ -18,6 +19,16 @@ const { defaultCv } = await import('../src/store/useStore.ts');
 const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, prepareApplicationDraft, draftReady, validateApplicationConfig } = await import('../src/lib/applicationAssistant.ts');
 
 assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
+for (const title of [
+  'Senior Learning Solutions Partner',
+  'Europe Learning Partner',
+  'AI Enablement and Learning Specialist',
+  'Customer Education Program Manager',
+  'Training Specialist',
+  'Educational Consultant'
+]) {
+  assert.equal(isRelevantTitle(title), true, `${title} should pass the relevant-title gate`);
+}
 assert.deepEqual(
   new Set(STARTER_JOBS.map((job) => job.remoteScope)),
   new Set(['worldwide', 'region', 'country', 'onsite']),

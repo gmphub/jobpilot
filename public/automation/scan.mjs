@@ -34,7 +34,13 @@ const PROFILE = {
     'curriculum designer',
     'learning architect',
     'digital learning designer',
-    'learning content designer'
+    'learning content designer',
+    'learning solutions partner',
+    'learning partner',
+    'customer education',
+    'enablement',
+    'training specialist',
+    'educational consultant'
   ],
   keywords: [
     'instructional design',
@@ -108,7 +114,7 @@ const norm = (value = '') =>
 
 const relevant = (title = '') => {
   const t = norm(title);
-  return /(instructional|learning|curriculum|education|e-?learning|training|course)/.test(t) && /(design|developer|architect|experience|content|program)/.test(t);
+  return /(instructional|learning|curriculum|education|e-?learning|training|course|enablement|l&d|l and d)/.test(t) && /(design|developer|architect|experience|content|program|partner|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|enablement)/.test(t);
 };
 
 function detectScope(text, location = '') {
@@ -124,7 +130,7 @@ function detectScope(text, location = '') {
 function scoreJob(job) {
   const text = norm(`${job.title} ${job.description} ${job.tags.join(' ')}`);
   const titleHit = PROFILE.titles.some((title) => norm(job.title).includes(title));
-  const titlePartial = /(learning|instructional|curriculum)/.test(norm(job.title)) && /(design|developer|architect)/.test(norm(job.title));
+  const titlePartial = /(instructional|learning|curriculum|education|training|enablement|course)/.test(norm(job.title)) && /(design|developer|architect|experience|content|program|partner|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|enablement)/.test(norm(job.title));
   const hits = PROFILE.keywords.filter((keyword) => text.includes(keyword));
   const keywordScore = Math.min(40, Math.round((hits.length / 12) * 40));
   const titleScore = titleHit ? 40 : titlePartial ? 30 : 10;
