@@ -202,6 +202,10 @@ function startWorkspaceSync(user: User) {
     } finally {
       suppressSave = false;
     }
+    // A transaction emits a local optimistic snapshot before its server
+    // acknowledgement. Do not treat our own pending write as a remote change,
+    // or every save will enqueue another transaction indefinitely.
+    if (snapshot.metadata.hasPendingWrites) return;
     if (comparableWorkspace() !== before) queueSave(user);
     else status('synced');
     notify('jobpilot:firebase-synced');
