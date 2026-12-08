@@ -268,6 +268,8 @@ export interface Job {
 export type Tone = 'direct' | 'warm' | 'formal';
 
 export interface Settings {
+  /** Last user preference mutation, used for cross-browser conflict resolution. */
+  settingsUpdatedAt?: string;
   enabledSources: Record<string, boolean>;
   scanOnOpen: boolean;
   minScore: number;

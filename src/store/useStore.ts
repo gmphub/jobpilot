@@ -364,7 +364,9 @@ export const useStore = create<Store>()(
 
       setProfile: (profile) => set({ profile }),
 
-      updateSettings: (patch) => set((state) => ({ settings: { ...state.settings, ...patch } })),
+      updateSettings: (patch) => set((state) => ({
+        settings: { ...state.settings, ...patch, settingsUpdatedAt: new Date().toISOString() }
+      })),
 
       upsertJobs: (incoming) => {
         const state = get();
@@ -676,8 +678,10 @@ export const useStore = create<Store>()(
               ? withCurrentContent(remoteProfile)
               : state.profile;
 
-          // Settings: remote wins shallowly; merge source toggles so no browser loses one.
-          const settings = remote.settings
+          // Settings: the newest explicit preference mutation wins. This prevents
+          // a stale browser snapshot from reverting a freshly selected theme.
+          const settings = remote.settings &&
+            (remote.settings.settingsUpdatedAt ?? '') >= (state.settings.settingsUpdatedAt ?? '')
             ? {
                 ...state.settings,
                 ...remote.settings,

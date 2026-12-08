@@ -64,4 +64,13 @@ assert.equal(updated?.applicationUrl, 'https://example.test/new');
 assert.ok(updated?.applicationUpdatedAt, 'application metadata changes must carry mutation evidence');
 assert.ok((updated?.timeline.length ?? 0) > 0, 'application metadata changes must be visible in the timeline');
 
+useStore.getState().resetAll();
+useStore.getState().updateSettings({ theme: 'dark' });
+const darkSettings = useStore.getState().settings;
+useStore.getState().mergeRemoteState({
+  settings: { ...darkSettings, theme: 'light', settingsUpdatedAt: '2026-12-08T09:00:00.000Z' }
+});
+assert.equal(useStore.getState().settings.theme, 'dark', 'a stale browser must not revert a newer theme');
+assert.ok(useStore.getState().settings.settingsUpdatedAt, 'settings mutations must carry conflict evidence');
+
 console.log('sync merge checks passed');

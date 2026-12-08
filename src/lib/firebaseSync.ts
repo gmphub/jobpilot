@@ -45,6 +45,12 @@ function status(status: 'signed-out' | 'connecting' | 'saving' | 'synced' | 'off
   notify('jobpilot:firebase-status', { status, message, at: new Date().toISOString() });
 }
 
+function isTransientSyncError(error: unknown): boolean {
+  const record = error && typeof error === 'object' ? error as { code?: string; message?: string } : {};
+  const value = `${record.code ?? ''} ${record.message ?? error ?? ''}`.toLowerCase();
+  return ['aborted', 'deadline-exceeded', 'unavailable', 'internal', 'resource-exhausted', 'failed-precondition', 'transaction'].some((term) => value.includes(term));
+}
+
 function comparableWorkspace() {
   const { exportedAt: _exportedAt, ...workspace } = buildBackupPayload({ sync: true });
   return JSON.stringify(canonicalize(workspace));
@@ -123,12 +129,20 @@ function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefi
   const applicationDrafts = newestByTimestamp(local.applicationDrafts ?? {}, remote.applicationDrafts ?? {});
   const preps = newestByTimestamp(local.preps ?? {}, remote.preps ?? {});
   const ruleMap = new Map([...(local.applicationRules ?? []), ...(remote.applicationRules ?? [])].map((rule) => [rule.id, rule]));
+  const settings = remote.settings &&
+    (remote.settings.settingsUpdatedAt ?? '') >= (local.settings.settingsUpdatedAt ?? '')
+    ? {
+        ...local.settings,
+        ...remote.settings,
+        enabledSources: { ...local.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) }
+      }
+    : local.settings;
   return {
     ...local,
     profile,
     jobs: mergeJobs(local.jobs ?? [], remote.jobs ?? []),
     preps,
-    settings: remote.settings ? { ...local.settings, ...remote.settings, enabledSources: { ...local.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) } } : local.settings,
+    settings,
     lastScan,
     cvs: Object.values(cvs),
     applicationDrafts,
@@ -172,7 +186,11 @@ async function flushSave(user: User) {
     .catch((error) => {
       const message = error instanceof Error ? error.message : 'Firebase save failed';
       retryDelay = retryDelay ? Math.min(retryDelay * 2, 30_000) : 1_000;
-      status(navigator.onLine === false ? 'offline' : 'error', message);
+      const transient = isTransientSyncError(error);
+      status(
+        navigator.onLine === false ? 'offline' : transient && retryDelay < 30_000 ? 'saving' : 'error',
+        transient && retryDelay < 30_000 ? 'Temporary Firebase contention; retrying automatically' : message
+      );
       notify('jobpilot:firebase-error', message);
       saveQueued = true;
     })
@@ -222,7 +240,8 @@ function startWorkspaceSync(user: User) {
     else status('synced');
     notify('jobpilot:firebase-synced');
   }, (error) => {
-    status(navigator.onLine === false ? 'offline' : 'error', error.message);
+    const transient = isTransientSyncError(error);
+    status(navigator.onLine === false ? 'offline' : transient ? 'connecting' : 'error', transient ? 'Reconnecting to Firebase…' : error.message);
     notify('jobpilot:firebase-error', error.message);
   });
 }
