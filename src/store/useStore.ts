@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AppState, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
+import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs, filterRelevant } from '../lib/sources';
 import { isExcludedByFeedback, rescoreJobs, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
 import { normalize } from '../lib/text';
-import { DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
+import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 
 const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
 
@@ -241,6 +241,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     cvs: Array.isArray(saved.cvs) && saved.cvs.length ? saved.cvs as CVAsset[] : [defaultCv],
     applicationDrafts: asRecord(saved.applicationDrafts) as AppState['applicationDrafts'] ?? {},
     applicationRules: Array.isArray(saved.applicationRules) && saved.applicationRules.length ? saved.applicationRules as ApplicationRule[] : DEFAULT_APPLICATION_RULES,
+    applicationAssetConfig: asRecord(saved.applicationAssetConfig) as unknown as ApplicationAssetConfig ?? { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: Array.isArray(saved.cvs) ? (saved.cvs as CVAsset[]).map((cv) => cv.id) : DEFAULT_APPLICATION_ASSET_CONFIG.assets.cvIds } },
     irrelevantFeedback: Array.isArray(saved.irrelevantFeedback) ? saved.irrelevantFeedback as RelevanceFeedback[] : [],
     deletedJobIds: Array.isArray(saved.deletedJobIds)
       ? saved.deletedJobIds.filter((item): item is string => typeof item === 'string')
@@ -262,6 +263,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if ('cvs' in state && !Array.isArray(state.cvs)) throw new Error('Backup CV library must be an array');
   if ('applicationDrafts' in state && !asRecord(state.applicationDrafts)) throw new Error('Backup application drafts must be an object');
   if ('applicationRules' in state && !Array.isArray(state.applicationRules)) throw new Error('Backup application rules must be an array');
+  if ('applicationAssetConfig' in state && !asRecord(state.applicationAssetConfig)) throw new Error('Backup application asset configuration must be an object');
   if ('irrelevantFeedback' in state && !Array.isArray(state.irrelevantFeedback)) throw new Error('Backup relevance feedback must be an array');
   if ('deletedJobIds' in state && !Array.isArray(state.deletedJobIds)) throw new Error('Backup deleted-job IDs must be an array');
 
@@ -273,6 +275,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if (state.cvs) result.cvs = state.cvs as CVAsset[];
   if (state.applicationDrafts) result.applicationDrafts = state.applicationDrafts as AppState['applicationDrafts'];
   if (state.applicationRules) result.applicationRules = state.applicationRules as ApplicationRule[];
+  if (state.applicationAssetConfig) result.applicationAssetConfig = state.applicationAssetConfig as ApplicationAssetConfig;
   if (state.irrelevantFeedback) result.irrelevantFeedback = state.irrelevantFeedback as RelevanceFeedback[];
   if (Array.isArray(state.deletedJobIds)) result.deletedJobIds = state.deletedJobIds.filter((item): item is string => typeof item === 'string');
   return result;
@@ -331,6 +334,7 @@ export const useStore = create<Store>()(
       applicationDrafts: {},
       irrelevantFeedback: [],
       applicationRules: DEFAULT_APPLICATION_RULES,
+      applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG,
       deletedJobIds: [],
 
       updateProfile: (patch) =>
@@ -572,6 +576,7 @@ export const useStore = create<Store>()(
             applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
             irrelevantFeedback,
             applicationRules: state.applicationRules?.length ? state.applicationRules : current.applicationRules,
+            applicationAssetConfig: state.applicationAssetConfig ?? current.applicationAssetConfig,
             deletedJobIds
           };
         });
@@ -665,12 +670,13 @@ export const useStore = create<Store>()(
             applicationDrafts: Object.fromEntries(draftMap),
             irrelevantFeedback,
             applicationRules,
+            applicationAssetConfig: remote.applicationAssetConfig ?? state.applicationAssetConfig,
             profile,
             deletedJobIds
           };
         }),
 
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, deletedJobIds: [] })
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [] })
     }),
     {
       name: 'gmp-jobpilot-v1',
@@ -682,7 +688,8 @@ export const useStore = create<Store>()(
           profile: migrated.profile ? withCurrentContent(migrated.profile) : defaultProfile,
           cvs: (migrated.cvs?.length ? migrated.cvs : [defaultCv]).map(withCurrentCv),
           irrelevantFeedback: migrated.irrelevantFeedback ?? [],
-          deletedJobIds: migrated.deletedJobIds ?? []
+          deletedJobIds: migrated.deletedJobIds ?? [],
+          applicationAssetConfig: migrated.applicationAssetConfig ?? DEFAULT_APPLICATION_ASSET_CONFIG
         };
       },
       merge: (persisted, current) => {
@@ -710,7 +717,8 @@ export const useStore = create<Store>()(
           cvs: (saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv),
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
           irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
-          applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules
+          applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules,
+          applicationAssetConfig: saved.applicationAssetConfig ?? current.applicationAssetConfig
         };
       },
       partialize: (state) => ({
@@ -723,6 +731,7 @@ export const useStore = create<Store>()(
         applicationDrafts: state.applicationDrafts,
         irrelevantFeedback: state.irrelevantFeedback,
         applicationRules: state.applicationRules,
+        applicationAssetConfig: state.applicationAssetConfig,
         deletedJobIds: state.deletedJobIds
       })
     }

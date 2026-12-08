@@ -59,6 +59,7 @@ export function buildBackupPayload() {
     applicationDrafts: s.applicationDrafts,
     irrelevantFeedback: s.irrelevantFeedback,
     applicationRules: s.applicationRules,
+    applicationAssetConfig: s.applicationAssetConfig,
     deletedJobIds: s.deletedJobIds,
   };
 }
@@ -75,6 +76,7 @@ function snapshotState(): string {
     applicationDrafts: s.applicationDrafts,
     irrelevantFeedback: s.irrelevantFeedback,
     applicationRules: s.applicationRules,
+    applicationAssetConfig: s.applicationAssetConfig,
     deletedJobIds: s.deletedJobIds,
   });
 }

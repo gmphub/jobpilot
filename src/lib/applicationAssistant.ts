@@ -4,6 +4,8 @@ import type {
   ApplicationDecision,
   ApplicationDraft,
   ApplicationEvidence,
+  ApplicationAssetConfig,
+  ApplicationCoverLetterAsset,
   ApplicationRule,
   ApplicationRuleMatch,
   ApplicationUpload,
@@ -20,7 +22,7 @@ export const DEFAULT_APPLICATION_RULES: ApplicationRule[] = [
   {
     id: 'instructional-design', priority: 100, enabled: true,
     match: { titleAny: ['instructional designer', 'instructional design', 'e-learning designer', 'curriculum designer'], keywordAny: ['ADDIE', 'Articulate Storyline', 'Articulate Rise', 'SCORM', 'LMS'] },
-    cvId: 'cv-instructional-design', coverLetterId: 'cl-instructional-design', generateTailoredCoverLetter: true,
+    cvId: 'cv-master-default', coverLetterId: 'cl-instructional-design', generateTailoredCoverLetter: true,
     approvalMode: 'approval-required', requiredChecks: ['location', 'salary', 'workAuthorization', 'duplicateApplication']
   },
   {
@@ -36,6 +38,33 @@ export const DEFAULT_APPLICATION_RULES: ApplicationRule[] = [
     approvalMode: 'approval-required', requiredChecks: ['location', 'salary', 'workAuthorization', 'duplicateApplication']
   }
 ];
+
+export const DEFAULT_COVER_LETTER_ASSETS: ApplicationCoverLetterAsset[] = [
+  { id: 'cl-general', label: 'General remote application letter', fileName: 'generated-general', mimeType: 'text/plain', active: true, targetRoles: ['general'], tone: 'direct' },
+  { id: 'cl-lxd', label: 'Learning Experience Design letter', fileName: 'generated-lxd', mimeType: 'text/plain', active: true, targetRoles: ['learning experience design', 'learning designer'], tone: 'consultative' },
+  { id: 'cl-instructional-design', label: 'Instructional Design letter', fileName: 'generated-instructional-design', mimeType: 'text/plain', active: true, targetRoles: ['instructional design', 'e-learning', 'curriculum design'], tone: 'formal' }
+];
+
+export const DEFAULT_APPLICATION_ASSET_CONFIG: ApplicationAssetConfig = {
+  version: 1,
+  assets: { cvIds: ['cv-master-default'], coverLetters: DEFAULT_COVER_LETTER_ASSETS },
+  defaults: { cvId: 'cv-master-default', coverLetterId: 'cl-general', approvalMode: 'approval-required', generateTailoredCoverLetter: true, allowTailoredCv: false },
+  rules: DEFAULT_APPLICATION_RULES
+};
+
+export function validateApplicationConfig(config: ApplicationAssetConfig, cvs: CVAsset[], rules: ApplicationRule[] = config.rules): string[] {
+  const errors: string[] = [];
+  const cvIds = new Set(cvs.filter((cv) => cv.active && config.assets.cvIds.includes(cv.id)).map((cv) => cv.id));
+  const letterIds = new Set(config.assets.coverLetters.filter((letter) => letter.active).map((letter) => letter.id));
+  if (!Number.isInteger(config.version) || config.version < 1) errors.push('Application configuration version is invalid.');
+  if (!cvIds.has(config.defaults.cvId)) errors.push(`Default CV asset is unavailable: ${config.defaults.cvId}.`);
+  if (!letterIds.has(config.defaults.coverLetterId)) errors.push(`Default cover-letter asset is unavailable: ${config.defaults.coverLetterId}.`);
+  for (const rule of rules.filter((item) => item.enabled)) {
+    if (!cvIds.has(rule.cvId)) errors.push(`Rule “${rule.id}” references an unavailable CV: ${rule.cvId}.`);
+    if (!letterIds.has(rule.coverLetterId)) errors.push(`Rule “${rule.id}” references an unavailable cover letter: ${rule.coverLetterId}.`);
+  }
+  return errors;
+}
 
 export function detectATS(url: string): ATSPlatform {
   const host = url.toLowerCase();
@@ -152,7 +181,14 @@ function evidenceForDraft(job: Job, decision: ApplicationDecision, answers: Appl
   ];
 }
 
-export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft): ApplicationDraft {
+export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }): ApplicationDraft {
+  const configErrors = validateApplicationConfig(config, cvs, rules);
+  if (configErrors.length) {
+    const now = new Date().toISOString();
+    const answers = profileAnswers(profile);
+    const decision: ApplicationDecision = { selectedCoverLetterId: config.defaults.coverLetterId, fallback: false, ruleScore: 0, reasons: ['Application configuration is invalid.'], warnings: configErrors };
+    return { id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats: detectATS(job.url), state: 'needs-user-input', selectedCoverLetterId: undefined, coverLetter: undefined, answers, checks: [], decision, uploads: [], evidence: evidenceForDraft(job, decision, answers, now), blockers: [...configErrors, 'ATS preparation is blocked until asset configuration is corrected.'], warnings: configErrors, selectedReason: 'Invalid application asset configuration.', createdAt: existing?.createdAt ?? now, updatedAt: now };
+  }
   const decision = evaluateApplicationRules(job, rules);
   const selected = selectCV(job, cvs, decision.selectedCvId);
   const now = new Date().toISOString();

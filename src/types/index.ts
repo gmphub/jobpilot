@@ -105,6 +105,29 @@ export interface ApplicationRule {
   requiredChecks: ApplicationCheckKey[];
 }
 
+export interface ApplicationCoverLetterAsset {
+  id: string;
+  label: string;
+  fileName?: string;
+  mimeType?: string;
+  active: boolean;
+  targetRoles: string[];
+  tone: 'formal' | 'direct' | 'warm' | 'consultative';
+}
+
+export interface ApplicationAssetConfig {
+  version: number;
+  assets: { cvIds: string[]; coverLetters: ApplicationCoverLetterAsset[] };
+  defaults: {
+    cvId: string;
+    coverLetterId: string;
+    approvalMode: ApplicationApprovalMode;
+    generateTailoredCoverLetter: boolean;
+    allowTailoredCv: boolean;
+  };
+  rules: ApplicationRule[];
+}
+
 export interface ApplicationCheck {
   key: ApplicationCheckKey;
   label: string;
@@ -299,6 +322,7 @@ export interface AppState {
   applicationDrafts: Record<string, ApplicationDraft>;
   irrelevantFeedback: RelevanceFeedback[];
   applicationRules: ApplicationRule[];
+  applicationAssetConfig: ApplicationAssetConfig;
   /** Jobs deleted by the user on any device. Tombstones keep sync from resurrecting them. */
   deletedJobIds: string[];
 }
