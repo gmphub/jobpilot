@@ -15,7 +15,7 @@ const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
 const { defaultCv } = await import('../src/store/useStore.ts');
-const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, prepareApplicationDraft, draftReady, validateApplicationConfig } = await import('../src/lib/applicationAssistant.ts');
+const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, prepareApplicationDraft, draftReady, validateApplicationConfig } = await import('../src/lib/applicationAssistant.ts');
 
 assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
 assert.deepEqual(
@@ -49,6 +49,16 @@ const worldwideDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, 
 if (worldwideDraft.decision.fallback || worldwideDraft.decision.matchedRuleId !== 'learning-experience-design') throw new Error('Rule evaluator did not select the expected LXD rule');
 if (!worldwideDraft.evidence.length || worldwideDraft.evidence.every((item) => item.kind !== 'decision')) throw new Error('Application draft has no decision evidence');
 if (draftReady(worldwideDraft)) throw new Error('Draft should not be ready before answer approval and required checks');
+const previousApplication = {
+  ...STARTER_JOBS[0],
+  id: 'fixture:previous-application',
+  url: `${STARTER_JOBS[0].url}?utm_source=old-browser#apply`,
+  status: 'applied' as const,
+  timeline: [{ id: 'previous-application', date: '2026-12-07T07:00:00.000Z', label: 'Application sent' }]
+};
+if (findDuplicateApplication(STARTER_JOBS[0], [previousApplication])?.id !== previousApplication.id) throw new Error('Canonical URL duplicate was not detected');
+const duplicateDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv], DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG, [previousApplication]);
+if (duplicateDraft.state !== 'duplicate-suspected' || duplicateDraft.checks.find((item) => item.key === 'duplicateApplication')?.status !== 'blocker') throw new Error('Duplicate application did not block ATS preparation');
 const invalidConfig = {
   ...DEFAULT_APPLICATION_ASSET_CONFIG,
   assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: [] },

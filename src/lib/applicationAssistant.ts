@@ -163,14 +163,47 @@ function check(key: ApplicationCheck['key'], label: string, status: ApplicationC
   return { key, label, status, detail, required };
 }
 
-function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][]): ApplicationCheck[] {
+function canonicalUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = '';
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (/^(utm_|fbclid$|gclid$|source$|ref$)/i.test(key)) parsed.searchParams.delete(key);
+    }
+    return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/$/, '')}${parsed.search}`.toLowerCase();
+  } catch {
+    return normalize(url).replace(/\/$/, '');
+  }
+}
+
+function hasApplicationHistory(job: Job): boolean {
+  return ['applied', 'interview', 'offer'].includes(job.status)
+    || Boolean(job.applicationUrl)
+    || job.timeline.some((event) => /application|applied|submitted|interview|offer/i.test(`${event.label} ${event.detail ?? ''}`));
+}
+
+export function findDuplicateApplication(job: Job, existingJobs: Job[] = []): Job | undefined {
+  const targetUrl = canonicalUrl(job.url);
+  const targetExternalId = normalize(job.externalId ?? '');
+  const targetCompany = normalize(job.company);
+  const targetTitle = normalize(job.title);
+  return existingJobs.find((candidate) => {
+    if (candidate.id === job.id || !hasApplicationHistory(candidate)) return false;
+    const sameExternalId = Boolean(targetExternalId && normalize(candidate.externalId ?? '') === targetExternalId);
+    const sameUrl = Boolean(targetUrl && canonicalUrl(candidate.url) === targetUrl);
+    const sameCompanyAndTitle = normalize(candidate.company) === targetCompany && normalize(candidate.title) === targetTitle;
+    return sameExternalId || sameUrl || sameCompanyAndTitle;
+  });
+}
+
+function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], duplicate?: Job): ApplicationCheck[] {
   const required = new Set(requiredChecks);
   const checks: ApplicationCheck[] = [];
   if (required.has('location')) checks.push(check('location', 'Location eligibility', job.remoteScope === 'country' || job.remoteScope === 'onsite' ? 'blocker' : job.remoteScope === 'region' || job.remoteScope === 'unknown' ? 'needs-user-input' : 'pass', job.remoteScope === 'worldwide' ? 'Worldwide remote scope is compatible with the current search.' : job.remoteEvidence));
   if (required.has('salary')) checks.push(check('salary', 'Salary signal', job.salary ? 'pass' : 'needs-user-input', job.salary ?? 'No salary is stated; confirm whether to proceed.'));
   if (required.has('workAuthorization')) checks.push(check('workAuthorization', 'Work authorisation', 'needs-user-input', 'User confirmation is required; JobPilot never infers authorisation from location.'));
   if (required.has('availability')) checks.push(check('availability', 'Availability', 'needs-user-input', 'Confirm notice period or availability before sending.'));
-  if (required.has('duplicateApplication')) checks.push(check('duplicateApplication', 'Duplicate application', 'pass', 'No duplicate was detected during local draft preparation.'));
+  if (required.has('duplicateApplication')) checks.push(check('duplicateApplication', 'Duplicate application', duplicate ? 'blocker' : 'pass', duplicate ? `A previous local application may match this role: ${duplicate.title} at ${duplicate.company}. Review the Pipeline before proceeding.` : 'No duplicate was detected during local draft preparation.'));
   return checks;
 }
 
@@ -181,7 +214,7 @@ function evidenceForDraft(job: Job, decision: ApplicationDecision, answers: Appl
   ];
 }
 
-export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }): ApplicationDraft {
+export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }, existingJobs: Job[] = []): ApplicationDraft {
   const configErrors = validateApplicationConfig(config, cvs, rules);
   if (configErrors.length) {
     const now = new Date().toISOString();
@@ -194,14 +227,15 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
   const now = new Date().toISOString();
   const ats = detectATS(job.url);
   const selectedRule = rules.find((rule) => rule.id === decision.matchedRuleId);
-  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication']);
+  const duplicate = findDuplicateApplication(job, existingJobs);
+  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate);
   const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.status === 'blocker').map((item) => item.detail)];
   const warnings = [...decision.warnings, selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
   const answers = profileAnswers(selected.cv?.profile ?? profile);
   const uploads: ApplicationUpload[] = selected.cv ? [{ id: `cv:${selected.cv.id}`, label: selected.cv.label, assetId: selected.cv.id, mimeType: selected.cv.mimeType, status: 'ready' }] : [];
   const evidence = evidenceForDraft(job, decision, answers, now);
   return {
-    id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats, state: blockers.length || checks.some((item) => item.status === 'needs-user-input') ? 'needs-user-input' : 'ready-for-approval',
+    id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats, state: duplicate ? 'duplicate-suspected' : blockers.length || checks.some((item) => item.status === 'needs-user-input') ? 'needs-user-input' : 'ready-for-approval',
     cvAssetId: selected.cv?.id, selectedCoverLetterId: decision.selectedCoverLetterId,
     coverLetter: generateCoverLetter(job, selected.cv?.profile ?? profile, 'formal'), answers, checks, decision, uploads, evidence,
     blockers, warnings, selectedReason: selected.reason, createdAt: existing?.createdAt ?? now, updatedAt: now
