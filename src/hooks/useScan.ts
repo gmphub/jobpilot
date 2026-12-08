@@ -33,10 +33,19 @@ export function useScan() {
       );
       const { added, updated } = upsertJobs(combined);
       const successful = results.filter((result) => result.status === 'ok');
-      syncSourceActivity(
-        successful.map((result) => result.name),
-        successful.flatMap((result) => result.jobs.map((job) => job.id))
-      );
+      // Scheduled feed jobs retain their original source label. Activity must
+      // be merged by that normalized source or the live-source pass will mark
+      // those scheduled jobs inactive immediately after upsert.
+      const activity: Record<string, string[]> = {};
+      for (const result of successful) {
+        activity[result.name] ??= [];
+        for (const job of result.jobs) {
+          const source = job.source || result.name;
+          activity[source] ??= [];
+          activity[source].push(job.id);
+        }
+      }
+      syncSourceActivity(activity);
       const retained = useStore.getState().jobs.filter(
         (job) => job.active !== false && isItalyEligibleRemote(job) && !isExcludedByProfile(job, currentProfile) && !isExcludedByFeedback(job, currentFeedback) && !isPipelineJob(job) && job.status !== 'dismissed' && job.status !== 'rejected'
       );
