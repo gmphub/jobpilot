@@ -154,7 +154,7 @@ async function getText(url) {
 }
 
 const xmlValue = (xml, tag) => {
-  const match = xml.match(new RegExp(`<${tag}[^>]*>([\s\S]*?)</${tag}>`, 'i'));
+  const match = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
   return strip((match?.[1] ?? '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'));
 };
 
