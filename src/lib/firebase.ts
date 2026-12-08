@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCyUWr8fCdtoZtyyuRRQDuJIjSpT3IaJAM',
@@ -15,4 +15,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const firebaseAuth = getAuth(app);
-export const firebaseDb = getFirestore(app);
+// Workspace records contain optional fields. Firestore must omit absent values
+// rather than rejecting the entire authenticated transaction at runtime.
+export const firebaseDb = initializeFirestore(app, { ignoreUndefinedProperties: true });
