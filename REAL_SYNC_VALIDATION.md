@@ -26,3 +26,10 @@ In My Browser, already authenticated as `gmpintus@gmail.com`, the published app 
 The authenticated Dashboard reproduced the reported state: Senior Learning Solutions Partner at Skillsoft was still `new` while the user had already completed the external application. The assistant recorded that confirmed application through the existing approval-gated `Mark applied` action; the navigation count changed from 1 to 2 and the page showed `Applied`, with Firebase status temporarily `Saving…`.
 
 The follow-up code fix adds `settingsUpdatedAt` to Settings and makes both local and Firebase merges prefer the newest preference mutation, preventing an older browser from reverting dark mode to light. The ATS tracker now listens to native form `submit` events in addition to button clicks and falls back to same-tab tracking if a browser blocks the tracking popup. Transient Firestore transaction contention is retried while the UI remains in `Saving`/`Connecting` instead of immediately exposing a misleading `Sync error`; actionable failures still surface as errors.
+
+
+## Final follow-up deployment validation — 2026-12-08
+
+PR #30 was merged as commit `143f0e0`: https://github.com/gmphub/jobpilot/pull/30. Quality gates run `48040527653` and Pages deploy run `48040527756` both completed successfully.
+
+On the authenticated published app, the theme toggle changed the UI to dark mode and a full reload preserved dark mode. The sync indicator was `SYNCED` after the change and after reload. The Dashboard showed 4 open roles and 2 pipeline roles; the Pipeline page showed Senior Learning Solutions Partner under `APPLIED` with a 22/12/2026 follow-up. The live browser test therefore confirms the manual application correction, Firebase persistence, and deployed theme persistence.
