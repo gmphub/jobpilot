@@ -576,9 +576,52 @@ const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'l
 
 export function isRelevantTitle(title: string): boolean {
   const t = normalize(title);
-  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|curriculum|educational|e-?learning|training design|course design)/.test(t);
-  const roleFamily = /(design|developer|architect|experience|content|specialist|trainer|designer)/.test(t);
+  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course|l&d|l and d)/.test(t);
+  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|enablement|strategist|coach|analyst|designer)/.test(t);
   return learningFamily && roleFamily;
+}
+
+interface ScheduledFeedJob {
+  id?: string;
+  externalId?: string;
+  source?: string;
+  title?: string;
+  company?: string;
+  location?: string;
+  description?: string;
+  url?: string;
+  tags?: string[];
+  remoteScope?: RemoteScope;
+  remoteEvidence?: string;
+  salary?: string;
+  postedAt?: string;
+}
+
+async function fetchScheduledFeed(): Promise<Job[]> {
+  if (typeof window === 'undefined') return [];
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const basePath = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  const url = new URL(`${basePath}automation/jobs.json`, window.location.origin).toString();
+  const data = await getJson<{ jobs?: ScheduledFeedJob[] }>(url);
+  return (data.jobs ?? []).flatMap((item, index) => {
+    if (!item.title || !item.url || !item.description) return [];
+    const id = item.id || item.url || String(index);
+    return [makeJob({
+      id: `scheduled:${id}`,
+      source: item.source || 'Scheduled feed',
+      externalId: item.externalId || id,
+      title: item.title,
+      company: item.company || 'Scheduled feed listing',
+      location: item.location || 'Remote',
+      remoteScope: item.remoteScope,
+      remoteEvidence: item.remoteEvidence,
+      url: item.url,
+      description: item.description,
+      tags: item.tags ?? [],
+      salary: item.salary,
+      postedAt: item.postedAt
+    })];
+  });
 }
 
 export async function scanSources(settings: Settings): Promise<SourceResult[]> {
@@ -599,6 +642,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.Jobspresso !== false) tasks.push({ name: 'Jobspresso', run: fetchJobspresso });
   if (settings.enabledSources['Remote Leaf'] !== false) tasks.push({ name: 'Remote Leaf', run: fetchRemoteLeaf });
   if (settings.enabledSources['Authentic Jobs'] !== false) tasks.push({ name: 'Authentic Jobs', run: fetchAuthenticJobs });
+  tasks.push({ name: 'Scheduled feed', run: fetchScheduledFeed });
 
   const results = await Promise.all(
     tasks.map(async (task) => {
@@ -631,7 +675,7 @@ export function filterRelevant(jobs: Job[]): Job[] {
   return jobs.filter(
     (job) =>
       isRelevantTitle(job.title) ||
-      job.tags.some((tag) => /instructional|learning design|e-learning/i.test(tag)) ||
-      /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b/i.test(job.description)
+      job.tags.some((tag) => /instructional|learning design|e-learning|customer education|enablement|curriculum|training/i.test(tag)) ||
+      /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b|\bcustomer education\b|\benablement\b|\bpartner enablement\b/i.test(job.description)
   );
 }

@@ -39,6 +39,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Generate static job feed
+        run: node public/automation/scan.mjs --min-score 0 --out public/automation
+
       - name: Build production bundle
         run: pnpm build
 
