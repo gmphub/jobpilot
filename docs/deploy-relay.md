@@ -30,10 +30,11 @@ Cloudflare. Deploy options documented in git history of this file.
 
 ## Wire it into the app
 
-1. Sign in on the live site → Settings → **GitHub Sync → (Settings) → Proxy URL** —
-   paste the relay URL (e.g. `https://jobpilot-relay.you.workers.dev`) → Save.
-   The value syncs to every browser via Firebase.
+1. Sign in on the live site → Settings → **Source directory** → **Source relay URL** —
+   paste the relay URL (e.g. `https://jobpilot-relay.<subdomain>.workers.dev`).
+   The value syncs to every signed-in browser via Firebase.
 2. Click **Scan now** and check the source rows — Himalayas / eLearning Industry /
    HigherEdJobs should now show non-zero counts.
-3. Leave `proxyUrl` set permanently; without it those sources silently yield 0 again.
-   If it points at a dead host, every relay call 502s and those sources show errors.
+3. Leave the relay URL set permanently; without it those sources yield 0 again.
+   If it points at a dead host, those sources fail fast (HTTP 502) and the rest of the
+   scan is unaffected.
