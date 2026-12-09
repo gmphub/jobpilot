@@ -181,7 +181,7 @@ The job status `Applied` is represented directly on `Job.status` and also gets a
 
 ## 5. Main UI and data flows
 
-- `src/main.tsx`: PWA registration, SPA redirect restore, application hash callback, legacy Gist localStorage cleanup.
+- `src/main.tsx`: PWA registration, SPA redirect restore, application hash callback, one-time cleanup of legacy sync credentials.
 - `src/App.tsx`: routes and app shell.
 - `src/components/Layout.tsx`: Firebase sign-in/sign-out button and automatic `startFirebaseSync()` startup. It no longer shows `Sync this browser`.
 - `src/hooks/useScan.ts`: source scan and local store update. It no longer pulls/pushes Gist.
