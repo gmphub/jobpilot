@@ -1,11 +1,23 @@
 # GMP JobPilot — Co-master Agent Handoff
 
-**Updated:** 2026-12-08
+**Updated:** 2026-12-09
 **Repository:** `https://github.com/gmphub/jobpilot`
 **Live app:** https://gmphub.github.io/jobpilot/
-**Current branch:** `main`
-**Current commit:** `4a77849 fix: stop Firebase sync write loop`
+**Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
+
+> **2026-12-09 handoff — external review + platform work (Inkling, OpenCode session):**
+> PRs #38, #44–#55 merged (PRs #39–#46 are Dependabot). Summary:
+> - **Gist backup deleted** (token exposure; it was world-readable). Firebase is the only sync path.
+> - **PII scrubbed** from tracked source/docs; portfolio links kept deliberately (owner's public brand).
+> - **Branch protection on `main`**: PRs + `Typecheck, logic, persistence tests, and build` gate required, admins included, no force-push.
+> - **Dependabot + CODEOWNERS** merged. Follow-up issues tracked in #44; see `docs/AUDIT-FOLLOWUP-2026-12-08.md` and `docs/source-audit-2026-12-08.md`.
+> - **Sources**: dead feeds disabled (Working Nomads, Jobspresso, Authentic Jobs — migration v8 forces them off); We Work Remotely now pulls the customer-support feed (200+ live items) + design feed; Remote Leaf re-implemented on its XML sitemaps via the relay (`https://jobpilot-relay.cyclicgmp.workers.dev`); Remotive's API ignores `search=` (pulls a fixed ~15-item window); customer-support roles (EN/IT/PT) are now a real relevance family (previously they could never pass `isRelevantTitle`).
+> - **Firestore doc exceeded 1 MiB** → "SYNC ERROR: workspace too large" in every synced browser. Fixed by blanking per-job `description` in the Firebase payload only (local storage keeps full text; merge paths tolerate absent descriptions). Verified: badge flips back to **Synced**; write round-trips confirmed.
+> - **Relay:** `worker/relay.mjs` deployed to Cloudflare Workers (`jobpilot-relay`); old `manus.space` relay is dead (HTTP 401). App fetches relay-dependent sources through it (`Settings → Source directory → Source relay URL`, synced via Firebase).
+>   - **Himalayas currently 429s Cloudflare egress IPs** (works fine from residential IPs, verified via curl). Relay degrades to partial/empty instead of 502; revisit via Fly.io/Render if Himalayas matters (owner declined Fly so far — held pending their call).
+> - **Service worker staleness:** the SPA serves old bundles until the SW updates; one or two reloads per browser after each deploy.
+> - Commits authored in this session show `Gian Mario Pintus <gmpintus@g-MM.local>` (local git identity); PRs appear as `gmphub`. A bot identity is not yet configured.
 
 ## 1. Mission and product contract
 
@@ -184,7 +196,14 @@ The job status `Applied` is represented directly on `Job.status` and also gets a
 
 ## 6. Sources and product boundaries
 
-Current enabled source defaults in `useStore.ts` include Remotive, Jobicy, Himalayas, eLearning Industry, HigherEdJobs, TES, Remote.co, Arbeitnow, Remote OK, We Work Remotely, Working Nomads, Jobspresso, Remote Leaf and Authentic Jobs. Foundever is disabled by default.
+Source availability (verified 2026-12-09, see `docs/source-audit-2026-12-08.md`):
+
+- **Working**: Jobicy, Remotive (fixed-but-limited), Arbeitnow, Remote OK, We Work Remotely (design + customer-support feeds), Remotive, Remote Leaf (via relay), Remote.co, TES, eLearning Industry, HigherEdJobs (via relay).
+- **Relay required**: Himalayas (currently 429-throttled from Cloudflare egress — see handoff note), eLearning Industry, TES, Remote.co, Remote Leaf — all routed through `https://jobpilot-relay.cyclicgmp.workers.dev` via `Settings → Source directory → Source relay URL`.
+- **Disabled by default**: Working Nomads (feed gone), Jobspresso (empty feed), Authentic Jobs (no relevant results). Foundever stays off.
+- **CS multilingual roles**: customer-support titles (EN/IT/PT) are a supported relevance family now; feeds rarely carry IT/PT CS roles — use the multilingual boards (Infojobs/Indeed/LinkedIn alerts) for volume.
+
+Defaults in `useStore.ts` reflect the above.
 
 The project has a relay/server path and source adapters from earlier work. Public feeds must be normalized into the existing `Job` model, return per-source status and tolerate malformed/blocked responses. HigherEdJobs anti-bot gates, Remote.co timeouts and some specialist boards may remain unreliable. Do not pretend a source is live without a verified fetch.
 
@@ -283,9 +302,15 @@ After coding, run the baseline gates, commit one logical change, push the branch
 
 ## 11. Recommended next task
 
-The smallest useful next task is a browser-level Firebase propagation test and, if it fails, a focused fix. Test `Applied` and `Not relevant` propagation across Edge, Chrome and Vivaldi first. Do not add more job sources or ATS automation until cross-browser persistence is demonstrably correct.
+Status update (2026-12-09): the Firebase document-size failure (the main sync blocker) is fixed and verified — Firestore round-trips confirmed writing/reading a lean payload, and the badge clears once each browser picks up the new bundle.
 
-After that, update `README.md`, `plan.md` and `TODO.md` so their privacy and architecture statements match Firebase account sync. Then add regression tests for the Firebase merge comparator and simultaneous job-status updates, ideally with mocked Firestore snapshots rather than live credentials.
+Next in priority order:
+
+1. Three-browser Firebase propagation smoke test (still worth doing, now with a working sync path — apply a job in one browser, confirm it flips in the other two).
+2. Documentation drift: `README.md`/`plan.md` still describe a pre-Firebase privacy model. Update as described in §7.
+3. Regression tests for the sync merge (the Firestore-lean path added in the workspace-size fix) — mocked snapshots, not live credentials.
+4. Board triage in `docs/` (items 4–9 in `AUDIT-FOLLOWUP-2026-12-08.md`): scorer divergence (CI vs app), dead "daily scan" settings UI, `react-router-dom` upgrade, CSP meta, license choice, sync unit tests.
+5. Optional: Fly.io relay for Himalayas (currently 429-throttled from Cloudflare egress) — owner decision pending.
 
 ## 12. Safety reminders
 
