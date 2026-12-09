@@ -236,29 +236,28 @@ async function fetchHimalayas(terms) {
   return cached(cacheKey, async () => {
     const jobs = [];
     let rateLimited = false;
-    // Page 1 per filter only: enough coverage, and polite to Himalayas' shared rate limit.
-    // A 429 anywhere downgrades the result to partial instead of failing the whole source.
+    // Worldwide-only query: halves upstream calls (Cloudflare egress gets 429'd
+    // easily) and covers Italy via the app's own eligibility filtering.
+    // A 429 downgrades to partial results instead of failing the whole source.
     for (const term of terms) {
-      for (const filter of [{ worldwide: 'true' }, { country: 'it' }]) {
-        const query = new URLSearchParams({ q: term, ...filter, page: '1' });
-        let data = null;
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          try {
-            data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
-            break;
-          } catch (error) {
-            const message = String(error?.message || error);
-            if (!message.includes('429')) throw error;
-            rateLimited = true;
-            if (attempt < 2) await sleep(700 * (attempt + 1));
-          }
+      const query = new URLSearchParams({ q: term, worldwide: 'true', page: '1' });
+      let data = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
+          break;
+        } catch (error) {
+          const message = String(error?.message || error);
+          if (!message.includes('429')) throw error;
+          rateLimited = true;
+          if (attempt < 2) await sleep(900 * (attempt + 1));
         }
-        if (data) {
-          const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
-          jobs.push(...pageJobs);
-        }
-        await sleep(400);
       }
+      if (data) {
+        const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
+        jobs.push(...pageJobs);
+      }
+      await sleep(600);
     }
     return {
       source: 'Himalayas',
