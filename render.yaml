@@ -1,0 +1,12 @@
+# Alternative to fly.toml for Render.com (free web service).
+# In Render: New → Blueprint → point at this repo → apply.
+services:
+  - type: web
+    name: jobpilot-relay
+    runtime: docker
+    dockerfilePath: Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "3000"
