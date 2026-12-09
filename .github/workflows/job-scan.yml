@@ -13,7 +13,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write # pushes the scheduled-feed branch (single-file orphan commit)
   issues: write
 
 concurrency:
@@ -49,6 +49,18 @@ jobs:
         run: |
           node public/automation/scan.mjs --min-score ${{ github.event.inputs.min_score || '40' }} --out data
           echo "jobs_count=$(jq '. | length' data/jobs.json)" >> $GITHUB_OUTPUT
+
+      - name: Publish scheduled feed branch
+        id: publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan scheduled-feed
+          git rm -rf --cached .
+          cp data/jobs.json ./jobs.json
+          git add jobs.json
+          git commit -m "chore(data): scheduled feed snapshot $(date -u +'%Y-%m-%dT%H:%MZ')"
+          git push origin HEAD:scheduled-feed --force
 
       - name: Publish digest to run summary
         if: always()
