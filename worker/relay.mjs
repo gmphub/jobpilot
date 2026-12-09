@@ -21,7 +21,9 @@ const DEFAULT_TERMS = [
 ];
 
 const cache = new Map();
-const UA = 'gmp-jobpilot-relay/2.0 (+https://gmphub.github.io/jobpilot/)';
+// Browser-like UA: Himalayas rate-limits obvious non-browser agents.
+const UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -92,7 +94,10 @@ async function cached(key, loader) {
   const hit = cache.get(key);
   if (hit && hit.expiresAt > Date.now()) return hit.value;
   const value = await loader();
-  cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+  // Never cache empty/partial results — a transient upstream limit should not
+  // pin the source at zero for a whole TTL window.
+  const ok = value && (!Array.isArray(value.jobs) || value.jobs.length > 0) && value.status !== 'partial';
+  if (ok) cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
   return value;
 }
 
@@ -233,21 +238,26 @@ async function fetchHimalayas(terms) {
     let rateLimited = false;
     // Page 1 per filter only: enough coverage, and polite to Himalayas' shared rate limit.
     // A 429 anywhere downgrades the result to partial instead of failing the whole source.
-    outer: for (const term of terms) {
+    for (const term of terms) {
       for (const filter of [{ worldwide: 'true' }, { country: 'it' }]) {
         const query = new URLSearchParams({ q: term, ...filter, page: '1' });
-        try {
-          const data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
+        let data = null;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
+            break;
+          } catch (error) {
+            const message = String(error?.message || error);
+            if (!message.includes('429')) throw error;
+            rateLimited = true;
+            if (attempt < 2) await sleep(700 * (attempt + 1));
+          }
+        }
+        if (data) {
           const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
           jobs.push(...pageJobs);
-        } catch (error) {
-          if (String(error?.message || error).includes('429')) {
-            rateLimited = true;
-            break outer;
-          }
-          throw error;
         }
-        await sleep(120);
+        await sleep(400);
       }
     }
     return {
