@@ -2,7 +2,7 @@
 /**
  * GMP JobPilot — scheduled job scanner
  *
- * Runs on Node 20+ with no dependencies. Fetches five public remote-job sources, keeps Learning Experience Design / Instructional Design roles,
+ * Runs on Node 20+ with no dependencies. Fetches six public remote-job sources, keeps Learning Experience Design / Instructional Design roles,
  * scores them against a keyword profile, and writes:
  *   data/jobs.json    machine-readable feed (import it into the app)
  *   data/digest.md    human-readable digest (used as a GitHub step summary)
@@ -125,6 +125,41 @@ function detectScope(text, location = '') {
   if (worldwide) return { scope: 'worldwide', evidence: worldwide };
   if (/remote/.test(haystack)) return { scope: 'unknown', evidence: 'remote (location unstated)' };
   return { scope: 'unknown', evidence: 'no remote statement' };
+}
+
+async function himalayas() {
+  // Himalayas' `q=` is a literal phrase filter; these are the phrases with real yield.
+  const terms = ['learning design', 'learning content', 'training design', 'instructional design', 'learning and development', 'lxd'];
+  const seen = new Set();
+  const jobs = [];
+  for (const term of terms) {
+    const data = await getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(term)}&worldwide=true&page=1`);
+    for (const item of data.jobs ?? []) {
+      const id = item.guid || item.applicationLink || item.title;
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      if (!relevant(item.title)) continue;
+      const description = strip(item.description ?? '');
+      const salary = item.minSalary && item.maxSalary
+        ? `${item.currency ?? 'USD'} ${item.minSalary}–${item.maxSalary}`
+        : undefined;
+      jobs.push({
+        id: `himalayas:${id}`,
+        source: 'Himalayas',
+        title: item.title,
+        company: item.companyName ?? 'Himalayas listing',
+        location: item.locationRestrictions?.length ? `Worldwide (excluding ${item.locationRestrictions.length} restricted region(s))` : 'Worldwide, remote',
+        url: item.applicationLink || item.guid,
+        salary,
+        postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : undefined,
+        tags: [...(item.categories ?? []), ...(item.parentCategories ?? [])].filter((t) => typeof t === 'string' && t.length <= 60).slice(0, 10),
+        description: description.slice(0, 4000),
+        remoteScope: 'worldwide',
+        remoteEvidence: 'Listed as worldwide/open-to-anywhere on Himalayas'
+      });
+    }
+  }
+  return jobs;
 }
 
 function scoreJob(job) {
@@ -297,10 +332,10 @@ function digest(jobs, errors) {
 
 async function main() {
   const errors = [];
-  const results = await Promise.allSettled([remotive(), jobicy(), arbeitnow(), remoteok(), weworkremotely()]);
+  const results = await Promise.allSettled([remotive(), jobicy(), arbeitnow(), remoteok(), weworkremotely(), himalayas()]);
   const jobs = [];
   results.forEach((result, index) => {
-    const name = ['Remotive', 'Jobicy', 'Arbeitnow', 'Remote OK', 'We Work Remotely'][index];
+    const name = ['Remotive', 'Jobicy', 'Arbeitnow', 'Remote OK', 'We Work Remotely', 'Himalayas'][index];
     if (result.status === 'fulfilled') jobs.push(...result.value);
     else errors.push(`${name}: ${result.reason?.message ?? result.reason}`);
   });
