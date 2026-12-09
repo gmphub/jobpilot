@@ -640,22 +640,13 @@ interface ScheduledFeedJob {
   postedAt?: string;
 }
 
-// The Action force-pushes a single-file branch `scheduled-feed` every run. raw.githubusercontent
-// serves it with open CORS, so browsers can read the scheduled snapshot without any auth.
-const SCHEDULED_FEED_URL = 'https://raw.githubusercontent.com/gmphub/jobpilot/scheduled-feed/jobs.json';
-
+// The scheduled workflow commits the latest scan to public/automation/jobs.json on main
+// (via an auto-merged seed PR), so Pages serves it same-origin — no auth and no CORS needed.
 async function fetchScheduledFeed(): Promise<Job[]> {
   if (typeof window === 'undefined') return [];
   const baseUrl = import.meta.env.BASE_URL || '/';
   const basePath = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const localUrl = new URL(`${basePath}automation/jobs.json`, window.location.origin).toString();
-  let data: { jobs?: ScheduledFeedJob[] } | undefined;
-  try {
-    data = await getJson<{ jobs?: ScheduledFeedJob[] }>(SCHEDULED_FEED_URL);
-  } catch {
-    data = await getJson<{ jobs?: ScheduledFeedJob[] }>(localUrl);
-  }
-  if (!data) throw new Error('Scheduled feed unavailable (neither remote branch nor local file fetched)');
+  const data = await getJson<{ jobs?: ScheduledFeedJob[] }>(new URL(`${basePath}automation/jobs.json`, window.location.origin).toString());
   return (data.jobs ?? []).flatMap((item, index) => {
     if (!item.title || !item.url || !item.description) return [];
     const id = item.id || item.url || String(index);
