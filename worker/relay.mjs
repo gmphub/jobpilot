@@ -224,24 +224,36 @@ async function scrapeSitemapSource(source, sitemapUrls, terms, timeoutMs = 20_00
   return { source, fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function fetchHimalayas(terms) {
   const cacheKey = `himalayas:${terms.join('|')}`;
   return cached(cacheKey, async () => {
     const jobs = [];
-    for (const term of terms) {
+    let rateLimited = false;
+    // Page 1 per filter only: enough coverage, and polite to Himalayas' shared rate limit.
+    // A 429 anywhere downgrades the result to partial instead of failing the whole source.
+    outer: for (const term of terms) {
       for (const filter of [{ worldwide: 'true' }, { country: 'it' }]) {
-        for (let page = 1; page <= 3; page += 1) {
-          const query = new URLSearchParams({ q: term, ...filter, page: String(page) });
+        const query = new URLSearchParams({ q: term, ...filter, page: '1' });
+        try {
           const data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
           const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
           jobs.push(...pageJobs);
-          if (!pageJobs.length || pageJobs.length < 20) break;
+        } catch (error) {
+          if (String(error?.message || error).includes('429')) {
+            rateLimited = true;
+            break outer;
+          }
+          throw error;
         }
+        await sleep(120);
       }
     }
     return {
       source: 'Himalayas',
       fetchedAt: new Date().toISOString(),
+      ...(rateLimited ? { status: 'partial', note: 'upstream rate limit reached; showing partial results' } : {}),
       jobs: uniqueById(jobs).slice(0, 180)
     };
   });
