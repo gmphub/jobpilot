@@ -139,7 +139,10 @@ function withCurrentCv(cv: CVAsset): CVAsset {
     .replace(/www\.behance\.net\/[^\s,;)]*/gi, 'professorparticular.info/LXD/index.html');
   // Keep the uploaded file's exact name as the CV's display name so the library
   // and the PDF export match what the user actually uploaded.
-  const label = cv.fileName && cv.fileName !== cv.label ? cv.fileName : cv.label;
+  const isUserUpload = cv.fileName && cv.fileName !== 'profile-editor';
+  const label = cv.id === 'cv-master-default'
+    ? 'Master CV — Learning Experience Design'
+    : isUserUpload && cv.fileName !== cv.label ? cv.fileName! : cv.label;
   return { ...cv, label, profile: withCurrentContent(cv.profile), extractedText };
 }
 
