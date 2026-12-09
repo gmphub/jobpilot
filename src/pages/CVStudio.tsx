@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Check, Copy, FileDown, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
-import { copyText, downloadDataUrl, downloadText, escapeHtml, openDataUrlForPrint, savePdf } from '../lib/export';
+import { copyText, downloadDataUrl, downloadText, openDataUrlForPrint } from '../lib/export';
+import { saveCvPdf as saveCvPdfFile } from '../lib/cvPdf';
 import { toast } from '../components/Toast';
 import { extractPdfText } from '../lib/pdf';
 import type { CVCategory, Experience, Profile, TailoredBullet } from '../types';
@@ -107,44 +108,29 @@ export function CVStudio() {
     return lines.join('\n');
   }
 
-  async function saveCvPdf() {
+  function saveCvPdf() {
     // Use the selected CV's profile if one is selected, otherwise use the draft
     const profileToSave = cvs.find((cv) => cv.id === saveFromCv)?.profile ?? draft;
     const p = profileToSave;
-    const html = `
-      <div class="cv-page">
-        <header class="cv-header">
-          <div><h1>${escapeHtml(p.name)}</h1><div class="cv-headline">${escapeHtml(p.headline)}</div></div>
-          <div class="cv-contact">${[p.location, p.email, p.phone].filter(Boolean).map(escapeHtml).join('<br>')}</div>
-        </header>
-        <div class="cv-columns">
-          <main class="cv-main">
-            <h2>Professional profile</h2><p>${escapeHtml(p.summary)}</p>
-            <h2>Professional experience</h2>
-            ${p.experiences.map((experience) => {
-              const chosen = generated ? bullets.filter((bullet) => bullet.experienceId === experience.id) : [];
-              const list = (chosen.length ? chosen.map((bullet) => bullet.text) : experience.bullets).map((text) => `<li>${escapeHtml(text)}</li>`).join('');
-              return `<div class="cv-role"><strong>${escapeHtml(experience.role)}</strong><br><span class="cv-period">${escapeHtml(experience.period)} · ${escapeHtml(experience.location)}</span><ul>${list}</ul></div>`;
-            }).join('')}
-            <h2>Education</h2>${p.education.map((education) => `<p>${escapeHtml(education.period)}<br>${escapeHtml(education.institution)} — ${escapeHtml(education.degree)}</p>`).join('')}
-          </main>
-          <aside class="cv-side">
-            <h2>Online</h2><p>${[p.linkedin, ...(p.portfolio ? p.portfolio.split('·').map((item) => item.trim()) : [])].filter(Boolean).map(escapeHtml).join('<br>')}</p>
-            <h2>Core skills</h2><ul>${p.skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join('')}</ul>
-            <h2>Digital tools</h2><ul>${p.tools.map((tool) => `<li>${escapeHtml(tool)}</li>`).join('')}</ul>
-            <h2>Languages</h2><ul>${p.languages.map((language) => `<li>${escapeHtml(language.name)} — ${escapeHtml(language.level)}</li>`).join('')}</ul>
-            ${p.certifications.length ? `<h2>Certification</h2><ul>${p.certifications.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
-          </aside>
-        </div>
-      </div>
-    `;
     const selected = cvs.find((cv) => cv.id === saveFromCv);
-    const filename = (selected?.label || `${p.name} — CV`).replace(/\.pdf$/i, '') + '.pdf';
+    const safeName = (selected?.label || `${p.name} - CV`).replace(/\.pdf$/i, '').trim() || 'CV';
     try {
-      await savePdf(filename.replace(/\.pdf$/i, ''), html, filename);
+      const bulletsByExperience = new Map<string, string[]>();
+      if (generated) {
+        for (const bullet of bullets) {
+          const list = bulletsByExperience.get(bullet.experienceId) ?? [];
+          list.push(bullet.text);
+          bulletsByExperience.set(bullet.experienceId, list);
+        }
+      }
+      saveCvPdfFile(p, {
+        filename: `${safeName}.pdf`,
+        bulletsByExperience: generated ? bulletsByExperience : undefined,
+        summaryOverride: generated && summary ? summary : undefined
+      });
       toast('CV saved as PDF');
     } catch {
-      toast('Could not create the PDF in this browser');
+      toast('Could not create the PDF');
     }
   }
 
