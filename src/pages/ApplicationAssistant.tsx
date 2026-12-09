@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft, Check, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
-import { atsLabel, draftReady, prepareApplicationDraft } from '../lib/applicationAssistant';
+import { atsLabel, draftReady, markUploadUploaded, prepareApplicationDraft, timelineEvent } from '../lib/applicationAssistant';
 import { copyText } from '../lib/export';
 import { buildApplyBookmarklet } from '../lib/bookmarklet';
 import type { ApplicationAnswer, ApplicationCheck } from '../types';
@@ -21,12 +21,19 @@ export function ApplicationAssistant() {
   const createDraft = useStore((state) => state.createApplicationDraft);
   const updateDraft = useStore((state) => state.updateApplicationDraft);
   const markJobApplied = useStore((state) => state.markJobApplied);
+  const updateJob = useStore((state) => state.updateJob);
   const draft = job ? drafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
   const selectedCv = cvs.find((cv) => cv.id === draft?.cvAssetId);
 
+  const timelineMarked = useRef<string | null>(null);
   useEffect(() => {
-    if (job && !draft) createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs));
-  }, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, createDraft]);
+    if (!job || draft) return;
+    createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs));
+    if (timelineMarked.current !== job.id && !job.timeline.some((event) => event.label === 'Application draft prepared')) {
+      timelineMarked.current = job.id;
+      updateJob(job.id, { timeline: [...job.timeline, timelineEvent(`draft:${job.id}`, 'Application draft prepared')] });
+    }
+  }, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, createDraft, updateJob]);
 
   const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs)) : undefined, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs]);
 
@@ -58,6 +65,7 @@ export function ApplicationAssistant() {
       return;
     }
     updateDraft(activeDraft.id, { state: 'prepared', evidence: [...activeDraft.evidence, { id: `browser:${Date.now()}`, kind: 'browser', label: 'ATS form opened for manual preparation', value: activeJob.url, source: 'browser', confidence: 'medium', capturedAt: new Date().toISOString() }] });
+    updateJob(activeJob.id, { timeline: [...activeJob.timeline, timelineEvent('browser-open', 'ATS form opened for manual preparation', activeJob.url)] });
     window.open(activeJob.url, '_blank', 'noopener,noreferrer');
     toast('ATS form opened. No submission was made.');
   }
@@ -65,6 +73,7 @@ export function ApplicationAssistant() {
   function approve() {
     if (!draftReady(activeDraft)) return;
     updateDraft(activeDraft.id, { state: 'approved', evidence: [...activeDraft.evidence, { id: `approval:${Date.now()}`, kind: 'decision', label: 'User approved this application draft', source: 'user-entered', confidence: 'high', capturedAt: new Date().toISOString() }] });
+    updateJob(activeJob.id, { timeline: [...activeJob.timeline, timelineEvent('draft-approved', 'Application preparation approved')] });
     window.open(activeJob.url, '_blank', 'noopener,noreferrer');
     toast('Draft approved. The final ATS send remains a separate human action.');
   }
@@ -98,6 +107,14 @@ export function ApplicationAssistant() {
     }
   }
 
+  function markUploadDone(uploadId: string) {
+    const next = markUploadUploaded(activeDraft, uploadId);
+    if (next === activeDraft) return;
+    updateDraft(next.id, { uploads: next.uploads, evidence: next.evidence });
+    updateJob(activeJob.id, { timeline: [...activeJob.timeline, timelineEvent('upload', 'Upload marked complete')] });
+    toast('Upload recorded');
+  }
+
   function markApplied() {
     if (activeJob.status === 'applied') {
       toast('Already in your pipeline as applied');
@@ -114,8 +131,8 @@ export function ApplicationAssistant() {
         ...activeDraft.evidence,
         {
           id: `applied:${Date.now()}`,
-          kind: 'decision',
-          label: 'Application submitted by the user',
+          kind: 'confirmation',
+          label: 'User confirmed the application was submitted',
           value: activeJob.url,
           source: 'user-entered',
           confidence: 'high',
@@ -134,6 +151,6 @@ export function ApplicationAssistant() {
 
     <section className="section"><div className="section-head"><span className="section-num">02</span><h2 className="section-title">Review answers and checks</h2><span className="section-rule" /></div><div className="split-even"><div className="card card-pad"><h3 className="card-title">Candidate fields</h3><p className="hint mt-8">Every value has a source and must be confirmed before approval.</p><div className="stack-sm mt-16">{activeDraft.answers.map((answer) => <div key={answer.id} className="row-between small"><span><strong>{answer.label}</strong><br /><span className="hint">{answer.source} · {answer.confidence}{answer.sensitive ? ' · sensitive' : ''}</span></span><span className="row"><span>{answer.value || 'Not provided'}</span><button className={`btn btn-sm ${answer.approved ? 'btn-ghost' : ''}`} onClick={() => approveAnswer(answer.id, !answer.approved)}><Check size={12} /> {answer.approved ? 'Confirmed' : 'Confirm'}</button></span></div>)}</div></div><div className="card card-pad"><h3 className="card-title">Required checks</h3><p className="hint mt-8">JobPilot never infers authorisation, availability, or salary acceptance.</p><div className="stack-sm mt-16">{activeDraft.checks.map((item) => <div key={item.key} className="small"><div className="row-between"><strong>{item.label}</strong><select className="select" value={item.status} onChange={(event) => updateCheck(item, event.target.value as ApplicationCheck['status'])}><option value="pass">Pass</option><option value="needs-user-input">Needs input</option><option value="blocker">Blocker</option><option value="warning">Warning</option></select></div><p className="hint mt-8">{item.detail}</p></div>)}</div></div></div></section>
 
-    <section className="section"><div className="section-head"><span className="section-num">03</span><h2 className="section-title">Evidence and approval</h2><span className="section-rule" /></div><div className="card card-pad"><div className="row-between"><div><strong>{activeDraft.evidence.length} evidence records</strong><p className="hint mt-8">Decision, field, browser, and approval events are kept in the local draft.</p></div><span className="tag">{activeDraft.uploads.length} upload ready</span></div>{activeDraft.blockers.length ? <div className="card card-pad mt-16" style={{ borderColor: 'var(--red)' }}><strong>Blocked until resolved</strong><ul className="stack-sm mt-8">{activeDraft.blockers.map((item) => <li key={item} className="small">{item}</li>)}</ul></div> : null}{activeDraft.warnings.map((item) => <p key={item} className="hint mt-8">Warning: {item}</p>)}<div className="row-between mt-24"><span className="row small"><ShieldCheck size={15} /> Final submission remains manual and approval-gated.</span><span className="row"><button className="btn btn-ghost" onClick={openPreview} disabled={!job.url}><ExternalLink size={14} /> Open ATS form</button><button className="btn btn-ghost" onClick={markApplied} disabled={job.status === 'applied'}><Check size={14} /> {job.status === 'applied' ? 'Applied' : 'Mark applied'}</button><button className="btn" disabled={!draftReady(activeDraft)} onClick={approve}>Approve preparation</button></span></div></div></section>
+    <section className="section"><div className="section-head"><span className="section-num">03</span><h2 className="section-title">Evidence and approval</h2><span className="section-rule" /></div><div className="card card-pad"><div className="row-between"><div><strong>{activeDraft.evidence.length} evidence records</strong><p className="hint mt-8">Decision, field, browser, upload, and approval events are kept in the local draft.</p></div><span className="tag">{activeDraft.uploads.length} upload{activeDraft.uploads.length === 1 ? '' : 's'} ready</span></div>{activeDraft.uploads.length > 0 ? <div className="stack-sm mt-16">{activeDraft.uploads.map((upload) => <div className="row-between small" key={upload.id}><span><strong>{upload.label}</strong><br /><span className="hint">{upload.mimeType ?? 'file'} · {upload.status}</span></span>{upload.status === 'uploaded' ? <span className="tag">Uploaded</span> : <button className="btn btn-ghost btn-sm" onClick={() => markUploadDone(upload.id)}><Check size={12} /> Mark uploaded</button>}</div>)}</div> : null}{activeDraft.blockers.length ? <div className="card card-pad mt-16" style={{ borderColor: 'var(--red)' }}><strong>Blocked until resolved</strong><ul className="stack-sm mt-8">{activeDraft.blockers.map((item) => <li key={item} className="small">{item}</li>)}</ul></div> : null}{activeDraft.warnings.map((item) => <p key={item} className="hint mt-8">Warning: {item}</p>)}<div className="row-between mt-24"><span className="row small"><ShieldCheck size={15} /> Final submission remains manual and approval-gated.</span><span className="row"><button className="btn btn-ghost" onClick={openPreview} disabled={!job.url}><ExternalLink size={14} /> Open ATS form</button><button className="btn btn-ghost" onClick={markApplied} disabled={job.status === 'applied'}><Check size={14} /> {job.status === 'applied' ? 'Applied' : 'Mark applied'}</button><button className="btn" disabled={!draftReady(activeDraft)} onClick={approve}>Approve preparation</button></span></div></div></section>
   </div>;
 }

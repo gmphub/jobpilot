@@ -12,7 +12,8 @@ import type {
   ATSPlatform,
   CVAsset,
   Job,
-  Profile
+  Profile,
+  TimelineEvent
 } from '../types';
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
@@ -207,11 +208,38 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
   return checks;
 }
 
-function evidenceForDraft(job: Job, decision: ApplicationDecision, answers: ApplicationAnswer[], now: string): ApplicationEvidence[] {
+function evidenceForDraft(job: Job, decision: ApplicationDecision, answers: ApplicationAnswer[], now: string, uploads: ApplicationUpload[] = []): ApplicationEvidence[] {
   return [
     { id: `decision:${job.id}`, kind: 'decision', label: 'Rule decision', value: decision.matchedRuleId ?? 'fallback', source: 'rule', confidence: decision.fallback ? 'medium' : 'high', capturedAt: now },
-    ...answers.map((answer) => ({ id: `field:${job.id}:${answer.id}`, kind: 'field' as const, label: answer.label, value: answer.value, source: 'profile' as const, confidence: answer.confidence, capturedAt: now }))
+    ...answers.map((answer) => ({ id: `field:${job.id}:${answer.id}`, kind: 'field' as const, label: answer.label, value: answer.value, source: 'profile' as const, confidence: answer.confidence, capturedAt: now })),
+    ...uploads.map((upload) => ({ id: `upload:${job.id}:${upload.id}`, kind: 'upload' as const, label: `Upload prepared: ${upload.label}`, value: upload.assetId, source: 'user-entered' as const, confidence: 'high' as const, capturedAt: now }))
   ];
+}
+
+export function timelineEvent(id: string, label: string, detail?: string): TimelineEvent {
+  return { id: `${Date.now()}-${id}`, date: new Date().toISOString(), label, ...(detail ? { detail } : {}) };
+}
+
+export function markUploadUploaded(draft: ApplicationDraft, uploadId: string): ApplicationDraft {
+  const upload = draft.uploads.find((item) => item.id === uploadId);
+  if (!upload || upload.status === 'uploaded') return draft;
+  return {
+    ...draft,
+    updatedAt: new Date().toISOString(),
+    uploads: draft.uploads.map((item) => (item.id === uploadId ? { ...item, status: 'uploaded' } : item)),
+    evidence: [
+      ...draft.evidence,
+      {
+        id: `upload:uploaded:${upload.id}:${Date.now()}`,
+        kind: 'upload',
+        label: `Upload marked complete: ${upload.label}`,
+        value: upload.assetId,
+        source: 'user-entered',
+        confidence: 'high',
+        capturedAt: new Date().toISOString()
+      }
+    ]
+  };
 }
 
 export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }, existingJobs: Job[] = []): ApplicationDraft {
@@ -233,7 +261,7 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
   const warnings = [...decision.warnings, selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
   const answers = profileAnswers(selected.cv?.profile ?? profile);
   const uploads: ApplicationUpload[] = selected.cv ? [{ id: `cv:${selected.cv.id}`, label: selected.cv.label, assetId: selected.cv.id, mimeType: selected.cv.mimeType, status: 'ready' }] : [];
-  const evidence = evidenceForDraft(job, decision, answers, now);
+  const evidence = evidenceForDraft(job, decision, answers, now, uploads);
   return {
     id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats, state: duplicate ? 'duplicate-suspected' : blockers.length || checks.some((item) => item.status === 'needs-user-input') ? 'needs-user-input' : 'ready-for-approval',
     cvAssetId: selected.cv?.id, selectedCoverLetterId: decision.selectedCoverLetterId,
