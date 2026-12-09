@@ -128,13 +128,14 @@ Edit:   Filter node → score floor (default 40)`}
           </div>
           <div className="card card-pad">
             <p className="small muted mb-16">
-              A dependency-free Node script runs on a cron schedule, writes <code>data/jobs.json</code> and a markdown
-              digest, publishes the digest to the run summary and uploads both as artifacts.
+              A dependency-free Node script runs every 6 hours on GitHub's runners and pushes a single-file
+              <code>scheduled-feed</code> branch (<code>jobs.json</code>). The app reads it automatically as the
+              “Scheduled feed” source; the digest lands in the run summary and as an artifact.
             </p>
             <div className="code mb-16">
               {`.github/workflows/job-scan.yml
 public/automation/scan.mjs
-→ data/jobs.json  (import below)
+→ branch: scheduled-feed/jobs.json  (auto-read by the app)
 → data/digest.md  (run summary)`}
             </div>
             <div className="row wrap">
@@ -157,8 +158,8 @@ public/automation/scan.mjs
         </div>
         <div className="card card-pad">
           <p className="small muted mb-16">
-            Download <code>jobs.json</code> from the Action artifact (or let the workflow commit it to a private repo)
-            and import it here. Every role is re-scored against your current CV, deduplicated and added to the feed.
+            The scheduled branch is read automatically — no clicks needed. If it ever looks stale, you can
+            force-refresh below, or import a <code>jobs.json</code> from the Action artifact instead; every role is re-scored against your current CV, deduplicated and added to the feed.
           </p>
           <div className="row wrap">
             <input
