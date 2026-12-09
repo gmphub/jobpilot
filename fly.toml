@@ -1,0 +1,32 @@
+# fly.toml — deploys the static app AND the /api/relay/* endpoints in one container.
+# The relay is what unlocks Himalayas / eLearning Industry / HigherEdJobs / TES / Remote.co
+# from browsers that block those hosts (all of them: CORS).
+#
+# First-time deploy:  fly launch --no-deploy   (or: fly apps create jobpilot-relay-gmphub)
+# Deploy:             fly deploy
+# Logs:               fly logs
+# Scale to zero:      already the default for machines (auto_stop_machines) — effectively free
+
+app = "jobpilot-relay-gmphub"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.http_checks]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/api/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
