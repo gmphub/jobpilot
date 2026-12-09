@@ -2,6 +2,11 @@ import { useStore } from '../store/useStore';
 
 export const BACKUP_PAYLOAD_VERSION = 2;
 
+/** Strip job descriptions for storage in Firestore (1 MiB document limit). */
+export function leanJobsForSync<T extends { description?: string }>(jobs: T[]): T[] {
+  return jobs.map((job) => ({ ...job, description: '' }));
+}
+
 export interface BackupPayloadOptions {
   /** Exclude browser-only binary assets before sending the payload to Firebase. */
   sync?: boolean;
@@ -14,7 +19,10 @@ export function buildBackupPayload(options: BackupPayloadOptions = {}) {
     version: BACKUP_PAYLOAD_VERSION,
     exportedAt: new Date().toISOString(),
     profile: s.profile,
-    jobs: s.jobs,
+    // Job descriptions are the bulk of the payload (~700 KB across ~120 jobs). They are
+    // re-fetchable from the source board, and Firestore documents cap at ~1 MB, so the
+    // sync payload blanks them. Local storage keeps full text; the remote keeps everything else.
+    jobs: options.sync ? leanJobsForSync(s.jobs) : s.jobs,
     preps: s.preps,
     settings: s.settings,
     lastScan: s.lastScan,

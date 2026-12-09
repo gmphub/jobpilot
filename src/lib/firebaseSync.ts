@@ -12,7 +12,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseAuth, firebaseDb } from './firebase';
-import { BACKUP_PAYLOAD_VERSION, buildBackupPayload } from './backup';
+import { BACKUP_PAYLOAD_VERSION, buildBackupPayload, leanJobsForSync } from './backup';
 import { jobChangedAt, useStore } from '../store/useStore';
 import type { AppState, Job, RelevanceFeedback } from '../types';
 
@@ -160,13 +160,14 @@ async function saveWorkspace(user: User): Promise<void> {
     const remote = snapshot.exists() ? validateRemoteState(snapshot.data()) : undefined;
     if (snapshot.exists() && !remote) throw new Error('Firebase workspace has an unsupported or malformed version');
     const merged = mergeSyncPayload(local, remote);
-    if (JSON.stringify(merged).length > 900 * 1024) {
+    const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? []) };
+    if (JSON.stringify(lean).length > 900 * 1024) {
       throw new Error('Firebase workspace is too large to sync; remove large notes or CV text before retrying');
     }
     transaction.set(workspaceRef(user), {
       version: WORKSPACE_VERSION,
       updatedAt: new Date().toISOString(),
-      state: merged,
+      state: lean,
     });
   });
 }

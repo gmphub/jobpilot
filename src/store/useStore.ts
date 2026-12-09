@@ -223,7 +223,14 @@ function mergeJobState(local: Job, remote: Job): Job {
   const source = (remote.fetchedAt ?? '') >= (local.fetchedAt ?? '') ? remote : local;
   const user = jobChangedAt(remote) >= jobChangedAt(local) ? remote : local;
   const merged = { ...local };
-  for (const field of SOURCE_JOB_FIELDS) merged[field] = source[field] as never;
+  for (const field of SOURCE_JOB_FIELDS) {
+    // Skip undefined/empty so a leaned-down sync payload (descriptions blanked to fit
+    // the Firestore document limit) never erases locally held text.
+    const value = source[field];
+    if (value === undefined) continue;
+    if (field === 'description' && value === '') continue;
+    merged[field] = value as never;
+  }
   for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt'] as const) {
     merged[field] = user[field] as never;
   }
