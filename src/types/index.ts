@@ -310,12 +310,16 @@ export interface ScanReport {
   sources: { name: string; status: 'ok' | 'error'; count: number; visibleCount?: number; message?: string }[];
 }
 
+export type NotRelevantReason = 'role' | 'location' | 'language' | 'seniority' | 'compensation' | 'duplicate' | 'company' | 'other';
+
 export interface RelevanceFeedback {
   jobId: string;
   company: string;
   title: string;
   titleSignals: string[];
   createdAt: string;
+  /** Why the user marked it irrelevant. Undefined means pre-reasons-era feedback (treated as 'role'). */
+  reason?: NotRelevantReason;
 }
 
 export interface AppState {

@@ -1,5 +1,50 @@
 import { strict as assert } from 'node:assert';
-import { isExcludedByFeedback, titleSignalsForFeedback } from '../src/lib/scoring.ts';
+
+// Minimal localStorage so the store can load; reason-level semantics are exercised through the real store.
+(globalThis as any).localStorage = (() => {
+  const store = new Map<string, string>();
+  return {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, String(value)),
+    removeItem: (key: string) => void store.delete(key)
+  };
+})();
+
+const { useStore } = await import('../src/store/useStore.ts');
+const { isExcludedByFeedback, titleSignalsForFeedback } = await import('../src/lib/scoring.ts');
+
+// Seed one job and mark it not-relevant with different reasons.
+const job = {
+  id: 'test:astrophysics-1', source: 'test', externalId: 'astrophysics-1', title: 'Online Astrophysics Teacher',
+  company: 'Example School', location: 'Remote', remoteScope: 'worldwide' as const,
+  remoteEvidence: 'Worldwide remote', url: 'https://example.com', tags: [], fetchedAt: new Date().toISOString(),
+  status: 'new' as const, notes: '', research: '', timeline: [], contacts: []
+};
+useStore.setState((state) => ({
+  jobs: [...state.jobs.filter((j) => j.id !== job.id), job],
+  irrelevantFeedback: []
+}));
+
+useStore.getState().markJobNotRelevant(job.id, 'duplicate');
+let feedbackLog = useStore.getState().irrelevantFeedback;
+assert.equal(feedbackLog[0]?.reason, 'duplicate', 'reason should be recorded');
+assert.deepEqual(feedbackLog[0]?.titleSignals, [], 'duplicate reason must not learn title signals');
+
+useStore.setState((state) => ({ jobs: state.jobs.map((j) => (j.id === job.id ? { ...j, status: 'new' as const } : j)), irrelevantFeedback: [] }));
+useStore.getState().markJobNotRelevant(job.id, 'role');
+feedbackLog = useStore.getState().irrelevantFeedback;
+assert.deepEqual(feedbackLog[0]?.titleSignals, ['astrophysics'], 'role reason keeps learned title signals');
+assert.equal(useStore.getState().jobs.find((j) => j.id === job.id)?.status, 'dismissed', 'job is dismissed');
+
+useStore.setState((state) => ({ jobs: state.jobs.map((j) => (j.id === job.id ? { ...j, status: 'new' as const } : j)), irrelevantFeedback: [] }));
+useStore.getState().markJobNotRelevant(job.id, 'location');
+feedbackLog = useStore.getState().irrelevantFeedback;
+assert.deepEqual(feedbackLog[0]?.titleSignals, [], 'location reason must not learn title signals');
+
+useStore.setState((state) => ({ jobs: state.jobs.map((j) => (j.id === job.id ? { ...j, status: 'new' as const } : j)), irrelevantFeedback: [] }));
+useStore.getState().markJobNotRelevant(job.id);
+feedbackLog = useStore.getState().irrelevantFeedback;
+assert.equal(feedbackLog[0]?.reason, 'role', 'omitted reason defaults to role');
 
 const feedback = [
   {

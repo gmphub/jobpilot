@@ -6,7 +6,9 @@ import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { tailorCV } from '../lib/tailoring';
-import type { JobStatus } from '../types';
+import { NotRelevantMenu } from '../components/NotRelevantMenu';
+import { reasonLabel } from '../lib/notRelevant';
+import type { JobStatus, NotRelevantReason } from '../types';
 import { daysAgo, stripHtml } from '../lib/text';
 import { competencyLevel } from '../components/JobRow';
 
@@ -111,16 +113,14 @@ export function JobDetail() {
                 </button>
               ) : null}
               {job.url ? <button className="btn" onClick={() => navigate(`/apply/${encodeURIComponent(job.id)}`)}>Apply</button> : null}
-              <button
-                className="btn btn-ghost"
-                onClick={() => {
-                  markJobNotRelevant(job.id);
-                  toast('Removed — future similar unrelated titles will be filtered');
+              <NotRelevantMenu
+                label="Not relevant"
+                onSelect={(reason: NotRelevantReason) => {
+                  markJobNotRelevant(job.id, reason);
+                  toast(`Marked not relevant: ${reasonLabel(reason)} — similar roles will be filtered`);
                   navigate('/feed');
                 }}
-              >
-                Not relevant
-              </button>
+              />
               <button className="btn btn-ghost" onClick={tailor}>
                 <PenLine size={14} /> Tailor CV
               </button>

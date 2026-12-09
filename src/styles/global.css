@@ -1775,3 +1775,59 @@ ol {
     transform: rotate(360deg);
   }
 }
+
+.not-relevant-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.not-relevant-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 280px;
+  max-height: 420px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 16px 36px rgba(20, 17, 15, 0.16);
+  border-radius: 10px;
+}
+
+.not-relevant-hint {
+  padding: 6px 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.not-relevant-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.not-relevant-item strong {
+  display: block;
+  font-size: 13px;
+}
+
+.not-relevant-item span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.not-relevant-item:hover {
+  background: var(--chip, rgba(20, 17, 15, 0.06));
+}
