@@ -24,17 +24,17 @@ export function downloadDataUrl(filename: string, dataUrl: string): void {
   anchor.remove();
 }
 
-/** Open an uploaded PDF in its own viewer so the browser can print the original bytes unchanged. */
+/** Open the uploaded PDF bytes directly in the browser's PDF viewer for unchanged printing. */
 export function openDataUrlForPrint(title: string, dataUrl: string): boolean {
-  const printWindow = window.open('', '_blank');
+  // Do not wrap the PDF in an HTML iframe: embedded PDF viewers can re-trigger
+  // the print lifecycle when their containing window is closed, and can apply
+  // an extra viewport scale. Opening the data URL directly keeps the uploaded
+  // PDF as the only document in the new tab.
+  const printWindow = window.open(dataUrl, '_blank');
   if (!printWindow) return false;
-  printWindow.document.title = title;
-  printWindow.document.body.style.margin = '0';
-  const frame = printWindow.document.createElement('iframe');
-  frame.title = title;
-  frame.src = dataUrl;
-  frame.style.cssText = 'display:block;width:100vw;height:100vh;border:0;';
-  printWindow.document.body.appendChild(frame);
+  // The PDF viewer owns the document title; retain the argument for the API
+  // contract and to make the call site self-documenting.
+  void title;
   return true;
 }
 
@@ -117,7 +117,10 @@ export function printHtml(title: string, bodyHtml: string): void {
   doc.open();
   doc.write(buildPrintDocument(title, bodyHtml));
   doc.close();
+  let triggered = false;
   const trigger = () => {
+    if (triggered) return;
+    triggered = true;
     try {
       iframe.contentWindow?.focus();
       iframe.contentWindow?.print();
