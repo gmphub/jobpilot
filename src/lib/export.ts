@@ -72,10 +72,8 @@ function buildPrintDocument(title: string, bodyHtml: string): string {
     var pageHeight = 1123; // A4 at 96 dpi ≈ 1122.5 px
     var content = doc.scrollHeight;
     if (content > pageHeight) {
-      var scale = Math.max(0.62, pageHeight / content);
-      doc.style.transformOrigin = 'top left';
-      doc.style.transform = 'scale(' + scale + ')';
-      doc.style.width = (100 / scale) + '%';
+      // zoom actually compresses layout (transform only scales paint), so pagination stays correct.
+      doc.style.zoom = String(Math.max(0.55, pageHeight / content));
     }
   })();
 </script></body></html>`;
@@ -89,6 +87,9 @@ export function printHtml(title: string, bodyHtml: string): void {
   document.body.appendChild(iframe);
   const doc = iframe.contentDocument;
   if (!doc) { iframe.remove(); return; }
+  // Chrome uses the top document's title for the "Save as PDF" filename, not the iframe's.
+  const previousTitle = document.title;
+  document.title = title;
   doc.open();
   doc.write(buildPrintDocument(title, bodyHtml));
   doc.close();
@@ -97,7 +98,10 @@ export function printHtml(title: string, bodyHtml: string): void {
       iframe.contentWindow?.focus();
       iframe.contentWindow?.print();
     } finally {
-      window.setTimeout(() => iframe.remove(), 60000);
+      window.setTimeout(() => {
+        document.title = previousTitle;
+        iframe.remove();
+      }, 60000);
     }
   };
   iframe.onload = trigger;
