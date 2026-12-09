@@ -54,7 +54,8 @@ jobs:
       - name: Publish scheduled feed via PR
         id: publish
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # PAT needed so the bot's push triggers CI (GITHUB_TOKEN-triggered events don't).
+          GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
         run: |
           cp data/jobs.json /tmp/jobs.json.new
           git config user.name "github-actions[bot]"
