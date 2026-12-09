@@ -149,6 +149,23 @@ export function Settings() {
             <p className="hint mb-16">
               Automatic scanning is used only where a public feed is verified. Other boards open at their root or remote-job search page, including login-required sources.
             </p>
+            <div className="field mb-16">
+              <label htmlFor="relay-url">Source relay URL (Himalayas · eLearning Industry · HigherEdJobs · TES · Remote.co)</label>
+              <input
+                id="relay-url"
+                className="input"
+                type="url"
+                placeholder="https://jobpilot-relay.<subdomain>.workers.dev"
+                value={settings.proxyUrl}
+                onChange={(event) => updateSettings({ proxyUrl: event.target.value.trim() })}
+                aria-label="Source relay URL"
+                spellCheck={false}
+              />
+              <p className="hint mt-8">
+                These sources are blocked by CORS for direct browser calls, so scans fetch them through the relay.
+                Leave blank to skip them. The value syncs to every signed-in browser via your Firebase workspace.
+              </p>
+            </div>
             <div className="stack-sm">
               {SOURCE_DIRECTORY.map((source) => (
                 <div key={source.name} className="card card-pad">
