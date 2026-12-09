@@ -560,51 +560,38 @@ async function fetchJobspresso(): Promise<Job[]> {
   });
 }
 
-// Remote Leaf no longer exposes an RSS feed (it is an SPA). Its XML sitemaps still
-// enumerate every live opening, so derive title/employer from the URL slug — good
-// enough for relevance filtering and one click away from the real posting.
-const REMOTELEAF_SITEMAPS = [
-  'https://remoteleaf.com/sitemap-jobs-worldwide.xml',
-  'https://remoteleaf.com/sitemap-jobs-europe.xml'
-];
-const REMOTELEAF_INTEREST = /(learning|instructional|design|curriculum|course|training|education|coach|faculty|customer|support|success|service|onboarding|trainer|facilitator|enablement)/i;
+interface RemoteLeafRelayJob {
+  id?: string;
+  externalId?: string;
+  title?: string;
+  company?: string;
+  location?: string;
+  description?: string;
+  url?: string;
+  remoteScope?: RemoteScope;
+  remoteEvidence?: string;
+}
 
-async function fetchRemoteLeaf(): Promise<Job[]> {
-  const jobs: Job[] = [];
-  const seen = new Set<string>();
-  for (const sitemap of REMOTELEAF_SITEMAPS) {
-    let xml: string;
-    try {
-      xml = await getText(sitemap);
-    } catch {
-      continue;
-    }
-    for (const match of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
-      const url = match[1].trim();
-      if (seen.has(url)) continue;
-      const slug = url.replace(/\/$/, '').split('/').pop() ?? '';
-      if (!REMOTELEAF_INTEREST.test(slug)) continue;
-      seen.add(url);
-      const slugWords = slug.replace(/-anywhere$|-remote$/i, '').replace(/-/g, ' ').trim();
-      if (!slugWords) continue;
-      const title = slugWords.replace(/\s+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-      jobs.push(makeJob({
-        id: `remoteleaf:${url}`,
-        source: 'Remote Leaf',
-        externalId: url,
-        title,
-        company: 'Remote Leaf listing',
-        location: 'Remote',
-        remoteScope: 'worldwide',
-        remoteEvidence: 'Listed in the Remote Leaf worldwide/Europe sitemap; remote by definition.',
-        url,
-        description: `${title}. Remote-first role listed on Remote Leaf; employment terms and exact eligibility are stated on the original posting.`,
-        tags: [],
-        postedAt: undefined
-      }));
-    }
-  }
-  return jobs;
+// Remote Leaf no longer exposes an RSS feed (it is an SPA). Its XML sitemaps still
+// enumerate every live opening; the relay scrapes them (browser fetch is CORS-blocked).
+async function fetchRemoteLeaf(terms: string[], proxyUrl: string): Promise<Job[]> {
+  if (!proxyUrl) return []; // relay required — browser cannot reach the sitemaps
+  const data = await fetchRelay<{ jobs: RemoteLeafRelayJob[] }>('remote-leaf', terms, proxyUrl);
+  return (data.jobs ?? []).map((job) =>
+    makeJob({
+      id: job.id ?? `remoteleaf:${job.url}`,
+      source: 'Remote Leaf',
+      externalId: job.externalId ?? job.url ?? job.title ?? 'unknown',
+      title: job.title ?? 'Remote Leaf listing',
+      company: job.company ?? 'Remote Leaf listing',
+      location: job.location ?? 'Remote',
+      remoteScope: (job.remoteScope as RemoteScope) ?? 'worldwide',
+      remoteEvidence: job.remoteEvidence ?? 'Listed in the Remote Leaf worldwide/Europe sitemap.',
+      url: job.url ?? '',
+      description: job.description ?? job.title ?? '',
+      tags: []
+    })
+  );
 }
 
 async function fetchAuthenticJobs(): Promise<Job[]> {
@@ -696,7 +683,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.Foundever !== false) tasks.push({ name: 'Foundever', run: fetchFoundever });
   if (settings.enabledSources['Working Nomads'] !== false) tasks.push({ name: 'Working Nomads', run: fetchWorkingNomads });
   if (settings.enabledSources.Jobspresso !== false) tasks.push({ name: 'Jobspresso', run: fetchJobspresso });
-  if (settings.enabledSources['Remote Leaf'] !== false) tasks.push({ name: 'Remote Leaf', run: fetchRemoteLeaf });
+  if (settings.enabledSources['Remote Leaf'] !== false) tasks.push({ name: 'Remote Leaf', run: () => fetchRemoteLeaf(terms, settings.proxyUrl) });
   if (settings.enabledSources['Authentic Jobs'] !== false) tasks.push({ name: 'Authentic Jobs', run: fetchAuthenticJobs });
   tasks.push({ name: 'Scheduled feed', run: fetchScheduledFeed });
 
