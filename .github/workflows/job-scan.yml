@@ -89,6 +89,41 @@ jobs:
             echo "No digest generated" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Push digest to ntfy.sh
+        continue-on-error: true
+        run: |
+          if [ -z "$NTFY_TOPIC" ]; then
+            echo "NTFY_TOPIC not set; skipping ntfy notification"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, os, urllib.request
+          with open('data/jobs.json') as f:
+              payload = json.load(f)
+          jobs = payload.get('jobs', [])
+          lines = [f"{len(jobs)} roles on the radar ({payload.get('generatedAt','')[:10]})"]
+          for job in jobs[:8]:
+              lines.append(f"• {job.get('score','?')} · {job.get('title','?')[:60]} — {job.get('company','?')[:40]}")
+          body = "\n".join(lines)[:1500]
+          req = urllib.request.Request(
+              "https://ntfy.sh/" + os.environ['NTFY_TOPIC'],
+              data=body.encode(),
+              method='POST',
+              headers={
+                  'Title': 'JobPilot digest',
+                  'Priority': 'default',
+                  'Tags': 'briefcase',
+                  'Content-Type': 'text/plain; charset=utf-8',
+                  'Click': 'https://gmphub.github.io/jobpilot/',
+              },
+          )
+          resp = urllib.request.urlopen(req, timeout=20)
+          print('ntfy status:', resp.status)
+          PY
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+
+
       - name: Upload machine-readable feed
         uses: actions/upload-artifact@v4
         with:
