@@ -130,14 +130,27 @@ export function Settings() {
               <input type="checkbox" checked={settings.scanOnOpen} onChange={(event) => updateSettings({ scanOnOpen: event.target.checked })} />
             </label>
             <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
-              <span><strong>Daily unattended scan</strong><br /><span className="hint">Runs at 08:00 Europe/Rome even when this app is closed</span></span>
-              <input type="checkbox" checked={settings.dailyScanEnabled} onChange={(event) => updateSettings({ dailyScanEnabled: event.target.checked })} />
+              <span><strong>Browser notifications</strong><br /><span className="hint">Notify when a scan finds new eligible roles; scanning itself runs every 6 hours via the scheduled Action and on demand here.</span></span>
+              <input type="checkbox" checked={settings.notifyOnNewJobs} onChange={(event) => {
+                const enabled = event.target.checked;
+                if (enabled && typeof Notification !== 'undefined') {
+                  if (Notification.permission === 'denied') {
+                    toast('Notifications are blocked for this site — enable them in the browser’s site settings');
+                    return;
+                  }
+                  if (Notification.permission === 'default') {
+                    Notification.requestPermission().then((permission) => {
+                      updateSettings({ notifyOnNewJobs: permission === 'granted' });
+                      if (permission === 'granted') toast('Notifications enabled');
+                      else toast('Notifications were not allowed');
+                    });
+                    return;
+                  }
+                }
+                updateSettings({ notifyOnNewJobs: enabled });
+              }} />
             </label>
-            <div className="form-grid mt-16">
-              <div className="field"><label>Daily scan time</label><input className="input" type="time" value={settings.dailyScanTime} onChange={(event) => updateSettings({ dailyScanTime: event.target.value })} /></div>
-              <label className="row small" style={{ alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={settings.notifyOnNewJobs} onChange={(event) => updateSettings({ notifyOnNewJobs: event.target.checked })} /> Notify only when new eligible roles are found</label>
-            </div>
-            <p className="hint mt-16">The durable daily schedule is active. Notifications arrive in this task; the local popup appears when the app is open.</p>
+            <p className="hint mt-16">The feed refreshes every 6 hours via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
           </section>
 
           <section className="card card-pad">

@@ -99,19 +99,34 @@ jobs:
           retention-days: 30
           compression-level: 6
 
-      # Optional: email the digest with SMTP secrets
-      # - name: Email digest
-      #   if: ${{ steps.scan.outputs.jobs_count > 0 && secrets.SMTP_HOST != '' }}
-      #   uses: dawidd6/action-send-mail@v3
-      #   with:
-      #     server_address: ${{ secrets.SMTP_HOST }}
-      #     server_port: 587
-      #     username: ${{ secrets.SMTP_USER }}
-      #     password: ${{ secrets.SMTP_PASSWORD }}
-      #     subject: JobPilot digest - ${{ github.run_id }}
-      #     to: ${{ secrets.DIGEST_EMAIL }}
-      #     from: JobPilot
-      #     html_body: file://data/digest.md
+      - name: Check email configuration
+        id: emailconfig
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: |
+          if [ -n "$SMTP_PASSWORD" ]; then echo "configured=true" >> "$GITHUB_OUTPUT"; else echo "configured=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Compute digest subject
+        id: subj
+        if: steps.emailconfig.outputs.configured == 'true'
+        run: echo "subject=JobPilot digest $(date +'%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+
+      # Sends only when SMTP_PASSWORD + SMTP_USER are configured (e.g. a Gmail app password).
+      # Set SMTP_USER to the sending mailbox and DIGEST_EMAIL to the recipient (defaults to SMTP_USER).
+      - name: Email digest
+        if: steps.emailconfig.outputs.configured == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          require_tls: true
+          username: ${{ secrets.SMTP_USER }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: ${{ steps.subj.outputs.subject }}
+          to: ${{ secrets.DIGEST_EMAIL || secrets.SMTP_USER }}
+          from: 'JobPilot <${{ secrets.SMTP_USER }}>'
+          html_body: file://data/digest.md
+          convert_markdown: true
 
       - name: Notify on failure
         if: failure()

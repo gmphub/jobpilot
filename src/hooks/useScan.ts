@@ -32,6 +32,15 @@ export function useScan() {
           !isExcludedByFeedback(job, currentFeedback)
       );
       const { added, updated } = upsertJobs(combined);
+      // Honour the "Notify only when new eligible roles are found" toggle.
+      // Permission must already be granted (requested from the Settings toggle); we never prompt here.
+      if (added > 0 && useStore.getState().settings.notifyOnNewJobs && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification('JobPilot', { body: `${added} new matching role${added === 1 ? '' : 's'} in your feed` });
+        } catch {
+          // notifications unsupported in this context — stay silent
+        }
+      }
       const successful = results.filter((result) => result.status === 'ok');
       // Scheduled feed jobs retain their original source label. Activity must
       // be merged by that normalized source or the live-source pass will mark
