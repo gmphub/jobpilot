@@ -63,7 +63,7 @@ export function CVStudio() {
     try { extractedText = file.type === 'application/pdf' ? await extractPdfText(file) : await file.text(); } catch { toast('CV added, but text extraction was not available'); }
     const localDataUrl = await new Promise<string>((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : ''); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
     const now = new Date().toISOString();
-    upsertCv({ id: `cv:${Date.now()}`, label: file.name.replace(/\.[^.]+$/, ''), category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now });
+    upsertCv({ id: `cv:${Date.now()}`, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now });
     toast(`${file.name} added to CV library`);
   }
 
@@ -119,7 +119,6 @@ export function CVStudio() {
         </header>
         <div class="cv-columns">
           <main class="cv-main">
-            <h2>Values</h2><p>${escapeHtml(summary || p.summary)}</p>
             <h2>Professional profile</h2><p>${escapeHtml(p.summary)}</p>
             <h2>Professional experience</h2>
             ${p.experiences.map((experience) => {
@@ -139,8 +138,10 @@ export function CVStudio() {
         </div>
       </div>
     `;
+    const selected = cvs.find((cv) => cv.id === saveFromCv);
+    const filename = (selected?.label || `${p.name} — CV`).replace(/\.pdf$/i, '') + '.pdf';
     try {
-      await savePdf(`${p.name} — CV`, html, `${p.name} — CV.pdf`);
+      await savePdf(filename.replace(/\.pdf$/i, ''), html, filename);
       toast('CV saved as PDF');
     } catch {
       toast('Could not create the PDF in this browser');

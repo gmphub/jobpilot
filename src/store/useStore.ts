@@ -137,7 +137,10 @@ function withCurrentCv(cv: CVAsset): CVAsset {
   const extractedText = cv.extractedText
     ?.replace(/behance(?:\.net\/[^\s,;)]*)?/gi, 'professorparticular.info/LXD/index.html')
     .replace(/www\.behance\.net\/[^\s,;)]*/gi, 'professorparticular.info/LXD/index.html');
-  return { ...cv, profile: withCurrentContent(cv.profile), extractedText };
+  // Keep the uploaded file's exact name as the CV's display name so the library
+  // and the PDF export match what the user actually uploaded.
+  const label = cv.fileName && cv.fileName !== cv.label ? cv.fileName : cv.label;
+  return { ...cv, label, profile: withCurrentContent(cv.profile), extractedText };
 }
 
 const defaultSettings: Settings = {

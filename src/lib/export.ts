@@ -29,43 +29,88 @@ export async function copyText(text: string): Promise<void> {
   area.remove();
 }
 
+// Print stylesheet for CVs / cover letters / interview scripts. Sizes are tuned for a single A4 page;
+// the iframe auto-fit in printHtml() shrinks further only when content would overflow.
 const PRINT_CSS = `
-  @page { margin: 12mm; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: #1b1714; font-size: 12.5px; line-height: 1.6; max-width: 760px; margin: 0 auto; }
-  h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 30px; font-weight: 400; margin: 0 0 4px; }
-  .meta { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #6f675b; margin-bottom: 22px; }
-  h2 { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; border-bottom: 1px solid #d9d2c5; padding-bottom: 4px; margin: 22px 0 8px; }
-  p { margin: 0 0 8px; }
-  ul { padding-left: 16px; margin: 0 0 8px; }
-  li { margin-bottom: 4px; }
-  .letter p { margin-bottom: 12px; }
-  .cv-page { font-size: 10.5px; line-height: 1.38; }
-  .cv-header { display: flex; justify-content: space-between; gap: 24px; border-bottom: 2px solid #1b1714; padding-bottom: 10px; margin-bottom: 14px; }
-  .cv-header h1 { font-size: 25px; letter-spacing: .05em; text-transform: uppercase; margin: 0 0 2px; }
-  .cv-headline { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #6f675b; }
-  .cv-contact { max-width: 220px; text-align: right; font-size: 9px; color: #6f675b; }
-  .cv-columns { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 24px; }
-  .cv-page h2 { font-size: 9px; letter-spacing: .14em; border: 0; padding: 0; margin: 14px 0 6px; }
-  .cv-page p { margin: 0 0 7px; }
-  .cv-page ul { margin: 3px 0 8px; padding-left: 14px; }
-  .cv-page li { margin-bottom: 3px; }
-  .cv-role { margin-top: 10px; }
-  .cv-role strong { font-size: 10.5px; text-transform: uppercase; }
-  .cv-period { color: #6f675b; font-size: 9px; }
-  .cv-side { border-left: 1px solid #d9d2c5; padding-left: 14px; }
-  .cv-side ul { list-style: none; padding: 0; margin: 0 0 8px; }
-  .cv-side li { margin-bottom: 4px; }
-  @media print { body { max-width: none; } .cv-columns { grid-template-columns: minmax(0, 1fr) 180px; } }
+  @page { size: A4; margin: 11mm 12mm; }
+  * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: #14110f; background: #ffffff; margin: 0; }
+  h1,h2,h3,p { margin: 0; }
+  p { margin: 0 0 6pt; }
+  ul { padding-left: 12pt; margin: 0 0 8pt; }
+  li { margin-bottom: 2pt; line-height: 1.18; }
+
+  .doc { max-width: 170mm; margin: 0 auto; font-size: 9.2pt; line-height: 1.28; }
+  .letter p { margin-bottom: 9pt; }
+  .letter .signoff { margin-top: 14pt; }
+
+  .cv-page { font-size: 8.6pt; line-height: 1.24; }
+  .cv-header { display: flex; justify-content: space-between; gap: 16pt; align-items: flex-end; border-bottom: 2.2pt solid #14110f; padding-bottom: 6pt; margin-bottom: 7pt; }
+  .cv-header h1 { font-size: 17pt; letter-spacing: .04em; text-transform: uppercase; font-weight: 800; line-height: 1.08; }
+  .cv-headline { font-size: 6.6pt; letter-spacing: .09em; text-transform: uppercase; color: #837a6d; margin-top: 2pt; }
+  .cv-contact { max-width: 150pt; text-align: right; font-size: 6.9pt; color: #4a443d; line-height: 1.35; }
+  .cv-rule { height: 2pt; background: #e4572e; border: 0; margin: 0 0 10pt; }
+  .cv-columns { display: grid; grid-template-columns: minmax(0,1fr) 128pt; gap: 16pt; }
+  .cv-main h2, .cv-side h2 { font-size: 7.4pt; letter-spacing: .14em; text-transform: uppercase; color: #3c6e57; border: 0; border-bottom: .6pt solid #d9d2c5; padding: 0 0 3pt; margin: 9pt 0 4pt; }
+  .cv-role { margin-top: 6pt; break-inside: avoid; }
+  .cv-role strong { font-size: 8.6pt; text-transform: uppercase; letter-spacing: .03em; }
+  .cv-period { color: #837a6d; font-size: 7pt; }
+  .cv-role ul { margin-top: 2pt; }
+  .cv-role li { margin-bottom: 1.5pt; }
+  .cv-side { border-left: .6pt solid #d9d2c5; padding-left: 10pt; }
+  .cv-side ul { list-style: none; padding: 0; margin: 0 0 6pt; }
+  .cv-side li { margin-bottom: 2pt; }
+  .cv-side h2:first-child, .cv-main h2:first-child { margin-top: 0; }
 `;
 
+function buildPrintDocument(title: string, bodyHtml: string): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${title.replace(/</g, '&lt;')}</title>
+<style>${PRINT_CSS}</style></head>
+<body><div class="doc">${bodyHtml}</div><script>
+  (function () {
+    var doc = document.querySelector('.doc');
+    var pageHeight = 1123; // A4 at 96 dpi ≈ 1122.5 px
+    var content = doc.scrollHeight;
+    if (content > pageHeight) {
+      var scale = Math.max(0.62, pageHeight / content);
+      doc.style.transformOrigin = 'top left';
+      doc.style.transform = 'scale(' + scale + ')';
+      doc.style.width = (100 / scale) + '%';
+    }
+  })();
+</script></body></html>`;
+}
+
+/** Opens a hidden print iframe — no popup blockers, vector-quality output via the browser's own print pipeline. */
 export function printHtml(title: string, bodyHtml: string): void {
-  const win = window.open('', '_blank', 'width=820,height=1000');
-  if (!win) return;
-  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
-  <style>${PRINT_CSS}</style></head><body>${bodyHtml}</body></html>`);
-  win.document.close();
-  win.focus();
-  setTimeout(() => win.print(), 250);
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;';
+  document.body.appendChild(iframe);
+  const doc = iframe.contentDocument;
+  if (!doc) { iframe.remove(); return; }
+  doc.open();
+  doc.write(buildPrintDocument(title, bodyHtml));
+  doc.close();
+  const trigger = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } finally {
+      window.setTimeout(() => iframe.remove(), 60000);
+    }
+  };
+  iframe.onload = trigger;
+  // doc.write + close() fires load synchronously in most browsers; fall back to a timeout.
+  window.setTimeout(trigger, 350);
+}
+
+/**
+ * "Save as PDF" opens the browser print dialog on a correctly paginated A4 document
+ * (vector text, one page). The user picks "Save as PDF" — output is full-resolution vector type, not a raster image.
+ */
+export async function savePdf(title: string, bodyHtml: string, filename?: string): Promise<void> {
+  printHtml(filename ? filename.replace(/\.pdf$/i, '') : title, bodyHtml);
 }
 
 function safeFilename(name: string): string {
@@ -76,88 +121,6 @@ function safeFilename(name: string): string {
  * Extract text content from HTML and render as a true text-based PDF.
  * Parses HTML to extract text, headings, and list items.
  */
-export async function savePdf(title: string, bodyHtml: string, filename?: string): Promise<void> {
-  const { jsPDF } = await import('jspdf');
-  const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
-  const margin = 34; // ≈ 12mm in points
-  const pageWidth = pdf.internal.pageSize.getWidth() - margin * 2;
-  
-  const holder = document.createElement('div');
-  holder.style.cssText = [
-    'position:fixed',
-    'left:-10000px',
-    'top:0',
-    'width:794px',
-    'background:#ffffff',
-    'padding:0',
-    'margin:0',
-    'z-index:-1',
-    "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif",
-    'color:#1b1714',
-    'font-size:12.5px',
-    'line-height:1.6'
-  ].join(';');
-  holder.innerHTML = `<style>${PRINT_CSS}</style><div style="padding:12mm 0">${bodyHtml}</div>`;
-  document.body.appendChild(holder);
-
-  try {
-    let y = margin;
-    const lineHeight = 14;
-    const marginTop = margin;
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    
-    function addText(text: string, fontSize: number = 11, isBold: boolean = false): void {
-      pdf.setFontSize(fontSize);
-      pdf.setFont('helvetica', isBold ? 'bold' : 'normal');
-      const lines = pdf.splitTextToSize(text, pageWidth);
-      for (const line of lines) {
-        if (y + lineHeight > pageHeight - margin) {
-          pdf.addPage();
-          y = margin;
-        }
-        pdf.text(line, margin, y);
-        y += lineHeight;
-      }
-    }
-    
-    function processElement(el: Element): void {
-      const tagName = el.tagName.toLowerCase();
-      const text = el.textContent?.trim() ?? '';
-      
-      if (tagName === 'h1') {
-        addText(text, 22, true);
-        y += 8;
-      } else if (tagName === 'h2') {
-        addText(text.toUpperCase(), 9, true);
-        y += 4;
-      } else if (tagName === 'strong') {
-        addText(text, 10, true);
-      } else if (tagName === 'p') {
-        addText(text, 10);
-        y += 4;
-      } else if (tagName === 'li') {
-        addText('• ' + text, 10);
-        y += 2;
-      } else if (tagName === 'ul') {
-        Array.from(el.children).forEach(child => processElement(child as Element));
-        y += 2;
-      } else if (el.children.length > 0) {
-        Array.from(el.children).forEach(child => processElement(child as Element));
-      } else if (text) {
-        addText(text, 10);
-      }
-    }
-    
-    Array.from(holder.children[0].children).forEach(child => {
-      processElement(child as Element);
-    });
-    
-    pdf.save(safeFilename(filename ?? `${title}.pdf`));
-  } finally {
-    holder.remove();
-  }
-}
-
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
