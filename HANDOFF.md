@@ -243,7 +243,7 @@ Use three browsers (Edge, Chrome, Vivaldi), the same Google account `<the ownerâ
 - `mergeRemoteState()` uses timestamps and IDs as conflict evidence. Equal timestamps and simultaneous edits need targeted tests.
 - Firebase errors are dispatched but the current top-level UI does not clearly show a persistent sync error state. Add a small non-invasive status indicator only after reproducing a real error.
 - The PWA service worker can leave an older bundle active in installed desktop apps. Test the Update available flow and document force-refresh/reinstall steps.
-- The scheduled GitHub Actions job scan produces artifacts, but it is not automatically writing those results into the Firebase workspace. Do not claim unattended Firebase feed updates until that integration exists.
+- The scheduled GitHub Action publishes `public/automation/jobs.json` to main every 6 h (auto-merge PR). It does NOT write into the Firebase workspace â€” jobs appear via the scan path on each browser, not by direct sync. Do not claim cross-browser job propagation happens without a scan or an import.
 - The source adapters and relay may have different behavior from the static PWA. Verify deployment and CORS/timeout behavior before changing source filters.
 
 ## 9. Quality gates and deployment
