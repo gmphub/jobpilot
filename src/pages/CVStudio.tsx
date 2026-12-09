@@ -163,7 +163,7 @@ export function CVStudio() {
       return;
     }
     if (openDataUrlForPrint(cv.fileName ?? cv.label, cv.localDataUrl)) {
-      toast('Original CV opened at full fidelity — use the PDF viewer print action');
+      toast('Original PDF opened unchanged — use the viewer print action');
     } else {
       toast('The browser blocked the original CV window; use Download original instead');
     }
@@ -199,7 +199,7 @@ export function CVStudio() {
           </button>
           {cvs.find((cv) => cv.id === saveFromCv)?.localDataUrl ? (
             <><button className="btn btn-ghost" onClick={() => printOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
-              <FileDown size={14} /> Print original
+              <FileDown size={14} /> Open original to print
             </button><button className="btn btn-ghost" onClick={() => downloadOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
               <FileDown size={14} /> Download original
             </button></>
