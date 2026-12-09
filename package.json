@@ -21,6 +21,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "firebase": "^12.19.0",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.468.0",
     "pdfjs-dist": "^4.9.155",
     "react": "^18.3.1",
