@@ -128,14 +128,14 @@ Edit:   Filter node → score floor (default 40)`}
           </div>
           <div className="card card-pad">
             <p className="small muted mb-16">
-              A dependency-free Node script runs every 6 hours on GitHub's runners and pushes a single-file
-              <code>scheduled-feed</code> branch (<code>jobs.json</code>). The app reads it automatically as the
-              “Scheduled feed” source; the digest lands in the run summary and as an artifact.
+              A dependency-free Node script runs every 6 hours on GitHub's runners. Each run opens (or updates) an
+              auto-merging PR that commits <code>public/automation/jobs.json</code>; the app reads it same-origin as the
+              “Scheduled feed” source. The digest lands in the run summary and as an artifact.
             </p>
             <div className="code mb-16">
               {`.github/workflows/job-scan.yml
 public/automation/scan.mjs
-→ branch: scheduled-feed/jobs.json  (auto-read by the app)
+→ PR: chore(data): scheduled feed snapshot  (auto-merges on green)
 → data/digest.md  (run summary)`}
             </div>
             <div className="row wrap">
@@ -158,8 +158,9 @@ public/automation/scan.mjs
         </div>
         <div className="card card-pad">
           <p className="small muted mb-16">
-            The scheduled branch is read automatically — no clicks needed. If it ever looks stale, you can
-            force-refresh below, or import a <code>jobs.json</code> from the Action artifact instead; every role is re-scored against your current CV, deduplicated and added to the feed.
+            The scheduled snapshot is committed to this repository automatically, so the feed is read same-origin with
+            no clicks and no external dependency. If it ever looks stale, force-refresh the scan below, or import a
+            <code>jobs.json</code> from the Action artifact — every role is re-scored against your current CV, deduplicated and added to the feed.
           </p>
           <div className="row wrap">
             <input
