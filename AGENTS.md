@@ -26,3 +26,14 @@ Depois de uma mudança ser validada e permanente, atualize o item correspondente
 ## Evidência e entrega
 
 Registre no relatório do projeto os sintomas reproduzidos, correções, testes, commit, workflows e validação pós-deploy. Não declare sucesso apenas pela compilação. Preserve a distinção entre uma ação externa feita pelo usuário e um registro manual feito pelo aplicativo.
+
+## Identity of agents (added 2026-12-09, OpenCode session)
+
+Agents working on this repository must set (or keep) a repo-local git identity that identifies them, so `git log` distinguishes agent work from the owner's commits. As of 2026-12-09:
+
+- **Manus** (`dev-agent@manus.ai`) — co-master agent, author of the Firebase-sync migration and RSS source fixes.
+- **Inkling (OpenCode)** (`inkling-opencode@users.noreply.github.com`) — this session's agent; set locally with `git config --local user.name/email`. Commits from this machine now carry this identity.
+- **gmphub** — the owner; merges/approvals via his token. Agent PRs appear as `gmphub` until a dedicated bot account exists.
+- GitHub Dependabot and GitHub Actions act as themselves.
+
+Do not overwrite these local identities; check `git config --local user.name` before committing and report if it is missing or wrong. If a bot account is created later, update this section, `HANDOFF.md`, and the push credentials (not just git config) — the board only shows GitHub-side identities for actions attributed to accounts.
