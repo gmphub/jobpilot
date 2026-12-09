@@ -383,11 +383,55 @@ async function fetchRemoteCo(terms) {
   );
 }
 
+async function fetchRemoteLeaf() {
+  const interest = /(learning|instructional|design|curriculum|course|training|education|coach|faculty|customer|support|success|service|onboarding|trainer|facilitator|enablement)/i;
+  const seen = new Set();
+  const jobs = [];
+  for (const sitemap of [
+    'https://remoteleaf.com/sitemap-jobs-worldwide.xml',
+    'https://remoteleaf.com/sitemap-jobs-europe.xml'
+  ]) {
+    let xml;
+    try {
+      xml = await fetchText(sitemap, 'application/xml, text/xml', 20_000, 1);
+    } catch {
+      continue;
+    }
+    for (const match of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+      const url = match[1].trim();
+      if (seen.has(url)) continue;
+      const slug = url.replace(/\/$/, '').split('/').pop() ?? '';
+      if (!interest.test(slug)) continue;
+      seen.add(url);
+      const words = slug.replace(/-anywhere$|-remote$/i, '').replace(/-/g, ' ').trim();
+      if (!words) continue;
+      const title = words.replace(/\s+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      jobs.push({
+        id: `remoteleaf:${url}`,
+        externalId: url,
+        source: 'Remote Leaf',
+        title,
+        company: 'Remote Leaf listing',
+        location: 'Remote',
+        description: `${title}. Remote-first role listed on Remote Leaf; employment terms and exact eligibility are stated on the original posting.`,
+        url,
+        postedAt: undefined,
+        active: true,
+        remoteScope: 'worldwide',
+        remoteEvidence: 'Listed in the Remote Leaf worldwide/Europe sitemap; remote by definition.'
+      });
+      if (jobs.length >= 200) break;
+    }
+  }
+  return { source: 'Remote Leaf', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+}
+
 const ROUTES = {
   '/api/relay/himalayas': fetchHimalayas,
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
-  '/api/relay/remote-co': fetchRemoteCo
+  '/api/relay/remote-co': fetchRemoteCo,
+  '/api/relay/remote-leaf': fetchRemoteLeaf
 };
 
 export default {
