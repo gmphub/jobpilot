@@ -1,0 +1,403 @@
+/**
+ * JobPilot source relay — Cloudflare Worker edition.
+ *
+ * Re-implements server/index.cjs /api/relay/* so browsers (CORS-blocked on
+ * upstream job boards) can fetch Himalayas / eLearning Industry / HigherEdJobs /
+ * TES / Remote.co through this edge service. Serves ONLY relay endpoints;
+ * the app itself is hosted on GitHub Pages.
+ *
+ * Deploy:  npx wrangler deploy
+ * Health:  curl https://<name>.<subdomain>.workers.dev/api/health
+ * Relay:   curl "https://<name>.<subdomain>.workers.dev/api/relay/himalayas?terms=instructional%20design"
+ */
+
+const REQUEST_TIMEOUT_MS = 20_000;
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const DEFAULT_TERMS = [
+  'instructional designer',
+  'learning experience designer',
+  'learning designer',
+  'e-learning designer'
+];
+
+const cache = new Map();
+const UA = 'gmp-jobpilot-relay/2.0 (+https://gmphub.github.io/jobpilot/)';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type'
+};
+
+function json(status, payload) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...corsHeaders }
+  });
+}
+
+function termsFrom(url) {
+  const requested = url.searchParams
+    .getAll('term')
+    .concat((url.searchParams.get('terms') || '').split(','))
+    .map((term) => term.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  return [...new Set(requested.length ? requested : DEFAULT_TERMS)];
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: { Accept: 'application/json', 'User-Agent': UA },
+    redirect: 'follow'
+  });
+  if (!response.ok) throw new Error(`Upstream HTTP ${response.status}`);
+  return response.json();
+}
+
+async function fetchText(url, accept = 'text/html, application/xml, text/xml', timeoutMs = REQUEST_TIMEOUT_MS, attempts = 1) {
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { Accept: accept, 'User-Agent': UA },
+        redirect: 'follow'
+      });
+      if (!response.ok) throw new Error(`Upstream HTTP ${response.status}`);
+      return await response.text();
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error('Upstream request failed');
+}
+
+async function fetchTextRetry(urls, accept, timeoutMs, attempts = 2) {
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    for (const url of urls) {
+      try {
+        return await fetchText(url, accept, timeoutMs, 1);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+  }
+  throw lastError || new Error('Upstream request failed');
+}
+
+async function cached(key, loader) {
+  const hit = cache.get(key);
+  if (hit && hit.expiresAt > Date.now()) return hit.value;
+  const value = await loader();
+  cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+  return value;
+}
+
+function uniqueById(items) {
+  const seen = new Map();
+  for (const item of items) {
+    const key = String(item.guid || item.id || item.uid || item.url || item.slug || '');
+    if (key && !seen.has(key)) seen.set(key, item);
+  }
+  return [...seen.values()];
+}
+
+function elearningQuery(term, page) {
+  return new URLSearchParams({
+    company: 'all',
+    jobtype: '[]',
+    category: '[]',
+    secondary_category: '[]',
+    tags: '[]',
+    city: '[]',
+    state: '[]',
+    country: '[]',
+    remote_ok: 'false',
+    remote_only: 'true',
+    salary_timeframe: '',
+    salary_min: '',
+    salary_max: '',
+    keyword: term,
+    custom_fields: '{}',
+    limit: '30',
+    page: String(page),
+    sortby: 'newest'
+  });
+}
+
+function htmlDecode(value) {
+  return value.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+function plainText(value) {
+  return htmlDecode(value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+}
+
+function sitemapEntries(xml) {
+  const entries = [];
+  const pattern = /<url>[\s\S]*?<loc>([^<]+)<\/loc>[\s\S]*?(?:<lastmod>([^<]+)<\/lastmod>)?[\s\S]*?<\/url>/gi;
+  for (const match of xml.matchAll(pattern)) entries.push({ url: htmlDecode(match[1]), lastmod: match[2] });
+  return entries;
+}
+
+function matchingEntries(entries, terms) {
+  const needles = terms.flatMap((term) => term.toLowerCase().split(/\s+/).filter((word) => word.length > 3));
+  return entries.filter((entry) => needles.some((needle) => entry.url.toLowerCase().includes(needle))).slice(0, 12);
+}
+
+function meta(html, name) {
+  const pattern = new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]+content=["']([^"']*)["']`, 'i');
+  return htmlDecode(html.match(pattern)?.[1] || '');
+}
+
+function jsonLd(html) {
+  const scripts = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  for (const match of scripts) {
+    try {
+      const parsed = JSON.parse(match[1].trim());
+      const values = Array.isArray(parsed) ? parsed : parsed['@graph'] || [parsed];
+      const job = values.find((value) => value && (value['@type'] === 'JobPosting' || (Array.isArray(value['@type']) && value['@type'].includes('JobPosting'))));
+      if (job) return job;
+    } catch {
+      // Ignore malformed analytics JSON.
+    }
+  }
+  return {};
+}
+
+function scopeFor(text, location = '') {
+  const haystack = `${text} ${location}`.toLowerCase();
+  if (/worldwide|anywhere|global|international|location independent/.test(haystack)) return ['worldwide', 'Explicit worldwide/international wording.'];
+  if (/europe|emea|european union/.test(haystack)) return ['region', 'Europe/EMEA wording found on the listing.'];
+  if (/hybrid|on-site|onsite|in office/.test(haystack)) return ['onsite', 'On-site or hybrid wording found on the listing.'];
+  if (/remote|work from home|distributed/.test(haystack)) return ['unknown', 'The listing is remote but its eligible geography needs review.'];
+  return ['unknown', 'No explicit remote geography found on the listing.'];
+}
+
+async function scrapeSitemapSource(source, sitemapUrls, terms, timeoutMs = 20_000, attempts = 1) {
+  const urls = Array.isArray(sitemapUrls) ? sitemapUrls : [sitemapUrls];
+  const xml = await fetchTextRetry(urls, 'application/xml, text/xml', timeoutMs, attempts);
+  const entries = matchingEntries(sitemapEntries(xml), terms);
+  const jobs = [];
+  for (let index = 0; index < entries.length; index += 5) {
+    const batch = await Promise.all(
+      entries.slice(index, index + 5).map(async (entry) => {
+        try {
+          const html = await fetchText(entry.url);
+          const data = jsonLd(html);
+          const title = data.title || meta(html, 'og:title') || html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || '';
+          const description = plainText(data.description || meta(html, 'description') || '');
+          const location =
+            typeof data.jobLocation === 'string'
+              ? data.jobLocation
+              : data.jobLocation?.address?.addressLocality || data.jobLocation?.address?.addressCountry || 'Remote';
+          const [remoteScope, remoteEvidence] = scopeFor(`${title} ${description}`, location);
+          if (!title || !description) return null;
+          return {
+            id: `${source}:${entry.url}`,
+            externalId: entry.url,
+            source,
+            title: plainText(title),
+            company: data.hiringOrganization?.name || source,
+            location,
+            description: description.slice(0, 5000),
+            url: entry.url,
+            postedAt: data.datePosted || entry.lastmod,
+            active: !data.validThrough || new Date(data.validThrough).getTime() > Date.now(),
+            remoteScope,
+            remoteEvidence,
+            salary:
+              data.baseSalary?.value?.minValue && data.baseSalary?.value?.maxValue
+                ? `${data.baseSalary.currency || ''} ${data.baseSalary.value.minValue}–${data.baseSalary.value.maxValue}`.trim()
+                : undefined
+          };
+        } catch {
+          return null;
+        }
+      })
+    );
+    jobs.push(...batch.filter(Boolean));
+  }
+  return { source, fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+}
+
+async function fetchHimalayas(terms) {
+  const cacheKey = `himalayas:${terms.join('|')}`;
+  return cached(cacheKey, async () => {
+    const jobs = [];
+    for (const term of terms) {
+      for (const filter of [{ worldwide: 'true' }, { country: 'it' }]) {
+        for (let page = 1; page <= 3; page += 1) {
+          const query = new URLSearchParams({ q: term, ...filter, page: String(page) });
+          const data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
+          const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
+          jobs.push(...pageJobs);
+          if (!pageJobs.length || pageJobs.length < 20) break;
+        }
+      }
+    }
+    return {
+      source: 'Himalayas',
+      fetchedAt: new Date().toISOString(),
+      jobs: uniqueById(jobs).slice(0, 180)
+    };
+  });
+}
+
+async function fetchElearningIndustry(terms) {
+  const cacheKey = `elearning-industry:${terms.join('|')}`;
+  return cached(cacheKey, async () => {
+    const jobs = [];
+    for (const term of terms) {
+      const data = await fetchJson(`https://jobs.elearningindustry.com/api/jobs?${elearningQuery(term, 1)}`);
+      jobs.push(...(Array.isArray(data.jobs) ? data.jobs : []));
+    }
+    return {
+      source: 'eLearning Industry',
+      fetchedAt: new Date().toISOString(),
+      jobs: uniqueById(jobs).slice(0, 180)
+    };
+  });
+}
+
+async function fetchHigherEdJobs() {
+  const xml = await fetchTextRetry(
+    [
+      'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=69',
+      'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218',
+      'https://www.higheredjobs.com/search/rss.cfm?JobCat=69'
+    ],
+    'application/rss+xml, application/xml, text/xml',
+    10_000
+  );
+  if (/incapsula|noindex\s*,\s*nofollow|_Incapsula_Resource|<html/i.test(xml) || !/^\s*(?:<\?xml[^>]*>\s*)?<rss\b/i.test(xml)) {
+    return { source: 'HigherEdJobs', status: 'needs-re-authentication', jobs: [] };
+  }
+  const text = (block, tag) => plainText(block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'))?.[1] || '');
+  const jobs = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
+    .map((match, index) => {
+      const block = match[1];
+      const title = text(block, 'title');
+      const url = text(block, 'link');
+      const description = text(block, 'description');
+      const location = text(block, 'location') || 'Remote';
+      if (!title || !url) return null;
+      const [remoteScope, remoteEvidence] = scopeFor(`${title} ${description}`, location);
+      return {
+        id: `HigherEdJobs:${url || index}`,
+        externalId: url,
+        source: 'HigherEdJobs',
+        title,
+        company: 'HigherEdJobs',
+        location,
+        description,
+        url,
+        postedAt: text(block, 'pubDate'),
+        active: true,
+        remoteScope,
+        remoteEvidence
+      };
+    })
+    .filter(Boolean);
+  return jobs.length
+    ? { source: 'HigherEdJobs', status: 'live', jobs }
+    : { source: 'HigherEdJobs', status: 'needs-re-authentication', jobs: [] };
+}
+
+async function fetchTes(terms) {
+  return cached(`tes:${terms.join('|')}`, () =>
+    scrapeSitemapSource('TES', 'https://www.tes.com/aws-sitemap-jobs-active.xml', terms)
+  );
+}
+
+async function scrapeRemoteCoBoard(terms) {
+  const html = await fetchText('https://remote.co/remote-jobs/', 'text/html', 8_000, 1).catch(() =>
+    fetchText('https://www.remote.co/remote-jobs/', 'text/html', 8_000, 1)
+  );
+  const needles = terms.flatMap((term) => term.toLowerCase().split(/\s+/).filter((word) => word.length > 3));
+  const jobs = [];
+  const linkPattern = /<a[^>]+href=["'](\/job-details\/[^"']+)["'][^>]*>([^<]+)<\/a>/gi;
+  for (const match of html.matchAll(linkPattern)) {
+    const title = plainText(match[2]);
+    if (!needles.some((needle) => title.toLowerCase().includes(needle))) continue;
+    const url = `https://remote.co${match[1]}`;
+    const context = html.slice(match.index || 0, (match.index || 0) + 1800);
+    const location = plainText(context.match(/location information[\s\S]*?<div[^>]*>([\s\S]*?)<\/div>/i)?.[1] || 'Remote');
+    const company = context.match(/-company[^>]*aria-label=["']([^"']+)["']/i)?.[1] || 'Remote.co listing';
+    const [remoteScope, remoteEvidence] = scopeFor(`${title} ${location}`, location);
+    jobs.push({
+      id: `Remote.co:${url}`,
+      externalId: url,
+      source: 'Remote.co',
+      title,
+      company,
+      location,
+      description: `${title} at ${company}. Remote.co lists this as a current remote opening; review the location policy before applying.`,
+      url,
+      postedAt: new Date().toISOString(),
+      active: true,
+      remoteScope,
+      remoteEvidence
+    });
+    if (jobs.length >= 40) break;
+  }
+  return { source: 'Remote.co', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+}
+
+async function fetchRemoteCo(terms) {
+  return cached(
+    `remote-co:${terms.join('|')}`,
+    () =>
+      scrapeRemoteCoBoard(terms).catch(() =>
+        scrapeSitemapSource(
+          'Remote.co',
+          ['https://remote.co/latest-jobs-sitemap.xml', 'https://www.remote.co/latest-jobs-sitemap.xml'],
+          terms,
+          5_000
+        )
+      )
+  );
+}
+
+const ROUTES = {
+  '/api/relay/himalayas': fetchHimalayas,
+  '/api/relay/elearning-industry': fetchElearningIndustry,
+  '/api/relay/tes': fetchTes,
+  '/api/relay/remote-co': fetchRemoteCo
+};
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
+    if (request.method !== 'GET') {
+      return json(405, { error: 'Method not allowed' });
+    }
+    if (url.pathname === '/' || url.pathname === '/api/health') {
+      return json(200, { ok: true, service: 'gmp-jobpilot-relay', time: new Date().toISOString() });
+    }
+    if (url.pathname === '/api/relay/higheredjobs') {
+      try {
+        const result = await fetchHigherEdJobs();
+        return json(200, result);
+      } catch (error) {
+        return json(502, { source: 'HigherEdJobs', status: 'error', message: String(error?.message || error), jobs: [] });
+      }
+    }
+    const handler = ROUTES[url.pathname];
+    if (!handler) return json(404, { error: 'Unknown relay endpoint' });
+    const terms = termsFrom(url);
+    try {
+      const result = await handler(terms);
+      return json(200, result);
+    } catch (error) {
+      return json(502, { source: url.pathname.split('/').pop(), status: 'error', message: String(error?.message || error), jobs: [] });
+    }
+  }
+};
