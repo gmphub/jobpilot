@@ -33,3 +33,15 @@ Note: git history still contains the scrubbed PII (it is in old commits). Rewrit
 8. **CSP meta tag** in `index.html` — deferred: a wrong policy breaks the feed/Firebase; needs a pass with `vite build` + browser verification. `frame-ancestors 'none'` alone is safe to add.
 9. **Firestore rules** are in-repo and correct-looking (per-user `users/{uid}/workspace/main` only) but must match what is deployed in the Firebase console — verify via console or `firebase deploy --only firestore:rules`.
 10. **Gist deletion is not reversible** and its backup on Desktop is the only copy; move or delete it per the owner's preference.
+
+## 2026-12-09 addendum — post-merge verification
+
+PRs merged: #38 (PII scrub + branch protection base), #44–#55 (audit follow-ups, source revive, relay).
+
+- **Firestore workspace-too-large fix verified in the live app** (badge → Synced; round-trip write confirmed after cache clear).
+- **Relay live**: `jobpilot-relay.cyclicgmp.workers.dev`; relayed sources verified from inside the live app (Remote.co, HigherEdJobs, eLearning Industry, TES, Remote Leaf 200 → 65 relevant). Himalayas throttled from CF egress; partial/empty is the current state, documented.
+- **Sync resilience**: lean payload (~330 KB) under the documented Firestore 1 MiB doc limit; local keeps full descriptions.
+- **Not done / needs owner**: repo visibility decision (public + scrubbed PII vs private + alternate hosting), license, react-router v7 upgrade, divergence between `scan.mjs` scoring and the app's, dead daily-scan settings, CSP meta, board items #4–#9 in the original audit (scorer divergence, tests, docs).
+- **Agent attribution**: local commits carry `Gian Mario Pintus <gmpintus@g-MM.local>`; PRs/UI show `gmphub`. A bot identity is not yet configured.
+
+**Backup note:** `~/Desktop/jobpilot-backup-pre-delete-2026-12-08.json` retains the pre-delete Gist snapshot — owner to delete once satisfied (it contains personal data). Local `dist/` is stale; rebuild before local serving.

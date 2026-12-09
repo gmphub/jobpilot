@@ -53,3 +53,19 @@
 ## Status
 
 Items 1–10 are implemented and verified with the typecheck, logic, relevance-feedback, sync-merge and build gates. Firebase propagation still needs an authenticated three-browser smoke test after deployment; scheduled scans intentionally remain artifact-only and do not write to Firebase.
+
+## 11. 2026-12-09 status (external audit pass + relay deployment)
+
+- [x] Gist backup **deleted** (verified 404); Firebase is the only sync path.
+- [x] PII removed from tracked source/docs; portfolio links kept deliberately (owner's public brand).
+- [x] Branch protection on `main`: PR + quality gate required, admins included, no force-push.
+- [x] Dependabot + CODEOWNERS added; PR #38 merged.
+- [x] Source feeds fixed: We Work Remotely (customer-support + design), Remote Leaf (sitemap scraper), Remotive (fixed-but-limited), dead sources disabled with a migration forcing them off, customer-support relevance family added (EN/IT/PT). See `docs/source-audit-2026-12-08.md`.
+- [x] Firestore document-too-large sync failure fixed (lean payload, merge-tolerant); verified live (PR #51).
+- [x] Cloudflare relay deployed (`jobpilot-relay.cyclicgmp.workers.dev`); proxyUrl configurable in Settings → Source directory; relayed sources verified live (Remote.co, HigherEdJobs, eLearning Industry, TES, Remote Leaf).
+- [ ] Himalayas still 429-throttled from Cloudflare egress — needs Fly.io/Render or acceptance (owner decision).
+- [ ] README/plan.md privacy wording vs. Firebase (see HANDOFF.md §7).
+- [ ] Regression tests for the sync merge (mocked Firestore snapshots).
+- [ ] Board triage in `docs/` (items 4–9 in `AUDIT-FOLLOWUP-2026-12-08.md`).
+- [ ] Decide: repo private (needs paid Pages or Firebase/Cloudflare hosting) vs history scrub vs accept public.
+- [ ] Project board (https://github.com/users/gmphub/projects/4) cannot be updated by agents without `project` scope on the token; see issue #44 for the tracked list.
