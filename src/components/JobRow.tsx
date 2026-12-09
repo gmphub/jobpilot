@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import type { Job } from '../types';
+import type { Job, NotRelevantReason } from '../types';
 import { daysAgo, truncate } from '../lib/text';
 import { ScoreRing } from './ScoreRing';
 import { ScopeTag, StatusPill } from './Badges';
+import { NotRelevantMenu } from './NotRelevantMenu';
 
 export function competencyLevel(title: string): string {
   const value = title.toLowerCase();
@@ -32,7 +33,7 @@ interface Props {
   active?: boolean;
   compact?: boolean;
   position?: number;
-  onNotRelevant?: (id: string) => void;
+  onNotRelevant?: (id: string, reason: NotRelevantReason) => void;
 }
 
 export function JobRow({ job, active, compact, position, onNotRelevant }: Props) {
@@ -73,15 +74,14 @@ export function JobRow({ job, active, compact, position, onNotRelevant }: Props)
         <Link className="btn btn-ghost btn-sm" to={`/jobs/${encodeURIComponent(job.id)}`}>
           Open
         </Link>
-        <button className="btn btn-ghost btn-sm" onClick={(event) => {
-          event.stopPropagation();
-          if (confirm('Mark as not relevant? Future similar titles will be hidden.')) {
-            if (onNotRelevant) onNotRelevant(job.id);
-            else window.dispatchEvent(new CustomEvent('mark-not-relevant', { detail: job.id }));
-          }
-        }}>
-          Not relevant
-        </button>
+        <span onClick={(event) => event.stopPropagation()}>
+          <NotRelevantMenu
+            onSelect={(reason) => {
+              if (onNotRelevant) onNotRelevant(job.id, reason);
+              else window.dispatchEvent(new CustomEvent('mark-not-relevant', { detail: { id: job.id, reason } }));
+            }}
+          />
+        </span>
       </div>
     </article>
   );

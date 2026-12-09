@@ -3,15 +3,17 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
+import { NotRelevantMenu } from '../components/NotRelevantMenu';
 import { Modal } from '../components/Modal';
 import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
+import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
-import type { Job, RemoteScope } from '../types';
+import type { Job, NotRelevantReason, RemoteScope } from '../types';
 
 type ScopeFilter = 'all' | RemoteScope;
 
@@ -60,16 +62,11 @@ export function Feed() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeId]);
 
-  // Listen for 'Not relevant' from JobRow
-  useEffect(() => {
-    const handleNotRelevant = (event: CustomEvent<string>) => {
-      markJobNotRelevant(event.detail);
-      toast('Removed — future similar unrelated titles will be filtered');
-      setActiveId(null);
-    };
-    window.addEventListener('mark-not-relevant', handleNotRelevant as EventListener);
-    return () => window.removeEventListener('mark-not-relevant', handleNotRelevant as EventListener);
-  }, [markJobNotRelevant]);
+  const handleNotRelevant = (id: string, reason: NotRelevantReason) => {
+    markJobNotRelevant(id, reason);
+    toast(`Marked not relevant: ${reasonLabel(reason)} — similar roles will be filtered`);
+    setActiveId(null);
+  };
 
   const sources = useMemo(
     () => [...new Set([...jobs.map((job) => job.source), ...(lastScan?.sources.map((item) => item.name) ?? [])])].sort(),
@@ -201,7 +198,7 @@ export function Feed() {
             <div className="job-list">
               {filtered.map((job, index) => (
                 <div key={job.id} onClick={() => setActiveId(job.id)}>
-                  <JobRow job={job} active={active?.id === job.id} position={index + 1} />
+                  <JobRow job={job} active={active?.id === job.id} position={index + 1} onNotRelevant={handleNotRelevant} />
                 </div>
               ))}
             </div>
@@ -230,11 +227,7 @@ export function Feed() {
             <Preview
               job={active}
               onDismiss={() => updateJob(active.id, { status: 'dismissed' })}
-              onNotRelevant={() => {
-                markJobNotRelevant(active.id);
-                toast('Removed — future similar unrelated titles will be filtered');
-                setActiveId(null);
-              }}
+              onNotRelevant={(reason: NotRelevantReason) => handleNotRelevant(active.id, reason)}
               onApply={() => navigate(`/apply/${encodeURIComponent(active.id)}`)}
             />
           ) : null}
@@ -255,7 +248,7 @@ export function Feed() {
   );
 }
 
-function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismiss: () => void; onNotRelevant: () => void; onApply: () => void }) {
+function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismiss: () => void; onNotRelevant: (reason: NotRelevantReason) => void; onApply: () => void }) {
   return (
     <div className="card card-pad">
       <div className="row-between mb-16">
@@ -294,9 +287,7 @@ function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismi
         <Link className="btn" to={`/jobs/${encodeURIComponent(job.id)}`}>
           Open workspace
         </Link>
-        <button className="btn btn-ghost btn-sm" onClick={onNotRelevant}>
-          Not relevant
-        </button>
+        <NotRelevantMenu onSelect={onNotRelevant} />
         <button className="btn btn-ghost btn-sm" onClick={onDismiss}>
           Dismiss
         </button>

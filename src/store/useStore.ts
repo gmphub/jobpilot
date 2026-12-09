@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
+import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs, filterRelevant } from '../lib/sources';
 import { isExcludedByFeedback, rescoreJobs, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
+import { reasonLabel } from '../lib/notRelevant';
 
 const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
 
@@ -322,7 +323,7 @@ interface StoreActions {
   syncSourceActivity: (activity: Record<string, string[]>) => void;
   updateJob: (id: string, patch: Partial<Job>) => void;
   setJobStatus: (id: string, status: JobStatus) => void;
-  markJobNotRelevant: (id: string) => void;
+  markJobNotRelevant: (id: string, reason?: NotRelevantReason) => void;
   markJobApplied: (id: string, options?: { applicationUrl?: string; at?: string }) => void;
   removeJob: (id: string) => void;
   saveTailored: (id: string, summary: string, bullets: TailoredBullet[]) => void;
@@ -469,21 +470,26 @@ export const useStore = create<Store>()(
           })
         })),
 
-      markJobNotRelevant: (id) =>
+      markJobNotRelevant: (id, reason) =>
         set((state) => {
           const job = state.jobs.find((item) => item.id === id);
           if (!job) return state;
           const at = new Date().toISOString();
+          const choice: NotRelevantReason = reason ?? 'role';
+          // Only role-fit reasons should generalise to similar titles; others are one-off judgments.
+          const learnSignals = choice === 'role' || choice === 'other' ? titleSignalsForFeedback(job.title) : [];
+          const reasonText = reasonLabel(choice);
           const feedback: RelevanceFeedback = {
             jobId: job.id,
             company: job.company,
             title: job.title,
-            titleSignals: titleSignalsForFeedback(job.title),
-            createdAt: at
+            titleSignals: learnSignals,
+            createdAt: at,
+            reason: choice
           };
-          const label = feedback.titleSignals.length
-            ? `Marked unrelated; future “${feedback.titleSignals.join(', ')}” titles will be hidden`
-            : 'Marked unrelated; this posting will stay hidden';
+          const label = learnSignals.length
+            ? `Marked not relevant (${reasonText.toLowerCase()}); future “${learnSignals.join(', ')}” titles will be hidden`
+            : `Marked not relevant (${reasonText.toLowerCase()}); this posting will stay hidden`;
           return {
             irrelevantFeedback: [
               ...state.irrelevantFeedback.filter((item) => item.jobId !== id),
