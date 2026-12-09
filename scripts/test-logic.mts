@@ -16,7 +16,7 @@ const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
 const { defaultCv } = await import('../src/store/useStore.ts');
-const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, prepareApplicationDraft, draftReady, validateApplicationConfig } = await import('../src/lib/applicationAssistant.ts');
+const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, prepareApplicationDraft, draftReady, validateApplicationConfig } = await import('../src/lib/applicationAssistant.ts');
 
 assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
 for (const title of [
@@ -79,6 +79,8 @@ console.log('\n--- SAMPLE LETTER ---\n' + generateCoverLetter(STARTER_JOBS[0], d
 const worldwideDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv]);
 if (worldwideDraft.decision.fallback || worldwideDraft.decision.matchedRuleId !== 'learning-experience-design') throw new Error('Rule evaluator did not select the expected LXD rule');
 if (!worldwideDraft.evidence.length || worldwideDraft.evidence.every((item) => item.kind !== 'decision')) throw new Error('Application draft has no decision evidence');
+if (!worldwideDraft.evidence.some((item) => item.kind === 'upload')) throw new Error('Draft must record an upload-ready evidence entry for the selected CV');
+if (!worldwideDraft.uploads.every((upload) => upload.status === 'ready' && upload.assetId)) throw new Error('Upload entries must carry asset ids and ready status');
 if (draftReady(worldwideDraft)) throw new Error('Draft should not be ready before answer approval and required checks');
 const previousApplication = {
   ...STARTER_JOBS[0],
@@ -88,6 +90,11 @@ const previousApplication = {
   timeline: [{ id: 'previous-application', date: '2026-12-07T07:00:00.000Z', label: 'Application sent' }]
 };
 if (findDuplicateApplication(STARTER_JOBS[0], [previousApplication])?.id !== previousApplication.id) throw new Error('Canonical URL duplicate was not detected');
+const uploadId = worldwideDraft.uploads[0]?.id;
+if (!uploadId) throw new Error('Expected an upload entry for the selected CV');
+const confirmedDraft = markUploadUploaded(worldwideDraft, uploadId);
+if (confirmedDraft.uploads[0]?.status !== 'uploaded') throw new Error('Upload was not marked uploaded');
+if (!confirmedDraft.evidence.some((item) => item.id.startsWith('upload:uploaded:'))) throw new Error('Upload confirmation evidence missing');
 const duplicateDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv], DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG, [previousApplication]);
 if (duplicateDraft.state !== 'duplicate-suspected' || duplicateDraft.checks.find((item) => item.key === 'duplicateApplication')?.status !== 'blocker') throw new Error('Duplicate application did not block ATS preparation');
 const invalidConfig = {
