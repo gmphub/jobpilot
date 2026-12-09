@@ -24,6 +24,20 @@ export function downloadDataUrl(filename: string, dataUrl: string): void {
   anchor.remove();
 }
 
+/** Open an uploaded PDF in its own viewer so the browser can print the original bytes unchanged. */
+export function openDataUrlForPrint(title: string, dataUrl: string): boolean {
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return false;
+  printWindow.document.title = title;
+  printWindow.document.body.style.margin = '0';
+  const frame = printWindow.document.createElement('iframe');
+  frame.title = title;
+  frame.src = dataUrl;
+  frame.style.cssText = 'display:block;width:100vw;height:100vh;border:0;';
+  printWindow.document.body.appendChild(frame);
+  return true;
+}
+
 export async function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);

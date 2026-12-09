@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Check, Copy, FileDown, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
-import { copyText, downloadDataUrl, downloadText, escapeHtml, savePdf } from '../lib/export';
+import { copyText, downloadDataUrl, downloadText, escapeHtml, openDataUrlForPrint, savePdf } from '../lib/export';
 import { toast } from '../components/Toast';
 import { extractPdfText } from '../lib/pdf';
 import type { CVCategory, Experience, Profile, TailoredBullet } from '../types';
@@ -157,6 +157,18 @@ export function CVStudio() {
     toast('Original CV downloaded without conversion');
   }
 
+  function printOriginalCv(cv: typeof cvs[number]) {
+    if (!cv.localDataUrl) {
+      toast('The original upload is not available in this browser');
+      return;
+    }
+    if (openDataUrlForPrint(cv.fileName ?? cv.label, cv.localDataUrl)) {
+      toast('Original CV opened at full fidelity — use the PDF viewer print action');
+    } else {
+      toast('The browser blocked the original CV window; use Download original instead');
+    }
+  }
+
   return (
     <div className="page">
       <header className="page-head">
@@ -183,12 +195,14 @@ export function CVStudio() {
             </select>
           ) : null}
           <button className="btn btn-ghost" onClick={saveCvPdf}>
-            <FileDown size={14} /> Save PDF
+            <FileDown size={14} /> Save profile PDF
           </button>
           {cvs.find((cv) => cv.id === saveFromCv)?.localDataUrl ? (
-            <button className="btn btn-ghost" onClick={() => downloadOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
-              <FileDown size={14} /> Original file
-            </button>
+            <><button className="btn btn-ghost" onClick={() => printOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
+              <FileDown size={14} /> Print original
+            </button><button className="btn btn-ghost" onClick={() => downloadOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
+              <FileDown size={14} /> Download original
+            </button></>
           ) : null}
           <button className="btn" onClick={saveMaster} disabled={!dirty}>
             <Check size={14} /> Save master
@@ -562,7 +576,7 @@ export function CVStudio() {
                       <Copy size={12} /> Copy
                     </button>
                     <button className="btn btn-ghost btn-sm" onClick={saveCvPdf}>
-                      <FileDown size={12} /> PDF
+                      <FileDown size={12} /> Profile PDF
                     </button>
                   </div>
                 </div>
