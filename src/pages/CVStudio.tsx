@@ -36,7 +36,7 @@ export function CVStudio() {
   const [folderBusy, setFolderBusy] = useState(false);
   const folderSupported = isCvFolderSupported();
 
-  const jobId = params.get('job') ?? jobs[0]?.id ?? '';
+  const jobId = params.get('job') ?? '';
   const job = jobs.find((item) => item.id === jobId);
   const [summary, setSummary] = useState('');
   const [bullets, setBullets] = useState<TailoredBullet[]>([]);
