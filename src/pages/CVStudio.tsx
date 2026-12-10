@@ -7,7 +7,7 @@ import { copyText, downloadText } from '../lib/export';
 import { connectCvFolder, disconnectCvFolder, downloadCvAsset, getConnectedFolderName, isCvFolderSupported, listCvPdfs, readCvPdf } from '../lib/cvFolder';
 import { toast } from '../components/Toast';
 import { extractPdfText } from '../lib/pdf';
-import type { CVCategory, Experience, Profile, TailoredBullet } from '../types';
+import type { CVAsset, CVCategory, Experience, Profile, TailoredBullet } from '../types';
 
 function categoryForFileName(name: string): CVCategory {
   if (/teacher|teaching/i.test(name)) return 'teacher';
@@ -84,8 +84,18 @@ export function CVStudio() {
     try { extractedText = file.type === 'application/pdf' ? await extractPdfText(file) : await file.text(); } catch { toast('CV added, but text extraction was not available'); }
     const localDataUrl = await new Promise<string>((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : ''); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
     const now = new Date().toISOString();
-    upsertCv({ id: `cv:${Date.now()}`, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now });
-    toast(`${file.name} added to CV library`);
+    const cvId = `cv:${Date.now()}`;
+    // Try to upload to Firebase Storage so this CV syncs across browsers
+    let storageUrl = '';
+    try {
+      const { uploadCv } = await import('../lib/cvStorage');
+      const cv: CVAsset = { id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now };
+      storageUrl = await uploadCv(cv, localDataUrl, file.name);
+    } catch {
+      toast('CV added locally — sign in to sync across browsers');
+    }
+    upsertCv({ id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, storageUrl: storageUrl || undefined, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now });
+    toast(`${file.name} added to CV library${storageUrl ? ' — synced to cloud' : ''}`);
   }
 
   function generate() {

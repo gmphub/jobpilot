@@ -71,6 +71,8 @@ export interface CVAsset {
   /** The CV treated as the default outgoing file (falls back to the Learning Experience CV, then the first CV). */
   isMaster?: boolean;
   localDataUrl?: string;
+  /** Firebase Storage download URL for the CV binary (syncs across browsers). */
+  storageUrl?: string;
   extractedText?: string;
   profile: Profile;
   active: boolean;

@@ -83,6 +83,7 @@ function validateRemoteState(data: unknown): Partial<AppState> | undefined {
   if (state.irrelevantFeedback !== undefined && !Array.isArray(state.irrelevantFeedback)) return undefined;
   const remote = state as Partial<AppState>;
   if (Array.isArray(remote.cvs)) {
+    // Keep storageUrl (small) but strip localDataUrl (large) to stay under 1 MiB doc limit
     remote.cvs = remote.cvs.map(({ localDataUrl: _localDataUrl, ...cv }) => cv);
   }
   return remote;
