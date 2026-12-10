@@ -109,10 +109,16 @@ export function CVStudio() {
   }
 
   function saveCvPdf() {
-    // Use the selected CV's profile if one is selected, otherwise use the draft
-    const profileToSave = cvs.find((cv) => cv.id === saveFromCv)?.profile ?? draft;
-    const p = profileToSave;
     const selected = cvs.find((cv) => cv.id === saveFromCv);
+    // Uploaded CV selected: hand back the original file untouched, under its original name.
+    if (selected?.localDataUrl) {
+      downloadDataUrl(selected.localDataUrl, selected.fileName ?? selected.label);
+      toast('Original CV downloaded');
+      return;
+    }
+    // Master / tailored CV: generate a fresh vector PDF from the profile.
+    const profileToSave = selected?.profile ?? draft;
+    const p = profileToSave;
     const safeName = (selected?.label || `${p.name} - CV`).replace(/\.pdf$/i, '').trim() || 'CV';
     try {
       const bulletsByExperience = new Map<string, string[]>();
