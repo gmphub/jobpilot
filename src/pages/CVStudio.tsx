@@ -179,8 +179,9 @@ export function CVStudio() {
       // Default master: the Learning Experience CV, else the first folder CV.
       const after = useStore.getState().cvs;
       if (!after.some((cv) => cv.isMaster)) {
-        const auto = after.find((cv) => cv.source === 'folder' && /learning[\s_-]*experience/i.test(cv.fileName ?? ''))
-          ?? after.find((cv) => cv.source === 'folder');
+        // Prefer Learning Experience CV regardless of source (folder/upload), else first real CV
+        const auto = after.find((cv) => cv.id !== 'cv-master-default' && /learning[\s_-]*experience/i.test(cv.fileName ?? ''))
+          ?? after.find((cv) => cv.id !== 'cv-master-default');
         if (auto) useStore.getState().updateCv(auto.id, { isMaster: true });
       }
       if (requestPermission) toast(`CV folder synced — ${entries.length} PDF${entries.length === 1 ? '' : 's'}`);
@@ -325,7 +326,7 @@ export function CVStudio() {
                     <span className="row">
                       <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
                       {hasBytes && <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button>}
-                      {cv.source === 'folder' && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
+                      {cv.id !== 'cv-master-default' && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
                     </span>
                   </div>;
                 })}
