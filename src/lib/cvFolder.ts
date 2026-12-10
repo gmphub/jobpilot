@@ -12,6 +12,7 @@
  */
 import type { CVAsset } from '../types';
 import { downloadDataUrl } from './export';
+import { fetchCvBinary } from './cvCloud';
 
 const DB_NAME = 'jobpilot-files';
 const STORE = 'handles';
@@ -167,7 +168,9 @@ export async function downloadCvAsset(cv: CVAsset): Promise<'ok' | 'unavailable'
   }
   if (cv.storageUrl) {
     try {
-      const blob = await (await fetch(cv.storageUrl)).blob();
+      const response = await fetchCvBinary(cv.storageUrl);
+      if (!response.ok) return 'unavailable';
+      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;

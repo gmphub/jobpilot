@@ -48,5 +48,8 @@ jobs:
       - name: Run relevance and persistence tests
         run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts
 
+      - name: Run CV worker tests
+        run: pnpm exec tsx scripts/test-cv-worker.mts
+
       - name: Build production bundle
         run: pnpm build

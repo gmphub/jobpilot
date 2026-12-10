@@ -85,7 +85,7 @@ export function CVStudio() {
     const localDataUrl = await new Promise<string>((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : ''); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
     const now = new Date().toISOString();
     const cvId = `cv:${Date.now()}`;
-    // Try to upload to Firebase Storage so this CV syncs across browsers
+    // Try to upload to cloud storage so this CV syncs across browsers
     let storageUrl = '';
     try {
       const { uploadCv } = await import('../lib/cvStorage');
@@ -229,11 +229,24 @@ export function CVStudio() {
 
   async function downloadOriginalCv(cv: typeof cvs[number]) {
     const ok = await downloadCvAsset(cv);
-    toast(ok === 'ok' ? `Saved ${cv.fileName ?? cv.label}` : 'Not available — connect the CV folder first');
+    toast(ok === 'ok' ? `Saved ${cv.fileName ?? cv.label}` : 'Original PDF not available — sign in or connect the CV folder');
+  }
+
+  /** Deleting a CV should also drop its cloud copy, so R2 does not keep orphans. */
+  async function removeCvCloud(cv: typeof cvs[number]) {
+    if (!cv.storageUrl) return;
+    try {
+      const { deleteCvStorage } = await import('../lib/cvStorage');
+      await deleteCvStorage(cv);
+    } catch {
+      // the library entry is gone either way — a leftover object is harmless
+    }
   }
 
   function hasOriginalBytes(cv: typeof cvs[number]) {
-    return Boolean(cv.localDataUrl || cv.source === 'folder');
+    // A CV synced from another browser arrives with only a cloud URL —
+    // the bytes still exist, so the original PDF must stay downloadable.
+    return Boolean(cv.localDataUrl || cv.storageUrl || cv.source === 'folder');
   }
 
   function preferredOriginalCv() {
@@ -329,7 +342,7 @@ export function CVStudio() {
               <input id="cv-upload" className="hidden" type="file" accept=".pdf,.doc,.docx,.txt" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadCv(file); event.currentTarget.value = ''; }} />
               <div className="stack-sm mb-16">
                 {cvs.map((cv) => {
-                  const hasBytes = cv.localDataUrl || cv.source === 'folder';
+                  const hasBytes = cv.localDataUrl || cv.storageUrl || cv.source === 'folder';
                   const isBuiltinMaster = cv.id === 'cv-master-default';
                   const badge = cv.source === 'folder' ? (
                     <span className="tag tag-tiny" style={{marginRight:4}}>folder</span>
@@ -347,7 +360,7 @@ export function CVStudio() {
                       <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
                       {hasBytes && <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button>}
                       {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
-                      {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) removeCv(cv.id); }}><Trash2 size={12} /></button>}
+                      {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) { removeCv(cv.id); void removeCvCloud(cv); } }}><Trash2 size={12} /></button>}
                     </span>
                   </div>;
                 })}
@@ -699,7 +712,7 @@ export function CVStudio() {
                       <Copy size={12} /> Copy
                     </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => {
-                      if (selectedCv && (selectedCv.localDataUrl || selectedCv.source === 'folder')) void downloadOriginalCv(selectedCv);
+                      if (selectedCv && (selectedCv.localDataUrl || selectedCv.storageUrl || selectedCv.source === 'folder')) void downloadOriginalCv(selectedCv);
                       else toast('No original PDF is available to save');
                     }}>
                       <FileDown size={12} /> Save original PDF
