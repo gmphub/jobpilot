@@ -1,7 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { initializeFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCyUWr8fCdtoZtyyuRRQDuJIjSpT3IaJAM',
@@ -20,4 +19,3 @@ export const firebaseAuth = getAuth(app);
 // rather than rejecting the entire authenticated transaction at runtime.
 export const firebaseDb = initializeFirestore(app, { ignoreUndefinedProperties: true });
 
-export const firebaseStorage = getStorage(app);
