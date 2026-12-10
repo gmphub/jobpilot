@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Copy, FileDown, FolderOpen, RefreshCw, Star, Upload, Wand2 } from 'lucide-react';
+import { Check, Copy, FileDown, FolderOpen, RefreshCw, Star, Trash2, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
 import { copyText, downloadText } from '../lib/export';
@@ -48,6 +48,7 @@ export function CVStudio() {
   const result = useMemo(() => (job ? tailorCV(job, tailoringProfile) : undefined), [job, tailoringProfile]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     void getConnectedFolderName().then((name) => {
       setFolderName(name);
       if (name) void syncFolderCvs(false);
@@ -335,6 +336,7 @@ export function CVStudio() {
                       <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
                       {hasBytes && <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button>}
                       {cv.id !== 'cv-master-default' && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
+                      {cv.id !== 'cv-master-default' && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) removeCv(cv.id); }}><Trash2 size={12} /></button>}
                     </span>
                   </div>;
                 })}
