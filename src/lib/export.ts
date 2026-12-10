@@ -16,6 +16,25 @@ export function downloadJson(filename: string, data: unknown): void {
 
 /** Download a locally stored upload without decoding, resizing, or rebuilding its contents. */
 export function downloadDataUrl(filename: string, dataUrl: string): void {
+  // FileReader stores uploads as base64 data URLs. Turning that base64 into a
+  // Blob preserves every byte while using the browser's normal download path.
+  // This is more reliable than asking the browser to download a data: URL.
+  const match = dataUrl.match(/^data:([^;,]+)(;base64)?,(.*)$/);
+  if (match) {
+    const [, mimeType, encoding, payload] = match;
+    const bytes = encoding
+      ? Uint8Array.from(atob(payload), (character) => character.charCodeAt(0))
+      : new TextEncoder().encode(decodeURIComponent(payload));
+    const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    return;
+  }
   const anchor = document.createElement('a');
   anchor.href = dataUrl;
   anchor.download = filename;
