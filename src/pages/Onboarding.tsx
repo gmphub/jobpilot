@@ -12,6 +12,7 @@ export function Onboarding() {
   const profile = useStore((state) => state.profile);
   const updateProfile = useStore((state) => state.updateProfile);
   const updateSettings = useStore((state) => state.updateSettings);
+  const upsertCv = useStore((state) => state.upsertCv);
   const settings = useStore((state) => state.settings);
   const { run } = useScan();
 
@@ -20,6 +21,7 @@ export function Onboarding() {
   const [email, setEmail] = useState(profile.email);
   const [location, setLocation] = useState(profile.location);
   const [cvText, setCvText] = useState('');
+  const [originalCv, setOriginalCv] = useState<{ fileName: string; mimeType: string; size: number; localDataUrl: string } | null>(null);
   const [detected, setDetected] = useState<string[]>([]);
   const [titles, setTitles] = useState<string[]>(profile.targetTitles);
   const [reading, setReading] = useState(false);
@@ -28,6 +30,13 @@ export function Onboarding() {
   async function readPdf(file: File) {
     setReading(true);
     try {
+      const localDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('The PDF could not be stored'));
+        reader.onerror = () => reject(reader.error ?? new Error('The PDF could not be stored'));
+        reader.readAsDataURL(file);
+      });
+      setOriginalCv({ fileName: file.name, mimeType: file.type || 'application/pdf', size: file.size, localDataUrl });
       const text = await extractPdfText(file);
       setCvText(text);
       const lower = text.toLowerCase();
@@ -46,13 +55,33 @@ export function Onboarding() {
   }
 
   function finish() {
-    updateProfile({
+    const now = new Date().toISOString();
+    const nextProfile = {
       name,
       email,
       location,
       skills: [...new Set([...detected, ...profile.skills])],
-      targetTitles: titles
-    });
+      targetTitles: titles,
+      updatedAt: now
+    };
+    updateProfile(nextProfile);
+    if (originalCv) {
+      upsertCv({
+        id: `cv:${Date.now()}`,
+        label: originalCv.fileName,
+        category: 'lxd',
+        fileName: originalCv.fileName,
+        mimeType: originalCv.mimeType,
+        size: originalCv.size,
+        localDataUrl: originalCv.localDataUrl,
+        extractedText: cvText,
+        profile: { ...profile, ...nextProfile },
+        active: true,
+        defaultForCategories: ['lxd', 'general'],
+        createdAt: now,
+        updatedAt: now
+      });
+    }
     updateSettings({ onboardingComplete: true });
     navigate('/');
     if (scanNow) setTimeout(() => run(true), 400);
@@ -127,8 +156,8 @@ export function Onboarding() {
               Bring your CV in.
             </h1>
             <p className="page-lede mb-16">
-              Drop the PDF and JobPilot extracts the text locally to detect your skills and target titles. You can also
-              paste the text, or skip and fill it in later.
+              Drop the PDF and JobPilot keeps the original file unchanged for saving and sending. Text is extracted locally
+              only for search and profile analysis.
             </p>
             <label className="card card-pad row" style={{ cursor: 'pointer', borderStyle: 'dashed', justifyContent: 'center' }}>
               <FileUp size={18} />

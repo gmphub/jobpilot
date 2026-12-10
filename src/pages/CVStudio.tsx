@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Check, Copy, FileDown, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
-import { copyText, downloadDataUrl, downloadText, escapeHtml, openDataUrlForPrint, savePdf } from '../lib/export';
+import { copyText, downloadDataUrl, downloadText } from '../lib/export';
 import { toast } from '../components/Toast';
 import { extractPdfText } from '../lib/pdf';
 import type { CVCategory, Experience, Profile, TailoredBullet } from '../types';
@@ -22,7 +22,7 @@ export function CVStudio() {
   const [tab, setTab] = useState<'master' | 'tailor'>('master');
   const [draft, setDraft] = useState<Profile>(profile);
   const [dirty, setDirty] = useState(false);
-  const [saveFromCv, setSaveFromCv] = useState<string | null>(null); // CV id to save PDF from
+  const [saveFromCv, setSaveFromCv] = useState<string | null>(null); // CV id to save original PDF from
 
   const jobId = params.get('job') ?? jobs[0]?.id ?? '';
   const job = jobs.find((item) => item.id === jobId);
@@ -32,6 +32,7 @@ export function CVStudio() {
 
   const selectedCvId = job?.selectedCvId ?? cvs.find((cv) => cv.defaultForCategories.includes('lxd'))?.id;
   const selectedCv = cvs.find((cv) => cv.id === selectedCvId);
+  const selectedOriginalCv = cvs.find((cv) => cv.id === saveFromCv && cv.localDataUrl) ?? cvs.find((cv) => cv.localDataUrl);
   const tailoringProfile = selectedCv?.profile ?? profile;
   const result = useMemo(() => (job ? tailorCV(job, tailoringProfile) : undefined), [job, tailoringProfile]);
 
@@ -107,47 +108,6 @@ export function CVStudio() {
     return lines.join('\n');
   }
 
-  async function saveCvPdf() {
-    // Use the selected CV's profile if one is selected, otherwise use the draft
-    const profileToSave = cvs.find((cv) => cv.id === saveFromCv)?.profile ?? draft;
-    const p = profileToSave;
-    const html = `
-      <div class="cv-page">
-        <header class="cv-header">
-          <div><h1>${escapeHtml(p.name)}</h1><div class="cv-headline">${escapeHtml(p.headline)}</div></div>
-          <div class="cv-contact">${[p.location, p.email, p.phone].filter(Boolean).map(escapeHtml).join('<br>')}</div>
-        </header>
-        <div class="cv-columns">
-          <main class="cv-main">
-            <h2>Professional profile</h2><p>${escapeHtml(p.summary)}</p>
-            <h2>Professional experience</h2>
-            ${p.experiences.map((experience) => {
-              const chosen = generated ? bullets.filter((bullet) => bullet.experienceId === experience.id) : [];
-              const list = (chosen.length ? chosen.map((bullet) => bullet.text) : experience.bullets).map((text) => `<li>${escapeHtml(text)}</li>`).join('');
-              return `<div class="cv-role"><strong>${escapeHtml(experience.role)}</strong><br><span class="cv-period">${escapeHtml(experience.period)} · ${escapeHtml(experience.location)}</span><ul>${list}</ul></div>`;
-            }).join('')}
-            <h2>Education</h2>${p.education.map((education) => `<p>${escapeHtml(education.period)}<br>${escapeHtml(education.institution)} — ${escapeHtml(education.degree)}</p>`).join('')}
-          </main>
-          <aside class="cv-side">
-            <h2>Online</h2><p>${[p.linkedin, ...(p.portfolio ? p.portfolio.split('·').map((item) => item.trim()) : [])].filter(Boolean).map(escapeHtml).join('<br>')}</p>
-            <h2>Core skills</h2><ul>${p.skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join('')}</ul>
-            <h2>Digital tools</h2><ul>${p.tools.map((tool) => `<li>${escapeHtml(tool)}</li>`).join('')}</ul>
-            <h2>Languages</h2><ul>${p.languages.map((language) => `<li>${escapeHtml(language.name)} — ${escapeHtml(language.level)}</li>`).join('')}</ul>
-            ${p.certifications.length ? `<h2>Certification</h2><ul>${p.certifications.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
-          </aside>
-        </div>
-      </div>
-    `;
-    const selected = cvs.find((cv) => cv.id === saveFromCv);
-    const filename = (selected?.label || `${p.name} — CV`).replace(/\.pdf$/i, '') + '.pdf';
-    try {
-      await savePdf(filename.replace(/\.pdf$/i, ''), html, filename);
-      toast('CV saved as PDF');
-    } catch {
-      toast('Could not create the PDF in this browser');
-    }
-  }
-
   function downloadOriginalCv(cv: typeof cvs[number]) {
     if (!cv.localDataUrl) {
       toast('The original upload is not available in this browser');
@@ -155,18 +115,6 @@ export function CVStudio() {
     }
     downloadDataUrl(cv.fileName ?? cv.label, cv.localDataUrl);
     toast('Original CV downloaded without conversion');
-  }
-
-  function printOriginalCv(cv: typeof cvs[number]) {
-    if (!cv.localDataUrl) {
-      toast('The original upload is not available in this browser');
-      return;
-    }
-    if (openDataUrlForPrint(cv.fileName ?? cv.label, cv.localDataUrl)) {
-      toast('Original PDF opened unchanged — use the viewer print action');
-    } else {
-      toast('The browser blocked the original CV window; use Download original instead');
-    }
   }
 
   return (
@@ -186,23 +134,17 @@ export function CVStudio() {
           <button className="btn btn-ghost" onClick={() => copyText(cvText()).then(() => toast('CV copied'))}>
             <Copy size={14} /> Copy
           </button>
-          {cvs.length > 1 ? (
-            <select className="select" value={saveFromCv ?? ''} onChange={(event) => setSaveFromCv(event.target.value || null)} title="Select CV to save">
-              <option value="">From master CV</option>
-              {cvs.map((cv) => (
-                <option key={cv.id} value={cv.id}>{cv.label}</option>
+          {cvs.some((cv) => cv.localDataUrl) ? (
+            <select className="select" value={selectedOriginalCv?.id ?? ''} onChange={(event) => setSaveFromCv(event.target.value || null)} title="Select original PDF to save">
+              {cvs.filter((cv) => cv.localDataUrl).map((cv) => (
+                <option key={cv.id} value={cv.id}>{cv.fileName ?? cv.label}</option>
               ))}
             </select>
           ) : null}
-          <button className="btn btn-ghost" onClick={saveCvPdf}>
-            <FileDown size={14} /> Save profile PDF
-          </button>
-          {cvs.find((cv) => cv.id === saveFromCv)?.localDataUrl ? (
-            <><button className="btn btn-ghost" onClick={() => printOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
-              <FileDown size={14} /> Open original to print
-            </button><button className="btn btn-ghost" onClick={() => downloadOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
-              <FileDown size={14} /> Download original
-            </button></>
+          {selectedOriginalCv ? (
+            <button className="btn btn-ghost" onClick={() => downloadOriginalCv(selectedOriginalCv)}>
+              <FileDown size={14} /> Save original PDF
+            </button>
           ) : null}
           <button className="btn" onClick={saveMaster} disabled={!dirty}>
             <Check size={14} /> Save master
@@ -227,7 +169,7 @@ export function CVStudio() {
               <p className="hint mb-16">Upload separate CVs for LXD, instructional design, teaching and language roles. Files stay in this browser.</p>
               <input id="cv-upload" className="hidden" type="file" accept=".pdf,.doc,.docx,.txt" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadCv(file); event.currentTarget.value = ''; }} />
               <div className="stack-sm mb-16">
-                {cvs.map((cv) => <div key={cv.id} className="row-between small"><span><strong>{cv.label}</strong><br /><span className="hint">{cv.category} · {cv.fileName ?? 'profile data'}</span></span><span className="row"><label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>{cv.localDataUrl ? <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button> : null}</span></div>)}
+                {cvs.map((cv) => <div key={cv.id} className="row-between small"><span><strong>{cv.fileName ?? cv.label}</strong><br /><span className="hint">{cv.category} · {cv.fileName ?? 'profile data'}</span></span><span className="row"><label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>{cv.localDataUrl ? <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Save original</button> : null}</span></div>)}
               </div>
               <button className="btn btn-ghost btn-sm" onClick={() => document.getElementById('cv-upload')?.click()}><Upload size={13} /> Upload another CV</button>
             </div>
@@ -574,9 +516,6 @@ export function CVStudio() {
                   <div className="row mt-16">
                     <button className="btn btn-ghost btn-sm" onClick={() => copyText(cvText()).then(() => toast('Tailored CV copied'))}>
                       <Copy size={12} /> Copy
-                    </button>
-                    <button className="btn btn-ghost btn-sm" onClick={saveCvPdf}>
-                      <FileDown size={12} /> Profile PDF
                     </button>
                   </div>
                 </div>
