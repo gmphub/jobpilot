@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Copy, FileDown, Upload, Wand2 } from 'lucide-react';
+import { Check, Copy, FileDown, FolderOpen, RefreshCw, Star, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
-import { copyText, downloadDataUrl, downloadText, openDataUrlForPrint } from '../lib/export';
-import { saveCvPdf as saveCvPdfFile } from '../lib/cvPdf';
+import { copyText, downloadText } from '../lib/export';
+import { saveCvPdf as saveCvPdfGenerated } from '../lib/cvPdf';
+import { connectCvFolder, disconnectCvFolder, downloadCvAsset, getConnectedFolderName, isCvFolderSupported, listCvPdfs, openCvAsset, readCvPdf } from '../lib/cvFolder';
 import { toast } from '../components/Toast';
 import { extractPdfText } from '../lib/pdf';
 import type { CVCategory, Experience, Profile, TailoredBullet } from '../types';
+
+function categoryForFileName(name: string): CVCategory {
+  if (/teacher|teaching/i.test(name)) return 'teacher';
+  if (/languag/i.test(name)) return 'language-ability';
+  if (/learning|instruct|design|ux|ui/i.test(name)) return 'lxd';
+  return 'general';
+}
 
 export function CVStudio() {
   const [params, setParams] = useSearchParams();
@@ -17,6 +25,7 @@ export function CVStudio() {
   const updateProfile = useStore((state) => state.updateProfile);
   const updateCv = useStore((state) => state.updateCv);
   const upsertCv = useStore((state) => state.upsertCv);
+  const removeCv = useStore((state) => state.removeCv);
   const updateJob = useStore((state) => state.updateJob);
   const saveTailored = useStore((state) => state.saveTailored);
 
@@ -24,6 +33,9 @@ export function CVStudio() {
   const [draft, setDraft] = useState<Profile>(profile);
   const [dirty, setDirty] = useState(false);
   const [saveFromCv, setSaveFromCv] = useState<string | null>(null); // CV id to save PDF from
+  const [folderName, setFolderName] = useState<string | null>(null);
+  const [folderBusy, setFolderBusy] = useState(false);
+  const folderSupported = isCvFolderSupported();
 
   const jobId = params.get('job') ?? jobs[0]?.id ?? '';
   const job = jobs.find((item) => item.id === jobId);
@@ -35,6 +47,14 @@ export function CVStudio() {
   const selectedCv = cvs.find((cv) => cv.id === selectedCvId);
   const tailoringProfile = selectedCv?.profile ?? profile;
   const result = useMemo(() => (job ? tailorCV(job, tailoringProfile) : undefined), [job, tailoringProfile]);
+
+  useEffect(() => {
+    void getConnectedFolderName().then((name) => {
+      setFolderName(name);
+      if (name) void syncFolderCvs(false);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     setDraft(selectedCv?.profile ?? profile);
@@ -108,18 +128,114 @@ export function CVStudio() {
     return lines.join('\n');
   }
 
-  function saveCvPdf() {
-    const selected = cvs.find((cv) => cv.id === saveFromCv);
-    // Uploaded CV selected: hand back the original file untouched, under its original name.
-    if (selected?.localDataUrl) {
-      downloadDataUrl(selected.localDataUrl, selected.fileName ?? selected.label);
-      toast('Original CV downloaded');
+  const masterCv = () => cvs.find((cv) => cv.isMaster) ?? null;
+
+  async function syncFolderCvs(requestPermission = true) {
+    setFolderBusy(true);
+    try {
+      let entries;
+      try {
+        entries = await listCvPdfs(requestPermission);
+      } catch {
+        if (requestPermission) toast('Could not read the CV folder — permission not granted');
+        return;
+      }
+      const now = new Date().toISOString();
+      const state = useStore.getState();
+      const folderIds = new Set(entries.map((entry) => `cvfolder:${entry.name}`));
+      for (const entry of entries) {
+        const id = `cvfolder:${entry.name}`;
+        const existing = state.cvs.find((cv) => cv.id === id);
+        if (existing) {
+          if (existing.size !== entry.size) updateCv(id, { size: entry.size });
+          continue;
+        }
+        let extractedText = '';
+        try {
+          const file = await readCvPdf(entry.name);
+          if (file.type === 'application/pdf') extractedText = await extractPdfText(file);
+        } catch {
+          // text extraction is best-effort; the bytes are what matters
+        }
+        const category = categoryForFileName(entry.name);
+        upsertCv({
+          id,
+          label: entry.name,
+          category,
+          fileName: entry.name,
+          mimeType: 'application/pdf',
+          size: entry.size,
+          extractedText,
+          profile: useStore.getState().profile,
+          source: 'folder',
+          active: true,
+          isMaster: false,
+          defaultForCategories: [category],
+          createdAt: now,
+          updatedAt: now
+        });
+      }
+      // Folder is the source of truth: drop entries whose file disappeared.
+      for (const cv of useStore.getState().cvs) {
+        if (cv.source === 'folder' && !folderIds.has(cv.id)) removeCv(cv.id);
+      }
+      // Default master: the Learning Experience CV, else the first folder CV.
+      const after = useStore.getState().cvs;
+      if (!after.some((cv) => cv.isMaster)) {
+        const auto = after.find((cv) => cv.source === 'folder' && /learning[\s_-]*experience/i.test(cv.fileName ?? ''))
+          ?? after.find((cv) => cv.source === 'folder');
+        if (auto) useStore.getState().updateCv(auto.id, { isMaster: true });
+      }
+      if (requestPermission) toast(`CV folder synced — ${entries.length} PDF${entries.length === 1 ? '' : 's'}`);
+    } finally {
+      setFolderBusy(false);
+      setFolderName(await getConnectedFolderName());
+    }
+  }
+
+  async function connectFolder() {
+    try {
+      const name = await connectCvFolder();
+      setFolderName(name);
+      toast(`Folder “${name}” connected`);
+      await syncFolderCvs(true);
+    } catch (error) {
+      if ((error as { name?: string })?.name !== 'AbortError') {
+        toast('Could not connect the folder (needs Chrome/Edge and a folder you can pick)');
+      }
+    }
+  }
+
+  async function disconnectFolder() {
+    await disconnectCvFolder();
+    for (const cv of useStore.getState().cvs.filter((item) => item.source === 'folder')) removeCv(cv.id);
+    setFolderName(null);
+    toast('CV folder disconnected — its files were removed from the library');
+  }
+
+  function setMaster(id: string) {
+    for (const cv of cvs) updateCv(cv.id, { isMaster: cv.id === id });
+    toast('Master CV updated');
+  }
+
+  async function handleSaveCvPdf() {
+    // An explicit pick wins, else the master CV. If that is a real file
+    // (upload or folder), hand back the original bytes — never re-render.
+    const chosen = cvs.find((cv) => cv.id === saveFromCv) ?? masterCv();
+    if (chosen && (chosen.localDataUrl || chosen.source === 'folder')) {
+      const ok = await downloadCvAsset(chosen);
+      toast(ok === 'ok' ? `Saved ${chosen.fileName ?? chosen.label}` : 'The CV folder is not connected on this device');
       return;
     }
-    // Master / tailored CV: generate a fresh vector PDF from the profile.
-    const profileToSave = selected?.profile ?? draft;
+    // Otherwise generate a fresh PDF from the editable profile.
+    const profileToSave = chosen?.profile ?? draft;
     const p = profileToSave;
-    const safeName = (selected?.label || `${p.name} - CV`).replace(/\.pdf$/i, '').trim() || 'CV';
+    const rawName = chosen?.fileName && chosen.fileName !== 'profile-editor'
+      ? chosen.fileName
+      : chosen?.label && chosen.id !== 'cv-master-default'
+        ? chosen.label
+        : `${p.name} - CV`;
+    const safeName = rawName.replace(/\.pdf$/i, '').trim() || 'CV';
     try {
       const bulletsByExperience = new Map<string, string[]>();
       if (generated) {
@@ -129,7 +245,7 @@ export function CVStudio() {
           bulletsByExperience.set(bullet.experienceId, list);
         }
       }
-      saveCvPdfFile(p, {
+      saveCvPdfGenerated(p, {
         filename: `${safeName}.pdf`,
         bulletsByExperience: generated ? bulletsByExperience : undefined,
         summaryOverride: generated && summary ? summary : undefined
@@ -140,25 +256,14 @@ export function CVStudio() {
     }
   }
 
-  function downloadOriginalCv(cv: typeof cvs[number]) {
-    if (!cv.localDataUrl) {
-      toast('The original upload is not available in this browser');
-      return;
-    }
-    downloadDataUrl(cv.fileName ?? cv.label, cv.localDataUrl);
-    toast('Original CV downloaded without conversion');
+  async function downloadOriginalCv(cv: typeof cvs[number]) {
+    const ok = await downloadCvAsset(cv);
+    toast(ok === 'ok' ? `Saved ${cv.fileName ?? cv.label}` : 'Not available — connect the CV folder first');
   }
 
-  function printOriginalCv(cv: typeof cvs[number]) {
-    if (!cv.localDataUrl) {
-      toast('The original upload is not available in this browser');
-      return;
-    }
-    if (openDataUrlForPrint(cv.fileName ?? cv.label, cv.localDataUrl)) {
-      toast('Original PDF opened unchanged — use the viewer print action');
-    } else {
-      toast('The browser blocked the original CV window; use Download original instead');
-    }
+  async function printOriginalCv(cv: typeof cvs[number]) {
+    const ok = await openCvAsset(cv);
+    toast(ok === 'ok' ? 'Original PDF opened unchanged — use the viewer print action' : 'Could not open it — connect the CV folder first');
   }
 
   return (
@@ -186,10 +291,10 @@ export function CVStudio() {
               ))}
             </select>
           ) : null}
-          <button className="btn btn-ghost" onClick={saveCvPdf}>
+          <button className="btn btn-ghost" onClick={handleSaveCvPdf}>
             <FileDown size={14} /> Save profile PDF
           </button>
-          {cvs.find((cv) => cv.id === saveFromCv)?.localDataUrl ? (
+          {(cvs.find((cv) => cv.id === saveFromCv)?.localDataUrl || cvs.find((cv) => cv.id === saveFromCv)?.source === 'folder') ? (
             <><button className="btn btn-ghost" onClick={() => printOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
               <FileDown size={14} /> Open original to print
             </button><button className="btn btn-ghost" onClick={() => downloadOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
@@ -216,10 +321,47 @@ export function CVStudio() {
           <div className="stack">
             <div className="card card-pad">
               <div className="section-head"><span className="section-num">00</span><h2 className="section-title">CV library</h2><span className="section-rule" /></div>
-              <p className="hint mb-16">Upload separate CVs for LXD, instructional design, teaching and language roles. Files stay in this browser.</p>
+              {folderSupported ? (
+                <div className="stack-sm mb-16">
+                  {folderName ? (
+                    <div className="row-between small">
+                      <span className="row"><Star size={14} fill="#b4470f" /> Connected: <strong>{folderName}</strong></span>
+                      <span className="row">
+                        <button className="btn btn-ghost btn-sm" onClick={() => void syncFolderCvs(true)} disabled={folderBusy}><RefreshCw size={12} /> Sync</button>
+                        <button className="btn btn-ghost btn-sm" onClick={disconnectFolder}><FolderOpen size={12} /> Disconnect</button>
+                      </span>
+                    </div>
+                  ) : (
+                    <button className="btn btn-ghost btn-sm" onClick={connectFolder}><FolderOpen size={13} /> Connect CV folder (read-only)</button>
+                  )}
+                  <p className="hint">Uploaded CVs stay in this browser; the folder is read-only and never synced to the cloud.</p>
+                </div>
+              ) : (
+                <p className="hint mb-16">Your browser does not support folder access. Upload CVs to keep them in this browser.</p>
+              )}
               <input id="cv-upload" className="hidden" type="file" accept=".pdf,.doc,.docx,.txt" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadCv(file); event.currentTarget.value = ''; }} />
               <div className="stack-sm mb-16">
-                {cvs.map((cv) => <div key={cv.id} className="row-between small"><span><strong>{cv.label}</strong><br /><span className="hint">{cv.category} · {cv.fileName ?? 'profile data'}</span></span><span className="row"><label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>{cv.localDataUrl ? <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button> : null}</span></div>)}
+                {cvs.map((cv) => {
+                  const hasBytes = cv.localDataUrl || cv.source === 'folder';
+                  const badge = cv.source === 'folder' ? (
+                    <span className="tag tag-tiny" style={{marginRight:4}}>folder</span>
+                  ) : cv.localDataUrl ? (
+                    <span className="tag tag-tiny" style={{marginRight:4}}>upload</span>
+                  ) : (
+                    <span className="tag tag-tiny" style={{marginRight:4}}>master</span>
+                  );
+                  return <div key={cv.id} className="row-between small">
+                    <span>
+                      <strong>{cv.label}</strong>{cv.isMaster && <Star size={12} fill="#b4470f" className="ml-4" />}
+                      <br /><span className="hint">{badge}{cv.category} · {cv.fileName ?? 'profile data'}</span>
+                    </span>
+                    <span className="row">
+                      <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
+                      {hasBytes && <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button>}
+                      {cv.source === 'folder' && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
+                    </span>
+                  </div>;
+                })}
               </div>
               <button className="btn btn-ghost btn-sm" onClick={() => document.getElementById('cv-upload')?.click()}><Upload size={13} /> Upload another CV</button>
             </div>
@@ -567,7 +709,7 @@ export function CVStudio() {
                     <button className="btn btn-ghost btn-sm" onClick={() => copyText(cvText()).then(() => toast('Tailored CV copied'))}>
                       <Copy size={12} /> Copy
                     </button>
-                    <button className="btn btn-ghost btn-sm" onClick={saveCvPdf}>
+                    <button className="btn btn-ghost btn-sm" onClick={handleSaveCvPdf}>
                       <FileDown size={12} /> Profile PDF
                     </button>
                   </div>
