@@ -226,6 +226,11 @@ export function CVStudio() {
   }
 
   function preferredOriginalCv() {
+    // "From master CV" (saveFromCv === null) means use the master CV regardless of local bytes
+    if (!saveFromCv) {
+      const master = cvs.find((cv) => cv.isMaster);
+      if (master) return master;
+    }
     const explicitlySelected = cvs.find((cv) => cv.id === saveFromCv);
     if (explicitlySelected && hasOriginalBytes(explicitlySelected)) return explicitlySelected;
     const originalMaster = cvs.find((cv) => cv.isMaster && hasOriginalBytes(cv));
@@ -264,11 +269,14 @@ export function CVStudio() {
           }}>
             <FileDown size={14} /> Save original PDF
           </button>
-          {(cvs.find((cv) => cv.id === saveFromCv)?.localDataUrl || cvs.find((cv) => cv.id === saveFromCv)?.source === 'folder') ? (
-            <button className="btn btn-ghost" onClick={() => downloadOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
-              <FileDown size={14} /> Download original
-            </button>
-          ) : null}
+          {(() => {
+            const chosen = preferredOriginalCv();
+            return chosen && hasOriginalBytes(chosen) ? (
+              <button className="btn btn-ghost" onClick={() => downloadOriginalCv(chosen)}>
+                <FileDown size={14} /> Download original
+              </button>
+            ) : null;
+          })()}
           <button className="btn" onClick={saveMaster} disabled={!dirty}>
             <Check size={14} /> Save master
           </button>
