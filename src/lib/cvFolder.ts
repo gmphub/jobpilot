@@ -165,6 +165,22 @@ export async function downloadCvAsset(cv: CVAsset): Promise<'ok' | 'unavailable'
     downloadDataUrl(cv.fileName ?? cv.label, cv.localDataUrl);
     return 'ok';
   }
+  if (cv.storageUrl) {
+    try {
+      const blob = await (await fetch(cv.storageUrl)).blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = cv.fileName ?? cv.label;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      return 'ok';
+    } catch {
+      return 'unavailable';
+    }
+  }
   if (cv.source === 'folder' && cv.fileName) {
     try {
       const file = await readCvPdf(cv.fileName);
