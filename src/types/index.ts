@@ -66,6 +66,10 @@ export interface CVAsset {
   fileName?: string;
   mimeType?: string;
   size?: number;
+  /** Where the bytes live: an in-browser upload, or a PDF in the user's connected folder. */
+  source?: 'upload' | 'folder';
+  /** The CV treated as the default outgoing file (falls back to the Learning Experience CV, then the first CV). */
+  isMaster?: boolean;
   localDataUrl?: string;
   extractedText?: string;
   profile: Profile;
@@ -279,8 +283,6 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system';
   onboardingComplete: boolean;
   includeUnknownRemote: boolean;
-  dailyScanEnabled: boolean;
-  dailyScanTime: string;
   notifyOnNewJobs: boolean;
 }
 

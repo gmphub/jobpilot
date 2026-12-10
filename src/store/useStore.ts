@@ -177,8 +177,6 @@ const defaultSettings: Settings = {
   theme: 'light',
   onboardingComplete: false,
   includeUnknownRemote: true,
-  dailyScanEnabled: true,
-  dailyScanTime: '08:00',
   notifyOnNewJobs: true
 };
 
@@ -252,6 +250,9 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const savedProfile = asRecord(saved.profile);
   const savedSettings = asRecord(saved.settings);
   const savedSources = asRecord(savedSettings?.enabledSources);
+  const cleanedSettings = { ...(savedSettings ?? {}) };
+  delete cleanedSettings.dailyScanEnabled;
+  delete cleanedSettings.dailyScanTime;
 
   return {
     profile: savedProfile
@@ -261,7 +262,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     preps: asRecord(saved.preps) as AppState['preps'] ?? {},
     settings: {
       ...defaultSettings,
-      ...(savedSettings ?? {}),
+      ...cleanedSettings,
       scanOnOpen: savedSettings?.scanOnOpen !== false,
       enabledSources: {
         ...defaultSettings.enabledSources,
@@ -753,6 +754,9 @@ export const useStore = create<Store>()(
       },
       merge: (persisted, current) => {
         const saved = persisted as Partial<AppState>;
+        const savedSettings = { ...(saved.settings ?? {}) } as Record<string, unknown>;
+        delete savedSettings.dailyScanEnabled;
+        delete savedSettings.dailyScanTime;
         const deletedJobIds = Array.from(
           new Set([...(current.deletedJobIds ?? []), ...(saved.deletedJobIds ?? [])])
         );
@@ -767,7 +771,7 @@ export const useStore = create<Store>()(
           ),
           settings: {
             ...current.settings,
-            ...(saved.settings ?? {}),
+            ...savedSettings,
             enabledSources: {
               ...current.settings.enabledSources,
               ...(saved.settings?.enabledSources ?? {})
