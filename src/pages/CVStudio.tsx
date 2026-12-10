@@ -220,6 +220,17 @@ export function CVStudio() {
     toast(ok === 'ok' ? `Saved ${cv.fileName ?? cv.label}` : 'Not available — connect the CV folder first');
   }
 
+  function hasOriginalBytes(cv: typeof cvs[number]) {
+    return Boolean(cv.localDataUrl || cv.source === 'folder');
+  }
+
+  function preferredOriginalCv() {
+    const explicitlySelected = cvs.find((cv) => cv.id === saveFromCv);
+    if (explicitlySelected && hasOriginalBytes(explicitlySelected)) return explicitlySelected;
+    const originalMaster = cvs.find((cv) => cv.isMaster && hasOriginalBytes(cv));
+    return originalMaster ?? cvs.find(hasOriginalBytes);
+  }
+
   return (
     <div className="page">
       <header className="page-head">
@@ -246,8 +257,8 @@ export function CVStudio() {
             </select>
           ) : null}
           <button className="btn btn-ghost" onClick={() => {
-            const chosen = cvs.find((cv) => cv.id === saveFromCv) ?? cvs.find((cv) => cv.isMaster) ?? cvs[0];
-            if (chosen && (chosen.localDataUrl || chosen.source === 'folder')) void downloadOriginalCv(chosen);
+            const chosen = preferredOriginalCv();
+            if (chosen) void downloadOriginalCv(chosen);
             else toast('No original PDF is available to save');
           }}>
             <FileDown size={14} /> Save original PDF
