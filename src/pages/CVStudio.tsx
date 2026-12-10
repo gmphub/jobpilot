@@ -320,6 +320,7 @@ export function CVStudio() {
               <div className="stack-sm mb-16">
                 {cvs.map((cv) => {
                   const hasBytes = cv.localDataUrl || cv.source === 'folder';
+                  const isBuiltinMaster = cv.id === 'cv-master-default';
                   const badge = cv.source === 'folder' ? (
                     <span className="tag tag-tiny" style={{marginRight:4}}>folder</span>
                   ) : cv.localDataUrl ? (
@@ -335,8 +336,8 @@ export function CVStudio() {
                     <span className="row">
                       <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
                       {hasBytes && <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button>}
-                      {cv.id !== 'cv-master-default' && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
-                      {cv.id !== 'cv-master-default' && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) removeCv(cv.id); }}><Trash2 size={12} /></button>}
+                      {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
+                      {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) removeCv(cv.id); }}><Trash2 size={12} /></button>}
                     </span>
                   </div>;
                 })}
