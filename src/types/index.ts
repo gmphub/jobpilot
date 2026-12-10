@@ -283,8 +283,6 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system';
   onboardingComplete: boolean;
   includeUnknownRemote: boolean;
-  dailyScanEnabled: boolean;
-  dailyScanTime: string;
   notifyOnNewJobs: boolean;
 }
 

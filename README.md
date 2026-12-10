@@ -14,6 +14,14 @@ The **pipeline** is a six-column Kanban board (Saved, Tailoring, Applied, Interv
 
 Data lives in the browser via Zustand persistence under `gmp-jobpilot-v1`. The Settings page exports and imports the whole workspace as one JSON file. Optional Google sign-in synchronizes profile, jobs, notes, pipeline history, feedback, drafts and CV metadata/extracted text to `users/{uid}/workspace/main` under the published per-user Firestore rules; browser-only CV binary data is not sent. Job-board requests and the public relay have separate network/privacy behavior. The app installs as a PWA on macOS and Android, works offline, and supports light and dark themes.
 
+## Privacy and data
+
+- **Local-first.** The workspace lives in this browser's storage (`gmp-jobpilot-v1`). Nothing leaves the device until you deliberately act.
+- **Optional sync.** Signing in with Google syncs a privacy-scoped projection of the workspace — profile, jobs, notes, pipeline history, feedback, drafts and CV metadata/extracted text — to your own `users/{uid}/workspace/main` Firestore document under per-user security rules. CV binaries (`localDataUrl`) are never uploaded.
+- **Network calls.** Job-board APIs and the public relay are fetched directly from the browser; those providers see your IP and a generic user agent, never your workspace. The relay (source relay URL, configurable in Settings) forwards requests you initiate; it does not receive workspace data.
+- **No analytics, no telemetry, no tracking.** There is no application server and no first-party data collection.
+- Export everything any time from Settings → export; delete the browser data and the app forgets you completely.
+
 ## Stack
 
 Vite 6, React 18, TypeScript 5.9, React Router 6, Zustand 5 with `persist`, Firebase Auth/Firestore for optional account sync, plain CSS with custom properties, `vite-plugin-pwa` (auto-update service worker), lazy-loaded `pdfjs-dist` for CV text extraction, `date-fns` and `lucide-react`. Fonts are self-hosted through `@fontsource`: Instrument Serif for display, Inter for body, JetBrains Mono for labels. There is no application server for workspace data and no automatic application submission.
@@ -69,3 +77,7 @@ The research report, cover-letter sample and interview script live in the projec
 
 Personal project. The starter jobs are labelled examples, not live listings. Job data belongs to the respective boards; check their terms before redistributing it.
 # Force redeploy Mon Dec  7 13:07:13 CET 2026
+
+## License
+
+[MIT](LICENSE)
