@@ -183,24 +183,3 @@ export async function downloadCvAsset(cv: CVAsset): Promise<'ok' | 'unavailable'
   }
   return 'unavailable';
 }
-
-/** Open the original file in a tab for printing. Must be called from a user gesture. */
-export async function openCvAsset(cv: CVAsset): Promise<'ok' | 'unavailable'> {
-  if (cv.localDataUrl) {
-    const win = window.open(cv.localDataUrl, '_blank');
-    return win ? 'ok' : 'unavailable';
-  }
-  if (cv.source === 'folder' && cv.fileName) {
-    try {
-      const file = await readCvPdf(cv.fileName);
-      const url = URL.createObjectURL(file);
-      const win = window.open(url, '_blank');
-      if (!win) return 'unavailable';
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      return 'ok';
-    } catch {
-      return 'unavailable';
-    }
-  }
-  return 'unavailable';
-}

@@ -4,8 +4,7 @@ import { Check, Copy, FileDown, FolderOpen, RefreshCw, Star, Upload, Wand2 } fro
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
 import { copyText, downloadText } from '../lib/export';
-import { saveCvPdf as saveCvPdfGenerated } from '../lib/cvPdf';
-import { connectCvFolder, disconnectCvFolder, downloadCvAsset, getConnectedFolderName, isCvFolderSupported, listCvPdfs, openCvAsset, readCvPdf } from '../lib/cvFolder';
+import { connectCvFolder, disconnectCvFolder, downloadCvAsset, getConnectedFolderName, isCvFolderSupported, listCvPdfs, readCvPdf } from '../lib/cvFolder';
 import { toast } from '../components/Toast';
 import { extractPdfText } from '../lib/pdf';
 import type { CVCategory, Experience, Profile, TailoredBullet } from '../types';
@@ -128,8 +127,6 @@ export function CVStudio() {
     return lines.join('\n');
   }
 
-  const masterCv = () => cvs.find((cv) => cv.isMaster) ?? null;
-
   async function syncFolderCvs(requestPermission = true) {
     setFolderBusy(true);
     try {
@@ -218,52 +215,9 @@ export function CVStudio() {
     toast('Master CV updated');
   }
 
-  async function handleSaveCvPdf() {
-    // An explicit pick wins, else the master CV. If that is a real file
-    // (upload or folder), hand back the original bytes — never re-render.
-    const chosen = cvs.find((cv) => cv.id === saveFromCv) ?? masterCv();
-    if (chosen && (chosen.localDataUrl || chosen.source === 'folder')) {
-      const ok = await downloadCvAsset(chosen);
-      toast(ok === 'ok' ? `Saved ${chosen.fileName ?? chosen.label}` : 'The CV folder is not connected on this device');
-      return;
-    }
-    // Otherwise generate a fresh PDF from the editable profile.
-    const profileToSave = chosen?.profile ?? draft;
-    const p = profileToSave;
-    const rawName = chosen?.fileName && chosen.fileName !== 'profile-editor'
-      ? chosen.fileName
-      : chosen?.label && chosen.id !== 'cv-master-default'
-        ? chosen.label
-        : `${p.name} - CV`;
-    const safeName = rawName.replace(/\.pdf$/i, '').trim() || 'CV';
-    try {
-      const bulletsByExperience = new Map<string, string[]>();
-      if (generated) {
-        for (const bullet of bullets) {
-          const list = bulletsByExperience.get(bullet.experienceId) ?? [];
-          list.push(bullet.text);
-          bulletsByExperience.set(bullet.experienceId, list);
-        }
-      }
-      saveCvPdfGenerated(p, {
-        filename: `${safeName}.pdf`,
-        bulletsByExperience: generated ? bulletsByExperience : undefined,
-        summaryOverride: generated && summary ? summary : undefined
-      });
-      toast('CV saved as PDF');
-    } catch {
-      toast('Could not create the PDF');
-    }
-  }
-
   async function downloadOriginalCv(cv: typeof cvs[number]) {
     const ok = await downloadCvAsset(cv);
     toast(ok === 'ok' ? `Saved ${cv.fileName ?? cv.label}` : 'Not available — connect the CV folder first');
-  }
-
-  async function printOriginalCv(cv: typeof cvs[number]) {
-    const ok = await openCvAsset(cv);
-    toast(ok === 'ok' ? 'Original PDF opened unchanged — use the viewer print action' : 'Could not open it — connect the CV folder first');
   }
 
   return (
@@ -291,15 +245,17 @@ export function CVStudio() {
               ))}
             </select>
           ) : null}
-          <button className="btn btn-ghost" onClick={handleSaveCvPdf}>
-            <FileDown size={14} /> Save profile PDF
+          <button className="btn btn-ghost" onClick={() => {
+            const chosen = cvs.find((cv) => cv.id === saveFromCv) ?? cvs.find((cv) => cv.isMaster) ?? cvs[0];
+            if (chosen && (chosen.localDataUrl || chosen.source === 'folder')) void downloadOriginalCv(chosen);
+            else toast('No original PDF is available to save');
+          }}>
+            <FileDown size={14} /> Save original PDF
           </button>
           {(cvs.find((cv) => cv.id === saveFromCv)?.localDataUrl || cvs.find((cv) => cv.id === saveFromCv)?.source === 'folder') ? (
-            <><button className="btn btn-ghost" onClick={() => printOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
-              <FileDown size={14} /> Open original to print
-            </button><button className="btn btn-ghost" onClick={() => downloadOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
+            <button className="btn btn-ghost" onClick={() => downloadOriginalCv(cvs.find((cv) => cv.id === saveFromCv)!)}>
               <FileDown size={14} /> Download original
-            </button></>
+            </button>
           ) : null}
           <button className="btn" onClick={saveMaster} disabled={!dirty}>
             <Check size={14} /> Save master
@@ -709,8 +665,11 @@ export function CVStudio() {
                     <button className="btn btn-ghost btn-sm" onClick={() => copyText(cvText()).then(() => toast('Tailored CV copied'))}>
                       <Copy size={12} /> Copy
                     </button>
-                    <button className="btn btn-ghost btn-sm" onClick={handleSaveCvPdf}>
-                      <FileDown size={12} /> Profile PDF
+                    <button className="btn btn-ghost btn-sm" onClick={() => {
+                      if (selectedCv && (selectedCv.localDataUrl || selectedCv.source === 'folder')) void downloadOriginalCv(selectedCv);
+                      else toast('No original PDF is available to save');
+                    }}>
+                      <FileDown size={12} /> Save original PDF
                     </button>
                   </div>
                 </div>
