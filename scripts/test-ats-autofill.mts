@@ -4,6 +4,7 @@
  * CV attachment payload, and the hard rule: the script NEVER clicks Submit.
  */
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { atsFromUrl, atsLabelFromUrl, scoreField, buildFillScript, buildAtsAutofillBookmarklet } from '../src/lib/atsAutofill';
 import type { Profile } from '../src/types';
 
@@ -63,5 +64,13 @@ assert.ok(bm2.includes('"cv":null'), 'cv null when not provided');
 // Payload sanity: a 68KB PDF is ~91KB base64 — fine for clipboard.
 const big = buildAtsAutofillBookmarklet('job:3', profile, { cv: { fileName: 'cv.pdf', base64: 'A'.repeat(91_000) } });
 assert.ok(big.length < 200_000, 'payload stays manageable for a bookmarklet/console');
+
+// Syntax check: the generated script must PARSE (compile only, never execute).
+const body = bm.slice('javascript:'.length);
+new vm.Script(body);
+const body2 = bm2.slice('javascript:'.length);
+new vm.Script(body2);
+const bodyBig = big.slice('javascript:'.length);
+new vm.Script(bodyBig);
 
 console.log('ATS autofill checks passed: detection, scoring, script shape, CV attach, no auto-submit.');
