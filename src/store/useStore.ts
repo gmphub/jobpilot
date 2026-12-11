@@ -150,6 +150,15 @@ const SYNTHETIC_CV_ID = 'cv-master-default';
 /** The built-in placeholder CV is not a real file; never persist or merge it. */
 const withoutSyntheticCv = <T extends { id: string }>(cvs: T[]): T[] => cvs.filter((cv) => cv.id !== SYNTHETIC_CV_ID);
 
+/** Sources permanently retired: dropped from defaults and from every persisted payload. */
+const RETIRED_SOURCES = ['Working Nomads', 'Jobspresso', 'Authentic Jobs'] as const;
+
+function withoutRetiredSources(sources: Record<string, boolean>): Record<string, boolean> {
+  const next = { ...sources };
+  for (const name of RETIRED_SOURCES) delete next[name];
+  return next;
+}
+
 const defaultSettings: Settings = {
   enabledSources: {
     Remotive: true,
@@ -163,10 +172,7 @@ const defaultSettings: Settings = {
     'Remote OK': true,
     'We Work Remotely': true,
     Foundever: false,
-    'Working Nomads': false, // RSS endpoint is gone (SPA); disabled until a new source is wired up
-    Jobspresso: false, // feed returns an empty channel
-    'Remote Leaf': true, // now served via sitemap scrape (see sources.ts)
-    'Authentic Jobs': false // design-only feed; zero relevant matches
+    'Remote Leaf': true // now served via sitemap scrape (see sources.ts)
   },
   scanOnOpen: true,
   minScore: 40,
@@ -268,19 +274,15 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
       ...defaultSettings,
       ...cleanedSettings,
       scanOnOpen: savedSettings?.scanOnOpen !== false,
-      enabledSources: {
+      enabledSources: withoutRetiredSources({
         ...defaultSettings.enabledSources,
         ...(savedSources ?? {}),
         Himalayas: true,
         'eLearning Industry': true,
         HigherEdJobs: true,
         TES: true,
-        'Remote.co': true,
-        // Dead or zero-relevance feeds: off by default; re-enable in Settings if wanted.
-        'Working Nomads': false,
-        Jobspresso: false,
-        'Authentic Jobs': false
-      }
+        'Remote.co': true
+      })
     },
     lastScan: asRecord(saved.lastScan) as ScanReport | undefined,
     cvs: withoutSyntheticCv(Array.isArray(saved.cvs) ? saved.cvs as CVAsset[] : []),
@@ -801,10 +803,10 @@ export const useStore = create<Store>()(
           settings: {
             ...current.settings,
             ...savedSettings,
-            enabledSources: {
+            enabledSources: withoutRetiredSources({
               ...current.settings.enabledSources,
               ...(saved.settings?.enabledSources ?? {})
-            }
+            })
           },
           cvs: withoutSyntheticCv(saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv).filter((cv) => !deletedCvs.has(cv.id)),
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
