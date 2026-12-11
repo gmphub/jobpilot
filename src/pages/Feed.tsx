@@ -56,6 +56,7 @@ export function Feed() {
   const [showClosed, setShowClosed] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   // Scroll to top when active job changes
   useEffect(() => {
@@ -96,6 +97,28 @@ export function Feed() {
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
   }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, seniority, settings.includeUnknownRemote]);
+
+  const toggleSelect = (id: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const visibleSelected = filtered.filter((job) => selected.has(job.id));
+  const allSelected = filtered.length > 0 && visibleSelected.length === filtered.length;
+  const toggleSelectAll = () => {
+    setSelected(allSelected ? new Set() : new Set(filtered.map((job) => job.id)));
+  };
+  const handleBulkNotRelevant = (reason: NotRelevantReason) => {
+    const ids = visibleSelected.map((job) => job.id);
+    if (!ids.length) return;
+    for (const id of ids) markJobNotRelevant(id, reason);
+    toast(`Marked ${ids.length} roles not relevant: ${reasonLabel(reason)}`);
+    setSelected(new Set());
+    setActiveId(null);
+  };
 
   const active = filtered.find((job) => job.id === activeId) ?? filtered[0];
 
@@ -194,11 +217,31 @@ export function Feed() {
           <div className="mono mb-16">
             {filtered.length} active role{filtered.length === 1 ? '' : 's'}
           </div>
+          <div className="row wrap mb-16" style={{ alignItems: 'center', gap: 8 }}>
+            <label className="row small">
+              <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} aria-label="Select all visible roles" /> Select all
+            </label>
+            {visibleSelected.length ? (
+              <>
+                <span className="mono">{visibleSelected.length} selected</span>
+                <button className="btn btn-ghost btn-sm" onClick={() => setSelected(new Set())}>Clear</button>
+                <NotRelevantMenu label={`Not relevant (${visibleSelected.length})`} onSelect={handleBulkNotRelevant} />
+              </>
+            ) : null}
+          </div>
           {filtered.length ? (
             <div className="job-list">
               {filtered.map((job, index) => (
                 <div key={job.id} onClick={() => setActiveId(job.id)}>
-                  <JobRow job={job} active={active?.id === job.id} position={index + 1} onNotRelevant={handleNotRelevant} />
+                  <JobRow
+                    job={job}
+                    active={active?.id === job.id}
+                    position={index + 1}
+                    onNotRelevant={handleNotRelevant}
+                    selectable
+                    selected={selected.has(job.id)}
+                    onToggleSelect={() => toggleSelect(job.id)}
+                  />
                 </div>
               ))}
             </div>

@@ -34,14 +34,29 @@ interface Props {
   compact?: boolean;
   position?: number;
   onNotRelevant?: (id: string, reason: NotRelevantReason) => void;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }
 
-export function JobRow({ job, active, compact, position, onNotRelevant }: Props) {
+export function JobRow({ job, active, compact, position, onNotRelevant, selectable, selected, onToggleSelect }: Props) {
   const navigate = useNavigate();
   const age = daysAgo(job.postedAt);
   return (
     <article className={`job-row ${active ? 'is-active' : ''}`}>
-      <div className="job-score">{job.score ? <ScoreRing score={job.score.total} size={compact ? 'sm' : 'md'} /> : null}</div>
+      <div className="job-score">
+        {selectable ? (
+          <input
+            type="checkbox"
+            checked={Boolean(selected)}
+            onChange={() => onToggleSelect?.()}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={`Select ${job.title}`}
+            style={{ marginBottom: 8 }}
+          />
+        ) : null}
+        {job.score ? <ScoreRing score={job.score.total} size={compact ? 'sm' : 'md'} /> : null}
+      </div>
       <div className="job-main">
         <h3 className="job-title">
           <Link to={`/jobs/${encodeURIComponent(job.id)}`} onClick={(e) => e.stopPropagation()}>
