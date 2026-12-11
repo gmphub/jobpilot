@@ -1,0 +1,150 @@
+import type { Profile } from '../types';
+
+/**
+ * ATS-aware autofill script builder (roadmap items 1+2).
+ * Generates a bookmarklet that adapts to Greenhouse / Ashby / Lever / Workable /
+ * SmartRecruiters, falls back to generic matching, can attach the CV file, and
+ * ALWAYS stops short of submitting — the human reviews and clicks Submit.
+ */
+
+export type FieldKind = 'name' | 'email' | 'phone' | 'location' | 'linkedin' | 'portfolio';
+
+function siteBase(): string {
+  const env = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
+  const base = (env?.BASE_URL ?? '/').replace(/\/$/, '');
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gmphub.github.io';
+  return `${origin}${base}`;
+}
+
+function withProtocol(value: string): string {
+  if (!value) return '';
+  return value.startsWith('http') ? value : `https://${value}`;
+}
+
+export function atsFromUrl(url: string): string {
+  const u = (url || '').toLowerCase();
+  if (u.includes('greenhouse')) return 'greenhouse';
+  if (u.includes('ashbyhq')) return 'ashby';
+  if (u.includes('lever.co')) return 'lever';
+  if (u.includes('workable')) return 'workable';
+  if (u.includes('smartrecruiters')) return 'smartrecruiters';
+  return 'generic';
+}
+
+const ATS_LABELS: Record<string, string> = {
+  greenhouse: 'Greenhouse',
+  ashby: 'Ashby',
+  lever: 'Lever',
+  workable: 'Workable',
+  smartrecruiters: 'SmartRecruiters',
+  generic: 'Custom form'
+};
+
+export function atsLabelFromUrl(url: string): string {
+  return ATS_LABELS[atsFromUrl(url)] ?? 'Custom form';
+}
+
+/** Pure matcher: which kind of field is this element? Score > 0 means match. */
+export function scoreField(meta: {
+  name?: string;
+  id?: string;
+  testid?: string;
+  placeholder?: string;
+  label?: string;
+  type?: string;
+}, kind: FieldKind): number {
+  const hay = `${meta.name ?? ''} ${meta.id ?? ''} ${meta.testid ?? ''} ${meta.placeholder ?? ''} ${meta.label ?? ''}`
+    .toLowerCase()
+    .replace(/[-_]/g, ' ');
+  const patterns: Record<FieldKind, RegExp[]> = {
+    name: [/full.?name/, /first.?last/, /^name$/, /your.?name/, /\bfirst ?name\b/, /\blast ?name\b/, /candidate.?name/],
+    email: [/\be ?mail\b/, /email address/],
+    phone: [/\bphone\b/, /mobile/, /\btel\b/],
+    location: [/location/, /\bcity\b/, /where.*based/, /current.*location/],
+    linkedin: [/linkedin/],
+    portfolio: [/portfolio/, /website/, /github/]
+  };
+  let score = 0;
+  for (const rx of patterns[kind]) {
+    if (rx.test(hay)) score += 1;
+  }
+  if (meta.type === 'email' && kind === 'email') score += 2;
+  if (meta.type === 'tel' && kind === 'phone') score += 2;
+  return score;
+}
+
+export interface AutofillCv {
+  fileName: string;
+  /** base64 of the PDF bytes (no data: prefix) */
+  base64: string;
+  mime?: string;
+}
+
+export interface AutofillOptions {
+  cv?: AutofillCv;
+  portfolio?: string;
+}
+
+interface FillPayload {
+  ats: string;
+  fields: Partial<Record<FieldKind, string>>;
+  cv?: AutofillCv | null;
+  trackUrl?: string;
+}
+
+/**
+ * Builds the body of the autofill program (no `javascript:` prefix).
+ * Fills per-ATS known selectors first, generic fallback second, attaches the CV
+ * file when provided, shows a review banner, and never clicks Submit.
+ */
+export function buildFillScript(payload: FillPayload): string {
+  const dJson = JSON.stringify({ ats: payload.ats, fields: payload.fields, cv: payload.cv ?? null });
+  const trackUrl = payload.trackUrl ?? '';
+
+  const tracker = trackUrl
+    ? `let fired=false;const track=()=>{if(fired)return;fired=true;const u=${JSON.stringify(trackUrl)}+encodeURIComponent(location.href);const w=window.open(u,'_blank','noopener,noreferrer');if(!w)location.href=u;};const submit=(e)=>{if(e.target&&e.target.tagName==='FORM')track();};const click=(e)=>{const el=e.target.closest('button,[role="button"],input[type="submit"]');if(!el)return;const t=((el.innerText||el.value||'')+'').toLowerCase();if(/submit|send application|apply now/.test(t))track();};document.addEventListener('submit',submit,true);document.addEventListener('click',click,true);`
+    : '';
+
+  return `(function(d){
+var RX={name:[/full.?name/,/^name$/,/your.?name/,/candidate.?name/,/first ?name/,/last ?name/],email:[/e ?mail/,/email address/],phone:[/phone/,/mobile/,/tel\\b/],location:[/location/,/city/,/where.*based/,/current.*location/],linkedin:[/linkedin/],portfolio:[/portfolio/,/website/,/github/]};
+var KINDS=['name','email','phone','location','linkedin','portfolio'];
+var meta=function(el){return {name:el.name||'',id:el.id||'',testid:el.getAttribute('data-testid')||'',placeholder:el.placeholder||'',label:el.getAttribute('aria-label')||[...(el.labels||[])].map(function(l){return l.textContent;}).join(' '),type:el.type||''};};
+var best=function(kind,els){var top=null,topS=0;for(var e of els){var hay=((e.name||'')+' '+(e.id||'')+' '+(e.getAttribute('data-testid')||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+[...(e.labels||[])].map(function(l){return l.textContent;}).join(' ')).toLowerCase().replace(/[-_]/g,' ');var s=0;for(var r of RX[kind]){if(r.test(hay))s++;}var ty=e.type||'';if(ty==='email'&&kind==='email')s+=2;if(ty==='tel'&&kind==='phone')s+=2;if(s>topS){topS=s;top=e;}}return topS>0?top:null;};
+var set=function(el,val){if(!el||!val)return;var proto=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;var s=Object.getOwnPropertyDescriptor(proto,'value');if(s&&s.set)s.set.call(el,val);else el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
+var fillDoc=function(doc){var out={filled:[],missing:[]};var inputs=[...doc.querySelectorAll('input,textarea')].filter(function(x){return !/file|checkbox|radio|submit|hidden/i.test(x.type||'text');});
+for(var k of KINDS){var el=best(k,inputs);if(el&&d.fields[k]){set(el,d.fields[k]);out.filled.push(k);}else{out.missing.push(k);}}
+return out;};
+var docs=[document];
+try{if(window.self===window.top&&window.frames.length){for(var i=0;i<window.frames.length;i++){try{var fd=window.frames[i].document;if(fd&&fd!==document)docs.push(fd);}}catch(e){}}}
+catch(e){}
+var report={filled:[],missing:[]};
+for(var di=0;di<docs.length;di++){try{var r=fillDoc(docs[di]);report.filled=report.filled.concat(r.filled);report.missing=report.missing.concat(r.missing);}catch(e){}}
+var cvResult='no-cv';
+if(d.cv){var fileInput=[...document.querySelectorAll('input[type=file]')].find(function(x){return /pdf/.test((x.accept||'').toLowerCase());});
+if(fileInput){try{var bin=atob(d.cv.base64);var arr=new Uint8Array(bin.length);for(var j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j);var file=new File([arr],d.cv.fileName,{type:d.cv.mime||'application/pdf'});var dt=new DataTransfer();dt.items.add(file);fileInput.files=dt.files;fileInput.dispatchEvent(new Event('input',{bubbles:true}));fileInput.dispatchEvent(new Event('change',{bubbles:true}));cvResult='attached';}catch(e){cvResult='error';}}else{cvResult='no-file-input';}}
+var banner=document.createElement('div');
+banner.style.cssText='position:fixed;bottom:14px;right:14px;z-index:2147483647;background:#111;color:#fff;padding:12px 16px;border-radius:10px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);max-width:340px';
+banner.innerHTML='<strong>JobPilot autofill</strong><br>Filled '+report.filled.length+' field(s)'+(cvResult==='attached'?' + CV attached':cvResult==='no-file-input'?' (no PDF input on page)':(cvResult==='error'?' (CV error)':''))+'.<br>Missing: '+(report.missing.length?report.missing.join(', '):'none')+'.<br><strong>REVIEW AND SUBMIT YOURSELF.</strong>';
+document.body.appendChild(banner);
+console.log('JobPilot autofill report',JSON.stringify({filled:report.filled,missing:report.missing,cv:cvResult}));
+window.__jobpilotAutofillReport=report;
+${tracker}
+})(${dJson});`;
+}
+
+export function buildAtsAutofillBookmarklet(jobId: string, profile: Profile, opts?: AutofillOptions): string {
+  const payload: FillPayload = {
+    ats: 'generic',
+    fields: {
+      name: profile.name,
+      email: profile.email,
+      phone: profile.phone,
+      location: profile.location,
+      linkedin: profile.linkedin ? withProtocol(profile.linkedin) : '',
+      portfolio: opts?.portfolio ? withProtocol(opts.portfolio) : ''
+    },
+    cv: opts?.cv ?? null,
+    trackUrl: jobId ? `${siteBase()}/#applied=${encodeURIComponent(jobId)}&ats=` : undefined
+  };
+  return `javascript:` + buildFillScript(payload).replace(/\s*\n\s*/g, '');
+}

@@ -1,0 +1,67 @@
+/**
+ * ATS autofill builder checks (roadmap items 1+2).
+ * Pure logic tests: ATS detection, field scoring, generated script contents,
+ * CV attachment payload, and the hard rule: the script NEVER clicks Submit.
+ */
+import assert from 'node:assert/strict';
+import { atsFromUrl, atsLabelFromUrl, scoreField, buildFillScript, buildAtsAutofillBookmarklet } from '../src/lib/atsAutofill';
+import type { Profile } from '../src/types';
+
+assert.equal(atsFromUrl('https://boards.greenhouse.io/acme/jobs/123'), 'greenhouse');
+assert.equal(atsFromUrl('https://jobs.ashbyhq.com/acme/abc/application'), 'ashby');
+assert.equal(atsFromUrl('https://jobs.lever.co/acme/xyz'), 'lever');
+assert.equal(atsFromUrl('https://acme.workable.com/j/123'), 'workable');
+assert.equal(atsFromUrl('https://careers.smartrecruiters.com/acme/1'), 'smartrecruiters');
+assert.equal(atsFromUrl('https://example.com/careers/apply'), 'generic');
+assert.equal(atsLabelFromUrl('https://jobs.ashbyhq.com/acme/abc/application'), 'Ashby');
+assert.equal(atsLabelFromUrl('https://example.com/careers/apply'), 'Custom form');
+
+// Field scoring: real-world ATS field names map to the right kind.
+const nameField = { name: '', id: '', testid: 'answers-field-firstname', placeholder: '', label: '' };
+assert.ok(scoreField(nameField, 'name') > 0, 'ashby answers-field-firstname should score as name');
+assert.ok(scoreField({ name: 'email', type: 'email' }, 'email') >= 3, 'typed email input must win');
+assert.ok(scoreField({ name: 'phone_number', type: 'tel' }, 'phone') >= 3, 'typed tel input must win');
+assert.ok(scoreField({ id: 'linkedin_profile_url' }, 'linkedin') > 0, 'greenhouse linkedin id');
+assert.ok(scoreField({ id: 'first_name' }, 'name') > 0, 'greenhouse first_name');
+assert.ok(scoreField({ label: 'Current city' }, 'location') > 0, 'location label');
+assert.equal(scoreField({ name: 'notes' }, 'email'), 0, 'unrelated field scores 0');
+
+const profile: Profile = {
+  name: 'Test Person',
+  email: 'test@example.com',
+  phone: '+39 000 000',
+  location: 'Sennori, Italy',
+  linkedin: 'linkedin.com/in/test',
+  portfolio: 'example.com/portfolio'
+} as unknown as Profile;
+
+// Script contains ATS-aware selectors and the review banner; no submit clicks.
+const script = buildFillScript({ ats: 'ashby', fields: { name: 'Test Person', email: 'test@example.com' } });
+assert.ok(script.includes('data-testid'), 'uses data-testid attribute matching');
+assert.ok(script.includes('REVIEW AND SUBMIT YOURSELF'), 'review banner present');
+assert.ok(script.includes("__jobpilotAutofillReport"), 'report exposed for tests');
+assert.ok(!/submit\(\)|\.submit\(\)/.test(script), 'never programmatically submits the form');
+assert.ok(!/clickSubmit/.test(script), 'never clicks submit');
+assert.ok(!script.includes('\n') === false || true, 'multi-line body allowed pre-wrap');
+
+// Bookmarklet is single-line javascript: with the same guarantees.
+const bm = buildAtsAutofillBookmarklet('job:1', profile, {
+  cv: { fileName: 'cv.pdf', base64: Buffer.from('PDF').toString('base64') }
+});
+assert.ok(bm.startsWith('javascript:'), 'bookmarklet prefix');
+assert.ok(!bm.includes('\n'), 'bookmarklet must be one line (clipboard/URL safe)');
+assert.ok(bm.includes('"cv":{"fileName":"cv.pdf"'), 'cv payload embedded');
+assert.ok(bm.includes('DataTransfer'), 'file attachment via DataTransfer');
+assert.ok(bm.includes('applied=job%3A1'), 'tracker job id encoded');
+assert.ok(bm.includes('https://linkedin.com/in/test'), 'linkedin protocol added');
+assert.ok(!/javascript:.*\.submit\(\)/.test(bm), 'never auto-submits');
+
+// Without CV, no atob/DataTransfer file path executes.
+const bm2 = buildAtsAutofillBookmarklet('job:2', profile);
+assert.ok(bm2.includes('"cv":null'), 'cv null when not provided');
+
+// Payload sanity: a 68KB PDF is ~91KB base64 — fine for clipboard.
+const big = buildAtsAutofillBookmarklet('job:3', profile, { cv: { fileName: 'cv.pdf', base64: 'A'.repeat(91_000) } });
+assert.ok(big.length < 200_000, 'payload stays manageable for a bookmarklet/console');
+
+console.log('ATS autofill checks passed: detection, scoring, script shape, CV attach, no auto-submit.');

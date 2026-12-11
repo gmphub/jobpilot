@@ -51,5 +51,8 @@ jobs:
       - name: Run CV worker tests
         run: pnpm exec tsx scripts/test-cv-worker.mts
 
+      - name: Run ATS autofill tests
+        run: pnpm exec tsx scripts/test-ats-autofill.mts
+
       - name: Build production bundle
         run: pnpm build
