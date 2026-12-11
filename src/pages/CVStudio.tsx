@@ -250,15 +250,13 @@ export function CVStudio() {
   }
 
   function preferredOriginalCv() {
-    // "From master CV" (saveFromCv === null) means use the master CV regardless of local bytes
-    if (!saveFromCv) {
-      const master = cvs.find((cv) => cv.isMaster);
-      if (master) return master;
-    }
-    const explicitlySelected = cvs.find((cv) => cv.id === saveFromCv);
-    if (explicitlySelected && hasOriginalBytes(explicitlySelected)) return explicitlySelected;
-    const originalMaster = cvs.find((cv) => cv.isMaster && hasOriginalBytes(cv));
-    return originalMaster ?? cvs.find(hasOriginalBytes);
+    // Only CVs with downloadable bytes can be saved. Prefer the explicitly
+    // selected CV, then a master with bytes, then any CV with bytes.
+    const explicitlySelected = saveFromCv ? cvs.find((cv) => cv.id === saveFromCv && hasOriginalBytes(cv)) : undefined;
+    if (explicitlySelected) return explicitlySelected;
+    const masterWithBytes = cvs.find((cv) => cv.isMaster && hasOriginalBytes(cv));
+    if (masterWithBytes) return masterWithBytes;
+    return cvs.find(hasOriginalBytes);
   }
 
   return (
@@ -286,11 +284,16 @@ export function CVStudio() {
               ))}
             </select>
           ) : null}
-          <button className="btn btn-ghost" onClick={() => {
-            const chosen = preferredOriginalCv();
-            if (chosen) void downloadOriginalCv(chosen);
-            else toast('No original PDF is available to save');
-          }}>
+          <button
+            className="btn btn-ghost"
+            disabled={!cvs.some(hasOriginalBytes)}
+            title={cvs.some(hasOriginalBytes) ? 'Save the original PDF' : 'No original PDFs on this device — re-upload a CV to make it downloadable everywhere'}
+            onClick={() => {
+              const chosen = preferredOriginalCv();
+              if (chosen) void downloadOriginalCv(chosen);
+              else toast('No original PDF on this device — re-upload the CV once and it will sync to every browser');
+            }}
+          >
             <FileDown size={14} /> Save original PDF
           </button>
           {(() => {
@@ -713,7 +716,7 @@ export function CVStudio() {
                     </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => {
                       if (selectedCv && (selectedCv.localDataUrl || selectedCv.storageUrl || selectedCv.source === 'folder')) void downloadOriginalCv(selectedCv);
-                      else toast('No original PDF is available to save');
+                      else toast('No original PDF on this device — re-upload the CV once and it will sync to every browser');
                     }}>
                       <FileDown size={12} /> Save original PDF
                     </button>
