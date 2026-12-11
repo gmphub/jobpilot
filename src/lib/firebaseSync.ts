@@ -17,6 +17,8 @@ import { jobChangedAt, useStore } from '../store/useStore';
 import type { AppState, Job, RelevanceFeedback } from '../types';
 
 const provider = new GoogleAuthProvider();
+// Always show the account chooser — never silently reuse whatever Google account the browser happens to have active.
+provider.setCustomParameters({ prompt: 'select_account' });
 const WORKSPACE_VERSION = 2;
 const SAVE_DEBOUNCE_MS = 700;
 
