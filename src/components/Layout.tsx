@@ -26,8 +26,7 @@ const TITLES: Record<string, string> = {
   '/cover-letter': 'Cover letters',
   '/interview': 'Interview desk',
   '/automation': 'Automation',
-  '/settings': 'Settings',
-  '/onboarding': 'Onboarding'
+  '/settings': 'Settings'
 };
 
 export function Layout() {
