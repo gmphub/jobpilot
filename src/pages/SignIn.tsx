@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { observeFirebaseUser, signInToFirebase } from '../lib/firebaseSync';
+import { observeFirebaseUser, signInToFirebase, signOutOfFirebase } from '../lib/firebaseSync';
+import { isOwner } from '../lib/access';
 import { toast } from '../components/Toast';
 import type { User } from 'firebase/auth';
 
 export function SignIn() {
   const [busy, setBusy] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const denied = user !== null && !isOwner(user.uid);
 
   useEffect(() => observeFirebaseUser(setUser), []);
 
@@ -57,10 +59,13 @@ export function SignIn() {
         <button className="btn" onClick={() => void handleSignIn()} disabled={busy} style={{ alignSelf: 'flex-start', padding: '12px 22px', fontSize: 15 }}>
           {busy ? 'Signing in…' : 'Continue with Google'}
         </button>
-        {user ? (
-          <p className="small mt-16" style={{ color: 'var(--muted)' }}>
-            Signed in as {user.email}. Opening your desk…
-          </p>
+        {denied ? (
+          <>
+            <p className="page-lede" style={{ color: 'var(--danger)' }}>This desk is private. {user?.email ? `“${user.email}” is not authorized.` : 'Your account is not authorized.'}</p>
+            <button className="btn" onClick={() => void signOutOfFirebase()} style={{ alignSelf: 'flex-start', padding: '12px 22px', fontSize: 15 }}>
+              Sign out
+            </button>
+          </>
         ) : null}
       </div>
     </div>
