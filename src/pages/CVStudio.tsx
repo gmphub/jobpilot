@@ -354,17 +354,19 @@ export function CVStudio() {
                   ) : (
                     <span className="tag tag-tiny" style={{marginRight:4}}>master</span>
                   );
-                  return <div key={cv.id} className="row-between card card-pad cv-item">
-                    <span>
-                      <strong>{cv.label}</strong>{cv.isMaster && <Star size={12} fill="#b4470f" className="ml-4" />}
-                      <br /><span className="hint">{badge}{cv.category} · {cv.fileName ?? 'profile data'}</span>
-                    </span>
-                    <span className="row">
+                  return <div key={cv.id} className="card card-pad cv-item">
+                    <div className="row-between">
+                      <span>
+                        <strong>{cv.label}</strong>{cv.isMaster && <Star size={12} fill="#b4470f" className="ml-4" />}
+                        <br /><span className="hint">{badge}{cv.category} · {cv.fileName ?? 'profile data'}</span>
+                      </span>
+                      {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) { removeCv(cv.id); void removeCvCloud(cv); } }}><Trash2 size={12} /></button>}
+                    </div>
+                    <div className="row wrap" style={{marginTop:10}}>
                       <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
                       {hasBytes && <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button>}
                       {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
-                      {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) { removeCv(cv.id); void removeCvCloud(cv); } }}><Trash2 size={12} /></button>}
-                    </span>
+                    </div>
                   </div>;
                 })}
               </div>
