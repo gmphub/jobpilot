@@ -13,6 +13,10 @@ Para auditorias, correções ou deploys envolvendo estado entre navegadores, aut
 
 Não pule a skill porque a mudança parece pequena ou porque testes estáticos já passam. A validação deve incluir runtime real quando o pedido envolver comportamento de sistema, autenticação ou sincronização.
 
+## Verificação visual é obrigatória (2026-12-11)
+
+Nenhuma correção pode ser declarada pronta com base apenas em código, testes ou CI. Antes de dizer "pronto", o agente deve abrir o app publicado em navegador real, executar a ação do usuário e ver o resultado com os próprios olhos — ou dizer explicitamente que a verificação está pendente. Registre no `skills/visual-verify/SKILL.md` ou siga-o em toda tarefa com resultado visível. Nunca chame de sucesso algo que não foi visto funcionando.
+
 ## Atualização das skills
 
 Ao melhorar uma skill compartilhada, siga `/skill-creator`: mantenha `SKILL.md` conciso, atualize referências necessárias, valide a skill e sincronize a cópia versionada no repositório. Não crie uma segunda versão com outro nome sem necessidade.
