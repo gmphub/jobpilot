@@ -25,6 +25,10 @@ assert.ok(scoreField({ name: 'phone_number', type: 'tel' }, 'phone') >= 3, 'type
 assert.ok(scoreField({ id: 'linkedin_profile_url' }, 'linkedin') > 0, 'greenhouse linkedin id');
 assert.ok(scoreField({ id: 'first_name' }, 'name') > 0, 'greenhouse first_name');
 assert.ok(scoreField({ label: 'Current city' }, 'location') > 0, 'location label');
+// Ashby-style: plain "Name" label / _systemfield_name name must map to the name kind,
+// while company/file names must NOT.
+assert.ok(scoreField({ name: '_systemfield_name', label: 'Name' }, 'name') > 0, 'plain Name field');
+assert.equal(scoreField({ name: 'file', label: 'Company name' }, 'name'), 0, 'company/file names rejected');
 assert.equal(scoreField({ name: 'notes' }, 'email'), 0, 'unrelated field scores 0');
 
 const profile: Profile = {
