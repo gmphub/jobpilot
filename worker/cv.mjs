@@ -13,22 +13,41 @@ const JWKS_URL =
 
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+const CORS_BASE = {
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-File-Name',
   'Access-Control-Expose-Headers': 'Content-Disposition',
   'Access-Control-Max-Age': '86400'
 };
 
+// Only the deployed app (and local dev servers) may read CV responses in a
+// browser. Other origins get no Access-Control-Allow-Origin header at all,
+// so their fetches fail even if they somehow held a valid token.
+const ALLOWED_ORIGINS = new Set([
+  'https://gmphub.github.io',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173'
+]);
+
+function corsHeaders(request) {
+  const headers = { ...CORS_BASE };
+  const origin = request.headers.get('Origin') ?? '';
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+  return headers;
+}
+
 /** kid -> { key: CryptoKey, expiresAt: number } */
 const certCache = new Map();
 let certCacheExpiresAt = 0;
 
-function json(body, status = 200, extraHeaders = {}) {
+function json(body, status = 200, extraHeaders = {}, request) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders }
+    headers: { ...corsHeaders(request), 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders }
   });
 }
 
@@ -134,11 +153,11 @@ async function handleUpload(request, env) {
   const uid = await uidFromRequest(request);
   const fileName = sanitizeFileName(request.headers.get('X-File-Name'));
   const length = Number(request.headers.get('Content-Length') ?? '0');
-  if (length && length > MAX_UPLOAD_BYTES) return json({ error: 'file-too-large' }, 413);
+  if (length && length > MAX_UPLOAD_BYTES) return json({ error: 'file-too-large' }, 413, {}, request);
 
   const body = await request.arrayBuffer();
-  if (body.byteLength === 0) return json({ error: 'empty-body' }, 400);
-  if (body.byteLength > MAX_UPLOAD_BYTES) return json({ error: 'file-too-large' }, 413);
+  if (body.byteLength === 0) return json({ error: 'empty-body' }, 400, {}, request);
+  if (body.byteLength > MAX_UPLOAD_BYTES) return json({ error: 'file-too-large' }, 413, {}, request);
 
   const key = `cvs/${uid}/${fileName}`;
   await env.CVS.put(key, body, {
@@ -146,16 +165,16 @@ async function handleUpload(request, env) {
     customMetadata: { uploadedAt: new Date().toISOString(), fileName }
   });
 
-  return json({ url: `${new URL(request.url).origin}/cv/${encodeKeyPath(key)}`, key, fileName });
+  return json({ url: `${new URL(request.url).origin}/cv/${encodeKeyPath(key)}`, key, fileName }, 200, {}, request);
 }
 
 async function handleDownload(request, env, key) {
   const uid = await uidFromRequest(request);
-  if (!key.startsWith(`cvs/${uid}/`)) return json({ error: 'forbidden' }, 403);
+  if (!key.startsWith(`cvs/${uid}/`)) return json({ error: 'forbidden' }, 403, {}, request);
   const object = await env.CVS.get(key);
-  if (!object) return json({ error: 'not-found' }, 404);
+  if (!object) return json({ error: 'not-found' }, 404, {}, request);
   const fileName = key.slice(`cvs/${uid}/`.length);
-  const headers = new Headers(CORS_HEADERS);
+  const headers = new Headers(corsHeaders(request));
   const contentType = object.httpMetadata?.contentType || 'application/pdf';
   headers.set('Content-Type', contentType);
   // RFC 6266: ASCII fallback plus the UTF-8 form so non-ASCII names stay intact.
@@ -168,9 +187,9 @@ async function handleDownload(request, env, key) {
 
 async function handleDelete(request, env, key) {
   const uid = await uidFromRequest(request);
-  if (!key.startsWith(`cvs/${uid}/`)) return json({ error: 'forbidden' }, 403);
+  if (!key.startsWith(`cvs/${uid}/`)) return json({ error: 'forbidden' }, 403, {}, request);
   await env.CVS.delete(key);
-  return json({ ok: true, key });
+  return json({ ok: true, key }, 200, {}, request);
 }
 
 async function handleList(request, env) {
@@ -183,7 +202,7 @@ async function handleList(request, env) {
     size: object.size,
     uploadedAt: object.uploaded ? new Date(object.uploaded).toISOString() : undefined
   }));
-  return json({ objects });
+  return json({ objects }, 200, {}, request);
 }
 
 export default {
@@ -191,7 +210,7 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
 
     try {
       if (request.method === 'POST' && path === '/cv/upload') return await handleUpload(request, env);
@@ -205,13 +224,13 @@ export default {
         if (request.method === 'GET') return await handleDownload(request, env, key);
         if (request.method === 'DELETE') return await handleDelete(request, env, key);
       }
-      return json({ error: 'not-found' }, 404);
+      return json({ error: 'not-found' }, 404, {}, request);
     } catch (error) {
       const code = error instanceof Error ? error.message : 'error';
       const status = ['missing-token', 'malformed-token', 'bad-alg', 'missing-kid', 'bad-signature', 'bad-aud', 'bad-iss', 'missing-sub', 'expired', 'iat-in-future', 'unknown-kid'].includes(code)
         ? 401
         : 400;
-      return json({ error: code }, status);
+      return json({ error: code }, status, {}, request);
     }
   }
 };

@@ -5,6 +5,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#14110F" />
+    <!-- Hardening only: stop other sites from framing the app. A full CSP needs a
+         careful pass so it does not break the feed, Firebase or PWA assets. -->
+    <meta http-equiv="Content-Security-Policy" content="frame-ancestors 'none'" />
     <meta
       name="description"
       content="GMP JobPilot — a private, local-first command centre for fully remote Learning Experience Design and Instructional Design roles."
