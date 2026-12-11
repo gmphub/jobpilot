@@ -17,5 +17,10 @@ const app = initializeApp(firebaseConfig);
 export const firebaseAuth = getAuth(app);
 // Workspace records contain optional fields. Firestore must omit absent values
 // rather than rejecting the entire authenticated transaction at runtime.
-export const firebaseDb = initializeFirestore(app, { ignoreUndefinedProperties: true });
+export const firebaseDb = initializeFirestore(app, {
+  ignoreUndefinedProperties: true,
+  // The default WebChannel listen stream fails on many networks/extensions; unary
+  // long-polling is reliable everywhere and Firestore stays realtime-by-poll.
+  experimentalForceLongPolling: true,
+});
 
