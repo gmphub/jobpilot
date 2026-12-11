@@ -115,7 +115,7 @@ var fillDoc=function(doc){var out={filled:[],missing:[]};var inputs=[...doc.quer
 for(var k of KINDS){var el=best(k,inputs);if(el&&d.fields[k]){set(el,d.fields[k]);out.filled.push(k);}else{out.missing.push(k);}}
 return out;};
 var docs=[document];
-try{if(window.self===window.top&&window.frames.length){for(var i=0;i<window.frames.length;i++){try{var fd=window.frames[i].document;if(fd&&fd!==document)docs.push(fd);}}catch(e){}}}
+try{if(window.self===window.top&&window.frames.length){for(var i=0;i<window.frames.length;i++){try{var fd=window.frames[i].document;if(fd&&fd!==document)docs.push(fd);}catch(e){}}}}
 catch(e){}
 var report={filled:[],missing:[]};
 for(var di=0;di<docs.length;di++){try{var r=fillDoc(docs[di]);report.filled=report.filled.concat(r.filled);report.missing=report.missing.concat(r.missing);}catch(e){}}
