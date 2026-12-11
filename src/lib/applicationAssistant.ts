@@ -298,6 +298,52 @@ export function markUploadUploaded(draft: ApplicationDraft, uploadId: string): A
   };
 }
 
+const CONFIRMATION_PATTERNS = [
+  /thank you for (your )?appl/i,
+  /application (was |has been )?(successfully )?(received|submitted)/i,
+  /we('ve| have) received your application/i,
+  /your application (was|has been) (received|submitted)/i,
+  /application (is )?complete/i
+];
+
+export function detectSubmissionConfirmation(text: string): boolean {
+  return Boolean(text) && CONFIRMATION_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+export function markSubmissionSent(draft: ApplicationDraft): ApplicationDraft {
+  if (draft.state === 'submitted' || draft.state === 'confirmed' || draft.state === 'submission-uncertain') return draft;
+  const now = new Date().toISOString();
+  return {
+    ...draft,
+    state: 'submitted',
+    updatedAt: now,
+    evidence: [
+      ...draft.evidence,
+      { id: `submitted:${Date.now()}`, kind: 'browser', label: 'User marked the application as sent', source: 'user-entered', confidence: 'high', capturedAt: now }
+    ]
+  };
+}
+
+export function markSubmissionOutcome(draft: ApplicationDraft, outcome: 'confirmed' | 'uncertain', reference?: string): ApplicationDraft {
+  if (draft.state !== 'submitted' && draft.state !== 'approved') return draft;
+  const now = new Date().toISOString();
+  return {
+    ...draft,
+    state: outcome === 'confirmed' ? 'confirmed' : 'submission-uncertain',
+    updatedAt: now,
+    evidence: [
+      ...draft.evidence,
+      outcome === 'confirmed'
+        ? { id: `confirmation:${Date.now()}`, kind: 'confirmation', label: 'Submission confirmation detected', value: reference, source: 'user-entered', confidence: 'high', capturedAt: now }
+        : { id: `uncertain:${Date.now()}`, kind: 'confirmation', label: 'No confirmation detected; submission is uncertain', value: reference, source: 'user-entered', confidence: 'medium', capturedAt: now }
+    ]
+  };
+}
+
+export function retryAllowed(draft: ApplicationDraft): boolean {
+  return draft.state !== 'submission-uncertain';
+}
+
 export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }, existingJobs: Job[] = []): ApplicationDraft {
   const reconciled = reconcileApplicationAssets(config, cvs, rules);
   const effectiveConfig = reconciled.config;
