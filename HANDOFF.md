@@ -1,6 +1,6 @@
 # GMP JobPilot — Co-master Agent Handoff
 
-**Updated:** 2026-12-09
+**Updated:** 2026-12-11
 **Repository:** `https://github.com/gmphub/jobpilot`
 **Live app:** https://gmphub.github.io/jobpilot/
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
@@ -12,12 +12,18 @@
 > - **PII scrubbed** from tracked source/docs; portfolio links kept deliberately (owner's public brand).
 > - **Branch protection on `main`**: PRs + `Typecheck, logic, persistence tests, and build` gate required, admins included, no force-push.
 > - **Dependabot + CODEOWNERS** merged. Follow-up issues tracked in #44; see `docs/AUDIT-FOLLOWUP-2026-12-08.md` and `docs/source-audit-2026-12-08.md`.
-> - **Sources**: dead feeds disabled (Working Nomads, Jobspresso, Authentic Jobs — migration v8 forces them off); We Work Remotely now pulls the customer-support feed (200+ live items) + design feed; Remote Leaf re-implemented on its XML sitemaps via the relay (`https://jobpilot-relay.cyclicgmp.workers.dev`); Remotive's API ignores `search=` (pulls a fixed ~15-item window); customer-support roles (EN/IT/PT) are now a real relevance family (previously they could never pass `isRelevantTitle`).
+> - **Sources**: dead feeds retired (Working Nomads, Jobspresso, Authentic Jobs removed from the source adapters and from persisted settings); We Work Remotely now pulls the customer-support feed (200+ live items) + design feed; Remote Leaf re-implemented on its XML sitemaps via the relay (`https://jobpilot-relay.cyclicgmp.workers.dev`); Remotive's API ignores `search=` (pulls a fixed ~15-item window); customer-support roles (EN/IT/PT) are now a real relevance family (previously they could never pass `isRelevantTitle`).
 > - **Firestore doc exceeded 1 MiB** → "SYNC ERROR: workspace too large" in every synced browser. Fixed by blanking per-job `description` in the Firebase payload only (local storage keeps full text; merge paths tolerate absent descriptions). Verified: badge flips back to **Synced**; write round-trips confirmed.
 > - **Relay:** `worker/relay.mjs` deployed to Cloudflare Workers (`jobpilot-relay`); old `manus.space` relay is dead (HTTP 401). App fetches relay-dependent sources through it (`Settings → Source directory → Source relay URL`, synced via Firebase).
 >   - **Himalayas currently 429s Cloudflare egress IPs** (works fine from residential IPs, verified via curl). Relay degrades to partial/empty instead of 502; revisit via Fly.io/Render if Himalayas matters (owner declined Fly so far — held pending their call).
 > - **Service worker staleness:** the SPA serves old bundles until the SW updates; one or two reloads per browser after each deploy.
 > - Commits authored in this session show `Gian Mario Pintus <gmpintus@g-MM.local>` (local git identity); PRs appear as `gmphub`. A bot identity is not yet configured.
+
+> **2026-12-11 handoff — CV Studio cards, application upload/confirmation states, source retirement (Inkling, OpenCode session):**
+> - **CV Studio library**: each CV now renders as its own card; the delete (bin) action stays inside that card at every width. PRs #118 (card per CV), #121 (actions inside the card), #122 (long labels wrap). Live-verified by DOM geometry at 900–1920 px.
+> - **Application Assistant** (#7, PR #120): upload readiness is visible before approval (`N/M uploads confirmed`, `Ready to upload` / `Uploaded` with asset id); after the ATS send the draft moves to `submitted` and asks for the confirmation outcome (`Confirmation seen` → `confirmed`; `No confirmation` → `submission-uncertain`); `detectSubmissionConfirmation()` recognises common ATS confirmation text; `submission-uncertain` is never retried automatically (`retryAllowed()`), and the UI shows `Automatic retry disabled`.
+> - **Sources**: Working Nomads, Jobspresso and Authentic Jobs removed from `src/lib/sources.ts`, defaults and persisted settings. Remote Leaf relay now reads the schema.org `JobPosting` JSON-LD of each matched job page (title, company, location, description, salary, posted date, employment type) instead of deriving the title from the URL slug, bounded to 36 pages per invocation (Workers subrequest limit) with the result cached 15 min.
+> - **Docs**: this handoff and `read.txt` updated with the current gate list, protected-main workflow and the visual-verification rule.
 
 ## 1. Mission and product contract
 
@@ -214,7 +220,7 @@ Source availability (verified 2026-12-09, see `docs/source-audit-2026-12-08.md`)
 
 - **Working**: Jobicy, Remotive (fixed-but-limited), Arbeitnow, Remote OK, We Work Remotely (design + customer-support feeds), Remotive, Remote Leaf (via relay), Remote.co, TES, eLearning Industry, HigherEdJobs (via relay).
 - **Relay required**: Himalayas (currently 429-throttled from Cloudflare egress — see handoff note), eLearning Industry, TES, Remote.co, Remote Leaf — all routed through `https://jobpilot-relay.cyclicgmp.workers.dev` via `Settings → Source directory → Source relay URL`.
-- **Disabled by default**: Working Nomads (feed gone), Jobspresso (empty feed), Authentic Jobs (no relevant results). Foundever stays off.
+- **Retired (removed from code and settings)**: Working Nomads (feed gone), Jobspresso (empty feed), Authentic Jobs (no relevant results). Foundever stays off.
 - **CS multilingual roles**: customer-support titles (EN/IT/PT) are a supported relevance family now; feeds rarely carry IT/PT CS roles — use the multilingual boards (Infojobs/Indeed/LinkedIn alerts) for volume.
 
 Defaults in `useStore.ts` reflect the above.

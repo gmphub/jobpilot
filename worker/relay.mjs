@@ -383,6 +383,136 @@ async function fetchRemoteCo(terms) {
   );
 }
 
+
+// Remote Leaf only publishes job URLs in its sitemaps; each job page carries a
+// schema.org JobPosting JSON-LD block with the real title, company, location,
+// description, salary and posting date. Enrich a bounded number of matches
+// (Workers allow 50 subrequests per invocation: 2 sitemaps + 36 pages + slack).
+const REMOTE_LEAF_ENRICH_LIMIT = 36;
+const REMOTE_LEAF_ENRICH_CONCURRENCY = 6;
+
+function parseJsonLdJobPosting(html) {
+  const postings = [];
+  for (const match of String(html || '').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data;
+    try {
+      data = JSON.parse(match[1]);
+    } catch {
+      continue;
+    }
+    const queue = [data];
+    while (queue.length) {
+      const node = queue.shift();
+      if (Array.isArray(node)) {
+        queue.push(...node);
+        continue;
+      }
+      if (!node || typeof node !== 'object') continue;
+      if (Array.isArray(node['@graph'])) queue.push(...node['@graph']);
+      const type = node['@type'];
+      if (type === 'JobPosting' || (Array.isArray(type) && type.includes('JobPosting'))) postings.push(node);
+    }
+  }
+  return postings[0];
+}
+
+function remoteLeafLocation(posting) {
+  const nodes = [posting.applicantLocationRequirements, posting.jobLocation].flat(3).filter(Boolean);
+  const names = [];
+  for (const node of nodes) {
+    if (typeof node === 'string') names.push(node);
+    else if (node.name) names.push(node.name);
+    else if (node.address) {
+      const address = node.address;
+      const parts = [address.addressLocality, address.addressRegion, address.addressCountry].filter(Boolean);
+      if (parts.length) names.push(parts.join(', '));
+    }
+  }
+  return [...new Set(names)].join(' · ') || undefined;
+}
+
+function remoteLeafSalary(posting) {
+  const salary = posting.baseSalary;
+  const value = salary?.value;
+  if (!value) return '';
+  const amount = typeof value === 'object' ? value : { value };
+  const min = amount.minValue ?? amount.value;
+  const max = amount.maxValue;
+  if (min == null) return '';
+  const currency = salary.currency || amount.currency || '';
+  const unit = amount.unitText ? `/${String(amount.unitText).toLowerCase()}` : '';
+  const range = max != null && max !== min ? `${min}–${max}` : String(min);
+  return `Salary: ${currency} ${range}${unit}`.replace(/\s+/g, ' ').trim();
+}
+
+function remoteLeafDetail(posting) {
+  const title = typeof posting.title === 'string' ? posting.title.trim() : '';
+  const company = typeof posting.hiringOrganization?.name === 'string' ? posting.hiringOrganization.name.trim() : '';
+  const description = [plainText(String(posting.description || '')).slice(0, 2000), remoteLeafSalary(posting)].filter(Boolean).join(' ');
+  const tags = [posting.employmentType]
+    .flat()
+    .filter((type) => typeof type === 'string')
+    .map((type) => type.replace(/_/g, ' '));
+  return {
+    title,
+    company,
+    location: remoteLeafLocation(posting),
+    description,
+    postedAt: typeof posting.datePosted === 'string' ? posting.datePosted : undefined,
+    tags
+  };
+}
+
+function relativeToIso(text) {
+  const match = String(text || '').match(/(\d+)\s+(day|hour|minute)/i);
+  if (!match) return undefined;
+  const amount = Number(match[1]);
+  const unit = match[2].toLowerCase();
+  const ms = unit === 'day' ? amount * 86_400_000 : unit === 'hour' ? amount * 3_600_000 : amount * 60_000;
+  return new Date(Date.now() - ms).toISOString();
+}
+
+// Remote Leaf pages are server-rendered even without JSON-LD: h1 title, a
+// "X ago" published time, a /jobs/in-<location>/ link and the full description.
+function remoteLeafHtmlDetail(html) {
+  const source = String(html || '');
+  const metaTitle =
+    (source.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) || [])[1] ||
+    (source.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1] ||
+    '';
+  const headed = plainText(metaTitle).match(/^(.*?)\s+at\s+(.+?)\s+-\s+Remote$/i);
+  const title = plainText((source.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || (headed ? headed[1] : ''));
+  const company = headed ? headed[2].trim() : '';
+  const locationSlug = (source.match(/\/jobs\/in-([a-z0-9-]+)\//i) || [])[1];
+  const location = locationSlug
+    ? locationSlug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    : undefined;
+  const postedAt = relativeToIso((source.match(/(\d+)\s+(day|hour|minute)s?[^<]*ago/i) || [])[0]);
+  const text = plainText(source);
+  const marker = text.indexOf(' Description ');
+  const description = (marker >= 0 ? text.slice(marker + ' Description '.length) : text).slice(0, 2000);
+  return { title: title || undefined, company: company || undefined, location, description: description || undefined, postedAt, tags: [] };
+}
+
+async function enrichRemoteLeafJob(job) {
+  try {
+    const html = await fetchText(job.url, 'text/html, application/xhtml+xml', REQUEST_TIMEOUT_MS, 1);
+    const posting = parseJsonLdJobPosting(html);
+    const detail = posting ? remoteLeafDetail(posting) : remoteLeafHtmlDetail(html);
+    return {
+      ...job,
+      ...(detail.title ? { title: detail.title } : {}),
+      ...(detail.company ? { company: detail.company } : {}),
+      ...(detail.location ? { location: detail.location } : {}),
+      ...(detail.description ? { description: detail.description } : {}),
+      ...(detail.postedAt ? { postedAt: detail.postedAt } : {}),
+      ...(detail.tags.length ? { tags: detail.tags } : {})
+    };
+  } catch {
+    return job;
+  }
+}
+
 async function fetchRemoteLeaf() {
   const interest = /(learning|instructional|design|curriculum|course|training|education|coach|faculty|customer|support|success|service|onboarding|trainer|facilitator|enablement)/i;
   const seen = new Set();
@@ -423,7 +553,15 @@ async function fetchRemoteLeaf() {
       if (jobs.length >= 200) break;
     }
   }
-  return { source: 'Remote Leaf', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+  const unique = uniqueById(jobs);
+  const enrichCount = Math.min(unique.length, REMOTE_LEAF_ENRICH_LIMIT);
+  const enriched = [];
+  for (let index = 0; index < enrichCount; index += REMOTE_LEAF_ENRICH_CONCURRENCY) {
+    const chunk = unique.slice(index, index + REMOTE_LEAF_ENRICH_CONCURRENCY);
+    enriched.push(...(await Promise.all(chunk.map(enrichRemoteLeafJob))));
+  }
+  enriched.push(...unique.slice(enrichCount));
+  return { source: 'Remote Leaf', fetchedAt: new Date().toISOString(), jobs: enriched };
 }
 
 const ROUTES = {
@@ -431,7 +569,7 @@ const ROUTES = {
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
   '/api/relay/remote-co': fetchRemoteCo,
-  '/api/relay/remote-leaf': fetchRemoteLeaf
+  '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf)
 };
 
 export default {

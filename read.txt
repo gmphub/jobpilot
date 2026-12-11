@@ -1,14 +1,14 @@
 GMP JOBPILOT — SHARED AGENT RULES
-Version: 1.0
-Updated: 2026-12-06
+Version: 1.1
+Updated: 2026-12-11
 
 PURPOSE
 This repository is a local-first job-search workspace for the owner. Agents improve the same codebase sequentially or through isolated branches. The repository is the source of truth; do not exchange ZIP files for ordinary code handoffs.
 
 1. SOURCE CONTROL AND COLLABORATION
 
-- Never work directly on main unless explicitly instructed.
-- Start from the latest main: fetch, inspect status, and create a focused branch.
+- Never work directly on main unless explicitly instructed. `main` is protected: open a PR, wait for green CI, then merge (no direct pushes, no force-push).
+- Start from the latest main: fetch, inspect status, and create a focused branch (or an isolated `git worktree` when another agent has uncommitted work in the shared tree).
 - Use one branch per coherent change, for example:
   feature/application-rules
   feature/greenhouse-adapter
@@ -30,13 +30,20 @@ This repository is a local-first job-search workspace for the owner. Agents impr
 
 4. QUALITY GATES
 
-Run these commands before declaring a change complete:
+Run these commands before declaring a change complete (the same set the quality-gates workflow requires):
 
   pnpm typecheck
   pnpm exec tsx scripts/test-logic.mts
+  pnpm exec tsx scripts/test-relevance-feedback.mts
+  pnpm exec tsx scripts/test-sync-merge.mts
+  pnpm exec tsx scripts/test-cv-worker.mts
+  pnpm exec tsx scripts/test-ats-autofill.mts
+  pnpm exec tsx scripts/test-scorer-parity.mts
   pnpm build
 
 If a command fails, report the exact failure. Do not claim completion because the app builds if the logic suite fails.
+
+Visual verification is mandatory for anything with a visual outcome (2026-12-11 rule): open the published app in a real browser, perform the user action and see the result. Code, tests and green CI are prerequisites, never proof. If the agent cannot see images, it must say so explicitly and verify by DOM geometry/snapshot instead of claiming a visual check.
 
 When the project gains CI, the same three commands must be required checks. Add browser, accessibility, and migration tests before calling ATS automation production-ready.
 
@@ -78,7 +85,7 @@ The Application Assistant must remain explainable and evidence-based:
 
 8. SOURCE, SCORING, AND CONTENT SAFETY
 
-- New job sources must normalise into the existing Job model, handle malformed data, surface per-source errors, and include fixtures.
+- New job sources must normalise into the existing Job model, handle malformed data, surface per-source errors, and include fixtures. CORS-blocked boards go through the relay (`worker/relay.mjs`, deployed to Cloudflare Workers); bounded scraping must respect Workers subrequest limits and cache its results.
 - Do not weaken remote-only eligibility or scoring just to increase result volume.
 - Preserve remote evidence and distinguish worldwide, region-limited, country-locked, onsite/hybrid, and unknown roles.
 - Tailoring and cover letters may rephrase or reorder facts, but may not invent tools, employers, dates, credentials, metrics, responsibilities, or achievements.
