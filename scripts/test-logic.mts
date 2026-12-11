@@ -118,7 +118,7 @@ if (migrated.profile?.headline !== defaultProfile.headline) throw new Error('Leg
 if (migrated.profile?.excludeKeywords.filter((item) => item === 'Arabic').length !== 1) throw new Error('Legacy exclusions were not deduplicated');
 if (migrated.jobs?.length !== 1 || migrated.jobs[0]?.id !== 'fixture:legacy-job') throw new Error('Legacy migration did not remove starter jobs while preserving user jobs');
 if (migrated.settings?.scanOnOpen !== false || migrated.settings.enabledSources.Remotive !== false || migrated.settings.enabledSources.Himalayas !== true) throw new Error('Legacy settings migration did not preserve or backfill source settings');
-if (!migrated.cvs?.length || !migrated.applicationRules?.length) throw new Error('Legacy migration did not restore safe defaults for new persisted collections');
+if (!Array.isArray(migrated.cvs) || !migrated.applicationRules?.length) throw new Error('Legacy migration did not restore safe defaults for new persisted collections');
 
 const backupFixture = JSON.parse(await readFile(fixturePath('persistence-backup.json'), 'utf8')) as unknown;
 const imported = sanitizeImportedState(backupFixture);

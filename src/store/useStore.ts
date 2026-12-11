@@ -146,6 +146,10 @@ function withCurrentCv(cv: CVAsset): CVAsset {
   return { ...cv, label, profile: withCurrentContent(cv.profile), extractedText };
 }
 
+const SYNTHETIC_CV_ID = 'cv-master-default';
+/** The built-in placeholder CV is not a real file; never persist or merge it. */
+const withoutSyntheticCv = <T extends { id: string }>(cvs: T[]): T[] => cvs.filter((cv) => cv.id !== SYNTHETIC_CV_ID);
+
 const defaultSettings: Settings = {
   enabledSources: {
     Remotive: true,
@@ -279,7 +283,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
       }
     },
     lastScan: asRecord(saved.lastScan) as ScanReport | undefined,
-    cvs: Array.isArray(saved.cvs) && saved.cvs.length ? saved.cvs as CVAsset[] : [defaultCv],
+    cvs: withoutSyntheticCv(Array.isArray(saved.cvs) ? saved.cvs as CVAsset[] : []),
     applicationDrafts: asRecord(saved.applicationDrafts) as AppState['applicationDrafts'] ?? {},
     applicationRules: Array.isArray(saved.applicationRules) && saved.applicationRules.length ? saved.applicationRules as ApplicationRule[] : DEFAULT_APPLICATION_RULES,
     applicationAssetConfig: asRecord(saved.applicationAssetConfig) as unknown as ApplicationAssetConfig ?? { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: Array.isArray(saved.cvs) ? (saved.cvs as CVAsset[]).map((cv) => cv.id) : DEFAULT_APPLICATION_ASSET_CONFIG.assets.cvIds } },
@@ -317,7 +321,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if (state.preps) result.preps = state.preps as AppState['preps'];
   if (state.settings) result.settings = state.settings as Settings;
   if (state.lastScan) result.lastScan = state.lastScan as ScanReport;
-  if (state.cvs) result.cvs = state.cvs as CVAsset[];
+  if (state.cvs) result.cvs = withoutSyntheticCv(state.cvs as CVAsset[]);
   if (state.applicationDrafts) result.applicationDrafts = state.applicationDrafts as AppState['applicationDrafts'];
   if (state.applicationRules) result.applicationRules = state.applicationRules as ApplicationRule[];
   if (state.applicationAssetConfig) result.applicationAssetConfig = state.applicationAssetConfig as ApplicationAssetConfig;
@@ -376,7 +380,7 @@ export const useStore = create<Store>()(
       preps: {},
       settings: defaultSettings,
       lastScan: undefined,
-      cvs: [defaultCv],
+      cvs: [],
       applicationDrafts: {},
       irrelevantFeedback: [],
       applicationRules: DEFAULT_APPLICATION_RULES,
@@ -643,7 +647,7 @@ export const useStore = create<Store>()(
             preps: state.preps ?? current.preps,
             settings: { ...current.settings, ...(state.settings ?? {}) },
             lastScan: state.lastScan ?? current.lastScan,
-            cvs: (state.cvs?.length ? state.cvs.map(withCurrentCv) : current.cvs).filter((cv) => !deletedCvs.has(cv.id)),
+            cvs: withoutSyntheticCv(state.cvs?.length ? state.cvs.map(withCurrentCv) : current.cvs).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
             irrelevantFeedback,
             applicationRules: state.applicationRules?.length ? state.applicationRules : current.applicationRules,
@@ -744,7 +748,7 @@ export const useStore = create<Store>()(
             preps,
             settings,
             lastScan,
-            cvs: [...cvMap.values()].filter((cv) => !deletedCvs.has(cv.id)),
+            cvs: withoutSyntheticCv([...cvMap.values()]).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: Object.fromEntries(draftMap),
             irrelevantFeedback,
             applicationRules,
@@ -755,7 +759,7 @@ export const useStore = create<Store>()(
           };
         }),
 
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [], deletedCvIds: [] })
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [], deletedCvIds: [] })
     }),
     {
       name: 'gmp-jobpilot-v1',
@@ -765,7 +769,7 @@ export const useStore = create<Store>()(
         return {
           ...migrated,
           profile: migrated.profile ? withCurrentContent(migrated.profile) : defaultProfile,
-          cvs: (migrated.cvs?.length ? migrated.cvs : [defaultCv]).map(withCurrentCv),
+          cvs: withoutSyntheticCv(Array.isArray(migrated.cvs) ? migrated.cvs : []).map(withCurrentCv),
           irrelevantFeedback: migrated.irrelevantFeedback ?? [],
           deletedJobIds: migrated.deletedJobIds ?? [],
           deletedCvIds: migrated.deletedCvIds ?? [],
@@ -802,7 +806,7 @@ export const useStore = create<Store>()(
               ...(saved.settings?.enabledSources ?? {})
             }
           },
-          cvs: (saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv).filter((cv) => !deletedCvs.has(cv.id)),
+          cvs: withoutSyntheticCv(saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv).filter((cv) => !deletedCvs.has(cv.id)),
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
           irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules,
