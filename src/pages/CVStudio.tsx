@@ -354,7 +354,7 @@ export function CVStudio() {
                   ) : (
                     <span className="tag tag-tiny" style={{marginRight:4}}>master</span>
                   );
-                  return <div key={cv.id} className="row-between small">
+                  return <div key={cv.id} className="row-between card card-pad cv-item">
                     <span>
                       <strong>{cv.label}</strong>{cv.isMaster && <Star size={12} fill="#b4470f" className="ml-4" />}
                       <br /><span className="hint">{badge}{cv.category} · {cv.fileName ?? 'profile data'}</span>
