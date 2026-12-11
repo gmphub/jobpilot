@@ -13,6 +13,7 @@ import { Automation } from './pages/Automation';
 import { Settings } from './pages/Settings';
 import { SignIn } from './pages/SignIn';
 import { observeFirebaseUser } from './lib/firebaseSync';
+import { isOwner } from './lib/access';
 import type { User } from 'firebase/auth';
 import { ApplicationAssistant } from './pages/ApplicationAssistant';
 
@@ -20,7 +21,7 @@ function RequireAuth() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   useEffect(() => observeFirebaseUser(setUser), []);
   if (user === undefined) return <div className="onboard" style={{ gridTemplateColumns: '1fr', placeItems: 'center' }}><p className="mono" style={{ color: 'var(--muted)' }}>Checking your session…</p></div>;
-  if (!user) return <SignIn />;
+  if (!user || !isOwner(user.uid)) return <SignIn />;
   return <Layout />;
 }
 
