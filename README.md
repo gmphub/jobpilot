@@ -51,7 +51,7 @@ On macOS, open the Preview or published URL in Chrome or Edge and choose **Insta
 
 The app is local-first, so unattended monitoring needs a runner you control. Two templates ship in `public/automation/` and are downloadable from the Automation page.
 
-`scan.mjs` is a dependency-free Node script that queries public sources, normalises and scores results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` runs it every six hours and uploads artifacts; it does not write to a user's Firebase workspace. Download `jobs.json` from the run to import into the app.
+`scan.mjs` is a dependency-free Node script that queries public sources, normalises and scores results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` runs it every hour and uploads artifacts; it does not write to a user's Firebase workspace. Download `jobs.json` from the run to import into the app.
 
 `n8n-workflow.json` does the same in n8n: schedule trigger, three HTTP requests, a Code node for normalisation and scoring, a filter at score 40, a digest Code node and a Gmail node using `$env.DIGEST_EMAIL`. Import it, set the environment variable, and activate.
 

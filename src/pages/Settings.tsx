@@ -130,7 +130,7 @@ export function Settings() {
               <input type="checkbox" checked={settings.scanOnOpen} onChange={(event) => updateSettings({ scanOnOpen: event.target.checked })} />
             </label>
             <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
-              <span><strong>Browser notifications</strong><br /><span className="hint">Notify when a scan finds new eligible roles; scanning itself runs every 6 hours via the scheduled Action and on demand here.</span></span>
+              <span><strong>Browser notifications</strong><br /><span className="hint">Notify when a scan finds new eligible roles; scanning itself runs every hour via the scheduled Action and on demand here.</span></span>
               <input type="checkbox" checked={settings.notifyOnNewJobs} onChange={(event) => {
                 const enabled = event.target.checked;
                 if (enabled && typeof Notification !== 'undefined') {
@@ -150,7 +150,7 @@ export function Settings() {
                 updateSettings({ notifyOnNewJobs: enabled });
               }} />
             </label>
-            <p className="hint mt-16">The feed refreshes every 6 hours via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
+            <p className="hint mt-16">The feed refreshes every hour via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
           </section>
 
           <section className="card card-pad">
