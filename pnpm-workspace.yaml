@@ -5,3 +5,5 @@ allowBuilds:
   electron-winstaller: true
   esbuild: true
   protobufjs: true
+overrides:
+  '@grpc/grpc-js': ^1.13.6
