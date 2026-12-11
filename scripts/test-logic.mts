@@ -16,7 +16,7 @@ const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
 const { defaultCv } = await import('../src/store/useStore.ts');
-const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, prepareApplicationDraft, draftReady, validateApplicationConfig, reconcileApplicationAssets } = await import('../src/lib/applicationAssistant.ts');
+const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, markSubmissionSent, markSubmissionOutcome, retryAllowed, detectSubmissionConfirmation, prepareApplicationDraft, draftReady, validateApplicationConfig, reconcileApplicationAssets } = await import('../src/lib/applicationAssistant.ts');
 
 assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
 for (const title of [
@@ -95,6 +95,16 @@ if (!uploadId) throw new Error('Expected an upload entry for the selected CV');
 const confirmedDraft = markUploadUploaded(worldwideDraft, uploadId);
 if (confirmedDraft.uploads[0]?.status !== 'uploaded') throw new Error('Upload was not marked uploaded');
 if (!confirmedDraft.evidence.some((item) => item.id.startsWith('upload:uploaded:'))) throw new Error('Upload confirmation evidence missing');
+const sentDraft = markSubmissionSent(confirmedDraft);
+if (sentDraft.state !== 'submitted') throw new Error('Sent draft must be recorded as submitted');
+const confirmedSubmission = markSubmissionOutcome(sentDraft, 'confirmed');
+if (confirmedSubmission.state !== 'confirmed' || !confirmedSubmission.evidence.some((item) => item.kind === 'confirmation')) throw new Error('Confirmed submission must be recorded with confirmation evidence');
+if (!retryAllowed(confirmedSubmission)) throw new Error('A confirmed submission must not be treated as retry-blocked');
+const uncertainSubmission = markSubmissionOutcome(sentDraft, 'uncertain');
+if (uncertainSubmission.state !== 'submission-uncertain') throw new Error('Missing confirmation must create a submission-uncertain state');
+if (retryAllowed(uncertainSubmission)) throw new Error('An uncertain submission must never be retried automatically');
+if (markSubmissionSent(uncertainSubmission) !== uncertainSubmission) throw new Error('An uncertain submission must not be re-marked as sent');
+if (!detectSubmissionConfirmation('Thank you for applying! Your application was received.') || detectSubmissionConfirmation('Please complete the form to continue')) throw new Error('Confirmation message detection is wrong');
 const duplicateDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv], DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG, [previousApplication]);
 if (duplicateDraft.state !== 'duplicate-suspected' || duplicateDraft.checks.find((item) => item.key === 'duplicateApplication')?.status !== 'blocker') throw new Error('Duplicate application did not block ATS preparation');
 const invalidConfig = {
