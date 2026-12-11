@@ -2,8 +2,8 @@ name: Job scan
 
 on:
   schedule:
-    # Every six hours, UTC. Adjust to your own rhythm.
-    - cron: '15 */6 * * *'
+    # Every hour, UTC. Adjust to your own rhythm.
+    - cron: '15 * * * *'
   workflow_dispatch:
     inputs:
       min_score:
