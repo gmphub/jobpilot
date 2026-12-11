@@ -298,7 +298,7 @@ Pages workflow: `.github/workflows/deploy-pages.yml`
 
 Job scan workflow: `.github/workflows/job-scan.yml`
 
-- Scheduled every six hours UTC and manually dispatchable.
+- Scheduled every hour UTC and manually dispatchable.
 - Produces `data/jobs.json` and `data/digest.md` as artifacts.
 - Uses Node 22.
 

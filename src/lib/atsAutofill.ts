@@ -120,6 +120,8 @@ try{if(window.self===window.top&&window.frames.length){for(var i=0;i<window.fram
 catch(e){}
 var report={filled:[],missing:[]};
 for(var di=0;di<docs.length;di++){try{var r=fillDoc(docs[di]);report.filled=report.filled.concat(r.filled);report.missing=report.missing.concat(r.missing);}catch(e){}}
+report.filled=report.filled.filter(function(k,i){return report.filled.indexOf(k)===i;});
+report.missing=report.missing.filter(function(k){return report.filled.indexOf(k)===-1;}).filter(function(k,i,a){return a.indexOf(k)===i;});
 var cvResult='no-cv';
 if(d.cv){var fileInput=[...document.querySelectorAll('input[type=file]')].find(function(x){return /pdf/.test((x.accept||'').toLowerCase());});
 if(fileInput){try{var bin=atob(d.cv.base64);var arr=new Uint8Array(bin.length);for(var j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j);var file=new File([arr],d.cv.fileName,{type:d.cv.mime||'application/pdf'});var dt=new DataTransfer();dt.items.add(file);fileInput.files=dt.files;fileInput.dispatchEvent(new Event('input',{bubbles:true}));fileInput.dispatchEvent(new Event('change',{bubbles:true}));cvResult='attached';}catch(e){cvResult='error';}}else{cvResult='no-file-input';}}

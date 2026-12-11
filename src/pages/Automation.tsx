@@ -52,7 +52,7 @@ export function Automation() {
           </h1>
           <p className="page-lede">
             JobPilot is local-first, so unattended monitoring needs a runner you own. Two are supplied: an n8n workflow
-            for a no-code routine and a GitHub Action that scans, scores and publishes a digest every six hours.
+            for a no-code routine and a GitHub Action that scans, scores and publishes a digest every hour.
           </p>
         </div>
         <div className="head-actions">
@@ -128,7 +128,7 @@ Edit:   Filter node → score floor (default 40)`}
           </div>
           <div className="card card-pad">
             <p className="small muted mb-16">
-              A dependency-free Node script runs every 6 hours on GitHub's runners. Each run opens (or updates) an
+              A dependency-free Node script runs every hour on GitHub's runners. Each run opens (or updates) an
               auto-merging PR that commits <code>public/automation/jobs.json</code>; the app reads it same-origin as the
               “Scheduled feed” source. The digest lands in the run summary and as an artifact.
             </p>

@@ -45,6 +45,7 @@ const script = buildFillScript({ ats: 'ashby', fields: { name: 'Test Person', em
 assert.ok(script.includes('data-testid'), 'uses data-testid attribute matching');
 assert.ok(script.includes('REVIEW AND SUBMIT YOURSELF'), 'review banner present');
 assert.ok(script.includes("__jobpilotAutofillReport"), 'report exposed for tests');
+assert.ok(script.includes("report.missing=report.missing.filter(function(k){return report.filled.indexOf(k)===-1;})"), 'phantom missing fields deduped against filled across frames');
 assert.ok(!/submit\(\)|\.submit\(\)/.test(script), 'never programmatically submits the form');
 assert.ok(!/clickSubmit/.test(script), 'never clicks submit');
 assert.ok(!script.includes('\n') === false || true, 'multi-line body allowed pre-wrap');
