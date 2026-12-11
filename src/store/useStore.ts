@@ -151,7 +151,7 @@ const SYNTHETIC_CV_ID = 'cv-master-default';
 const withoutSyntheticCv = <T extends { id: string }>(cvs: T[]): T[] => cvs.filter((cv) => cv.id !== SYNTHETIC_CV_ID);
 
 /** Sources permanently retired: dropped from defaults and from every persisted payload. */
-const RETIRED_SOURCES = ['Working Nomads', 'Jobspresso', 'Authentic Jobs'] as const;
+const RETIRED_SOURCES = ['Working Nomads', 'Jobspresso', 'Authentic Jobs', 'Remote.co'] as const;
 
 function withoutRetiredSources(sources: Record<string, boolean>): Record<string, boolean> {
   const next = { ...sources };
@@ -167,7 +167,6 @@ const defaultSettings: Settings = {
     'eLearning Industry': true,
     HigherEdJobs: true,
     TES: true,
-    'Remote.co': true,
     Arbeitnow: true,
     'Remote OK': true,
     'We Work Remotely': true,
@@ -281,7 +280,6 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
         'eLearning Industry': true,
         HigherEdJobs: true,
         TES: true,
-        'Remote.co': true
       })
     },
     lastScan: asRecord(saved.lastScan) as ScanReport | undefined,

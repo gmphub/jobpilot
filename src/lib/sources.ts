@@ -474,7 +474,6 @@ function rssItems(xml: string): RssItem[] {
 }
 
 const WWR_FEEDS = [
-  'https://weworkremotely.com/categories/remote-customer-support-jobs.rss',
   'https://weworkremotely.com/categories/remote-design-jobs.rss'
 ];
 
@@ -569,17 +568,11 @@ async function fetchRemoteLeaf(terms: string[], proxyUrl: string): Promise<Job[]
 
 const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
 
-export const CUSTOMER_ROLE_PATTERN =
-  /(customer (support|success|service|care|experience|advocacy)|client support|customer happiness|cliente|atendimento|suporte ao cliente|assistenza|servizio clienti|supporto clienti|assistenza clienti|customer-facing)/;
-
 export function isRelevantTitle(title: string): boolean {
   const t = normalize(title);
   const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course|l&d|l and d)/.test(t);
   const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|enablement|strategist|coach|analyst|designer)/.test(t);
-  // Customer-facing roles (EN/IT/PT) are a deliberate second family: Italy/Portugal-time-zone
-  // support desks are the realistic entry route for it/en and it/pt language pairs.
-  const customerFamily = CUSTOMER_ROLE_PATTERN.test(t);
-  return (learningFamily && roleFamily) || customerFamily;
+  return learningFamily && roleFamily;
 }
 
 interface ScheduledFeedJob {
@@ -635,7 +628,6 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources['eLearning Industry'] !== false) tasks.push({ name: 'eLearning Industry', run: () => fetchElearningIndustry(terms, settings.proxyUrl) });
   if (settings.enabledSources.HigherEdJobs !== false) tasks.push({ name: 'HigherEdJobs', run: () => fetchSiteRelay('HigherEdJobs', 'higheredjobs', terms, settings.proxyUrl) });
   if (settings.enabledSources.TES !== false) tasks.push({ name: 'TES', run: () => fetchSiteRelay('TES', 'tes', terms, settings.proxyUrl) });
-  if (settings.enabledSources['Remote.co'] !== false) tasks.push({ name: 'Remote.co', run: () => fetchSiteRelay('Remote.co', 'remote-co', terms, settings.proxyUrl) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
@@ -674,7 +666,7 @@ export function filterRelevant(jobs: Job[]): Job[] {
   return jobs.filter(
     (job) =>
       isRelevantTitle(job.title) ||
-      job.tags.some((tag) => /instructional|learning design|e-learning|customer education|enablement|curriculum|training|customer support|customer success|customer service|customer care/i.test(tag)) ||
-      /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b|\bcustomer education\b|\benablement\b|\bpartner enablement\b|\bcustomer (support|success|service|care|experience)\b|\bsupporto clienti\b|\bassistenza clienti\b|\bservizio clienti\b|\batendimento\b|\bsuporte ao cliente\b/i.test(job.description)
+      job.tags.some((tag) => /instructional|learning design|e-learning|customer education|enablement|curriculum|training/i.test(tag)) ||
+      /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b|\bcustomer education\b|\benablement\b|\bpartner enablement\b|\bcustomer education\b/i.test(job.description)
   );
 }
