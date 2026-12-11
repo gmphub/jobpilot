@@ -735,7 +735,7 @@ export const useStore = create<Store>()(
             ? {
                 ...state.settings,
                 ...remote.settings,
-                enabledSources: { ...state.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) }
+                enabledSources: withoutRetiredSources({ ...state.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) })
               }
             : state.settings;
 
