@@ -83,4 +83,37 @@ useStore.getState().mergeRemoteState({
 assert.equal(useStore.getState().settings.theme, 'dark', 'a stale browser must not revert a newer theme');
 assert.ok(useStore.getState().settings.settingsUpdatedAt, 'settings mutations must carry conflict evidence');
 
+useStore.getState().resetAll();
+const cvB = {
+  id: 'cv:test-b',
+  label: 'Test CV B',
+  category: 'teacher',
+  fileName: 'b.pdf',
+  isMaster: false,
+  profile: 'lxd',
+  active: true,
+  defaultForCategories: [],
+  createdAt: '2026-12-10T10:00:00.000Z',
+  updatedAt: '2026-12-10T10:00:00.000Z'
+};
+const cvA = {
+  id: 'cv:test-a',
+  label: 'Test CV A',
+  category: 'lxd',
+  fileName: 'a.pdf',
+  isMaster: false,
+  profile: 'lxd',
+  active: true,
+  defaultForCategories: [],
+  createdAt: '2026-12-10T10:00:00.000Z',
+  updatedAt: '2026-12-10T10:00:00.000Z'
+};
+useStore.setState({ cvs: [cvA, cvB] });
+useStore.getState().removeCv('cv:test-a');
+assert.equal(useStore.getState().cvs.some((cv) => cv.id === 'cv:test-a'), false, 'removing a CV removes it locally');
+assert.ok(useStore.getState().deletedCvIds.includes('cv:test-a'), 'removing a CV records a tombstone');
+useStore.getState().mergeRemoteState({ cvs: [cvA] });
+assert.equal(useStore.getState().cvs.some((cv) => cv.id === 'cv:test-a'), false, 'a remote copy of a deleted CV must not resurrect it');
+assert.ok(useStore.getState().deletedCvIds.includes('cv:test-a'), 'tombstone survives a remote merge');
+
 console.log('sync merge checks passed');

@@ -34,5 +34,6 @@ export function buildBackupPayload(options: BackupPayloadOptions = {}) {
     applicationRules: s.applicationRules,
     applicationAssetConfig: s.applicationAssetConfig,
     deletedJobIds: s.deletedJobIds,
+    deletedCvIds: s.deletedCvIds,
   };
 }

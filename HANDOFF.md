@@ -57,6 +57,20 @@ The project contract prioritizes, in order: data loss/privacy/unsafe submission/
 
 ## 3. Recent completed work
 
+### CV deletion tombstones (2026-12-11)
+- Bug: deleted CVs reappeared on the next sync — CVs merged by `updatedAt`, no deletion marker, unlike jobs (`deletedJobIds`).
+- Fix: `deletedCvIds` tombstones added to `AppState`, `useStore` (removeCv records the id; merge/import/migrate/persist-merge/partialize/resetAll all filter CVs by tombstone), `firebaseSync.mergeSyncPayload` (union + filter), and backup export. Old local tombstones survive snapshot merges; CVs deleted on any device stay deleted.
+- Validated: typecheck + logic tests + sync-merge test extended with CV tombstone regression (`test-sync-merge.mts`).
+
+### Cloud CV binaries in Cloudflare R2 (2026-12-10/11, merge commit 62d7904 — PR #102)
+- Replaced Firebase Storage (requires Blaze billing = real card, breaks the free-app requirement) with Cloudflare R2 bucket `jobpilot-cvs` (location eeur) + Worker `jobpilot-cvs` (`worker/cv.mjs`, `wrangler.cv.toml`) serving `https://jobpilot-cvs.cyclicgmp.workers.dev`.
+- The worker verifies Firebase ID tokens (RS256 via Google x509 certs) and keeps CVs private per user at keys `cvs/{uid}/{originalFilename}`. Routes: POST `/cv/upload`, GET `/cv/{uid}/{filename}`, DELETE same path, GET `/cvs` list. No CORS cookies; `Access-Control-Allow-Origin: *`.
+- App side: `src/lib/cvCloud.ts` (WORKER URL + bearer-token fetch helper — token only sent to the worker URL), `src/lib/cvStorage.ts` rewritten (upload/download/delete against the worker), `firebase.ts` lost `getStorage`/`firebaseStorage`, `cvFolder.ts` download now attaches the token, CVStudio keeps `storageUrl` as a sync-capable source, `storageUrl` comment updated.
+- Added `scripts/test-cv-worker.mts` (real RS256 signing + in-memory R2 stub + monkey-patched cert endpoint) and wired it into quality gates. All gates green; PR #102 merged (commit `62d7904`, merge of `dc9ca58`); Pages deployed. Live bundle contains the worker URL.
+- Worker version ID `1b42c4fe-e576-460d-9728-cdebb08f80aa`.
+- Remaining: live signed-in upload/download cross-browser verification — needs one user browser session (Firebase anonymous + email/password providers are disabled in project `jobpilot-14bc5`, so no token can be minted by the agent). Project board item: "[CV] Cloud CV binaries in Cloudflare R2 (token-verifying Worker)".
+
+
 ### Firebase migration
 
 Merged in commit `32b6443`:
