@@ -6,6 +6,7 @@ import { atsLabel, draftReady, markSubmissionOutcome, markSubmissionSent, markUp
 import { copyText, downloadDataUrl } from '../lib/export';
 import { buildApplyBookmarklet } from '../lib/bookmarklet';
 import { buildAtsAutofillBookmarklet } from '../lib/atsAutofill';
+import { shouldRepointDraftCv } from '../lib/draftRepair';
 import type { ApplicationAnswer, ApplicationCheck } from '../types';
 import { toast } from '../components/Toast';
 
@@ -35,6 +36,16 @@ export function ApplicationAssistant() {
       updateJob(job.id, { timeline: [...job.timeline, timelineEvent(`draft:${job.id}`, 'Application draft prepared')] });
     }
   }, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, createDraft, updateJob]);
+
+  // Self-heal drafts created before CV hydration: if the draft points at a CV
+  // that does not exist yet (cold start raced the workspace sync) and the user
+  // has not touched the draft, re-point it with the same selection logic.
+  useEffect(() => {
+    if (!job || !draft) return;
+    const fresh = prepareApplicationDraft(job, profile, cvs, rules, draft, applicationAssetConfig, jobs);
+    if (!shouldRepointDraftCv(draft, cvs, fresh.cvAssetId)) return;
+    updateDraft(draft.id, { cvAssetId: fresh.cvAssetId });
+  }, [job, draft, cvs, profile, rules, applicationAssetConfig, jobs, updateDraft]);
 
   const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs)) : undefined, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs]);
 
