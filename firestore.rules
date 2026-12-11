@@ -2,8 +2,12 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Only the owner can read or write the workspace document.
+    // Everyone else (any other Google account) is denied, so strangers cannot spend this project's quota.
     match /users/{userId}/workspace/{workspaceId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId && workspaceId == 'main';
+      allow read, write: if request.auth != null
+        && request.auth.uid == 'xjND75zaEMUIOCMZKmkhV3TrnJL2'
+        && workspaceId == 'main';
     }
   }
 }

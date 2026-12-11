@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Layout } from './components/Layout';
 import { Toaster, toast } from './components/Toast';
 import { Dashboard } from './pages/Dashboard';
@@ -11,13 +11,16 @@ import { CoverLetter } from './pages/CoverLetter';
 import { Interview } from './pages/Interview';
 import { Automation } from './pages/Automation';
 import { Settings } from './pages/Settings';
-import { Onboarding } from './pages/Onboarding';
+import { SignIn } from './pages/SignIn';
+import { observeFirebaseUser } from './lib/firebaseSync';
+import type { User } from 'firebase/auth';
 import { ApplicationAssistant } from './pages/ApplicationAssistant';
-import { useStore } from './store/useStore';
 
-function Gate() {
-  const complete = useStore((state) => state.settings.onboardingComplete);
-  if (!complete) return <Navigate to="/onboarding" replace />;
+function RequireAuth() {
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  useEffect(() => observeFirebaseUser(setUser), []);
+  if (user === undefined) return <div className="onboard" style={{ gridTemplateColumns: '1fr', placeItems: 'center' }}><p className="mono" style={{ color: 'var(--muted)' }}>Checking your session…</p></div>;
+  if (!user) return <SignIn />;
   return <Layout />;
 }
 
@@ -35,8 +38,7 @@ export default function App() {
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AppliedWatcher />
       <Routes>
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route element={<Gate />}>
+        <Route element={<RequireAuth />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/feed" element={<Feed />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
