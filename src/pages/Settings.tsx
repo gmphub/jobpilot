@@ -163,7 +163,7 @@ export function Settings() {
               Automatic scanning is used only where a public feed is verified. Other boards open at their root or remote-job search page, including login-required sources.
             </p>
             <div className="field mb-16">
-              <label htmlFor="relay-url">Source relay URL (Himalayas · eLearning Industry · HigherEdJobs · TES · Remote.co)</label>
+              <label htmlFor="relay-url">Source relay URL (Himalayas · eLearning Industry · HigherEdJobs · TES)</label>
               <input
                 id="relay-url"
                 className="input"
