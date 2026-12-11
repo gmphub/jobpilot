@@ -16,7 +16,7 @@ const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
 const { defaultCv } = await import('../src/store/useStore.ts');
-const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, prepareApplicationDraft, draftReady, validateApplicationConfig } = await import('../src/lib/applicationAssistant.ts');
+const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, prepareApplicationDraft, draftReady, validateApplicationConfig, reconcileApplicationAssets } = await import('../src/lib/applicationAssistant.ts');
 
 assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
 for (const title of [
@@ -108,6 +108,26 @@ if (!blockedConfigDraft.blockers.some((item) => item.includes('ATS preparation')
 
 const restrictedDraft = prepareApplicationDraft(STARTER_JOBS.find((job) => job.remoteScope === 'country')!, defaultProfile, [defaultCv]);
 if (!restrictedDraft.blockers.length || restrictedDraft.checks.every((item) => item.status !== 'blocker')) throw new Error('Restricted role should create an eligibility blocker');
+
+// The shipped rules point at the built-in placeholder id. With a library of uploaded
+// CVs that id must resolve to the real master CV, otherwise every draft is invalid.
+const uploadedCvs = [
+  { ...defaultCv, id: 'cv:lxd', label: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', fileName: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', mimeType: 'application/pdf', isMaster: true, category: 'lxd' as const, defaultForCategories: ['lxd' as const] },
+  { ...defaultCv, id: 'cv:id', label: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', fileName: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', mimeType: 'application/pdf', isMaster: false, category: 'instructional-design' as const, defaultForCategories: ['instructional-design' as const] }
+];
+const uploadedDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, uploadedCvs, DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG);
+if (uploadedDraft.blockers.some((item) => item.includes('configuration'))) throw new Error('Uploaded CVs must satisfy the placeholder CV reference');
+if (uploadedDraft.warnings.some((item) => item.includes('unavailable'))) throw new Error('Uploaded CVs must not report unavailable assets');
+if (uploadedDraft.uploads.length !== 1 || uploadedDraft.uploads[0].assetId !== 'cv:lxd') throw new Error('Draft must attach the master uploaded CV');
+if (uploadedDraft.uploads[0].mimeType !== 'application/pdf') throw new Error('Attached CV must keep its PDF mime type');
+const instructionalJob = { ...STARTER_JOBS[0], title: 'Instructional Designer', description: 'ADDIE, Articulate Storyline, SCORM and LMS curriculum design for adult learners.' };
+const instructionalDraft = prepareApplicationDraft(instructionalJob, defaultProfile, uploadedCvs, DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG);
+if (instructionalDraft.uploads.length !== 1 || instructionalDraft.uploads[0].assetId !== 'cv:id') throw new Error('Instructional-design roles must attach the instructional-design CV');
+const reconciled = reconcileApplicationAssets(DEFAULT_APPLICATION_ASSET_CONFIG, uploadedCvs);
+if (reconciled.config.defaults.cvId !== 'cv:lxd') throw new Error('Default CV must resolve to the master uploaded CV');
+if (!reconciled.config.assets.cvIds.includes('cv:id')) throw new Error('Reconciled assets must include the instructional-design CV');
+if (reconcileApplicationAssets(DEFAULT_APPLICATION_ASSET_CONFIG, [defaultCv]).config.defaults.cvId !== 'cv-master-default') throw new Error('The built-in placeholder CV must stay untouched when it is the only CV');
+
 console.log(`\nApplication assistant checks passed: ${worldwideDraft.evidence.length} evidence records; restricted role blocked safely.`);
 
 const fixturePath = (name: string) => path.join(process.cwd(), 'scripts', 'fixtures', name);

@@ -11,6 +11,7 @@ import type {
   ApplicationUpload,
   ATSPlatform,
   CVAsset,
+  CVCategory,
   Job,
   Profile,
   TimelineEvent
@@ -52,6 +53,61 @@ export const DEFAULT_APPLICATION_ASSET_CONFIG: ApplicationAssetConfig = {
   defaults: { cvId: 'cv-master-default', coverLetterId: 'cl-general', approvalMode: 'approval-required', generateTailoredCoverLetter: true, allowTailoredCv: false },
   rules: DEFAULT_APPLICATION_RULES
 };
+
+/** The built-in placeholder id used by the shipped rules before any upload exists. */
+export const MASTER_CV_ASSET_ID = 'cv-master-default';
+
+/** CV category each shipped rule intends to send. */
+const RULE_CV_CATEGORY: Record<string, CVCategory> = {
+  'instructional-design': 'instructional-design',
+  'learning-experience-design': 'lxd',
+  teacher: 'teacher',
+  'language-ability': 'language-ability'
+};
+
+/** The uploaded CV that stands in for the built-in master placeholder. */
+export function masterCvAsset(cvs: CVAsset[]): CVAsset | undefined {
+  const active = cvs.filter((cv) => cv.active);
+  return active.find((cv) => cv.isMaster)
+    ?? active.find((cv) => cv.defaultForCategories.includes('lxd'))
+    ?? active.find((cv) => cv.category === 'lxd')
+    ?? active[0];
+}
+
+/**
+ * Point the shipped rules and defaults at CVs that really exist.
+ *
+ * The built-in placeholder id is an alias for the master CV, so a library of
+ * uploaded CVs works without hand-editing the asset configuration. Any other
+ * unknown id is left untouched so a genuinely broken configuration is still
+ * reported instead of silently repaired.
+ */
+export function reconcileApplicationAssets(
+  config: ApplicationAssetConfig,
+  cvs: CVAsset[],
+  rules: ApplicationRule[] = config.rules
+): { config: ApplicationAssetConfig; rules: ApplicationRule[] } {
+  const active = cvs.filter((cv) => cv.active);
+  const master = masterCvAsset(cvs);
+  const byCategory = (category?: CVCategory) => category
+    ? active.find((cv) => cv.category === category) ?? active.find((cv) => cv.defaultForCategories.includes(category))
+    : undefined;
+  const resolve = (cvId: string, category?: CVCategory) => {
+    if (cvId !== MASTER_CV_ASSET_ID) return cvId;
+    return (byCategory(category) ?? master)?.id ?? cvId;
+  };
+  const nextRules = rules.map((rule) => {
+    const cvId = resolve(rule.cvId, RULE_CV_CATEGORY[rule.id]);
+    return cvId === rule.cvId ? rule : { ...rule, cvId };
+  });
+  const defaults = { ...config.defaults, cvId: resolve(config.defaults.cvId) };
+  const cvIds = Array.from(new Set([
+    ...config.assets.cvIds.map((id) => resolve(id)),
+    ...nextRules.map((rule) => rule.cvId),
+    defaults.cvId
+  ]));
+  return { config: { ...config, assets: { ...config.assets, cvIds }, defaults }, rules: nextRules };
+}
 
 export function validateApplicationConfig(config: ApplicationAssetConfig, cvs: CVAsset[], rules: ApplicationRule[] = config.rules): string[] {
   const errors: string[] = [];
@@ -243,18 +299,21 @@ export function markUploadUploaded(draft: ApplicationDraft, uploadId: string): A
 }
 
 export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }, existingJobs: Job[] = []): ApplicationDraft {
-  const configErrors = validateApplicationConfig(config, cvs, rules);
+  const reconciled = reconcileApplicationAssets(config, cvs, rules);
+  const effectiveConfig = reconciled.config;
+  const effectiveRules = reconciled.rules;
+  const configErrors = validateApplicationConfig(effectiveConfig, cvs, effectiveRules);
   if (configErrors.length) {
     const now = new Date().toISOString();
     const answers = profileAnswers(profile);
     const decision: ApplicationDecision = { selectedCoverLetterId: config.defaults.coverLetterId, fallback: false, ruleScore: 0, reasons: ['Application configuration is invalid.'], warnings: configErrors };
     return { id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats: detectATS(job.url), state: 'needs-user-input', selectedCoverLetterId: undefined, coverLetter: undefined, answers, checks: [], decision, uploads: [], evidence: evidenceForDraft(job, decision, answers, now), blockers: [...configErrors, 'ATS preparation is blocked until asset configuration is corrected.'], warnings: configErrors, selectedReason: 'Invalid application asset configuration.', createdAt: existing?.createdAt ?? now, updatedAt: now };
   }
-  const decision = evaluateApplicationRules(job, rules);
+  const decision = evaluateApplicationRules(job, effectiveRules);
   const selected = selectCV(job, cvs, decision.selectedCvId);
   const now = new Date().toISOString();
   const ats = detectATS(job.url);
-  const selectedRule = rules.find((rule) => rule.id === decision.matchedRuleId);
+  const selectedRule = effectiveRules.find((rule) => rule.id === decision.matchedRuleId);
   const duplicate = findDuplicateApplication(job, existingJobs);
   const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate);
   const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.status === 'blocker').map((item) => item.detail)];
