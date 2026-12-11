@@ -57,7 +57,7 @@ export function scoreField(meta: {
     .toLowerCase()
     .replace(/[-_]/g, ' ');
   const patterns: Record<FieldKind, RegExp[]> = {
-    name: [/full.?name/, /first.?last/, /^name$/, /your.?name/, /\bfirst ?name\b/, /\blast ?name\b/, /candidate.?name/],
+    name: [/full.?name/, /first.?last/, /^name$/, /your.?name/, /\bfirst ?name\b/, /\blast ?name\b/, /candidate.?name/, /(^|\s)name(\s|$)/],
     email: [/\be ?mail\b/, /email address/],
     phone: [/\bphone\b/, /mobile/, /\btel\b/],
     location: [/location/, /\bcity\b/, /where.*based/, /current.*location/],
@@ -70,6 +70,7 @@ export function scoreField(meta: {
   }
   if (meta.type === 'email' && kind === 'email') score += 2;
   if (meta.type === 'tel' && kind === 'phone') score += 2;
+  if (kind === 'name' && /company|organization|file ?name|user ?name|recaptcha/.test(hay)) score = 0;
   return score;
 }
 
@@ -106,10 +107,10 @@ export function buildFillScript(payload: FillPayload): string {
     : '';
 
   return `(function(d){
-var RX={name:[/full.?name/,/^name$/,/your.?name/,/candidate.?name/,/first ?name/,/last ?name/],email:[/e ?mail/,/email address/],phone:[/phone/,/mobile/,/tel\\b/],location:[/location/,/city/,/where.*based/,/current.*location/],linkedin:[/linkedin/],portfolio:[/portfolio/,/website/,/github/]};
+var RX={name:[/full.?name/,/^name$/,/your.?name/,/candidate.?name/,/first ?name/,/last ?name/,/(^|\\s)name(\\s|$)/],email:[/e ?mail/,/email address/],phone:[/phone/,/mobile/,/tel\\b/],location:[/location/,/city/,/where.*based/,/current.*location/],linkedin:[/linkedin/],portfolio:[/portfolio/,/website/,/github/]};
 var KINDS=['name','email','phone','location','linkedin','portfolio'];
 var meta=function(el){return {name:el.name||'',id:el.id||'',testid:el.getAttribute('data-testid')||'',placeholder:el.placeholder||'',label:el.getAttribute('aria-label')||[...(el.labels||[])].map(function(l){return l.textContent;}).join(' '),type:el.type||''};};
-var best=function(kind,els){var top=null,topS=0;for(var e of els){var hay=((e.name||'')+' '+(e.id||'')+' '+(e.getAttribute('data-testid')||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+[...(e.labels||[])].map(function(l){return l.textContent;}).join(' ')).toLowerCase().replace(/[-_]/g,' ');var s=0;for(var r of RX[kind]){if(r.test(hay))s++;}var ty=e.type||'';if(ty==='email'&&kind==='email')s+=2;if(ty==='tel'&&kind==='phone')s+=2;if(s>topS){topS=s;top=e;}}return topS>0?top:null;};
+var best=function(kind,els){var top=null,topS=0;for(var e of els){var hay=((e.name||'')+' '+(e.id||'')+' '+(e.getAttribute('data-testid')||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+[...(e.labels||[])].map(function(l){return l.textContent;}).join(' ')).toLowerCase().replace(/[-_]/g,' ');var s=0;for(var r of RX[kind]){if(r.test(hay))s++;}var ty=e.type||'';if(ty==='email'&&kind==='email')s+=2;if(ty==='tel'&&kind==='phone')s+=2;if(kind==='name'&&/company|organization|file ?name|user ?name|recaptcha/.test(hay))s=0;if(s>topS){topS=s;top=e;}}return topS>0?top:null;};
 var set=function(el,val){if(!el||!val)return;var proto=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;var s=Object.getOwnPropertyDescriptor(proto,'value');if(s&&s.set)s.set.call(el,val);else el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
 var fillDoc=function(doc){var out={filled:[],missing:[]};var inputs=[...doc.querySelectorAll('input,textarea')].filter(function(x){return !/file|checkbox|radio|submit|hidden/i.test(x.type||'text');});
 for(var k of KINDS){var el=best(k,inputs);if(el&&d.fields[k]){set(el,d.fields[k]);out.filled.push(k);}else{out.missing.push(k);}}
