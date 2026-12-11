@@ -166,8 +166,7 @@ ol {
   margin-top: 8px;
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--muted);
 }
 
