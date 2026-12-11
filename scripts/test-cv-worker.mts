@@ -145,12 +145,22 @@ const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x37, 0x00
 
 // 1. preflight
 {
-  const response = await call('/cv/upload', { method: 'OPTIONS' });
+  const response = await call('/cv/upload', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://gmphub.github.io' }
+  });
   assert.equal(response.status, 204, 'preflight must answer 204');
-  assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://gmphub.github.io', 'allowed origin must be echoed back');
   assert.match(response.headers.get('Access-Control-Allow-Methods') ?? '', /POST/);
   assert.match(response.headers.get('Access-Control-Allow-Headers') ?? '', /Authorization/);
   assert.match(response.headers.get('Access-Control-Expose-Headers') ?? '', /Content-Disposition/);
+
+  const stranger = await call('/cv/upload', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://evil.example' }
+  });
+  assert.equal(stranger.status, 204, 'preflight must still answer 204 for other origins');
+  assert.equal(stranger.headers.get('Access-Control-Allow-Origin'), null, 'unknown origins must get no ACAO header');
 }
 
 // 2. auth gate
