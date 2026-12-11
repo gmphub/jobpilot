@@ -58,9 +58,11 @@ export function Feed() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  // Scroll to top when active job changes
+  // Keep the clicked job in view instead of jumping to the top of the page.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!activeId) return;
+    const row = document.querySelector(`[data-job-id="${CSS.escape(activeId)}"]`);
+    row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [activeId]);
 
   const handleNotRelevant = (id: string, reason: NotRelevantReason) => {
@@ -232,7 +234,7 @@ export function Feed() {
           {filtered.length ? (
             <div className="job-list">
               {filtered.map((job, index) => (
-                <div key={job.id} onClick={() => setActiveId(job.id)}>
+                <div key={job.id} data-job-id={job.id} onClick={() => setActiveId(job.id)}>
                   <JobRow
                     job={job}
                     active={active?.id === job.id}
