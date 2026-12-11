@@ -3,7 +3,7 @@
  * GMP JobPilot — scheduled job scanner
  *
  * Runs on Node 20+ with no dependencies. Fetches six public remote-job sources, keeps Learning Experience Design / Instructional Design roles,
- * scores them against a keyword profile, and writes:
+ * scores them with the same engine and weights as the app (src/lib/scoring.ts), and writes:
  *   data/jobs.json    machine-readable feed (import it into the app)
  *   data/digest.md    human-readable digest (used as a GitHub step summary)
  *
@@ -14,6 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2);
 const argValue = (name, fallback) => {
@@ -87,8 +88,61 @@ const PROFILE = {
   ]
 };
 
-const WORLDWIDE = ['work from anywhere', 'anywhere in the world', 'worldwide', 'remote worldwide', 'global remote', 'fully remote', 'remote-first', 'distributed team'];
-const RESTRICTED = ['us only', 'usa only', 'united states only', 'authorized to work in the us', 'must reside in the us', 'must be based in the uk', 'right to work in the uk', 'canada only', 'emea only', 'eu only', 'europe only', 'hybrid', 'on-site', 'onsite', 'in office'];
+// Remote-scope signals mirrored from src/lib/constants.ts so the digest
+// classifies jobs exactly like the app does.
+const REMOTE_WORLDWIDE_SIGNALS = [
+  'work from anywhere',
+  'anywhere in the world',
+  'worldwide',
+  'world-wide',
+  'remote worldwide',
+  'globally remote',
+  'fully remote',
+  'fully-remote',
+  'remote first',
+  'remote-first',
+  'distributed team',
+  'distributed workforce',
+  'global team',
+  'international team',
+  'any location',
+  'location independent',
+  'location-independent',
+  'no location requirement',
+  'open to candidates worldwide',
+  'remote (global)',
+  'global remote'
+];
+
+const REMOTE_RESTRICTION_SIGNALS = [
+  { pattern: 'us only', scope: 'country', label: 'US only' },
+  { pattern: 'usa only', scope: 'country', label: 'USA only' },
+  { pattern: 'united states only', scope: 'country', label: 'United States only' },
+  { pattern: 'must be located in the us', scope: 'country', label: 'Must be located in the US' },
+  { pattern: 'must reside in the us', scope: 'country', label: 'Must reside in the US' },
+  { pattern: 'authorized to work in the us', scope: 'country', label: 'US work authorization required' },
+  { pattern: 'authorised to work in the us', scope: 'country', label: 'US work authorisation required' },
+  { pattern: 'eligible to work in the us', scope: 'country', label: 'US work eligibility required' },
+  { pattern: 'right to work in the uk', scope: 'country', label: 'UK right to work required' },
+  { pattern: 'must be based in the uk', scope: 'country', label: 'Must be based in the UK' },
+  { pattern: 'must be based in canada', scope: 'country', label: 'Must be based in Canada' },
+  { pattern: 'canada only', scope: 'country', label: 'Canada only' },
+  { pattern: 'must be based in australia', scope: 'country', label: 'Must be based in Australia' },
+  { pattern: 'emea only', scope: 'region', label: 'EMEA only' },
+  { pattern: 'eu only', scope: 'region', label: 'EU only' },
+  { pattern: 'europe only', scope: 'region', label: 'Europe only' },
+  { pattern: 'european union', scope: 'region', label: 'European Union' },
+  { pattern: 'must be based in europe', scope: 'region', label: 'Must be based in Europe' },
+  { pattern: 'us time zones', scope: 'region', label: 'US time zones required' },
+  { pattern: 'pst', scope: 'region', label: 'Pacific time overlap' },
+  { pattern: 'est ', scope: 'region', label: 'Eastern time overlap' },
+  { pattern: 'cst ', scope: 'region', label: 'Central time overlap' },
+  { pattern: 'hybrid', scope: 'onsite', label: 'Hybrid' },
+  { pattern: 'on-site', scope: 'onsite', label: 'On-site' },
+  { pattern: 'onsite', scope: 'onsite', label: 'Onsite' },
+  { pattern: 'in office', scope: 'onsite', label: 'In office' },
+  { pattern: 'in-person', scope: 'onsite', label: 'In person' }
+];
 
 const strip = (html = '') =>
   html
@@ -117,14 +171,32 @@ const relevant = (title = '') => {
   return /(instructional|learning|curriculum|education|e-?learning|training|course|enablement|l&d|l and d)/.test(t) && /(design|developer|architect|experience|content|program|partner|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|enablement)/.test(t);
 };
 
+// Mirrors detectRemoteScope() in src/lib/scoring.ts (same order, same regex
+// rules) so scan.mjs classifies scope exactly like the app.
 function detectScope(text, location = '') {
-  const haystack = norm(`${location} ${text}`);
-  const restricted = RESTRICTED.find((signal) => haystack.includes(signal));
-  if (restricted) return { scope: /hybrid|on-site|onsite|in office/.test(restricted) ? 'onsite' : restricted.includes('emea') || restricted.includes('eu') || restricted.includes('europe') ? 'region' : 'country', evidence: restricted };
-  const worldwide = WORLDWIDE.find((signal) => haystack.includes(signal));
+  const haystack = normalize(`${location}\n${text}`);
+  const restriction = REMOTE_RESTRICTION_SIGNALS.find((signal) => {
+    const pattern = normalize(signal.pattern);
+    return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
+  });
+  if (restriction) return { scope: restriction.scope, evidence: restriction.label };
+
+  const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
   if (worldwide) return { scope: 'worldwide', evidence: worldwide };
-  if (/remote/.test(haystack)) return { scope: 'unknown', evidence: 'remote (location unstated)' };
-  return { scope: 'unknown', evidence: 'no remote statement' };
+
+  if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {
+    return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
+  }
+
+  if (/\bremote\b/.test(haystack)) {
+    return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
+  }
+
+  if (/\b(hybrid|on-?site|in office)\b/.test(haystack)) {
+    return { scope: 'onsite', evidence: 'Location-bound role.' };
+  }
+
+  return { scope: 'unknown', evidence: 'No explicit remote statement found.' };
 }
 
 async function himalayas() {
@@ -162,17 +234,328 @@ async function himalayas() {
   return jobs;
 }
 
-function scoreJob(job) {
-  const text = norm(`${job.title} ${job.description} ${job.tags.join(' ')}`);
-  const titleHit = PROFILE.titles.some((title) => norm(job.title).includes(title));
-  const titlePartial = /(instructional|learning|curriculum|education|training|enablement|course)/.test(norm(job.title)) && /(design|developer|architect|experience|content|program|partner|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|enablement)/.test(norm(job.title));
-  const hits = PROFILE.keywords.filter((keyword) => text.includes(keyword));
-  const keywordScore = Math.min(40, Math.round((hits.length / 12) * 40));
-  const titleScore = titleHit ? 40 : titlePartial ? 30 : 10;
-  const remoteScore = job.remoteScope === 'worldwide' ? 20 : job.remoteScope === 'region' ? 12 : job.remoteScope === 'unknown' ? 10 : 0;
+// ---------------------------------------------------------------------------
+// Scoring engine — mirrors src/lib/scoring.ts (same weights, constants and
+// formula). The app and the digest must agree on how good a job is; the
+// parity test in scripts/test-scorer-parity.mts enforces this.
+// Weights: title .22, keywords .28, remote .20, timezone .10, salary .10,
+// recency .10; points = round(value * weight * 100), total 0–100.
+// ---------------------------------------------------------------------------
+
+const TARGET_TITLE_PATTERNS = [
+  'learning experience designer',
+  'learning experience design',
+  'learning designer',
+  'learning design',
+  'instructional designer',
+  'instructional design',
+  'senior instructional designer',
+  'e-learning designer',
+  'elearning designer',
+  'digital learning designer',
+  'curriculum designer',
+  'learning architect',
+  'learning experience architect',
+  'lx designer',
+  'id designer',
+  'learning content designer',
+  'educational designer',
+  'training designer',
+  'learning solutions designer'
+];
+
+const TITLE_NEGATIVE_PATTERNS = [
+  'instructional design manager',
+  'head of learning',
+  'director of learning',
+  'sales',
+  'account executive',
+  'nurse',
+  'clinical',
+  'warehouse'
+];
+
+const COMPETENCY_TAXONOMY = [
+  { label: 'Instructional design', terms: ['instructional design', 'instructional designer', 'id methodology'] },
+  { label: 'Learning experience design', terms: ['learning experience design', 'learning experience', 'lxd', 'learner experience'] },
+  { label: 'ADDIE', terms: ['addie'] },
+  { label: 'SAM', terms: ['sam model', 'successive approximation', 'sam '] },
+  { label: 'Adult learning', terms: ['adult learning', 'andragogy', 'adult learners'] },
+  { label: 'Universal Design for Learning', terms: ['universal design for learning', 'udl'] },
+  { label: 'Bloom taxonomy', terms: ['bloom', 'learning objectives', 'learning outcomes'] },
+  { label: 'Kirkpatrick', terms: ['kirkpatrick', 'training evaluation', 'learning evaluation'] },
+  { label: 'Needs analysis', terms: ['needs analysis', 'training needs', 'gap analysis'] },
+  { label: 'Curriculum design', terms: ['curriculum', 'course design', 'program design'] },
+  { label: 'Microlearning', terms: ['microlearning', 'micro-learning', 'bite-sized'] },
+  { label: 'Gamification', terms: ['gamification', 'game-based', 'serious game'] },
+  { label: 'Assessment design', terms: ['assessment', 'rubric', 'quiz', 'certification exam'] },
+  { label: 'Articulate Storyline', terms: ['articulate storyline', 'storyline 360', 'articulate 360'] },
+  { label: 'Articulate Rise', terms: ['articulate rise', 'rise 360'] },
+  { label: 'Adobe Captivate', terms: ['captivate'] },
+  { label: 'Camtasia', terms: ['camtasia'] },
+  { label: 'H5P', terms: ['h5p'] },
+  { label: 'Vyond', terms: ['vyond', 'goanimate'] },
+  { label: 'Genially', terms: ['genially'] },
+  { label: 'SCORM', terms: ['scorm'] },
+  { label: 'xAPI / Tin Can', terms: ['xapi', 'tin can'] },
+  { label: 'LMS', terms: ['lms', 'learning management system', 'learning platform'] },
+  { label: 'Moodle', terms: ['moodle'] },
+  { label: 'Canvas LMS', terms: ['canvas lms', 'instructure'] },
+  { label: 'Docebo', terms: ['docebo'] },
+  { label: 'LearnDash', terms: ['learndash'] },
+  { label: 'Teachable', terms: ['teachable'] },
+  { label: 'Thinkific', terms: ['thinkific'] },
+  { label: 'Figma', terms: ['figma'] },
+  { label: 'Adobe XD', terms: ['adobe xd', ' xd '] },
+  { label: 'Adobe Creative Suite', terms: ['photoshop', 'illustrator', 'indesign', 'after effects', 'premiere'] },
+  { label: 'Information design', terms: ['information design', 'information architecture', 'visual communication'] },
+  { label: 'UX / usability', terms: ['ux', 'usability', 'user experience', 'user-centred', 'user-centered'] },
+  { label: 'Accessibility', terms: ['accessibility', 'wcag', 'section 508', 'a11y', 'ada compliance'] },
+  { label: 'Video production', terms: ['video production', 'video editing', 'motion graphics', 'screen recording'] },
+  { label: 'AI-assisted learning', terms: ['ai', 'artificial intelligence', 'generative ai', 'chatgpt', 'llm'] },
+  { label: 'Learning analytics', terms: ['learning analytics', 'data analysis', 'reporting', 'dashboards'] },
+  { label: 'Stakeholder management', terms: ['stakeholder', 'sme', 'subject matter expert', 'cross-functional'] },
+  { label: 'Project management', terms: ['project management', 'project plan', 'agile', 'scrum', 'kanban', 'jira'] },
+  { label: 'Localisation', terms: ['localisation', 'localization', 'translation', 'multilingual'] },
+  { label: 'Facilitation', terms: ['facilitation', 'workshop', 'train the trainer', 'coaching'] },
+  { label: 'Onboarding', terms: ['onboarding', 'induction'] },
+  { label: 'Customer education', terms: ['customer education', 'customer academy', 'partner enablement'] },
+  { label: 'Compliance training', terms: ['compliance training', 'regulatory training', 'mandatory training'] }
+];
+
+const JOB_BOILERPLATE = new Set(
+  'team teams role roles work working company companies candidate candidates job jobs apply application applications experience years year people help helping join looking look including include includes plus etc via per across within using use used new well also strong excellent good great ability able want wants need needs must required requirements responsibilities preferred qualifications benefits salary remote fully'.split(
+    ' '
+  )
+);
+
+const STOPWORDS = new Set(
+  'a an and are as at be been being but by can could do does for from had has have he her his i if in into is it its job just like may more most must my no not of on one or our out over own said she should so some such than that the their them then there these they this those to too up us very was we were what when where which while who why will with would you your'.split(
+    ' '
+  )
+);
+
+// normalize mirrors src/lib/text.ts normalize() (curly quotes folded).
+function normalize(value = '') {
+  return String(value)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"');
+}
+
+function tokenize(value) {
+  return normalize(value)
+    .replace(/[^a-z0-9+#./\s-]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length > 1);
+}
+
+function keywordsFromText(text, limit = 40) {
+  const counts = new Map();
+  for (const token of tokenize(text)) {
+    if (token.length < 3 || STOPWORDS.has(token)) continue;
+    counts.set(token, (counts.get(token) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([word]) => word);
+}
+
+function includesPhrase(haystack, phrase) {
+  const h = ` ${normalize(haystack).replace(/[^a-z0-9+#./\s-]/g, ' ').replace(/\s+/g, ' ')} `;
+  const p = ` ${normalize(phrase).replace(/[^a-z0-9+#./\s-]/g, ' ').replace(/\s+/g, ' ')} `;
+  return h.includes(p);
+}
+
+function unique(items) {
+  return [...new Set(items)];
+}
+
+function parseDate(value) {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function daysAgo(value) {
+  const date = parseDate(value);
+  if (!date) return undefined;
+  return Math.max(0, Math.floor((Date.now() - date.getTime()) / 86_400_000));
+}
+
+function titleMatchScore(title, targetTitles) {
+  const t = normalize(title);
+  if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p))) {
+    return { value: 0.15, reason: 'Title falls outside the LXD/ID target family.' };
+  }
+  const targets = unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]);
+  const exact = targets.find((target) => target.length > 4 && t.includes(target));
+  if (exact) return { value: 1, reason: `Title matches “${title}” to your target role.` };
+  if (t.includes('learning') && t.includes('design')) return { value: 0.9, reason: 'Title combines learning and design.' };
+  if (t.includes('instructional') || t.includes('curriculum')) return { value: 0.85, reason: 'Title sits in the instructional/curriculum family.' };
+  if (t.includes('learning') || t.includes('education')) return { value: 0.6, reason: 'Learning-adjacent title; read the scope carefully.' };
+  if (/customer (support|success|service|care|experience)|client support|customer happiness|cliente|atendimento|suporte ao cliente|assistenza|servizio clienti|supporto clienti|customer-facing/.test(t)) {
+    return { value: 0.35, reason: 'Customer-facing support role; transferable communication and service skills, not an LXD/ID role.' };
+  }
+  if (t.includes('design')) return { value: 0.45, reason: 'Design title outside the learning specialism.' };
+  return { value: 0.2, reason: 'Title does not obviously match your target roles.' };
+}
+
+function profileText(profile) {
+  return normalize(
+    [
+      profile.summary,
+      profile.headline,
+      ...profile.skills,
+      ...profile.tools,
+      ...profile.languages.map((language) => language.name),
+      ...profile.experiences.flatMap((experience) => [experience.role, ...experience.bullets])
+    ].join(' ')
+  );
+}
+
+function profileCompetencies(profile) {
+  const haystack = profileText(profile);
+  return COMPETENCY_TAXONOMY.filter((item) => item.terms.some((term) => haystack.includes(normalize(term)))).map((item) => item.label);
+}
+
+function jobCompetencies(text) {
+  const haystack = normalize(text);
+  return COMPETENCY_TAXONOMY.filter((item) => item.terms.some((term) => haystack.includes(normalize(term)))).map((item) => item.label);
+}
+
+function keywordMatch(text, profile) {
+  const owned = new Set(profileCompetencies(profile));
+  const required = jobCompetencies(text);
+  const matched = required.filter((item) => owned.has(item));
+  const missing = required.filter((item) => !owned.has(item));
+
+  const profileWords = profileText(profile);
+  const jdKeywords = keywordsFromText(text, 45).filter((word) => !JOB_BOILERPLATE.has(word) && word.length > 3);
+  const tokenHits = jdKeywords.filter((word) => profileWords.includes(word));
+  const tokenCoverage = jdKeywords.length ? tokenHits.length / jdKeywords.length : 0;
+  const competencyCoverage = required.length ? matched.length / required.length : tokenCoverage;
+
+  const value = Math.min(1, 0.12 + competencyCoverage * 0.63 + tokenCoverage * 0.25);
+
   return {
-    score: Math.min(100, titleScore + keywordScore + remoteScore),
-    matchedKeywords: hits.slice(0, 20)
+    value,
+    matched: unique([...matched, ...tokenHits]).slice(0, 24),
+    missing: missing.slice(0, 16)
+  };
+}
+
+function remoteScoreValue(scope, settings = {}) {
+  switch (scope) {
+    case 'worldwide':
+      return 1;
+    case 'region':
+      return 0.65;
+    case 'country':
+      return 0.2;
+    case 'onsite':
+      return 0;
+    default:
+      return settings.remoteOnly ? 0.45 : 0.6;
+  }
+}
+
+function timezoneFit(text) {
+  const t = normalize(text);
+  if (/(async|asynchronous|flexible hours|flexible working hours)/.test(t)) return 1;
+  if (/(cet|cest|central european|european time|emea)/.test(t)) return 0.95;
+  if (/\b(pst|pacific time|est|eastern time|cst|central time|mst|mountain time)\b/.test(t)) return 0.35;
+  if (/\b(gmt|utc|bst)\b/.test(t)) return 0.85;
+  if (/(time zone|timezone|overlap)/.test(t)) return 0.6;
+  return 0.7;
+}
+
+function toEur(amount, currency) {
+  const c = String(currency).toUpperCase();
+  if (c.includes('USD') || c === '$') return amount * 0.92;
+  if (c.includes('GBP') || c === '£') return amount * 1.17;
+  return amount;
+}
+
+function salarySignalValue(salary, text) {
+  const source = `${salary ?? ''} ${text}`;
+  const matches = [...source.matchAll(/([$€£])\s?(\d{2,3})(?:[.,](\d{3}))?(k)?/gi)];
+  const values = [];
+  for (const match of matches) {
+    const symbol = match[1];
+    const base = Number(`${match[2]}${match[3] ?? ''}`);
+    const amount = match[4] ? base * 1000 : base < 1000 ? base * 1000 : base;
+    if (amount >= 15_000 && amount <= 400_000) values.push(toEur(amount, symbol));
+  }
+  if (!values.length) return 0.5;
+  const midpoint = values.length > 1 ? (Math.min(...values) + Math.max(...values)) / 2 : values[0];
+  return midpoint >= 60_000 ? 1 : midpoint >= 45_000 ? 0.8 : midpoint >= 35_000 ? 0.55 : 0.3;
+}
+
+function recencyValue(postedAt) {
+  const days = daysAgo(postedAt);
+  if (days === undefined) return 0.5;
+  if (days <= 3) return 1;
+  if (days <= 7) return 0.85;
+  if (days <= 14) return 0.65;
+  if (days <= 30) return 0.4;
+  return 0.2;
+}
+
+// The digest has no access to the user's Firestore profile (PII never leaves
+// the app), so it scores against this domain profile: target titles plus the
+// LXD/ID keyword set as skills. Same engine, same formula as the app.
+export const DIGEST_PROFILE = {
+  summary: '',
+  headline: 'Learning Experience Designer',
+  skills: PROFILE.keywords,
+  tools: [],
+  languages: [],
+  targetTitles: PROFILE.titles,
+  experiences: []
+};
+
+export function scoreJob(job, profile = DIGEST_PROFILE, settings = {}) {
+  const text = `${job.title}\n${job.description}\n${job.tags.join(' ')}`;
+  const title = titleMatchScore(job.title, profile.targetTitles ?? []);
+  const keywords = keywordMatch(text, profile);
+  const remote = remoteScoreValue(job.remoteScope, settings);
+  const timezone = timezoneFit(text);
+  const salary = salarySignalValue(job.salary, job.description);
+  const recency = recencyValue(job.postedAt);
+
+  const definitions = [
+    { key: 'title', label: 'Title fit', weight: 0.22, value: title.value },
+    { key: 'keywords', label: 'CV overlap', weight: 0.28, value: keywords.value },
+    { key: 'remote', label: 'Remote eligibility', weight: 0.2, value: remote },
+    { key: 'timezone', label: 'Time-zone fit', weight: 0.1, value: timezone },
+    { key: 'salary', label: 'Compensation', weight: 0.1, value: salary },
+    { key: 'recency', label: 'Freshness', weight: 0.1, value: recency }
+  ];
+
+  const components = definitions.map((component) => ({
+    ...component,
+    points: Math.round(component.value * component.weight * 100)
+  }));
+
+  const total = components.reduce((sum, component) => sum + component.points, 0);
+  const verdict =
+    total >= 80
+      ? 'Strong fit — worth tailoring today'
+      : total >= 65
+        ? 'Good fit — tailor before applying'
+        : total >= 50
+          ? 'Stretch — verify the details first'
+          : 'Low priority for your search';
+
+  return {
+    score: total,
+    verdict,
+    matchedKeywords: keywords.matched,
+    missingKeywords: keywords.missing
   };
 }
 
@@ -356,7 +739,12 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+// Run the scan only when this file is the entry point, so tests can import
+// scoreJob without triggering network fetches.
+const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
