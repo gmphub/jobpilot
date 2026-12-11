@@ -3,7 +3,7 @@
  *
  * Runs the real worker handler with:
  *  - a self-generated RSA key pair (real RS256 signing + real crypto.subtle verify),
- *  - a stubbed Google x509 certificate endpoint,
+ *  - a stubbed Google JWKS endpoint,
  *  - an in-memory R2 bucket.
  *
  * It proves token verification, per-user isolation, byte-exact round-trip,
@@ -13,16 +13,14 @@
 import { strict as assert } from 'node:assert';
 import { webcrypto } from 'node:crypto';
 
-const CERT_URL =
-  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+const JWKS_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const PROJECT_ID = 'jobpilot-14bc5';
 const ISSUER = `https://securetoken.google.com/${PROJECT_ID}`;
 const KID = 'test-kid';
 
 const { subtle } = webcrypto;
 
-const base64 = (bytes: ArrayBuffer | Uint8Array): string =>
-  Buffer.from(bytes as ArrayBuffer).toString('base64');
 const base64url = (value: string): string => Buffer.from(value, 'utf8').toString('base64url');
 
 const keyPair = await subtle.generateKey(
@@ -36,11 +34,7 @@ const keyPair = await subtle.generateKey(
   ['sign', 'verify']
 );
 
-const publicPem = [
-  '-----BEGIN CERTIFICATE-----',
-  base64(await subtle.exportKey('spki', keyPair.publicKey)),
-  '-----END CERTIFICATE-----'
-].join('\n');
+const publicJwk = (await subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey & { kty: string; n: string; e: string };
 
 type Claims = {
   aud?: string;
@@ -123,8 +117,8 @@ const CVS = {
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-  if (url === CERT_URL) {
-    return new Response(JSON.stringify({ [KID]: publicPem }), {
+  if (url === JWKS_URL) {
+    return new Response(JSON.stringify({ keys: [{ ...publicJwk, kid: KID, alg: 'RS256', use: 'sig' }] }), {
       status: 200,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' }
     });

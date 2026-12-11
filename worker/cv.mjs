@@ -8,8 +8,8 @@
  */
 const FIREBASE_PROJECT_ID = 'jobpilot-14bc5';
 const FIREBASE_ISS = `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`;
-const CERT_URL =
-  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+const JWKS_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
@@ -41,38 +41,29 @@ function base64UrlToBytes(input) {
   return bytes;
 }
 
-function pemToDer(pem) {
-  const body = pem
-    .replace(/-----BEGIN CERTIFICATE-----/g, '')
-    .replace(/-----END CERTIFICATE-----/g, '')
-    .replace(/\s+/g, '');
-  const binary = atob(body);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes.buffer;
-}
-
 async function getPublicKey(kid) {
   const now = Date.now();
   if (now < certCacheExpiresAt) {
     const cached = certCache.get(kid);
     if (cached) return cached;
   }
-  const response = await fetch(CERT_URL);
+  const response = await fetch(JWKS_URL);
   if (!response.ok) throw new Error('certs-unavailable');
-  const certs = await response.json();
+  const jwks = await response.json();
+  const keys = Array.isArray(jwks?.keys) ? jwks.keys : [];
   const maxAge = Number(response.headers.get('Cache-Control')?.match(/max-age=(\d+)/)?.[1] ?? 3600);
   certCacheExpiresAt = now + maxAge * 1000;
   certCache.clear();
-  for (const [certKid, pem] of Object.entries(certs)) {
+  for (const jwk of keys) {
+    if (!jwk?.kid || !jwk?.n || !jwk?.e) continue;
     const key = await crypto.subtle.importKey(
-      'spki',
-      pemToDer(pem),
+      'jwk',
+      { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true, key_ops: ['verify'] },
       { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
       false,
       ['verify']
     );
-    certCache.set(certKid, key);
+    certCache.set(jwk.kid, key);
   }
   const key = certCache.get(kid);
   if (!key) throw new Error('unknown-kid');
