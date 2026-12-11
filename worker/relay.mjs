@@ -3,7 +3,7 @@
  *
  * Re-implements server/index.cjs /api/relay/* so browsers (CORS-blocked on
  * upstream job boards) can fetch Himalayas / eLearning Industry / HigherEdJobs /
- * TES / Remote.co through this edge service. Serves ONLY relay endpoints;
+ * TES through this edge service. Serves ONLY relay endpoints;
  * the app itself is hosted on GitHub Pages.
  *
  * Deploy:  npx wrangler deploy
@@ -334,55 +334,6 @@ async function fetchTes(terms) {
   );
 }
 
-async function scrapeRemoteCoBoard(terms) {
-  const html = await fetchText('https://remote.co/remote-jobs/', 'text/html', 8_000, 1).catch(() =>
-    fetchText('https://www.remote.co/remote-jobs/', 'text/html', 8_000, 1)
-  );
-  const needles = terms.flatMap((term) => term.toLowerCase().split(/\s+/).filter((word) => word.length > 3));
-  const jobs = [];
-  const linkPattern = /<a[^>]+href=["'](\/job-details\/[^"']+)["'][^>]*>([^<]+)<\/a>/gi;
-  for (const match of html.matchAll(linkPattern)) {
-    const title = plainText(match[2]);
-    if (!needles.some((needle) => title.toLowerCase().includes(needle))) continue;
-    const url = `https://remote.co${match[1]}`;
-    const context = html.slice(match.index || 0, (match.index || 0) + 1800);
-    const location = plainText(context.match(/location information[\s\S]*?<div[^>]*>([\s\S]*?)<\/div>/i)?.[1] || 'Remote');
-    const company = context.match(/-company[^>]*aria-label=["']([^"']+)["']/i)?.[1] || 'Remote.co listing';
-    const [remoteScope, remoteEvidence] = scopeFor(`${title} ${location}`, location);
-    jobs.push({
-      id: `Remote.co:${url}`,
-      externalId: url,
-      source: 'Remote.co',
-      title,
-      company,
-      location,
-      description: `${title} at ${company}. Remote.co lists this as a current remote opening; review the location policy before applying.`,
-      url,
-      postedAt: new Date().toISOString(),
-      active: true,
-      remoteScope,
-      remoteEvidence
-    });
-    if (jobs.length >= 40) break;
-  }
-  return { source: 'Remote.co', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
-}
-
-async function fetchRemoteCo(terms) {
-  return cached(
-    `remote-co:${terms.join('|')}`,
-    () =>
-      scrapeRemoteCoBoard(terms).catch(() =>
-        scrapeSitemapSource(
-          'Remote.co',
-          ['https://remote.co/latest-jobs-sitemap.xml', 'https://www.remote.co/latest-jobs-sitemap.xml'],
-          terms,
-          5_000
-        )
-      )
-  );
-}
-
 
 // Remote Leaf only publishes job URLs in its sitemaps; each job page carries a
 // schema.org JobPosting JSON-LD block with the real title, company, location,
@@ -568,7 +519,6 @@ const ROUTES = {
   '/api/relay/himalayas': fetchHimalayas,
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
-  '/api/relay/remote-co': fetchRemoteCo,
   '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf)
 };
 

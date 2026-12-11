@@ -12,7 +12,7 @@
 > - **PII scrubbed** from tracked source/docs; portfolio links kept deliberately (owner's public brand).
 > - **Branch protection on `main`**: PRs + `Typecheck, logic, persistence tests, and build` gate required, admins included, no force-push.
 > - **Dependabot + CODEOWNERS** merged. Follow-up issues tracked in #44; see `docs/AUDIT-FOLLOWUP-2026-12-08.md` and `docs/source-audit-2026-12-08.md`.
-> - **Sources**: dead feeds retired (Working Nomads, Jobspresso, Authentic Jobs removed from the source adapters and from persisted settings); We Work Remotely now pulls the customer-support feed (200+ live items) + design feed; Remote Leaf re-implemented on its XML sitemaps via the relay (`https://jobpilot-relay.cyclicgmp.workers.dev`); Remotive's API ignores `search=` (pulls a fixed ~15-item window); customer-support roles (EN/IT/PT) are now a real relevance family (previously they could never pass `isRelevantTitle`).
+> - **Sources**: dead feeds retired (Working Nomads, Jobspresso, Authentic Jobs removed from the source adapters and from persisted settings); We Work Remotely pulls the design feed; Remote Leaf re-implemented on its XML sitemaps via the relay (`https://jobpilot-relay.cyclicgmp.workers.dev`); Remotive's API ignores `search=` (pulls a fixed ~15-item window); customer-support roles are no longer treated as a relevance family, and Remote.co was retired (paid site).
 > - **Firestore doc exceeded 1 MiB** → "SYNC ERROR: workspace too large" in every synced browser. Fixed by blanking per-job `description` in the Firebase payload only (local storage keeps full text; merge paths tolerate absent descriptions). Verified: badge flips back to **Synced**; write round-trips confirmed.
 > - **Relay:** `worker/relay.mjs` deployed to Cloudflare Workers (`jobpilot-relay`); old `manus.space` relay is dead (HTTP 401). App fetches relay-dependent sources through it (`Settings → Source directory → Source relay URL`, synced via Firebase).
 >   - **Himalayas currently 429s Cloudflare egress IPs** (works fine from residential IPs, verified via curl). Relay degrades to partial/empty instead of 502; revisit via Fly.io/Render if Himalayas matters (owner declined Fly so far — held pending their call).
@@ -218,14 +218,14 @@ The job status `Applied` is represented directly on `Job.status` and also gets a
 
 Source availability (verified 2026-12-09, see `docs/source-audit-2026-12-08.md`):
 
-- **Working**: Jobicy, Remotive (fixed-but-limited), Arbeitnow, Remote OK, We Work Remotely (design + customer-support feeds), Remotive, Remote Leaf (via relay), Remote.co, TES, eLearning Industry, HigherEdJobs (via relay).
-- **Relay required**: Himalayas (currently 429-throttled from Cloudflare egress — see handoff note), eLearning Industry, TES, Remote.co, Remote Leaf — all routed through `https://jobpilot-relay.cyclicgmp.workers.dev` via `Settings → Source directory → Source relay URL`.
+- **Working**: Jobicy, Remotive (fixed-but-limited), Arbeitnow, Remote OK, We Work Remotely (design feed), Remote Leaf (via relay), TES, eLearning Industry, HigherEdJobs (via relay).
+- **Relay required**: Himalayas (currently 429-throttled from Cloudflare egress — see handoff note), eLearning Industry, TES, Remote Leaf — all routed through `https://jobpilot-relay.cyclicgmp.workers.dev` via `Settings → Source directory → Source relay URL`.
 - **Retired (removed from code and settings)**: Working Nomads (feed gone), Jobspresso (empty feed), Authentic Jobs (no relevant results). Foundever stays off.
-- **CS multilingual roles**: customer-support titles (EN/IT/PT) are a supported relevance family now; feeds rarely carry IT/PT CS roles — use the multilingual boards (Infojobs/Indeed/LinkedIn alerts) for volume.
+- **CS multilingual roles**: customer-support titles are no longer accepted as a relevance family; the multilingual boards (Infojobs/Indeed/LinkedIn alerts) remain the source for those roles if wanted.
 
 Defaults in `useStore.ts` reflect the above.
 
-The project has a relay/server path and source adapters from earlier work. Public feeds must be normalized into the existing `Job` model, return per-source status and tolerate malformed/blocked responses. HigherEdJobs anti-bot gates, Remote.co timeouts and some specialist boards may remain unreliable. Do not pretend a source is live without a verified fetch.
+The project has a relay/server path and source adapters from earlier work. Public feeds must be normalized into the existing `Job` model, return per-source status and tolerate malformed/blocked responses. HigherEdJobs anti-bot gates and some specialist boards may remain unreliable. Do not pretend a source is live without a verified fetch.
 
 Remote eligibility must continue to distinguish worldwide, region-limited, country-locked, onsite/hybrid and unknown roles. User-specific exclusions include Arabic language roles. Do not weaken filters merely to increase job counts.
 
