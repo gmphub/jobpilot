@@ -126,7 +126,8 @@ function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefi
   for (const item of [...(local.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])]) feedback.set(`${item.jobId}|${item.createdAt}`, item);
   const profile = remote.profile && (remote.profile.updatedAt ?? '') >= (local.profile.updatedAt ?? '') ? remote.profile : local.profile;
   const lastScan = remote.lastScan && (remote.lastScan.finishedAt ?? '') >= (local.lastScan?.finishedAt ?? '') ? remote.lastScan : local.lastScan;
-  const cvs = newestByTimestamp(Object.fromEntries((local.cvs ?? []).map((cv) => [cv.id, cv])), Object.fromEntries((remote.cvs ?? []).map((cv) => [cv.id, cv])));
+  const deletedCvs = new Set([...(local.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])]);
+  const cvs = Object.fromEntries(Object.entries(newestByTimestamp(Object.fromEntries((local.cvs ?? []).map((cv) => [cv.id, cv])), Object.fromEntries((remote.cvs ?? []).map((cv) => [cv.id, cv])))).filter(([id]) => !deletedCvs.has(id)));
   const applicationDrafts = newestByTimestamp(local.applicationDrafts ?? {}, remote.applicationDrafts ?? {});
   const preps = newestByTimestamp(local.preps ?? {}, remote.preps ?? {});
   const ruleMap = new Map([...(local.applicationRules ?? []), ...(remote.applicationRules ?? [])].map((rule) => [rule.id, rule]));
@@ -150,7 +151,8 @@ function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefi
     irrelevantFeedback: [...feedback.values()],
     applicationRules: [...ruleMap.values()].sort((a, b) => a.priority - b.priority),
     applicationAssetConfig: remote.applicationAssetConfig ?? local.applicationAssetConfig,
-    deletedJobIds: [...new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])])]
+    deletedJobIds: [...new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])])],
+    deletedCvIds: [...deletedCvs]
   };
 }
 

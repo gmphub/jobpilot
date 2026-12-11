@@ -339,4 +339,6 @@ export interface AppState {
   applicationAssetConfig: ApplicationAssetConfig;
   /** Jobs deleted by the user on any device. Tombstones keep sync from resurrecting them. */
   deletedJobIds: string[];
+  /** CVs deleted by the user on any device. Tombstones keep sync from resurrecting them. */
+  deletedCvIds: string[];
 }

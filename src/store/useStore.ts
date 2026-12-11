@@ -286,6 +286,9 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     irrelevantFeedback: Array.isArray(saved.irrelevantFeedback) ? saved.irrelevantFeedback as RelevanceFeedback[] : [],
     deletedJobIds: Array.isArray(saved.deletedJobIds)
       ? saved.deletedJobIds.filter((item): item is string => typeof item === 'string')
+      : [],
+    deletedCvIds: Array.isArray(saved.deletedCvIds)
+      ? saved.deletedCvIds.filter((item): item is string => typeof item === 'string')
       : []
   };
 }
@@ -307,6 +310,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if ('applicationAssetConfig' in state && !asRecord(state.applicationAssetConfig)) throw new Error('Backup application asset configuration must be an object');
   if ('irrelevantFeedback' in state && !Array.isArray(state.irrelevantFeedback)) throw new Error('Backup relevance feedback must be an array');
   if ('deletedJobIds' in state && !Array.isArray(state.deletedJobIds)) throw new Error('Backup deleted-job IDs must be an array');
+  if ('deletedCvIds' in state && !Array.isArray(state.deletedCvIds)) throw new Error('Backup deleted-CV IDs must be an array');
 
   if (state.profile) result.profile = state.profile as Profile;
   if (state.jobs) result.jobs = withoutStarterJobs(state.jobs);
@@ -319,6 +323,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if (state.applicationAssetConfig) result.applicationAssetConfig = state.applicationAssetConfig as ApplicationAssetConfig;
   if (state.irrelevantFeedback) result.irrelevantFeedback = state.irrelevantFeedback as RelevanceFeedback[];
   if (Array.isArray(state.deletedJobIds)) result.deletedJobIds = state.deletedJobIds.filter((item): item is string => typeof item === 'string');
+  if (Array.isArray(state.deletedCvIds)) result.deletedCvIds = state.deletedCvIds.filter((item): item is string => typeof item === 'string');
   return result;
 }
 
@@ -377,6 +382,7 @@ export const useStore = create<Store>()(
       applicationRules: DEFAULT_APPLICATION_RULES,
       applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG,
       deletedJobIds: [],
+      deletedCvIds: [],
 
       updateProfile: (patch) =>
         set((state) => ({ profile: { ...state.profile, ...patch, updatedAt: new Date().toISOString() } })),
@@ -589,7 +595,10 @@ export const useStore = create<Store>()(
 
       updateCv: (id, patch) => set((state) => ({ cvs: state.cvs.map((cv) => cv.id === id ? { ...cv, ...patch, updatedAt: new Date().toISOString() } : cv) })),
 
-      removeCv: (id) => set((state) => ({ cvs: state.cvs.length <= 1 ? state.cvs : state.cvs.filter((cv) => cv.id !== id) })),
+      removeCv: (id) => set((state) => state.cvs.length <= 1 ? state : {
+        cvs: state.cvs.filter((cv) => cv.id !== id),
+        deletedCvIds: Array.from(new Set([...(state.deletedCvIds ?? []), id]))
+      }),
 
       createApplicationDraft: (draft) => set((state) => ({
         applicationDrafts: { ...state.applicationDrafts, [draft.id]: draft },
@@ -620,7 +629,11 @@ export const useStore = create<Store>()(
           const deletedJobIds = Array.from(
             new Set([...(current.deletedJobIds ?? []), ...(state.deletedJobIds ?? [])])
           );
+          const deletedCvIds = Array.from(
+            new Set([...(current.deletedCvIds ?? []), ...(state.deletedCvIds ?? [])])
+          );
           const deleted = new Set(deletedJobIds);
+          const deletedCvs = new Set(deletedCvIds);
           const irrelevantFeedback = state.irrelevantFeedback ?? current.irrelevantFeedback;
           return {
             profile: state.profile ? withCurrentContent({ ...current.profile, ...state.profile }) : current.profile,
@@ -630,12 +643,13 @@ export const useStore = create<Store>()(
             preps: state.preps ?? current.preps,
             settings: { ...current.settings, ...(state.settings ?? {}) },
             lastScan: state.lastScan ?? current.lastScan,
-            cvs: state.cvs?.length ? state.cvs.map(withCurrentCv) : current.cvs,
+            cvs: (state.cvs?.length ? state.cvs.map(withCurrentCv) : current.cvs).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
             irrelevantFeedback,
             applicationRules: state.applicationRules?.length ? state.applicationRules : current.applicationRules,
             applicationAssetConfig: state.applicationAssetConfig ?? current.applicationAssetConfig,
-            deletedJobIds
+            deletedJobIds,
+            deletedCvIds
           };
         });
       },
@@ -649,7 +663,11 @@ export const useStore = create<Store>()(
           const deletedJobIds = Array.from(
             new Set([...(state.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])])
           );
+          const deletedCvIds = Array.from(
+            new Set([...(state.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])])
+          );
           const deleted = new Set(deletedJobIds);
+          const deletedCvs = new Set(deletedCvIds);
 
           // Feedback: union, de-duplicated by jobId+createdAt (and by jobId alone for legacy entries).
           const feedbackMap = new Map<string, RelevanceFeedback>();
@@ -726,17 +744,18 @@ export const useStore = create<Store>()(
             preps,
             settings,
             lastScan,
-            cvs: [...cvMap.values()],
+            cvs: [...cvMap.values()].filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: Object.fromEntries(draftMap),
             irrelevantFeedback,
             applicationRules,
             applicationAssetConfig: remote.applicationAssetConfig ?? state.applicationAssetConfig,
             profile,
-            deletedJobIds
+            deletedJobIds,
+            deletedCvIds
           };
         }),
 
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [] })
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [defaultCv], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [], deletedCvIds: [] })
     }),
     {
       name: 'gmp-jobpilot-v1',
@@ -749,6 +768,7 @@ export const useStore = create<Store>()(
           cvs: (migrated.cvs?.length ? migrated.cvs : [defaultCv]).map(withCurrentCv),
           irrelevantFeedback: migrated.irrelevantFeedback ?? [],
           deletedJobIds: migrated.deletedJobIds ?? [],
+          deletedCvIds: migrated.deletedCvIds ?? [],
           applicationAssetConfig: migrated.applicationAssetConfig ?? DEFAULT_APPLICATION_ASSET_CONFIG
         };
       },
@@ -760,11 +780,16 @@ export const useStore = create<Store>()(
         const deletedJobIds = Array.from(
           new Set([...(current.deletedJobIds ?? []), ...(saved.deletedJobIds ?? [])])
         );
+        const deletedCvIds = Array.from(
+          new Set([...(current.deletedCvIds ?? []), ...(saved.deletedCvIds ?? [])])
+        );
         const deleted = new Set(deletedJobIds);
+        const deletedCvs = new Set(deletedCvIds);
         return {
           ...current,
           ...saved,
           deletedJobIds,
+          deletedCvIds,
           profile: saved.profile ? withCurrentContent({ ...current.profile, ...saved.profile }) : current.profile,
           jobs: (saved.jobs ?? current.jobs).filter(
             (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
@@ -777,7 +802,7 @@ export const useStore = create<Store>()(
               ...(saved.settings?.enabledSources ?? {})
             }
           },
-          cvs: (saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv),
+          cvs: (saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv).filter((cv) => !deletedCvs.has(cv.id)),
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
           irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules,
@@ -795,7 +820,8 @@ export const useStore = create<Store>()(
         irrelevantFeedback: state.irrelevantFeedback,
         applicationRules: state.applicationRules,
         applicationAssetConfig: state.applicationAssetConfig,
-        deletedJobIds: state.deletedJobIds
+        deletedJobIds: state.deletedJobIds,
+        deletedCvIds: state.deletedCvIds
       })
     }
   )
