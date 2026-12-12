@@ -591,9 +591,9 @@ async function main(): Promise<void> {
             }
           }
           // Only a change away from an actual review page can mean a submission happened.
-          const currentUrl = page.url();
-          if (reviewUrl && currentUrl !== reviewUrl && changedAt === null) changedAt = Date.now();
-          if (reviewUrl && currentUrl === reviewUrl) changedAt = null;
+          const afterUrl = page.url();
+          if (reviewUrl && afterUrl !== reviewUrl && changedAt === null) changedAt = Date.now();
+          if (reviewUrl && afterUrl === reviewUrl) changedAt = null;
           if (changedAt !== null && Date.now() - changedAt > 20_000) break;
         } catch {
           break;
