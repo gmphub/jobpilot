@@ -68,7 +68,12 @@ if(!options.length)continue;
 seenOptions=options.slice(0,10).map(function(o){return (o.textContent||'').trim();});
 var best=null,bestScore=0;
 options.forEach(function(o){var s=scoreOption((o.textContent||'')+' '+(o.getAttribute('data-value')||''),answer);if(s>bestScore){best=o;bestScore=s;}});
-if(best){picked=(best.textContent||'').trim();best.click();}
+if(best){picked=(best.textContent||'').trim();['mousedown','mouseup','click'].forEach(function(t){best.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,view:window}));});}
+}
+if(!picked&&el.tagName==='INPUT'){
+['keydown','keypress','keyup'].forEach(function(t){el.dispatchEvent(new KeyboardEvent(t,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));});
+var typed=(el.value||'').trim();
+if(typed&&norm(typed).indexOf(norm(answer))>=0)picked=typed;
 }
 if(picked)report.filled.push({kind:'combobox',label:label.slice(0,120),value:picked});
 else report.unanswered.push({kind:'combobox',label:label.slice(0,120),options:seenOptions,note:seenOptions.length?'no option matches "'+answer+'"':'no options appeared'});
