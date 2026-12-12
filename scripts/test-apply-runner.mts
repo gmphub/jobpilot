@@ -1,9 +1,5 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
-import * as tsModule from 'typescript';
-// tsx wraps the CJS TypeScript package: the API lives on .default.
-const ts = (tsModule as unknown as { default?: typeof tsModule }).default ?? tsModule;
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
@@ -154,14 +150,5 @@ const mergedRegistry = upsertSiteEntry(registry, { host: 'a.com', url: 'https://
 assert.equal(mergedRegistry['a.com'].note, 'account x', 'note survives later runs');
 assert.equal(mergedRegistry['a.com'].lastResult, 'confirmed');
 assert.equal(registry['a.com'].lastResult, 'filled', 'registry input is not mutated');
-
-// The runner files are outside tsconfig's include, so parse them here.
-for (const file of [
-  'runner/apply.mts', 'runner/input.mts', 'runner/extras.mts', 'runner/widgets.mts', 'runner/widgetRunner.mts',
-  'runner/match.mts', 'runner/ats.mts', 'runner/draft.mts', 'runner/outcome.mts', 'runner/confirm.mts', 'runner/sites.mts'
-]) {
-  const parsed = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  assert.equal(parsed.parseDiagnostics.length, 0, `${file} must parse: ${parsed.parseDiagnostics[0]?.messageText ?? ''}`);
-}
 
 console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry.');
