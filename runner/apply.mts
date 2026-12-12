@@ -237,8 +237,8 @@ var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClient
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
 var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
 if(usable.some(isSubmit))return 'review';
-var body=(document.body?document.body.innerText:'').toLowerCase();
-if(cfg.reviewTexts.some(function(x){return body.indexOf(x)>=0;}))return 'review';
+var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
+if(cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;}))return 'review';
 return usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});})?'next':'none';
 })(${JSON.stringify(config)})`;
 }
@@ -262,8 +262,8 @@ var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClient
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
 var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
 if(usable.some(isSubmit))return 'review';
-var body=(document.body?document.body.innerText:'').toLowerCase();
-if(cfg.reviewTexts.some(function(x){return body.indexOf(x)>=0;}))return 'review';
+var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
+if(cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;}))return 'review';
 var next=usable.find(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});});
 if(!next)return 'none';
 next.click();
@@ -557,7 +557,7 @@ async function main(): Promise<void> {
             // The site moved us (sign-in, Apply, next page): fill the new form once.
             filledAt.add(currentUrl);
             if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
-          } else if (!sawReview && !appliedAt.has(currentUrl)) {
+          } else if (!appliedAt.has(currentUrl)) {
             // A job page with only an Apply link: click it once (never a submit button).
             const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch(() => 'none');
             console.log('Apply step:', tagged);
