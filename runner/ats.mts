@@ -31,3 +31,11 @@ export function nextTexts(): string[] {
 export function reviewTexts(): string[] {
   return ['review your application', 'review and submit', 'review application', 'please review'];
 }
+
+/** Heuristic: a login/registration wall rather than an application form. */
+export function looksLikeLoginWall(text: string): boolean {
+  const t = (text || '').toLowerCase();
+  if (!/(sign in|log in|login|create an account|create account|sign up)/.test(t)) return false;
+  // The word "application" alone is not a form: login walls say "view this application".
+  return !/(apply now|resume|cover letter|upload|attach)/.test(t);
+}
