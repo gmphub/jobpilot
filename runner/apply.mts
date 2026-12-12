@@ -292,11 +292,11 @@ var els=[].slice.call(document.querySelectorAll('a,button'));
 var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled');});
+var hasFields=document.querySelectorAll('input:not([type=hidden]):not([type=search]),textarea,select').length>0;
+var apply=usable.find(function(el){var t=textOf(el);var href=(el.getAttribute('href')||'').toLowerCase();return (/\bapply\b/.test(t)&&!/status|history|saved|questions|profile/i.test(t))||/\/apply(\b|\/|$)/.test(href);});
+if(apply&&!hasFields){apply.setAttribute('data-jp-apply','1');return 'tagged';}
 if(usable.some(function(el){return /submit|send application|finish application/.test(textOf(el));}))return 'submit-present';
-var apply=usable.find(function(el){var t=textOf(el);return /\\bapply\\b/.test(t)&&!/status|history|saved|questions|profile/i.test(t);});
-if(!apply)return 'none';
-apply.setAttribute('data-jp-apply','1');
-return 'tagged';
+return 'none';
 })()`;
 
 /** Is this a job/application page rather than a dashboard or settings screen? */
