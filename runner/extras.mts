@@ -21,6 +21,8 @@ export function buildExtrasScript(payload: ExtrasPayload): string {
   return `(function(matchers,coverLetter){
 var norm=function(t){return (t||'').toLowerCase().replace(/\\s+/g,' ').trim();};
 var toks=function(t){return [].slice.call(new Set(norm(t).replace(/[^a-z0-9à-ÿ]+/g,' ').split(' ').filter(function(x){return x.length>2;})));};
+var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
+var setValue=function(el,value){var proto=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;var s=Object.getOwnPropertyDescriptor(proto,'value');if(s&&s.set)s.set.call(el,value);else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
 var labelFor=function(el){
 var parts=[];
 if(el.getAttribute&&el.getAttribute('aria-label'))parts.push(el.getAttribute('aria-label'));
@@ -61,6 +63,15 @@ entries.forEach(function(e){var s=scoreOption(e.text+' '+e.radio.value,answer);i
 if(!best){report.unanswered.push({type:'radio',label:label.slice(0,120),options:opts.slice(0,10),note:'no option matches "'+answer+'"'});return;}
 best.radio.click();best.radio.checked=true;best.radio.dispatchEvent(new Event('change',{bubbles:true}));
 report.filled.push({type:'radio',label:label.slice(0,120),value:best.text||best.radio.value});});
+// Free-text questions (motivation, tool use, ...) are filled only from explicit answers,
+// only when empty, and only for plain text inputs/textareas.
+var texts=[].slice.call(document.querySelectorAll('input[type="text"], input:not([type]), textarea')).filter(function(el){return !el.disabled&&!el.readOnly&&visible(el);});
+texts.forEach(function(el){
+var label=labelFor(el);var answer=findAnswer(label);
+if(answer==null||(el.value||'').trim())return;
+setValue(el,answer);
+report.filled.push({type:el.tagName==='TEXTAREA'?'textarea':'text',label:label.slice(0,120),value:answer.slice(0,60)+(answer.length>60?'…':'')});
+});
 report.coverLetter='none';
 if(coverLetter){
 var areas=[].slice.call(document.querySelectorAll('textarea')).filter(function(t){return /cover letter|motivation letter|letter of motivation/i.test(labelFor(t));});
