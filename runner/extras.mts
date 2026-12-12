@@ -12,11 +12,13 @@ import { buildMatchers } from './match.mts';
 export interface ExtrasPayload {
   /** Question label (or a distinctive part of it) → answer text or option value. */
   answers: Record<string, string>;
+  /** Cover-letter text, typed into the matching textarea when the page has one. */
+  coverLetter?: string;
 }
 
 export function buildExtrasScript(payload: ExtrasPayload): string {
   const matchers = JSON.stringify(buildMatchers(payload.answers ?? {}));
-  return `(function(matchers){
+  return `(function(matchers,coverLetter){
 var norm=function(t){return (t||'').toLowerCase().replace(/\\s+/g,' ').trim();};
 var toks=function(t){return [].slice.call(new Set(norm(t).replace(/[^a-z0-9à-ÿ]+/g,' ').split(' ').filter(function(x){return x.length>2;})));};
 var labelFor=function(el){
@@ -59,7 +61,17 @@ entries.forEach(function(e){var s=scoreOption(e.text+' '+e.radio.value,answer);i
 if(!best){report.unanswered.push({type:'radio',label:label.slice(0,120),options:opts.slice(0,10),note:'no option matches "'+answer+'"'});return;}
 best.radio.click();best.radio.checked=true;best.radio.dispatchEvent(new Event('change',{bubbles:true}));
 report.filled.push({type:'radio',label:label.slice(0,120),value:best.text||best.radio.value});});
+report.coverLetter='none';
+if(coverLetter){
+var areas=[].slice.call(document.querySelectorAll('textarea')).filter(function(t){return /cover letter|motivation letter|letter of motivation/i.test(labelFor(t));});
+if(areas.length){
+var area=areas[0];
+var areaSetter=Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set;
+areaSetter.call(area,coverLetter);area.dispatchEvent(new Event('input',{bubbles:true}));area.dispatchEvent(new Event('change',{bubbles:true}));
+report.coverLetter='filled';
+} else report.coverLetter='no-textarea';
+}
 window.__jobpilotExtrasReport=report;
 console.log('JobPilot extras report',JSON.stringify(report));
-})(${matchers});`;
+})(${matchers},${JSON.stringify(payload.coverLetter ?? '')});`;
 }

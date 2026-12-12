@@ -4,7 +4,8 @@ import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv,
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
 import { nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
-import type { CVAsset } from '../src/types';
+import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from '../runner/draft.mts';
+import type { ApplicationDraft, CVAsset } from '../src/types';
 
 const cvs = [
   { id: 'cv:a', label: 'Learning Experience Design', isMaster: true, active: true, localDataUrl: 'data:application/pdf;base64,QUJD', fileName: 'lxd.pdf' },
@@ -68,4 +69,26 @@ assert.ok(submitTexts().includes('submit application'));
 assert.ok(nextTexts().includes('next'));
 assert.ok(reviewTexts().length > 0);
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals.');
+const draft = {
+  id: 'd1',
+  jobId: 'job-1',
+  coverLetter: ' Dear team ',
+  answers: [
+    { label: 'Country', value: 'Italy', requiresApproval: false },
+    { label: 'Authorized to work?', value: 'Yes', requiresApproval: true, approved: true },
+    { label: 'Salary expectation', value: '50k', requiresApproval: true },
+    { label: 'Empty', value: '  ', requiresApproval: false }
+  ]
+} as unknown as ApplicationDraft;
+assert.equal(findDraft({ d1: draft }, 'job-1')?.id, 'd1', 'draft found by job id');
+assert.equal(findDraft({ d1: draft }, 'd1')?.id, 'd1', 'draft found by its own id');
+assert.equal(findDraft(undefined, 'd1'), undefined);
+const fromDraft = answersFromDraft(draft);
+assert.deepEqual(fromDraft.answers, { Country: 'Italy', 'Authorized to work?': 'Yes' }, 'approved/non-sensitive answers only');
+assert.equal(fromDraft.skipped.length, 1);
+assert.equal(fromDraft.skipped[0].label, 'Salary expectation');
+assert.equal(coverLetterFromDraft(draft), 'Dear team');
+assert.equal(coverLetterFromDraft(undefined), undefined);
+assert.deepEqual(mergeAnswers({ a: '1', b: '2' }, { b: '3' }), { a: '1', b: '3' }, 'explicit answers win');
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers.');
