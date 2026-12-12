@@ -33,7 +33,7 @@ pnpm apply --url "..." --backup ~/backup.json --answers runner/answers.example.j
 pnpm apply --draft <draftId|jobId> --backup ~/jobpilot-backup.json --cv master
 
 # Send the application: only after you reviewed it, and only by typing `submit` at the prompt:
-pnpm apply --url "..." --backup ~/backup.json --auto-next --allow-submit --outcome ~/outcome.json
+pnpm apply --url "..." --backup ~/backup.json --auto-next --allow-submit --outcome ~/outcome.json --outcome-backup ~/updated-backup.json
 
 # Validate inputs without opening a browser:
 pnpm apply --url "..." --backup ~/backup.json --dry-run
@@ -43,7 +43,8 @@ Useful options: `--profile runner/profile.example.json` (override name/email/pho
 `--draft <id|jobId>` (answers and cover letter from a prepared draft; answers needing approval are skipped unless approved),
 `--answers <json>` (explicit answers; they win over the draft), `--auto-next` (click Next/Continue and refill
 until the review page), `--allow-submit` (offers the `submit` prompt on the review page), `--outcome <json>`
-(writes the submission result), `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
+(writes the submission result), `--outcome-backup <json>` (writes a copy of the backup with the draft
+marked confirmed/uncertain and the job applied, ready to import back into JobPilot), `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
 
 ## Sending (two gates)
 
@@ -79,6 +80,6 @@ repeat. Type `s` + Enter to close the browser.
 - `runner/input.mts` — pure helpers (field mapping, CV selection, data-URL parsing, base64).
 - `runner/extras.mts` — select/radio pass (fill from explicit answers, report the rest).
 - `runner/match.mts` / `runner/ats.mts` — question matching (exact → substring → token overlap) and per-ATS submit/next signals.
-- `runner/draft.mts` / `runner/confirm.mts` — draft lookup, approved-answer selection, cover letter, confirmation detection.
+- `runner/draft.mts` / `runner/confirm.mts` / `runner/outcome.mts` — draft lookup, approved-answer selection, cover letter, confirmation detection and write-back.
 - `runner/profile.example.json` / `runner/answers.example.json` — example override files.
 - `scripts/test-apply-runner.mts` — unit checks for the helpers.
