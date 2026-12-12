@@ -3,6 +3,8 @@ import type { CVAsset, Profile } from '../src/types';
 /** The subset of the profile the autofill script consumes. */
 export interface RunnerFields {
   name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone: string;
   location: string;
@@ -24,8 +26,12 @@ export function fieldsFromProfile(
   profile: Partial<Profile>,
   overrides: Partial<RunnerFields> = {}
 ): RunnerFields {
+  const name = clean(overrides.name ?? profile.name);
+  const parts = name.split(/\s+/).filter(Boolean);
   return {
-    name: clean(overrides.name ?? profile.name),
+    name,
+    firstName: clean(overrides.firstName ?? (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0] ?? '')),
+    lastName: clean(overrides.lastName ?? (parts.length > 1 ? parts[parts.length - 1] : '')),
     email: clean(overrides.email ?? profile.email),
     phone: clean(overrides.phone ?? profile.phone),
     location: clean(overrides.location ?? profile.location),
