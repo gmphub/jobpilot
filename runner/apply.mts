@@ -536,6 +536,7 @@ async function main(): Promise<void> {
       let evidence: string | null = null;
       let changedAt: number | null = null;
       let sawReview = false;
+      let reviewUrl: string | null = null;
       const deadline = Date.now() + 30 * 60 * 1000;
       while (Date.now() < deadline && !page.isClosed()) {
         await wait(3000);
@@ -547,7 +548,10 @@ async function main(): Promise<void> {
             evidence = confirmationEvidence(text) ?? null;
             break;
           }
-          if ((await detectStep(page, ats).catch(() => 'none')) === 'review') sawReview = true;
+          if ((await detectStep(page, ats).catch(() => 'none')) === 'review') {
+            sawReview = true;
+            reviewUrl = page.url();
+          }
           const currentUrl = page.url();
           if (!sawReview && !filledAt.has(currentUrl)) {
             // The site moved us (sign-in, Apply, next page): fill the new form once.
@@ -560,11 +564,12 @@ async function main(): Promise<void> {
             if (tagged === 'tagged') {
               await page.locator('[data-jp-apply="1"]').first().click({ timeout: 5000 }).catch(() => undefined);
               await page.waitForLoadState('domcontentloaded').catch(() => undefined);
-              await wait(1500);
+              await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
+              await wait(1000);
               const afterApply = page.url();
               if (!filledAt.has(afterApply)) {
                 filledAt.add(afterApply);
-                if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
+                await fill();
               }
             }
           }
@@ -585,8 +590,10 @@ async function main(): Promise<void> {
               }
             }
           }
-          // A URL change without a confirmation gets a short grace period, then counts as uncertain.
-          if (page.url() !== beforeUrl && changedAt === null) changedAt = Date.now();
+          // Only a change away from an actual review page can mean a submission happened.
+          const currentUrl = page.url();
+          if (reviewUrl && currentUrl !== reviewUrl && changedAt === null) changedAt = Date.now();
+          if (reviewUrl && currentUrl === reviewUrl) changedAt = null;
           if (changedAt !== null && Date.now() - changedAt > 20_000) break;
         } catch {
           break;
