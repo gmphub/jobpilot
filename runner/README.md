@@ -62,5 +62,6 @@ repeat. Type `s` + Enter to close the browser.
 - `runner/apply.mts` — CLI (launch, inject, report, wait).
 - `runner/input.mts` — pure helpers (field mapping, CV selection, data-URL parsing, base64).
 - `runner/extras.mts` — select/radio pass (fill from explicit answers, report the rest).
+- `runner/match.mts` / `runner/ats.mts` — question matching (exact → substring → token overlap) and per-ATS submit/next signals.
 - `runner/profile.example.json` / `runner/answers.example.json` — example override files.
 - `scripts/test-apply-runner.mts` — unit checks for the helpers.

@@ -19,6 +19,7 @@ import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
+import { nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
 import type { CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
@@ -136,20 +137,31 @@ async function fillExtras(page: import('playwright').Page, answers: Record<strin
 }
 
 /** Click a Next/Continue button (never Submit). Returns what it saw on the page. */
-const CLICK_NEXT_SCRIPT = `(function(){
-var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'));
-var textOf=function(el){return ((el.value||el.innerText||'')+'').trim().toLowerCase();};
+function clickNextScript(ats: string): string {
+  const config = {
+    submitSelectors: submitSelectors(ats),
+    submitTexts: submitTexts(),
+    nextTexts: nextTexts(),
+    reviewTexts: reviewTexts()
+  };
+  return `(function(cfg){
+var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'+(cfg.submitSelectors.length?', '+cfg.submitSelectors.join(', '):'')));
+var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
-if(usable.some(function(el){return /submit|send application|finish application/.test(textOf(el));}))return 'review';
-var next=usable.find(function(el){return /^(next|continue|save and continue|review application|review)/.test(textOf(el));});
+var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
+if(usable.some(isSubmit))return 'review';
+var body=(document.body?document.body.innerText:'').toLowerCase();
+if(cfg.reviewTexts.some(function(x){return body.indexOf(x)>=0;}))return 'review';
+var next=usable.find(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});});
 if(!next)return 'none';
 next.click();
 return 'next';
-})()`;
+})(${JSON.stringify(config)})`;
+}
 
-async function clickNext(page: import('playwright').Page): Promise<'review' | 'next' | 'none'> {
-  return (await page.evaluate(CLICK_NEXT_SCRIPT)) as 'review' | 'next' | 'none';
+async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
+  return (await page.evaluate(clickNextScript(ats))) as 'review' | 'next' | 'none';
 }
 
 async function main(): Promise<void> {
@@ -225,7 +237,7 @@ async function main(): Promise<void> {
 
     if (args.autoNext) {
       for (let step = 0; step < 6; step += 1) {
-        const action = await clickNext(page);
+        const action = await clickNext(page, ats);
         if (action !== 'next') {
           console.log(`Auto-advance stopped: ${action === 'review' ? 'review/submit page reached (not submitting)' : 'no next button'} after ${step + 1} step(s).`);
           break;
