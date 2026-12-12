@@ -45,6 +45,7 @@ interface Args {
   outcomeFile?: string;
   outcomeBackup?: string;
   sites: boolean;
+  supervise: boolean;
   note?: string;
 }
 
@@ -75,7 +76,8 @@ function parseArgs(argv: string[]): Args {
     dryRun: false,
     autoNext: false,
     allowSubmit: false,
-    sites: false
+    sites: false,
+    supervise: false
   };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
@@ -101,10 +103,11 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--outcome') args.outcomeFile = value();
     else if (flag === '--outcome-backup') args.outcomeBackup = value();
     else if (flag === '--sites') args.sites = true;
+    else if (flag === '--supervise') args.supervise = true;
     else if (flag === '--note') args.note = value();
     else if (flag === '--help' || flag === '-h') {
       console.log(
-        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--allow-submit] [--outcome <json>] [--outcome-backup <json>] [--sites] [--note <text>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
+        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--allow-submit] [--outcome <json>] [--outcome-backup <json>] [--sites] [--supervise] [--note <text>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
       );
       process.exit(0);
     } else throw new Error(`Unknown option ${flag}`);
@@ -405,6 +408,25 @@ async function main(): Promise<void> {
     );
     console.log(`Site registry updated: ${registryPath(args.profileDir)}`);
   };
+  const writeOutcome = (result: 'confirmed' | 'submission-uncertain', evidence: string | null, pageUrl: string) => {
+    const outcome: RunnerOutcome = {
+      jobId: draft?.jobId ?? args.job ?? null,
+      url,
+      at: new Date().toISOString(),
+      ats,
+      result,
+      evidence,
+      pageUrl
+    };
+    runResult = result;
+    console.log('Submission outcome:', JSON.stringify(outcome));
+    if (result !== 'confirmed') console.log('No confirmation detected: verify the ATS or your email. Nothing will be retried automatically.');
+    if (args.outcomeFile) writeFileSync(args.outcomeFile, `${JSON.stringify(outcome, null, 2)}\n`);
+    if (args.outcomeBackup) {
+      writeFileSync(args.outcomeBackup, `${JSON.stringify(applyOutcomeToBackup(backup, outcome), null, 2)}\n`);
+      console.log(`Updated backup written to ${args.outcomeBackup} (import it in JobPilot Settings).`);
+    }
+  };
 
   const context = await chromium.launchPersistentContext(args.profileDir, {
     channel: args.channel === 'chromium' ? undefined : args.channel,
@@ -478,6 +500,39 @@ async function main(): Promise<void> {
       }
     }
 
+    if (args.supervise) {
+      console.log('Supervise mode: the browser window stays open. Review the form, submit it yourself, and the runner will detect the confirmation. Close the window to stop.');
+      const beforeUrl = page.url();
+      let confirmed = false;
+      let evidence: string | null = null;
+      let changedAt: number | null = null;
+      const deadline = Date.now() + 30 * 60 * 1000;
+      while (Date.now() < deadline && !page.isClosed()) {
+        await wait(3000);
+        if (page.isClosed()) break;
+        try {
+          const text = await page.evaluate(() => document.body.innerText);
+          if (detectConfirmation(text)) {
+            confirmed = true;
+            evidence = confirmationEvidence(text) ?? null;
+            break;
+          }
+          // A URL change without a confirmation gets a short grace period, then counts as uncertain.
+          if (page.url() !== beforeUrl && changedAt === null) changedAt = Date.now();
+          if (changedAt !== null && Date.now() - changedAt > 20_000) break;
+        } catch {
+          break;
+        }
+      }
+      const pageUrl = page.isClosed() ? beforeUrl : page.url();
+      if (confirmed) writeOutcome('confirmed', evidence, pageUrl);
+      else if (pageUrl !== beforeUrl) writeOutcome('submission-uncertain', null, pageUrl);
+      else console.log('No submission detected; nothing recorded.');
+      rl.close();
+      recordSite(runResult);
+      return;
+    }
+
     for (;;) {
       const step = await detectStep(page, ats);
       const canSubmit = step === 'review' && args.allowSubmit;
@@ -505,24 +560,7 @@ async function main(): Promise<void> {
         await wait(1500);
         const pageUrl = page.url();
         const text = await page.evaluate(() => document.body.innerText);
-        const confirmed = detectConfirmation(text);
-        const outcome: RunnerOutcome = {
-          jobId: draft?.jobId ?? args.job ?? null,
-          url,
-          at: new Date().toISOString(),
-          ats,
-          result: confirmed ? 'confirmed' : 'submission-uncertain',
-          evidence: confirmationEvidence(text) ?? null,
-          pageUrl
-        };
-        runResult = confirmed ? 'confirmed' : 'submission-uncertain';
-        console.log('Submission outcome:', JSON.stringify(outcome));
-        if (!confirmed) console.log('No confirmation detected: verify the ATS or your email. Nothing will be retried automatically.');
-        if (args.outcomeFile) writeFileSync(args.outcomeFile, `${JSON.stringify(outcome, null, 2)}\n`);
-        if (args.outcomeBackup) {
-          writeFileSync(args.outcomeBackup, `${JSON.stringify(applyOutcomeToBackup(backup, outcome), null, 2)}\n`);
-          console.log(`Updated backup written to ${args.outcomeBackup} (import it in JobPilot Settings).`);
-        }
+        writeOutcome(detectConfirmation(text) ? 'confirmed' : 'submission-uncertain', confirmationEvidence(text) ?? null, pageUrl);
         break;
       }
       await fill();
