@@ -12,6 +12,7 @@
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "start": "node server/index.cjs",
     "typecheck": "tsc --noEmit",
+    "apply": "tsx runner/apply.mts",
     "desktop:dev": "pnpm build && electron desktop/main.cjs",
     "desktop:package": "pnpm build && electron-builder --linux AppImage"
   },

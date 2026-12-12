@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { cvFromAsset, fieldsFromProfile, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
+import type { CVAsset } from '../src/types';
+
+const cvs = [
+  { id: 'cv:a', label: 'Learning Experience Design', isMaster: true, active: true, localDataUrl: 'data:application/pdf;base64,QUJD', fileName: 'lxd.pdf' },
+  { id: 'cv:b', label: 'Instructional Design', active: true, localDataUrl: 'data:application/pdf;base64,REVG', fileName: 'id.pdf' },
+  { id: 'cv:c', label: 'Cloud only', active: true, storageUrl: 'https://example.com/c.pdf' },
+  { id: 'cv:d', label: 'Inactive', active: false }
+] as unknown as CVAsset[];
+
+assert.equal(pickCv(cvs)?.id, 'cv:a', 'master CV wins by default');
+assert.equal(pickCv(cvs, 'master')?.id, 'cv:a');
+assert.equal(pickCv(cvs, 'cv:b')?.id, 'cv:b', 'id selector');
+assert.equal(pickCv(cvs, 'Instructional Design')?.id, 'cv:b', 'label selector');
+assert.equal(pickCv(cvs, 'id.pdf')?.id, 'cv:b', 'filename selector');
+assert.equal(pickCv(cvs, 'cv:d'), undefined, 'inactive CVs are never picked');
+assert.equal(pickCv([]), undefined);
+
+assert.deepEqual(parseDataUrl('data:application/pdf;base64,QUJD'), { mime: 'application/pdf', base64: 'QUJD' });
+assert.equal(parseDataUrl('https://example.com/c.pdf'), null, 'cloud URL is not local bytes');
+assert.equal(parseDataUrl(undefined), null);
+
+assert.equal(cvFromAsset(cvs[0])?.base64, 'QUJD');
+assert.equal(cvFromAsset(cvs[0])?.fileName, 'lxd.pdf');
+assert.equal(cvFromAsset(cvs[2]), undefined, 'cloud-only asset has no local bytes');
+
+const fields = fieldsFromProfile(
+  { name: ' Gian Mario ', email: 'e@x', phone: ' 1 ', location: 'Rome', linkedin: 'li', portfolio: 'p' },
+  { email: ' override@x ' }
+);
+assert.equal(fields.name, 'Gian Mario');
+assert.equal(fields.email, 'override@x');
+assert.equal(fields.phone, '1');
+assert.equal(fields.portfolio, 'p');
+
+assert.equal(toBase64(new Uint8Array([65, 66, 67])), 'QUJD');
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64.');
