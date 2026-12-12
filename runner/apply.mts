@@ -447,7 +447,8 @@ async function main(): Promise<void> {
           rl.close();
           return;
         }
-        await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+        // Sign-in usually lands on a dashboard: go back to the job page.
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 }).catch(() => undefined);
         await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
       } else if (args.headless) {
         console.log('Headless run: no window to sign in. Stopping.');
@@ -511,6 +512,7 @@ async function main(): Promise<void> {
       let confirmed = false;
       let evidence: string | null = null;
       let changedAt: number | null = null;
+      let sawReview = false;
       const deadline = Date.now() + 30 * 60 * 1000;
       while (Date.now() < deadline && !page.isClosed()) {
         await wait(3000);
@@ -522,6 +524,7 @@ async function main(): Promise<void> {
             evidence = confirmationEvidence(text) ?? null;
             break;
           }
+          if ((await detectStep(page, ats).catch(() => 'none')) === 'review') sawReview = true;
           // A URL change without a confirmation gets a short grace period, then counts as uncertain.
           if (page.url() !== beforeUrl && changedAt === null) changedAt = Date.now();
           if (changedAt !== null && Date.now() - changedAt > 20_000) break;
@@ -531,7 +534,7 @@ async function main(): Promise<void> {
       }
       const pageUrl = page.isClosed() ? beforeUrl : page.url();
       if (confirmed) writeOutcome('confirmed', evidence, pageUrl);
-      else if (pageUrl !== beforeUrl) writeOutcome('submission-uncertain', null, pageUrl);
+      else if (sawReview && pageUrl !== beforeUrl) writeOutcome('submission-uncertain', null, pageUrl);
       else console.log('No submission detected; nothing recorded.');
       rl.close();
       recordSite(runResult);
