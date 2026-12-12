@@ -531,6 +531,7 @@ async function main(): Promise<void> {
       const beforeUrl = page.url();
       const filledAt = new Set<string>([beforeUrl]);
       const appliedAt = new Set<string>();
+      const advancedAt = new Set<string>();
       let confirmed = false;
       let evidence: string | null = null;
       let changedAt: number | null = null;
@@ -564,6 +565,23 @@ async function main(): Promise<void> {
               if (!filledAt.has(afterApply)) {
                 filledAt.add(afterApply);
                 if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
+              }
+            }
+          }
+          if (!sawReview) {
+            // Walk multi-step forms: click Next once per distinct page state, never Submit.
+            const signature = await page
+              .evaluate(() => `${location.href}|${document.querySelectorAll('input,textarea,select').length}|${(document.body?.innerText ?? '').length}`)
+              .catch(() => '');
+            if (signature && !advancedAt.has(signature)) {
+              advancedAt.add(signature);
+              const action = await clickNext(page, ats).catch(() => 'none');
+              if (action === 'review') sawReview = true;
+              else if (action === 'next') {
+                await page.waitForLoadState('domcontentloaded').catch(() => undefined);
+                await wait(1200);
+                await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
+                await fill();
               }
             }
           }
