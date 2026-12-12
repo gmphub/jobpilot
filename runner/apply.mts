@@ -4,7 +4,8 @@
  * Opens an ATS application page in your own browser profile, injects the same
  * autofill program the bookmarklet uses in EVERY frame, fills select/radio
  * questions only when you supplied an answer, prints the reports and then
- * STOPS. You review and submit yourself.
+ * STOPS. With --allow-submit you may type `submit` on the review page; it is
+ * never clicked without that explicit confirmation.
  *
  * Usage:
  *   pnpm apply --url "https://job-boards.greenhouse.io/..." --backup ~/jobpilot-backup.json
@@ -12,7 +13,7 @@
  *   pnpm apply --url "..." --backup ~/backup.json --answers ~/answers.json --auto-next
  */
 import { chromium } from 'playwright';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -21,6 +22,7 @@ import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, typ
 import { buildExtrasScript } from './extras.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
 import { nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
+import { confirmationEvidence, detectConfirmation } from './confirm.mts';
 import type { ApplicationDraft, CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
@@ -36,6 +38,8 @@ interface Args {
   headless: boolean;
   dryRun: boolean;
   autoNext: boolean;
+  allowSubmit: boolean;
+  outcomeFile?: string;
 }
 
 interface FillReport {
@@ -58,7 +62,8 @@ function parseArgs(argv: string[]): Args {
     channel: 'chrome',
     headless: false,
     dryRun: false,
-    autoNext: false
+    autoNext: false,
+    allowSubmit: false
   };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
@@ -80,9 +85,11 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--headless') args.headless = true;
     else if (flag === '--dry-run') args.dryRun = true;
     else if (flag === '--auto-next') args.autoNext = true;
+    else if (flag === '--allow-submit') args.allowSubmit = true;
+    else if (flag === '--outcome') args.outcomeFile = value();
     else if (flag === '--help' || flag === '-h') {
       console.log(
-        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
+        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--allow-submit] [--outcome <json>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
       );
       process.exit(0);
     } else throw new Error(`Unknown option ${flag}`);
@@ -142,8 +149,8 @@ async function fillExtras(page: import('playwright').Page, answers: Record<strin
   };
 }
 
-/** Click a Next/Continue button (never Submit). Returns what it saw on the page. */
-function clickNextScript(ats: string): string {
+/** What the current page looks like. Never clicks anything. */
+function stepScript(ats: string): string {
   const config = {
     submitSelectors: submitSelectors(ats),
     submitTexts: submitTexts(),
@@ -152,7 +159,32 @@ function clickNextScript(ats: string): string {
   };
   return `(function(cfg){
 var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'+(cfg.submitSelectors.length?', '+cfg.submitSelectors.join(', '):'')));
-var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\s+/g,' ').trim();};
+var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
+var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
+var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
+var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
+if(usable.some(isSubmit))return 'review';
+var body=(document.body?document.body.innerText:'').toLowerCase();
+if(cfg.reviewTexts.some(function(x){return body.indexOf(x)>=0;}))return 'review';
+return usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});})?'next':'none';
+})(${JSON.stringify(config)})`;
+}
+
+async function detectStep(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
+  return (await page.evaluate(stepScript(ats))) as 'review' | 'next' | 'none';
+}
+
+/** Click a Next/Continue button (never Submit). */
+async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
+  const config = {
+    submitSelectors: submitSelectors(ats),
+    submitTexts: submitTexts(),
+    nextTexts: nextTexts(),
+    reviewTexts: reviewTexts()
+  };
+  return (await page.evaluate(`(function(cfg){
+var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'+(cfg.submitSelectors.length?', '+cfg.submitSelectors.join(', '):'')));
+var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
 var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
@@ -163,11 +195,22 @@ var next=usable.find(function(el){var t=textOf(el);return cfg.nextTexts.some(fun
 if(!next)return 'none';
 next.click();
 return 'next';
-})(${JSON.stringify(config)})`;
+})(${JSON.stringify(config)})`)) as 'review' | 'next' | 'none';
 }
 
-async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
-  return (await page.evaluate(clickNextScript(ats))) as 'review' | 'next' | 'none';
+/** Click the ATS submit button. Only called after the user typed `submit`. */
+async function clickSubmit(page: import('playwright').Page, ats: string): Promise<'clicked' | 'none'> {
+  const config = { submitSelectors: submitSelectors(ats), submitTexts: submitTexts() };
+  return (await page.evaluate(`(function(cfg){
+var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'+(cfg.submitSelectors.length?', '+cfg.submitSelectors.join(', '):'')));
+var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
+var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
+var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
+var target=usable.find(function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});});
+if(!target)return 'none';
+target.click();
+return 'clicked';
+})(${JSON.stringify(config)})`)) as 'clicked' | 'none';
 }
 
 async function main(): Promise<void> {
@@ -228,6 +271,24 @@ async function main(): Promise<void> {
   );
   if (args.dryRun) return;
 
+  // Buffer stdin lines from the start: piped input can arrive before the first prompt.
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const pendingLines: string[] = [];
+  const lineWaiters: ((line: string | null) => void)[] = [];
+  rl.on('line', (line) => {
+    const waiter = lineWaiters.shift();
+    if (waiter) waiter(line);
+    else pendingLines.push(line);
+  });
+  rl.on('close', () => {
+    while (lineWaiters.length) lineWaiters.shift()?.(null);
+  });
+  const ask = (text: string): Promise<string | null> => {
+    process.stdout.write(text);
+    if (pendingLines.length) return Promise.resolve(pendingLines.shift() as string);
+    return new Promise((resolve) => lineWaiters.push(resolve));
+  };
+
   const context = await chromium.launchPersistentContext(args.profileDir, {
     channel: args.channel === 'chromium' ? undefined : args.channel,
     headless: args.headless,
@@ -269,10 +330,48 @@ async function main(): Promise<void> {
       }
     }
 
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
     for (;;) {
-      const answer = await rl.question('Enter = refill current step · s = stop and close the browser: ');
-      if (answer.trim().toLowerCase() === 's') break;
+      const step = await detectStep(page, ats);
+      const canSubmit = step === 'review' && args.allowSubmit;
+      const answer = await ask(
+        canSubmit
+          ? 'Enter = refill · submit = send application · s = stop and close the browser: '
+          : 'Enter = refill current step · s = stop and close the browser: '
+      );
+      if (answer === null) break; // stdin closed: stop like `s`.
+      const choice = answer.trim().toLowerCase();
+      if (choice === 's') break;
+      if (choice === 'submit') {
+        if (!canSubmit) {
+          console.log('Submit is only available on the review page and with --allow-submit.');
+          continue;
+        }
+        page.once('dialog', (dialog) => dialog.accept());
+        const clicked = await clickSubmit(page, ats);
+        if (clicked !== 'clicked') {
+          console.log('No enabled submit button found; nothing was sent.');
+          continue;
+        }
+        await page.waitForLoadState('domcontentloaded').catch(() => undefined);
+        await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+        await wait(1500);
+        const pageUrl = page.url();
+        const text = await page.evaluate(() => document.body.innerText);
+        const confirmed = detectConfirmation(text);
+        const outcome = {
+          jobId: args.draft ?? args.job ?? null,
+          url,
+          at: new Date().toISOString(),
+          ats,
+          result: confirmed ? 'confirmed' : 'submission-uncertain',
+          evidence: confirmationEvidence(text) ?? null,
+          pageUrl
+        };
+        console.log('Submission outcome:', JSON.stringify(outcome));
+        if (!confirmed) console.log('No confirmation detected: verify the ATS or your email. Nothing will be retried automatically.');
+        if (args.outcomeFile) writeFileSync(args.outcomeFile, `${JSON.stringify(outcome, null, 2)}\n`);
+        break;
+      }
       await fill();
     }
     rl.close();

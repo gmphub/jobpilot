@@ -32,6 +32,9 @@ pnpm apply --url "..." --backup ~/backup.json --answers runner/answers.example.j
 # Use a prepared JobPilot draft: approved answers + cover letter, URL resolved from its job:
 pnpm apply --draft <draftId|jobId> --backup ~/jobpilot-backup.json --cv master
 
+# Send the application: only after you reviewed it, and only by typing `submit` at the prompt:
+pnpm apply --url "..." --backup ~/backup.json --auto-next --allow-submit --outcome ~/outcome.json
+
 # Validate inputs without opening a browser:
 pnpm apply --url "..." --backup ~/backup.json --dry-run
 ```
@@ -39,7 +42,16 @@ pnpm apply --url "..." --backup ~/backup.json --dry-run
 Useful options: `--profile runner/profile.example.json` (override name/email/phone/location/linkedin/portfolio),
 `--draft <id|jobId>` (answers and cover letter from a prepared draft; answers needing approval are skipped unless approved),
 `--answers <json>` (explicit answers; they win over the draft), `--auto-next` (click Next/Continue and refill
-until the review page; it never clicks Submit), `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
+until the review page), `--allow-submit` (offers the `submit` prompt on the review page), `--outcome <json>`
+(writes the submission result), `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
+
+## Sending (two gates)
+
+`--allow-submit` only *offers* it: on the review page the prompt becomes `submit = send application`, and the
+Submit button is clicked only if you type `submit`. After clicking, the runner detects the confirmation text
+(e.g. "Thank you for applying", "application was received"). If it sees none, the outcome is
+`submission-uncertain`, it writes that to `--outcome`, and it never retries automatically. Review the ATS or
+your email before doing anything else.
 
 First run: sign in to the ATS in the opened browser window if needed, then press Enter in the terminal
 to refill the current step. On multi-step forms: fill, click Next yourself, press Enter to refill,
@@ -59,7 +71,7 @@ repeat. Type `s` + Enter to close the browser.
   Custom comboboxes and date pickers are still reported, not filled.
 - `--auto-next` is heuristic: it stops when it sees a Submit button or no Next button. Review the page it stops on.
 - CAPTCHA, login expiry and account creation always stop and wait for you.
-- No automatic submit, ever.
+- No automatic submit: the final click needs `--allow-submit` plus a typed `submit`.
 
 ## Files
 
@@ -67,6 +79,6 @@ repeat. Type `s` + Enter to close the browser.
 - `runner/input.mts` — pure helpers (field mapping, CV selection, data-URL parsing, base64).
 - `runner/extras.mts` — select/radio pass (fill from explicit answers, report the rest).
 - `runner/match.mts` / `runner/ats.mts` — question matching (exact → substring → token overlap) and per-ATS submit/next signals.
-- `runner/draft.mts` — draft lookup, approved-answer selection and cover letter.
+- `runner/draft.mts` / `runner/confirm.mts` — draft lookup, approved-answer selection, cover letter, confirmation detection.
 - `runner/profile.example.json` / `runner/answers.example.json` — example override files.
 - `scripts/test-apply-runner.mts` — unit checks for the helpers.
