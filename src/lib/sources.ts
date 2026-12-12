@@ -593,11 +593,19 @@ interface ScheduledFeedJob {
 
 // The scheduled workflow commits the latest scan to public/automation/jobs.json on main
 // (via an auto-merged seed PR), so Pages serves it same-origin — no auth and no CORS needed.
+// The scheduled scan publishes its snapshot to this branch every hour. Its PR to
+// main can lag behind branch protection, so read the branch file first (raw
+// GitHub allows CORS) and fall back to the deployed same-origin copy.
+const SCHEDULED_FEED_BRANCH_URL = 'https://raw.githubusercontent.com/gmphub/jobpilot/automation/scheduled-feed/public/automation/jobs.json';
+
 async function fetchScheduledFeed(): Promise<Job[]> {
   if (typeof window === 'undefined') return [];
   const baseUrl = import.meta.env.BASE_URL || '/';
   const basePath = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const data = await getJson<{ jobs?: ScheduledFeedJob[] }>(new URL(`${basePath}automation/jobs.json`, window.location.origin).toString());
+  const localUrl = new URL(`${basePath}automation/jobs.json`, window.location.origin).toString();
+  const data = await getJson<{ jobs?: ScheduledFeedJob[] }>(SCHEDULED_FEED_BRANCH_URL).catch(() =>
+    getJson<{ jobs?: ScheduledFeedJob[] }>(localUrl)
+  );
   return (data.jobs ?? []).flatMap((item, index) => {
     if (!item.title || !item.url || !item.description) return [];
     const id = item.id || item.url || String(index);

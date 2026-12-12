@@ -128,9 +128,10 @@ Edit:   Filter node → score floor (default 40)`}
           </div>
           <div className="card card-pad">
             <p className="small muted mb-16">
-              A dependency-free Node script runs every hour on GitHub's runners. Each run opens (or updates) an
-              auto-merging PR that commits <code>public/automation/jobs.json</code>; the app reads it same-origin as the
-              “Scheduled feed” source. The digest lands in the run summary and as an artifact.
+              A dependency-free Node script runs every hour on GitHub's runners. Each run commits
+              <code>public/automation/jobs.json</code> to the <code>automation/scheduled-feed</code> branch (and opens a
+              PR for main when branch protection allows); the app reads that branch snapshot first and falls back to the
+              deployed copy as the “Scheduled feed” source. The digest lands in the run summary and as an artifact.
             </p>
             <div className="code mb-16">
               {`.github/workflows/job-scan.yml
@@ -158,8 +159,9 @@ public/automation/scan.mjs
         </div>
         <div className="card card-pad">
           <p className="small muted mb-16">
-            The scheduled snapshot is committed to this repository automatically, so the feed is read same-origin with
-            no clicks and no external dependency. If it ever looks stale, force-refresh the scan below, or import a
+            The scheduled snapshot is published to this repository automatically, so the feed is read from that
+            snapshot (with a same-origin fallback) with no clicks and no external dependency. If it ever looks stale,
+            force-refresh the scan below, or import a
             <code>jobs.json</code> from the Action artifact — every role is re-scored against your current CV, deduplicated and added to the feed.
           </p>
           <div className="row wrap">
