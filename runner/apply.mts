@@ -428,12 +428,34 @@ async function main(): Promise<void> {
     }));
     if (looksLikeLoginWall(gate.text) && gate.inputs < 2) {
       console.log('Login wall detected on this page.');
-      if (args.headless) {
+      if (args.supervise && !args.headless) {
+        // Supervise mode: the human signs in in the window; poll until the form appears.
+        console.log('Sign in or create an account in the opened browser window. Waiting up to 15 minutes for the form…');
+        const deadline = Date.now() + 15 * 60 * 1000;
+        while (Date.now() < deadline && !page.isClosed()) {
+          await wait(3000);
+          if (page.isClosed()) break;
+          const state = await page
+            .evaluate(() => ({
+              inputs: document.querySelectorAll('input:not([type=hidden]),textarea,select').length
+            }))
+            .catch(() => null);
+          if (state && state.inputs >= 2) break;
+        }
+        if (page.isClosed()) {
+          recordSite('login-wall');
+          rl.close();
+          return;
+        }
+        await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+        await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
+      } else if (args.headless) {
         console.log('Headless run: no window to sign in. Stopping.');
         recordSite('login-wall');
         rl.close();
         return;
       }
+      } else {
       const answer = await ask('Sign in in the opened browser window, then press Enter to reload · s to stop: ');
       if (answer === null || answer.trim().toLowerCase() === 's') {
         recordSite('login-wall');
@@ -442,6 +464,7 @@ async function main(): Promise<void> {
       }
       await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
       await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
+      }
     }
 
     const fill = async () => {
