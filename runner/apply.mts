@@ -20,7 +20,7 @@ import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
-import { buildWidgetsScript } from './widgets.mts';
+import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
@@ -181,26 +181,6 @@ async function fillExtras(page: import('playwright').Page, answers: Record<strin
     filled: reports.flatMap((report) => report.filled ?? []),
     unanswered: reports.flatMap((report) => report.unanswered ?? []),
     coverLetter: reports.map((report) => report.coverLetter).find((value) => value && value !== 'none')
-  };
-}
-
-/** Comboboxes and date inputs: fill from explicit answers, report the rest. */
-async function fillWidgets(page: import('playwright').Page, answers: Record<string, string>) {
-  const reports: WidgetsReport[] = [];
-  for (const frame of page.frames()) {
-    try {
-      await frame.evaluate(buildWidgetsScript({ answers }));
-      const report = (await frame.evaluate(
-        () => (window as unknown as { __jobpilotWidgetsReport?: WidgetsReport }).__jobpilotWidgetsReport
-      )) as WidgetsReport | undefined;
-      if (report) reports.push(report);
-    } catch {
-      // Ignore inaccessible frames.
-    }
-  }
-  return {
-    filled: reports.flatMap((report) => report.filled ?? []),
-    unanswered: reports.flatMap((report) => report.unanswered ?? [])
   };
 }
 
@@ -384,12 +364,15 @@ async function main(): Promise<void> {
     if (waiter) waiter(line);
     else pendingLines.push(line);
   });
+  let stdinClosed = false;
   rl.on('close', () => {
+    stdinClosed = true;
     while (lineWaiters.length) lineWaiters.shift()?.(null);
   });
   const ask = (text: string): Promise<string | null> => {
     process.stdout.write(text);
     if (pendingLines.length) return Promise.resolve(pendingLines.shift() as string);
+    if (stdinClosed) return Promise.resolve(null);
     return new Promise((resolve) => lineWaiters.push(resolve));
   };
 
@@ -465,7 +448,7 @@ async function main(): Promise<void> {
       const report = await fillFrames(page, ats, filledFields, cv);
       const extras = await fillExtras(page, answers, coverLetter);
       if (extras.coverLetter && extras.coverLetter !== 'none') console.log('Cover letter:', extras.coverLetter);
-      const widgets = await fillWidgets(page, answers);
+      const widgets = await fillWidgetsWithPlaywright(page, answers);
       console.log('Autofill report:', JSON.stringify(report));
       if (report.missing.length) console.log('Missing text fields:', report.missing.join(', '));
       if (extras.filled.length) console.log('Questions answered:', JSON.stringify(extras.filled));
