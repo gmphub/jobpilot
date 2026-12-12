@@ -130,6 +130,7 @@ banner.style.cssText='position:fixed;bottom:14px;right:14px;z-index:2147483647;b
 banner.innerHTML='<strong>JobPilot autofill</strong><br>Filled '+report.filled.length+' field(s)'+(cvResult==='attached'?' + CV attached':cvResult==='no-file-input'?' (no PDF input on page)':(cvResult==='error'?' (CV error)':''))+'.<br>Missing: '+(report.missing.length?report.missing.join(', '):'none')+'.<br><strong>REVIEW AND SUBMIT YOURSELF.</strong>';
 document.body.appendChild(banner);
 console.log('JobPilot autofill report',JSON.stringify({filled:report.filled,missing:report.missing,cv:cvResult}));
+report.cv=cvResult;
 window.__jobpilotAutofillReport=report;
 ${tracker}
 })(${dJson});`;
