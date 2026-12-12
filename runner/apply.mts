@@ -23,6 +23,7 @@ import { buildExtrasScript } from './extras.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
 import { nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
+import { applyOutcomeToBackup, type RunnerOutcome } from './outcome.mts';
 import type { ApplicationDraft, CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
@@ -40,6 +41,7 @@ interface Args {
   autoNext: boolean;
   allowSubmit: boolean;
   outcomeFile?: string;
+  outcomeBackup?: string;
 }
 
 interface FillReport {
@@ -87,9 +89,10 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--auto-next') args.autoNext = true;
     else if (flag === '--allow-submit') args.allowSubmit = true;
     else if (flag === '--outcome') args.outcomeFile = value();
+    else if (flag === '--outcome-backup') args.outcomeBackup = value();
     else if (flag === '--help' || flag === '-h') {
       console.log(
-        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--allow-submit] [--outcome <json>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
+        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--allow-submit] [--outcome <json>] [--outcome-backup <json>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
       );
       process.exit(0);
     } else throw new Error(`Unknown option ${flag}`);
@@ -358,8 +361,8 @@ async function main(): Promise<void> {
         const pageUrl = page.url();
         const text = await page.evaluate(() => document.body.innerText);
         const confirmed = detectConfirmation(text);
-        const outcome = {
-          jobId: args.draft ?? args.job ?? null,
+        const outcome: RunnerOutcome = {
+          jobId: draft?.jobId ?? args.job ?? null,
           url,
           at: new Date().toISOString(),
           ats,
@@ -370,6 +373,10 @@ async function main(): Promise<void> {
         console.log('Submission outcome:', JSON.stringify(outcome));
         if (!confirmed) console.log('No confirmation detected: verify the ATS or your email. Nothing will be retried automatically.');
         if (args.outcomeFile) writeFileSync(args.outcomeFile, `${JSON.stringify(outcome, null, 2)}\n`);
+        if (args.outcomeBackup) {
+          writeFileSync(args.outcomeBackup, `${JSON.stringify(applyOutcomeToBackup(backup, outcome), null, 2)}\n`);
+          console.log(`Updated backup written to ${args.outcomeBackup} (import it in JobPilot Settings).`);
+        }
         break;
       }
       await fill();

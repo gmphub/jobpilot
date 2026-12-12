@@ -6,6 +6,7 @@ import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
 import { nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from '../runner/draft.mts';
 import { confirmationEvidence, detectConfirmation } from '../runner/confirm.mts';
+import { applyOutcomeToBackup } from '../runner/outcome.mts';
 import type { ApplicationDraft, CVAsset } from '../src/types';
 
 const cvs = [
@@ -98,4 +99,28 @@ assert.equal(detectConfirmation('Please complete the form to continue'), false);
 assert.equal(detectConfirmation(undefined), false);
 assert.ok(confirmationEvidence('Thanks! Thank you for your application.') !== undefined);
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection.');
+const outcomeBackup = {
+  applicationDrafts: {
+    d1: {
+      id: 'd1', jobId: 'job-1', state: 'approved', updatedAt: 'old', ats: 'generic',
+      evidence: [{ id: 'e1', kind: 'field', label: 'x', source: 'profile', confidence: 'high', capturedAt: 'old' }],
+      answers: [], checks: [], decision: {}, uploads: [], blockers: [], warnings: [], selectedReason: '', createdAt: 'old'
+    }
+  },
+  jobs: [{ id: 'job-1', status: 'new', timeline: [], title: 'Role' }]
+} as unknown as Parameters<typeof applyOutcomeToBackup>[0];
+const outcome = { jobId: 'job-1', url: 'https://x', at: '2026-12-12T00:00:00Z', ats: 'greenhouse', result: 'confirmed' as const, evidence: 'Thank you for appl', pageUrl: 'https://x/done' };
+const updated = applyOutcomeToBackup(outcomeBackup, outcome);
+assert.equal(updated.applicationDrafts?.d1.state, 'confirmed');
+assert.equal(updated.applicationDrafts?.d1.evidence.length, 2);
+assert.equal(updated.applicationDrafts?.d1.evidence[1].kind, 'confirmation');
+assert.equal(updated.jobs?.[0].status, 'applied');
+assert.equal(updated.jobs?.[0].timeline.length, 1);
+assert.equal(outcomeBackup.applicationDrafts?.d1.state, 'approved', 'input backup is not mutated');
+const uncertain = applyOutcomeToBackup(outcomeBackup, { ...outcome, result: 'submission-uncertain', evidence: null });
+assert.equal(uncertain.applicationDrafts?.d1.state, 'submission-uncertain');
+assert.equal(uncertain.applicationDrafts?.d1.evidence[1].confidence, 'low');
+const orphan = applyOutcomeToBackup(outcomeBackup, { ...outcome, jobId: null });
+assert.equal(orphan.jobs?.[0].status, 'new', 'no job touched without a job id');
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back.');
