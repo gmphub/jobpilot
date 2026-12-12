@@ -140,17 +140,20 @@ export async function fillWidgetsWithPlaywright(page: Page, answers: Record<stri
           report.unanswered.push({
             kind: 'combobox',
             label: candidate.label,
-            options: options.slice(0, 10).map((option) => option.text),
+            options: options.slice(0, 20).map((option) => option.text),
             note: `no option matches "${answer}"`
           });
           continue;
         }
         await frame.locator(`[data-jp-option="${best.index}"]`).click({ timeout: 5000 });
-        await locator.press('Escape').catch(() => undefined);
-        await wait(300);
-        // Verify the ATS kept the value instead of resetting it on blur.
+        await wait(400);
+        // Verify the ATS kept the value instead of resetting it: the widget or its
+        // nearest container usually renders the chosen text somewhere.
         const current = (
-          await locator.evaluate((el) => `${(el as HTMLInputElement).value ?? ''} ${(el as HTMLElement).innerText ?? ''}`)
+          await locator.evaluate((el) => {
+            const container = el.closest('[data-testid], fieldset, .field, .select, div') ?? el.parentElement;
+            return `${(el as HTMLInputElement).value ?? ''} ${(el as HTMLElement).innerText ?? ''} ${container?.textContent ?? ''}`;
+          })
         )
           .toLowerCase()
           .replace(/\s+/g, ' ')
