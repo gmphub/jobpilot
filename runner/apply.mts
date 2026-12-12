@@ -19,8 +19,9 @@ import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
+import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
 import { nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
-import type { CVAsset, Job, Profile } from '../src/types';
+import type { ApplicationDraft, CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
   url?: string;
@@ -28,6 +29,7 @@ interface Args {
   backup?: string;
   profileFile?: string;
   answersFile?: string;
+  draft?: string;
   cv?: string;
   profileDir: string;
   channel: string;
@@ -45,6 +47,7 @@ interface FillReport {
 interface ExtrasReport {
   filled: { type: string; label: string; value: string }[];
   unanswered: { type: string; label: string; options: string[]; note?: string }[];
+  coverLetter?: string;
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -70,6 +73,7 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--backup') args.backup = value();
     else if (flag === '--profile') args.profileFile = value();
     else if (flag === '--answers') args.answersFile = value();
+    else if (flag === '--draft') args.draft = value();
     else if (flag === '--cv') args.cv = value();
     else if (flag === '--profile-dir') args.profileDir = value();
     else if (flag === '--channel') args.channel = value();
@@ -78,7 +82,7 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--auto-next') args.autoNext = true;
     else if (flag === '--help' || flag === '-h') {
       console.log(
-        'Options: --url <ats url> | --job <job id> --backup <json> [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
+        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
       );
       process.exit(0);
     } else throw new Error(`Unknown option ${flag}`);
@@ -94,6 +98,7 @@ interface BackupShape {
   profile?: Partial<Profile>;
   cvs?: CVAsset[];
   jobs?: Job[];
+  applicationDrafts?: Record<string, ApplicationDraft>;
 }
 
 /** Fill every frame (top document, same-origin and cross-origin) and merge the reports. */
@@ -117,11 +122,11 @@ async function fillFrames(page: import('playwright').Page, ats: string, fields: 
 }
 
 /** Ask select/radio questions; fill only the ones answered in the answers file. */
-async function fillExtras(page: import('playwright').Page, answers: Record<string, string>) {
+async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string) {
   const reports: (ExtrasReport & { url: string })[] = [];
   for (const frame of page.frames()) {
     try {
-      await frame.evaluate(buildExtrasScript({ answers }));
+      await frame.evaluate(buildExtrasScript({ answers, coverLetter }));
       const report = (await frame.evaluate(
         () => (window as unknown as { __jobpilotExtrasReport?: ExtrasReport }).__jobpilotExtrasReport
       )) as ExtrasReport | undefined;
@@ -132,7 +137,8 @@ async function fillExtras(page: import('playwright').Page, answers: Record<strin
   }
   return {
     filled: reports.flatMap((report) => report.filled ?? []),
-    unanswered: reports.flatMap((report) => report.unanswered ?? [])
+    unanswered: reports.flatMap((report) => report.unanswered ?? []),
+    coverLetter: reports.map((report) => report.coverLetter).find((value) => value && value !== 'none')
   };
 }
 
@@ -171,11 +177,22 @@ async function main(): Promise<void> {
     ...(backup.profile ?? {}),
     ...(args.profileFile ? readJson<Partial<Profile>>(args.profileFile) : {})
   };
-  const answers = normalizeAnswers(args.answersFile ? readJson<unknown>(args.answersFile) : {});
+  const fileAnswers = normalizeAnswers(args.answersFile ? readJson<unknown>(args.answersFile) : {});
   const cvs = Array.isArray(backup.cvs) ? backup.cvs : [];
   const jobs = Array.isArray(backup.jobs) ? backup.jobs : [];
+  const draft = findDraft(backup.applicationDrafts, args.draft);
+  if (args.draft && !draft) {
+    console.error(`No application draft found for "${args.draft}" in the backup.`);
+    process.exit(1);
+  }
+  const draftAnswers = answersFromDraft(draft);
+  const answers = mergeAnswers(draftAnswers.answers, fileAnswers);
+  const coverLetter = coverLetterFromDraft(draft);
 
-  const url = args.url ?? (args.job ? jobs.find((job) => job.id === args.job)?.url : undefined);
+  const url =
+    args.url ??
+    (args.job ? jobs.find((job) => job.id === args.job)?.url : undefined) ??
+    (draft ? jobs.find((job) => job.id === draft.jobId)?.url : undefined);
   if (!url) {
     console.error('Missing --url (or --job plus a backup that contains that job).');
     process.exit(1);
@@ -201,7 +218,9 @@ async function main(): Promise<void> {
         ats,
         fields: filledFields,
         cv: cv ? { fileName: cv.fileName, kb: Math.round((cv.base64.length * 3) / 4 / 1024) } : null,
-        answers: Object.keys(answers).length
+        answers: Object.keys(answers).length,
+        draft: draft ? { id: draft.id, state: draft.state, skipped: draftAnswers.skipped } : null,
+        coverLetter: coverLetter ? `${coverLetter.length} chars` : null
       },
       null,
       2
@@ -222,7 +241,8 @@ async function main(): Promise<void> {
 
     const fill = async () => {
       const report = await fillFrames(page, ats, filledFields, cv);
-      const extras = await fillExtras(page, answers);
+      const extras = await fillExtras(page, answers, coverLetter);
+      if (extras.coverLetter && extras.coverLetter !== 'none') console.log('Cover letter:', extras.coverLetter);
       console.log('Autofill report:', JSON.stringify(report));
       if (report.missing.length) console.log('Missing text fields:', report.missing.join(', '));
       if (extras.filled.length) console.log('Questions answered:', JSON.stringify(extras.filled));
