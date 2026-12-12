@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import * as ts from 'typescript';
+import * as tsModule from 'typescript';
+// tsx wraps the CJS TypeScript package: the API lives on .default.
+const ts = (tsModule as unknown as { default?: typeof tsModule }).default ?? tsModule;
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
