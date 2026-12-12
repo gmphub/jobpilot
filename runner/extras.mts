@@ -33,9 +33,10 @@ var box=el.closest?el.closest('[data-testid]'):null;if(box)parts.push(box.getAtt
 if(el.name)parts.push(el.name);
 return parts.join(' ').replace(/\\s+/g,' ').trim();
 };
-var scoreLabel=function(label,m){var n=norm(label);if(!n||!m.key)return 0;if(n===m.key)return 10;if(n.indexOf(m.key)>=0)return 6;if(!m.tokens.length)return 0;var lt=toks(label);var hits=m.tokens.filter(function(t){return lt.indexOf(t)>=0;}).length;var ratio=hits/m.tokens.length;return ratio>=0.6?1+ratio*3:0;};
+var scoreLabel=function(label,m){var n=norm(label);if(!n||!m.key)return 0;if(n===m.key)return 10;if(!m.tokens.length)return 0;var lt=toks(label);if(m.tokens.every(function(t){return lt.indexOf(t)>=0;}))return 6;var hits=m.tokens.filter(function(t){return lt.indexOf(t)>=0;}).length;var ratio=hits/m.tokens.length;return ratio>=0.6?1+ratio*3:0;};
 var findAnswer=function(label){var best=null,bestScore=0;matchers.forEach(function(m){var s=scoreLabel(label,m);if(s>bestScore){best=m;bestScore=s;}});return best?best.answer:null;};
-var scoreOption=function(option,answer){var o=norm(option),a=norm(answer);if(!o||!a)return 0;if(o===a)return 10;if(o.indexOf(a)===0||a.indexOf(o)===0)return 6;if(o.indexOf(a)>=0||a.indexOf(o)>=0)return 4;var at=toks(a);if(!at.length)return 0;var ot=toks(o);var hits=at.filter(function(t){return ot.indexOf(t)>=0;}).length;var ratio=hits/at.length;return ratio>=0.75?1+ratio*3:0;};
+var cleanOpt=function(t){return norm(t).replace(/[^a-z0-9à-ÿ]+/g,' ').replace(/\\s+/g,' ').trim();};
+var scoreOption=function(option,answer){var o=cleanOpt(option),a=cleanOpt(answer);if(!o||!a)return 0;if(o===a)return 10;var pre=function(lo,sh){return lo.indexOf(sh)===0&&(lo.length===sh.length||lo.charAt(sh.length)===' ');};if(pre(o,a)||pre(a,o))return 6;if((' '+o+' ').indexOf(' '+a+' ')>=0||(' '+a+' ').indexOf(' '+o+' ')>=0)return 4;var at=toks(a);if(!at.length)return 0;var ot=toks(o);var hits=at.filter(function(t){return ot.indexOf(t)>=0;}).length;var ratio=hits/at.length;return ratio>=0.75?1+ratio*3:0;};
 var report={filled:[],unanswered:[]};
 var selects=[].slice.call(document.querySelectorAll('select'));
 for(var si=0;si<selects.length;si++){var sel=selects[si];if(sel.disabled)continue;
