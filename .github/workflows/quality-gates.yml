@@ -52,7 +52,7 @@ jobs:
         run: pnpm exec tsx scripts/test-cv-worker.mts
 
       - name: Run ATS autofill tests
-        run: pnpm exec tsx scripts/test-ats-autofill.mts && pnpm exec tsx scripts/test-scorer-parity.mts && pnpm exec tsx scripts/test-draft-repair.mts
+        run: pnpm exec tsx scripts/test-ats-autofill.mts && pnpm exec tsx scripts/test-scorer-parity.mts && pnpm exec tsx scripts/test-draft-repair.mts && pnpm exec tsx scripts/test-apply-runner.mts
 
       - name: Build production bundle
         run: pnpm build

@@ -1,0 +1,78 @@
+import type { CVAsset, Profile } from '../src/types';
+
+/** The subset of the profile the autofill script consumes. */
+export interface RunnerFields {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedin: string;
+  portfolio: string;
+}
+
+export interface RunnerCv {
+  fileName: string;
+  /** base64 of the PDF bytes (no data: prefix) */
+  base64: string;
+  mime?: string;
+}
+
+const clean = (value: string | undefined): string => (value ?? '').trim();
+
+/** Profile values, with any explicit override winning. Empty values are dropped by the caller. */
+export function fieldsFromProfile(
+  profile: Partial<Profile>,
+  overrides: Partial<RunnerFields> = {}
+): RunnerFields {
+  return {
+    name: clean(overrides.name ?? profile.name),
+    email: clean(overrides.email ?? profile.email),
+    phone: clean(overrides.phone ?? profile.phone),
+    location: clean(overrides.location ?? profile.location),
+    linkedin: clean(overrides.linkedin ?? profile.linkedin),
+    portfolio: clean(overrides.portfolio ?? profile.portfolio)
+  };
+}
+
+/** Split a `data:<mime>;base64,<bytes>` URL. Returns null for anything else (e.g. an R2 https URL). */
+export function parseDataUrl(dataUrl: string | undefined): { mime: string; base64: string } | null {
+  if (!dataUrl) return null;
+  const match = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(dataUrl);
+  if (!match || !match[2]) return null;
+  return { mime: match[1] || 'application/octet-stream', base64: match[3] };
+}
+
+/**
+ * Pick the CV to send: an explicit id / label / filename wins; `master` is the
+ * master CV; with no selector the master CV is used, else the first active one.
+ */
+export function pickCv(cvs: CVAsset[], selector?: string): CVAsset | undefined {
+  const active = cvs.filter((cv) => cv.active !== false);
+  if (selector && selector !== 'master') {
+    return (
+      active.find((cv) => cv.id === selector) ??
+      active.find((cv) => cv.label === selector) ??
+      active.find((cv) => (cv.fileName ?? '') === selector)
+    );
+  }
+  if (selector === 'master') return active.find((cv) => cv.isMaster);
+  return active.find((cv) => cv.isMaster) ?? active[0];
+}
+
+/** CV bytes from a browser-backed asset. Cloud-only assets (storageUrl) have none locally. */
+export function cvFromAsset(cv: CVAsset): RunnerCv | undefined {
+  const parsed = parseDataUrl(cv.localDataUrl);
+  if (!parsed) return undefined;
+  return {
+    fileName: cv.fileName ?? cv.label ?? 'cv.pdf',
+    base64: parsed.base64,
+    mime: cv.mimeType ?? parsed.mime
+  };
+}
+
+/** Base64 without Node's Buffer, so the helper stays portable and testable. */
+export function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
