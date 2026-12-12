@@ -1,6 +1,6 @@
 import type { Job, RemoteScope, Settings } from '../types';
 import { detectRemoteScope } from './scoring';
-import { normalize, stripHtml, unique } from './text';
+import { normalize, stripHtml } from './text';
 
 interface SourceResult {
   name: string;
@@ -135,23 +135,6 @@ interface JobicyJob {
   annualSalaryMin?: number | string;
   annualSalaryMax?: number | string;
   salaryCurrency?: string;
-}
-
-function xmlText(item: Element, names: string[]): string {
-  for (const name of names) {
-    const node = item.getElementsByTagName(name)[0];
-    if (node?.textContent?.trim()) return node.textContent.trim();
-  }
-  return '';
-}
-
-function xmlAttribute(item: Element, names: string[], attribute: string): string {
-  for (const name of names) {
-    const node = item.getElementsByTagName(name)[0];
-    const value = node?.getAttribute(attribute);
-    if (value) return value;
-  }
-  return '';
 }
 
 async function fetchJobicy(): Promise<Job[]> {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft, Check, ExternalLink, FileDown, ShieldCheck } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { atsLabel, draftReady, markSubmissionOutcome, markSubmissionSent, markUploadUploaded, prepareApplicationDraft, retryAllowed, timelineEvent } from '../lib/applicationAssistant';
 import { copyText, downloadDataUrl } from '../lib/export';
@@ -12,7 +12,6 @@ import { toast } from '../components/Toast';
 
 export function ApplicationAssistant() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
   const job = useStore((state) => state.jobs.find((item) => item.id === id));
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);

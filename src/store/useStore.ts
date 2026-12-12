@@ -838,7 +838,7 @@ export function rescoreAll(): void {
 }
 
 export function scoreSingle(job: Job): Job {
-  const { profile, settings } = useStore.getState();
+  const { profile } = useStore.getState();
   return { ...job, score: scoreJob(job, profile, { remoteOnly: profile.remoteOnly }) };
 }
 
