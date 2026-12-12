@@ -2,13 +2,14 @@
  * JobPilot application runner (desktop, Playwright).
  *
  * Opens an ATS application page in your own browser profile, injects the same
- * autofill program the bookmarklet uses, attaches the chosen CV, prints the
- * filled/missing report and then STOPS. You review and submit yourself.
+ * autofill program the bookmarklet uses in EVERY frame, fills select/radio
+ * questions only when you supplied an answer, prints the reports and then
+ * STOPS. You review and submit yourself.
  *
  * Usage:
  *   pnpm apply --url "https://job-boards.greenhouse.io/..." --backup ~/jobpilot-backup.json
  *   pnpm apply --job scheduled:jobicy:168154 --backup ~/jobpilot-backup.json --cv master
- *   pnpm apply --url "..." --backup ~/backup.json --cv /path/to/cv.pdf --dry-run
+ *   pnpm apply --url "..." --backup ~/backup.json --answers ~/answers.json --auto-next
  */
 import { chromium } from 'playwright';
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,7 +17,8 @@ import { homedir } from 'node:os';
 import { basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
-import { cvFromAsset, fieldsFromProfile, pickCv, toBase64, type RunnerFields } from './input.mts';
+import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, type RunnerFields } from './input.mts';
+import { buildExtrasScript } from './extras.mts';
 import type { CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
@@ -24,19 +26,35 @@ interface Args {
   job?: string;
   backup?: string;
   profileFile?: string;
+  answersFile?: string;
   cv?: string;
   profileDir: string;
   channel: string;
   headless: boolean;
   dryRun: boolean;
+  autoNext: boolean;
 }
+
+interface FillReport {
+  filled: string[];
+  missing: string[];
+  cv?: string;
+}
+
+interface ExtrasReport {
+  filled: { type: string; label: string; value: string }[];
+  unanswered: { type: string; label: string; options: string[]; note?: string }[];
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
     profileDir: `${homedir()}/.cache/jobpilot-playwright`,
     channel: 'chrome',
     headless: false,
-    dryRun: false
+    dryRun: false,
+    autoNext: false
   };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
@@ -50,13 +68,17 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--job') args.job = value();
     else if (flag === '--backup') args.backup = value();
     else if (flag === '--profile') args.profileFile = value();
+    else if (flag === '--answers') args.answersFile = value();
     else if (flag === '--cv') args.cv = value();
     else if (flag === '--profile-dir') args.profileDir = value();
     else if (flag === '--channel') args.channel = value();
     else if (flag === '--headless') args.headless = true;
     else if (flag === '--dry-run') args.dryRun = true;
+    else if (flag === '--auto-next') args.autoNext = true;
     else if (flag === '--help' || flag === '-h') {
-      console.log('Options: --url <ats url> | --job <job id> --backup <json> [--cv <id|label|file|master>] [--profile <json>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]');
+      console.log(
+        'Options: --url <ats url> | --job <job id> --backup <json> [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
+      );
       process.exit(0);
     } else throw new Error(`Unknown option ${flag}`);
   }
@@ -73,6 +95,63 @@ interface BackupShape {
   jobs?: Job[];
 }
 
+/** Fill every frame (top document, same-origin and cross-origin) and merge the reports. */
+async function fillFrames(page: import('playwright').Page, ats: string, fields: Partial<RunnerFields>, cv: { fileName: string; base64: string; mime?: string } | undefined) {
+  const reports: (FillReport & { url: string })[] = [];
+  for (const frame of page.frames()) {
+    try {
+      await frame.evaluate(buildFillScript({ ats, fields, cv }));
+      const report = (await frame.evaluate(
+        () => (window as unknown as { __jobpilotAutofillReport?: FillReport }).__jobpilotAutofillReport
+      )) as FillReport | undefined;
+      if (report) reports.push({ url: frame.url(), ...report });
+    } catch {
+      // Detached, sandboxed or about:blank frame: nothing to fill.
+    }
+  }
+  const filled = [...new Set(reports.flatMap((report) => report.filled ?? []))];
+  const missing = [...new Set(reports.flatMap((report) => report.missing ?? []))].filter((kind) => !filled.includes(kind));
+  const cvResult = reports.map((report) => report.cv).find((value) => value && value !== 'no-cv' && value !== 'no-file-input') ?? reports[0]?.cv;
+  return { frames: reports.length, filled, missing, cv: cvResult };
+}
+
+/** Ask select/radio questions; fill only the ones answered in the answers file. */
+async function fillExtras(page: import('playwright').Page, answers: Record<string, string>) {
+  const reports: (ExtrasReport & { url: string })[] = [];
+  for (const frame of page.frames()) {
+    try {
+      await frame.evaluate(buildExtrasScript({ answers }));
+      const report = (await frame.evaluate(
+        () => (window as unknown as { __jobpilotExtrasReport?: ExtrasReport }).__jobpilotExtrasReport
+      )) as ExtrasReport | undefined;
+      if (report) reports.push({ url: frame.url(), ...report });
+    } catch {
+      // Ignore inaccessible frames.
+    }
+  }
+  return {
+    filled: reports.flatMap((report) => report.filled ?? []),
+    unanswered: reports.flatMap((report) => report.unanswered ?? [])
+  };
+}
+
+/** Click a Next/Continue button (never Submit). Returns what it saw on the page. */
+const CLICK_NEXT_SCRIPT = `(function(){
+var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'));
+var textOf=function(el){return ((el.value||el.innerText||'')+'').trim().toLowerCase();};
+var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
+var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
+if(usable.some(function(el){return /submit|send application|finish application/.test(textOf(el));}))return 'review';
+var next=usable.find(function(el){return /^(next|continue|save and continue|review application|review)/.test(textOf(el));});
+if(!next)return 'none';
+next.click();
+return 'next';
+})()`;
+
+async function clickNext(page: import('playwright').Page): Promise<'review' | 'next' | 'none'> {
+  return (await page.evaluate(CLICK_NEXT_SCRIPT)) as 'review' | 'next' | 'none';
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const backup: BackupShape = args.backup ? readJson<BackupShape>(args.backup) : {};
@@ -80,6 +159,7 @@ async function main(): Promise<void> {
     ...(backup.profile ?? {}),
     ...(args.profileFile ? readJson<Partial<Profile>>(args.profileFile) : {})
   };
+  const answers = normalizeAnswers(args.answersFile ? readJson<unknown>(args.answersFile) : {});
   const cvs = Array.isArray(backup.cvs) ? backup.cvs : [];
   const jobs = Array.isArray(backup.jobs) ? backup.jobs : [];
 
@@ -90,7 +170,7 @@ async function main(): Promise<void> {
   }
 
   const fields = fieldsFromProfile(profile);
-  const filled = Object.fromEntries(Object.entries(fields).filter(([, value]) => value)) as Partial<RunnerFields>;
+  const filledFields = Object.fromEntries(Object.entries(fields).filter(([, value]) => value)) as Partial<RunnerFields>;
 
   let cv: { fileName: string; base64: string; mime?: string } | undefined;
   if (args.cv && existsSync(args.cv)) {
@@ -102,7 +182,19 @@ async function main(): Promise<void> {
   }
 
   const ats = atsFromUrl(url);
-  console.log(JSON.stringify({ url, ats, fields: filled, cv: cv ? { fileName: cv.fileName, kb: Math.round((cv.base64.length * 3) / 4 / 1024) } : null }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        url,
+        ats,
+        fields: filledFields,
+        cv: cv ? { fileName: cv.fileName, kb: Math.round((cv.base64.length * 3) / 4 / 1024) } : null,
+        answers: Object.keys(answers).length
+      },
+      null,
+      2
+    )
+  );
   if (args.dryRun) return;
 
   const context = await chromium.launchPersistentContext(args.profileDir, {
@@ -113,24 +205,43 @@ async function main(): Promise<void> {
   try {
     const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await page.waitForSelector('input,textarea', { timeout: 30_000 }).catch(() => undefined);
-    await page.evaluate(buildFillScript({ ats, fields, cv }));
-    const report = (await page.evaluate(() => (window as unknown as { __jobpilotAutofillReport?: unknown }).__jobpilotAutofillReport)) as
-      | { filled?: string[]; missing?: string[]; cv?: string }
-      | undefined;
-    console.log('Autofill report:', JSON.stringify(report ?? null));
-    if (report?.missing?.length) console.log('Missing fields:', report.missing.join(', '));
-    // Multi-step forms: fill the current step, click Next yourself, then press
-    // Enter here to re-run the fill on the next step.
+    await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
+    await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+
+    const fill = async () => {
+      const report = await fillFrames(page, ats, filledFields, cv);
+      const extras = await fillExtras(page, answers);
+      console.log('Autofill report:', JSON.stringify(report));
+      if (report.missing.length) console.log('Missing text fields:', report.missing.join(', '));
+      if (extras.filled.length) console.log('Questions answered:', JSON.stringify(extras.filled));
+      if (extras.unanswered.length) {
+        console.log('Questions needing you:');
+        for (const item of extras.unanswered) console.log(`  - [${item.type}] ${item.label}${item.options.length ? ` → ${item.options.join(' | ')}` : ''}${item.note ? ` (${item.note})` : ''}`);
+      }
+      return { report, extras };
+    };
+
+    await fill();
+
+    if (args.autoNext) {
+      for (let step = 0; step < 6; step += 1) {
+        const action = await clickNext(page);
+        if (action !== 'next') {
+          console.log(`Auto-advance stopped: ${action === 'review' ? 'review/submit page reached (not submitting)' : 'no next button'} after ${step + 1} step(s).`);
+          break;
+        }
+        await page.waitForLoadState('domcontentloaded').catch(() => undefined);
+        await wait(1200);
+        await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
+        await fill();
+      }
+    }
+
     const rl = createInterface({ input: process.stdin, output: process.stdout });
     for (;;) {
       const answer = await rl.question('Enter = refill current step · s = stop and close the browser: ');
       if (answer.trim().toLowerCase() === 's') break;
-      await page.evaluate(buildFillScript({ ats, fields, cv }));
-      const next = (await page.evaluate(() => (window as unknown as { __jobpilotAutofillReport?: unknown }).__jobpilotAutofillReport)) as
-        | { filled?: string[]; missing?: string[] }
-        | undefined;
-      console.log('Autofill report:', JSON.stringify(next ?? null));
+      await fill();
     }
     rl.close();
   } finally {
