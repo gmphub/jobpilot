@@ -24,6 +24,7 @@ const BASE = `http://localhost:${PORT}/jobpilot/`;
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
   cwd: ROOT,
   stdio: 'pipe',
+  detached: true, // own process group so the whole npx→vite tree can be killed
 });
 const serverReady = new Promise<void>((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error('vite preview did not start in time')), 30_000);
@@ -115,6 +116,10 @@ try {
   assert.deepEqual(pageErrors, [], `no uncaught page errors (got: ${pageErrors.join(' | ')})`);
 
   console.log('Browser smoke checks passed: routes, PWA, a11y basics, keyboard, theme, print CSS.');
+  process.exit(0); // vite preview would otherwise keep the CI step alive
 } finally {
+  if (server.pid) {
+    try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already gone */ }
+  }
   server.kill('SIGTERM');
 }
