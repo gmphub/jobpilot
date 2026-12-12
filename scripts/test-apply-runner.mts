@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { transformSync } from 'esbuild';
+import ts from 'typescript';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
@@ -158,7 +158,8 @@ for (const file of [
   'runner/apply.mts', 'runner/input.mts', 'runner/extras.mts', 'runner/widgets.mts', 'runner/widgetRunner.mts',
   'runner/match.mts', 'runner/ats.mts', 'runner/draft.mts', 'runner/outcome.mts', 'runner/confirm.mts', 'runner/sites.mts'
 ]) {
-  assert.doesNotThrow(() => transformSync(readFileSync(file, 'utf8'), { loader: 'ts', format: 'esm' }), `${file} must parse`);
+  const parsed = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  assert.equal(parsed.parseDiagnostics.length, 0, `${file} must parse: ${parsed.parseDiagnostics[0]?.messageText ?? ''}`);
 }
 
 console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry.');
