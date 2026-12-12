@@ -20,6 +20,7 @@ import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
+import { buildWidgetsScript } from './widgets.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
 import { nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
@@ -54,6 +55,11 @@ interface ExtrasReport {
   filled: { type: string; label: string; value: string }[];
   unanswered: { type: string; label: string; options: string[]; note?: string }[];
   coverLetter?: string;
+}
+
+interface WidgetsReport {
+  filled: { kind: string; label: string; value: string }[];
+  unanswered: { kind: string; label: string; options?: string[]; note?: string }[];
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -149,6 +155,26 @@ async function fillExtras(page: import('playwright').Page, answers: Record<strin
     filled: reports.flatMap((report) => report.filled ?? []),
     unanswered: reports.flatMap((report) => report.unanswered ?? []),
     coverLetter: reports.map((report) => report.coverLetter).find((value) => value && value !== 'none')
+  };
+}
+
+/** Comboboxes and date inputs: fill from explicit answers, report the rest. */
+async function fillWidgets(page: import('playwright').Page, answers: Record<string, string>) {
+  const reports: WidgetsReport[] = [];
+  for (const frame of page.frames()) {
+    try {
+      await frame.evaluate(buildWidgetsScript({ answers }));
+      const report = (await frame.evaluate(
+        () => (window as unknown as { __jobpilotWidgetsReport?: WidgetsReport }).__jobpilotWidgetsReport
+      )) as WidgetsReport | undefined;
+      if (report) reports.push(report);
+    } catch {
+      // Ignore inaccessible frames.
+    }
+  }
+  return {
+    filled: reports.flatMap((report) => report.filled ?? []),
+    unanswered: reports.flatMap((report) => report.unanswered ?? [])
   };
 }
 
@@ -307,6 +333,7 @@ async function main(): Promise<void> {
       const report = await fillFrames(page, ats, filledFields, cv);
       const extras = await fillExtras(page, answers, coverLetter);
       if (extras.coverLetter && extras.coverLetter !== 'none') console.log('Cover letter:', extras.coverLetter);
+      const widgets = await fillWidgets(page, answers);
       console.log('Autofill report:', JSON.stringify(report));
       if (report.missing.length) console.log('Missing text fields:', report.missing.join(', '));
       if (extras.filled.length) console.log('Questions answered:', JSON.stringify(extras.filled));
@@ -314,7 +341,12 @@ async function main(): Promise<void> {
         console.log('Questions needing you:');
         for (const item of extras.unanswered) console.log(`  - [${item.type}] ${item.label}${item.options.length ? ` → ${item.options.join(' | ')}` : ''}${item.note ? ` (${item.note})` : ''}`);
       }
-      return { report, extras };
+      if (widgets.filled.length) console.log('Widgets answered:', JSON.stringify(widgets.filled));
+      if (widgets.unanswered.length) {
+        console.log('Widgets needing you:');
+        for (const item of widgets.unanswered) console.log(`  - [${item.kind}] ${item.label}${item.options?.length ? ` → ${item.options.join(' | ')}` : ''}${item.note ? ` (${item.note})` : ''}`);
+      }
+      return { report, extras, widgets };
     };
 
     await fill();

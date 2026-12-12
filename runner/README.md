@@ -68,8 +68,8 @@ repeat. Type `s` + Enter to close the browser.
 ## Limitations (v1)
 
 - Fills every frame of the page (top document, same-origin and cross-origin iframes).
-- Selects and radio groups are filled only from `--answers`; everything unanswered is listed with its options.
-  Custom comboboxes and date pickers are still reported, not filled.
+- Selects, radio groups, comboboxes and `input[type=date]` are filled only from `--answers`; everything
+  unanswered is listed with its options. Ambiguous dates (e.g. 03/04/2027) are reported, never guessed.
 - `--auto-next` is heuristic: it stops when it sees a Submit button or no Next button. Review the page it stops on.
 - CAPTCHA, login expiry and account creation always stop and wait for you.
 - No automatic submit: the final click needs `--allow-submit` plus a typed `submit`.
@@ -79,7 +79,7 @@ repeat. Type `s` + Enter to close the browser.
 - `runner/apply.mts` — CLI (launch, inject, report, wait).
 - `runner/input.mts` — pure helpers (field mapping, CV selection, data-URL parsing, base64).
 - `runner/extras.mts` — select/radio pass (fill from explicit answers, report the rest).
-- `runner/match.mts` / `runner/ats.mts` — question matching (exact → substring → token overlap) and per-ATS submit/next signals.
+- `runner/match.mts` / `runner/ats.mts` / `runner/widgets.mts` — question matching, per-ATS submit/next signals, combobox/date filling.
 - `runner/draft.mts` / `runner/confirm.mts` / `runner/outcome.mts` — draft lookup, approved-answer selection, cover letter, confirmation detection and write-back.
 - `runner/profile.example.json` / `runner/answers.example.json` — example override files.
 - `scripts/test-apply-runner.mts` — unit checks for the helpers.
