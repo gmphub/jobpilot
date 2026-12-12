@@ -286,6 +286,26 @@ return 'clicked';
 })(${JSON.stringify(config)})`)) as 'clicked' | 'none';
 }
 
+/** Tag an Apply link (never a Submit button) so Playwright can click it. */
+const APPLY_TAG_SCRIPT = `(function(){
+var els=[].slice.call(document.querySelectorAll('a,button'));
+var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
+var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
+var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled');});
+if(usable.some(function(el){return /submit|send application|finish application/.test(textOf(el));}))return 'submit-present';
+var apply=usable.find(function(el){return /^(apply|apply now|apply for this job|start application)$/.test(textOf(el));});
+if(!apply)return 'none';
+apply.setAttribute('data-jp-apply','1');
+return 'tagged';
+})()`;
+
+/** Is this a job/application page rather than a dashboard or settings screen? */
+const APPLICATION_PAGE_SCRIPT = `(function(){
+var fields=[].slice.call(document.querySelectorAll('input,textarea,select'));
+var hint=fields.some(function(el){var label=[el.getAttribute('aria-label')||'',el.name||'',el.id||'',el.placeholder||'',[].slice.call(el.labels||[]).map(function(l){return l.textContent;}).join(' ')].join(' ');return /resume|\bcv\b|cover letter|\bname\b|e-?mail|application|linkedin|portfolio/i.test(label)||el.type==='email';});
+return hint||/\/(jobs?|apply|application)\b/i.test(location.pathname);
+})()`;
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.sites) {
@@ -509,6 +529,8 @@ async function main(): Promise<void> {
     if (args.supervise) {
       console.log('Supervise mode: the browser window stays open. Review the form, submit it yourself, and the runner will detect the confirmation. Close the window to stop.');
       const beforeUrl = page.url();
+      const filledAt = new Set<string>([beforeUrl]);
+      const appliedAt = new Set<string>();
       let confirmed = false;
       let evidence: string | null = null;
       let changedAt: number | null = null;
@@ -525,6 +547,26 @@ async function main(): Promise<void> {
             break;
           }
           if ((await detectStep(page, ats).catch(() => 'none')) === 'review') sawReview = true;
+          const currentUrl = page.url();
+          if (!sawReview && !filledAt.has(currentUrl)) {
+            // The site moved us (sign-in, Apply, next page): fill the new form once.
+            filledAt.add(currentUrl);
+            if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
+          } else if (!sawReview && !appliedAt.has(currentUrl)) {
+            // A job page with only an Apply link: click it once (never a submit button).
+            appliedAt.add(currentUrl);
+            const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch(() => 'none');
+            if (tagged === 'tagged') {
+              await page.locator('[data-jp-apply="1"]').first().click({ timeout: 5000 }).catch(() => undefined);
+              await page.waitForLoadState('domcontentloaded').catch(() => undefined);
+              await wait(1500);
+              const afterApply = page.url();
+              if (!filledAt.has(afterApply)) {
+                filledAt.add(afterApply);
+                if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
+              }
+            }
+          }
           // A URL change without a confirmation gets a short grace period, then counts as uncertain.
           if (page.url() !== beforeUrl && changedAt === null) changedAt = Date.now();
           if (changedAt !== null && Date.now() - changedAt > 20_000) break;
