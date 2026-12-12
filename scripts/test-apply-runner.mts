@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { cvFromAsset, fieldsFromProfile, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
+import vm from 'node:vm';
+import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
+import { buildExtrasScript } from '../runner/extras.mts';
 import type { CVAsset } from '../src/types';
 
 const cvs = [
@@ -36,4 +38,16 @@ assert.equal(fields.portfolio, 'p');
 
 assert.equal(toBase64(new Uint8Array([65, 66, 67])), 'QUJD');
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64.');
+assert.deepEqual(
+  normalizeAnswers({ ' Country of residence ': ' Italy ', empty: '  ', bad: 3, yes: 'Yes' }),
+  { 'Country of residence': 'Italy', yes: 'Yes' },
+  'answers keep only non-empty strings and trim them'
+);
+assert.deepEqual(normalizeAnswers(null), {});
+assert.deepEqual(normalizeAnswers(['no']), {});
+
+const extras = buildExtrasScript({ answers: { Country: 'Italy', tricky: 'a "b" } c' } });
+new vm.Script(extras); // must stay syntactically valid for any answer text
+assert.ok(extras.includes('__jobpilotExtrasReport'), 'extras report is exposed for the runner');
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script.');

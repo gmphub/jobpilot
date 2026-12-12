@@ -26,12 +26,16 @@ pnpm apply --job scheduled:jobicy:168154 --backup ~/jobpilot-backup.json --cv ma
 # Send a specific local PDF instead of the backup's CV bytes:
 pnpm apply --url "..." --backup ~/backup.json --cv /path/to/cv.pdf
 
+# Answer select/radio questions from a file and click Next until the review page:
+pnpm apply --url "..." --backup ~/backup.json --answers runner/answers.example.json --auto-next
+
 # Validate inputs without opening a browser:
 pnpm apply --url "..." --backup ~/backup.json --dry-run
 ```
 
 Useful options: `--profile runner/profile.example.json` (override name/email/phone/location/linkedin/portfolio),
-`--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
+`--answers <json>` (explicit answers for select/radio questions), `--auto-next` (click Next/Continue and refill
+until the review page; it never clicks Submit), `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
 
 First run: sign in to the ATS in the opened browser window if needed, then press Enter in the terminal
 to refill the current step. On multi-step forms: fill, click Next yourself, press Enter to refill,
@@ -46,8 +50,10 @@ repeat. Type `s` + Enter to close the browser.
 
 ## Limitations (v1)
 
-- Fills the top document and same-origin frames; cross-origin iframes (e.g. embedded Greenhouse) need per-frame filling later.
-- Radio buttons, custom comboboxes and date pickers are not filled yet; the report lists missing fields.
+- Fills every frame of the page (top document, same-origin and cross-origin iframes).
+- Selects and radio groups are filled only from `--answers`; everything unanswered is listed with its options.
+  Custom comboboxes and date pickers are still reported, not filled.
+- `--auto-next` is heuristic: it stops when it sees a Submit button or no Next button. Review the page it stops on.
 - CAPTCHA, login expiry and account creation always stop and wait for you.
 - No automatic submit, ever.
 
@@ -55,5 +61,6 @@ repeat. Type `s` + Enter to close the browser.
 
 - `runner/apply.mts` — CLI (launch, inject, report, wait).
 - `runner/input.mts` — pure helpers (field mapping, CV selection, data-URL parsing, base64).
-- `runner/profile.example.json` — example field override file.
+- `runner/extras.mts` — select/radio pass (fill from explicit answers, report the rest).
+- `runner/profile.example.json` / `runner/answers.example.json` — example override files.
 - `scripts/test-apply-runner.mts` — unit checks for the helpers.

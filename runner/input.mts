@@ -70,6 +70,16 @@ export function cvFromAsset(cv: CVAsset): RunnerCv | undefined {
   };
 }
 
+/** Keep only non-empty string answers: question label → answer. */
+export function normalizeAnswers(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'string' && key.trim() && value.trim()) out[key.trim()] = value.trim();
+  }
+  return out;
+}
+
 /** Base64 without Node's Buffer, so the helper stays portable and testable. */
 export function toBase64(bytes: Uint8Array): string {
   let binary = '';
