@@ -30,6 +30,8 @@ if(el.id){try{var l=document.querySelector('label[for="'+CSS.escape(el.id)+'"]')
 var wrap=el.closest?el.closest('label'):null;if(wrap)parts.push(wrap.textContent);
 var fieldset=el.closest?el.closest('fieldset'):null;if(fieldset){var lg=fieldset.querySelector('legend');if(lg)parts.push(lg.textContent);}
 var box=el.closest?el.closest('[data-testid]'):null;if(box)parts.push(box.getAttribute('data-testid')||'');
+var sib=el.previousElementSibling;if(sib)parts.push(sib.textContent||'');
+var parent=el.parentElement;if(parent){var lab=parent.querySelector('label,legend,.label,.field-label');if(lab)parts.push(lab.textContent||'');}
 if(el.name)parts.push(el.name);
 return parts.join(' ').replace(/\\s+/g,' ').trim();
 };
