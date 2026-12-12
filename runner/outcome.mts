@@ -50,7 +50,7 @@ export function applyOutcomeToBackup(backup: OutcomeBackup, outcome: RunnerOutco
     ];
   }
   const job = (next.jobs ?? []).find((item) => item.id === outcome.jobId);
-  if (job) {
+  if (job && outcome.result === 'confirmed') {
     job.status = 'applied';
     job.timeline = [
       ...job.timeline,

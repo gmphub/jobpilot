@@ -127,6 +127,7 @@ assert.equal(updated.jobs?.[0].timeline.length, 1);
 assert.equal(outcomeBackup.applicationDrafts?.d1.state, 'approved', 'input backup is not mutated');
 const uncertain = applyOutcomeToBackup(outcomeBackup, { ...outcome, result: 'submission-uncertain', evidence: null });
 assert.equal(uncertain.applicationDrafts?.d1.state, 'submission-uncertain');
+assert.equal(uncertain.jobs?.[0].status, 'new', 'uncertain submission does not mark the job applied');
 assert.equal(uncertain.applicationDrafts?.d1.evidence[1].confidence, 'low');
 const orphan = applyOutcomeToBackup(outcomeBackup, { ...outcome, jobId: null });
 assert.equal(orphan.jobs?.[0].status, 'new', 'no job touched without a job id');

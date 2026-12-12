@@ -29,6 +29,7 @@ export function Settings() {
   async function importAll(file: File) {
     try {
       const data = JSON.parse(await file.text());
+      if (!window.confirm('Restoring replaces your current jobs, drafts and other workspace data with this backup. Export a fresh backup first. Continue?')) return;
       importState(data);
       setTimeout(rescoreAll, 50);
       toast('Backup restored');

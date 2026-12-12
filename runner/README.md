@@ -4,8 +4,7 @@ Local Playwright runner that opens an ATS application page in **your own browser
 the same autofill program as the JobPilot bookmarklet, attaches the CV you pick, prints a
 filled/missing report and **stops before Submit**. You review the form and submit yourself.
 
-It never stores credentials: it drives a normal Chrome/Edge profile directory on your Mac, so the
-ATS sees the session you already signed in with. It never clicks Submit.
+The runner uses its own persistent Chrome/Edge profile directory, which may contain browser-managed credentials and session cookies. In supervised mode you click Submit yourself. In interactive mode, `--allow-submit` offers a typed `submit` command that clicks it after review.
 
 ## Requirements
 
@@ -33,13 +32,13 @@ pnpm apply --url "..." --backup ~/backup.json --answers runner/answers.example.j
 pnpm apply --draft <draftId|jobId> --backup ~/jobpilot-backup.json --cv master
 
 # Send the application: only after you reviewed it, and only by typing `submit` at the prompt:
-pnpm apply --url "..." --backup ~/backup.json --auto-next --allow-submit --outcome ~/outcome.json --outcome-backup ~/updated-backup.json
+pnpm apply --job <job-id> --backup ~/backup.json --auto-next --allow-submit --outcome ~/outcome.json --outcome-backup ~/updated-backup.json
 
 # Validate inputs without opening a browser:
 pnpm apply --url "..." --backup ~/backup.json --dry-run
 ```
 
-Login walls: if the page is a sign-in/registration gate (no real form), the runner stops and asks you to sign in in the opened browser window, then press Enter to reload. Your session stays in the profile, so the next run is already signed in. No credentials are stored anywhere.
+Login walls: if the page is a sign-in/registration gate, the runner stops and asks you to sign in in the opened browser window, then press Enter to reload. Your session stays in the profile, so the next run is already signed in. Browser-managed session data remains in the runner profile.
 
 Site registry: every run records host, last result, last CV and the date in `sites.json` inside the profile directory (no passwords). Add a note with `--note "account: ..."` and print the registry with `--sites`.
 
@@ -47,8 +46,7 @@ Useful options: `--profile runner/profile.example.json` (override name/email/pho
 `--draft <id|jobId>` (answers and cover letter from a prepared draft; answers needing approval are skipped unless approved),
 `--answers <json>` (explicit answers; they win over the draft), `--auto-next` (click Next/Continue and refill
 until the review page), `--allow-submit` (offers the `submit` prompt on the review page), `--outcome <json>`
-(writes the submission result), `--outcome-backup <json>` (writes a copy of the backup with the draft
-marked confirmed/uncertain and the job applied, ready to import back into JobPilot), `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
+(writes the submission result), `--outcome-backup <json>` (writes a copy of the backup with the draft marked confirmed/uncertain; only a confirmed outcome marks the job applied). Supply `--job` or `--draft` matching the backup. Other options: `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
 
 ## Sending (two gates)
 
@@ -88,3 +86,7 @@ repeat. Type `s` + Enter to close the browser.
 - `runner/draft.mts` / `runner/confirm.mts` / `runner/outcome.mts` — draft lookup, approved-answer selection, cover letter, confirmation detection and write-back.
 - `runner/profile.example.json` / `runner/answers.example.json` — example override files.
 - `scripts/test-apply-runner.mts` — unit checks for the helpers.
+
+## Safe backup restore
+
+Export a fresh JobPilot backup immediately before the run. Restore replaces workspace collections, so export another backup before restoring and review any changes made since the original export. A backup output requires `--job` or `--draft` matching a job in that backup. In supervised mode, confirmation detection requires a user click on a recognized final submission control; if the site uses a different control or Enter to submit, verify and record the result manually.

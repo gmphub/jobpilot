@@ -1,0 +1,9 @@
+# Runner audit validation — 2026-12-12
+
+At base commit 145be40, generated Apply and application-page scripts failed to parse, the sign-in check missed password forms, supervised navigation could produce an uncertain submission without a submit action, and uncertain outcomes marked jobs applied. The runner was excluded from typechecking and its browser orchestration was not exercised in CI.
+
+This change corrects script escaping, adds login checks, observes a recognized trusted submission click before recording an outcome, leaves uncertain jobs unchanged, requires an identified backup job, handles same-URL Apply transitions, warns before restoring a full backup, and adds runner typechecking and browser-signal tests.
+
+Local validation: typecheck, runner typecheck, runner helper and Chromium browser signal tests, production build and app browser smoke passed. A separate local fixture was inspected in Chrome for Testing: Apply opened the form on the same URL, name and email were filled, Next reached the review page, and a user-like click on the synthetic fixture Submit produced a confirmed outcome with the fixture job applied. No external application was submitted.
+
+Limits: the Rise Data Labs authenticated application, published Settings restore flow, live sync and actual submitted outcome remain unverified. Site-specific controls and confirmations can require manual verification. A fresh backup and a matching job or draft ID are required before outcome backup use; restoring an old complete backup can overwrite newer workspace state. CI and published-site verification are pending.

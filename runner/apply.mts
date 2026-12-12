@@ -16,6 +16,7 @@ import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, type RunnerFields } from './input.mts';
@@ -137,6 +138,7 @@ function saveRegistry(dir: string, registry: SiteRegistry): void {
 }
 
 interface BackupShape {
+  [key: string]: unknown;
   profile?: Partial<Profile>;
   cvs?: CVAsset[];
   jobs?: Job[];
@@ -223,7 +225,7 @@ async function attachCoverLetterFile(page: import('playwright').Page, coverLette
 }
 
 /** What the current page looks like. Never clicks anything. */
-function stepScript(ats: string): string {
+export function stepScript(ats: string): string {
   const config = {
     submitSelectors: submitSelectors(ats),
     submitTexts: submitTexts(),
@@ -238,8 +240,8 @@ var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disable
 var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
 if(usable.some(isSubmit))return 'review';
 var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
-if(cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;}))return 'review';
-return usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});})?'next':'none';
+if(usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});}))return 'next';
+return cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;})?'review':'none';
 })(${JSON.stringify(config)})`;
 }
 
@@ -248,7 +250,7 @@ async function detectStep(page: import('playwright').Page, ats: string): Promise
 }
 
 /** Click a Next/Continue button (never Submit). */
-async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
+export async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
   const config = {
     submitSelectors: submitSelectors(ats),
     submitTexts: submitTexts(),
@@ -263,9 +265,8 @@ var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disable
 var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
 if(usable.some(isSubmit))return 'review';
 var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
-if(cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;}))return 'review';
 var next=usable.find(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});});
-if(!next)return 'none';
+if(!next)return cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;})?'review':'none';
 next.click();
 return 'next';
 })(${JSON.stringify(config)})`)) as 'review' | 'next' | 'none';
@@ -287,20 +288,37 @@ return 'clicked';
 }
 
 /** Tag an Apply link (never a Submit button) so Playwright can click it. */
-const APPLY_TAG_SCRIPT = `(function(){
-var els=[].slice.call(document.querySelectorAll('a,button'));
-var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
+export const APPLY_TAG_SCRIPT = String.raw`(function(){
+var els=[].slice.call(document.querySelectorAll('a,button,[role="button"]'));
+var textOf=function(el){return ((el.value||el.innerText||el.textContent||'')+'').toLowerCase().replace(/\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled');});
-var hasFields=document.querySelectorAll('input:not([type=hidden]):not([type=search]),textarea,select').length>0;
-var apply=usable.find(function(el){var t=textOf(el);var href=(el.getAttribute('href')||'').toLowerCase();return (/\bapply\b/.test(t)&&!/status|history|saved|questions|profile/i.test(t))||/\/apply(\b|\/|$)/.test(href);});
+var hasFields=[].slice.call(document.querySelectorAll('input:not([type=hidden]):not([type=search]),textarea,select')).some(visible);
+var apply=usable.find(function(el){
+  var t=textOf(el);
+  var href=(el.getAttribute('href')||'').toLowerCase();
+  if (el.getAttribute('type') === 'submit' || /\b(submit|send|finish)\b/.test(t)) return false;
+  return (/\bapply\b/.test(t)&&!/status|history|saved|questions|profile/i.test(t))||
+         /\/apply(\b|\/|$)/.test(el.getAttribute('href')||'');
+});
 if(apply&&!hasFields){apply.setAttribute('data-jp-apply','1');return 'tagged';}
 if(usable.some(function(el){return /submit|send application|finish application/.test(textOf(el));}))return 'submit-present';
 return 'none';
 })()`;
 
+export const SUBMISSION_OBSERVER = `(function(){
+        document.addEventListener('click', function(event) {
+          if (!event.isTrusted) return;
+          var el = event.target && event.target.closest && event.target.closest('button,input[type=submit],[role=button]');
+          var text = ((el && (el.value || el.textContent)) || '').trim().toLowerCase();
+          if (/^(submit|submit application|submit my application|send application|finish application)$/.test(text)) {
+            window.__jobpilotSubmission((document.body && document.body.innerText) || '');
+          }
+        }, true);
+      })()`;
+
 /** Is this a job/application page rather than a dashboard or settings screen? */
-const APPLICATION_PAGE_SCRIPT = `(function(){
+export const APPLICATION_PAGE_SCRIPT = String.raw`(function(){
 var fields=[].slice.call(document.querySelectorAll('input,textarea,select'));
 var hint=fields.some(function(el){var label=[el.getAttribute('aria-label')||'',el.name||'',el.id||'',el.placeholder||'',[].slice.call(el.labels||[]).map(function(l){return l.textContent;}).join(' ')].join(' ');return /resume|\bcv\b|cover letter|\bname\b|e-?mail|application|linkedin|portfolio/i.test(label)||el.type==='email';});
 return hint||/\/(jobs?|apply|application)\b/i.test(location.pathname);
@@ -343,6 +361,12 @@ async function main(): Promise<void> {
     console.error('Missing --url (or --job plus a backup that contains that job).');
     process.exit(1);
   }
+
+  const outcomeJobId = draft?.jobId ?? args.job ?? null;
+  if (args.outcomeBackup && (!outcomeJobId || !jobs.some((job) => job.id === outcomeJobId))) {
+    throw new Error('--outcome-backup requires --job or --draft matching a job in the backup; export a fresh backup first.');
+  }
+  if (args.job && draft && args.job !== draft.jobId) throw new Error('--job and --draft refer to different jobs.');
 
   const fields = fieldsFromProfile(profile);
   const filledFields = Object.fromEntries(Object.entries(fields).filter(([, value]) => value)) as Partial<RunnerFields>;
@@ -413,7 +437,7 @@ async function main(): Promise<void> {
   };
   const writeOutcome = (result: 'confirmed' | 'submission-uncertain', evidence: string | null, pageUrl: string) => {
     const outcome: RunnerOutcome = {
-      jobId: draft?.jobId ?? args.job ?? null,
+      jobId: outcomeJobId,
       url,
       at: new Date().toISOString(),
       ats,
@@ -444,9 +468,9 @@ async function main(): Promise<void> {
 
     const gate = await page.evaluate(() => ({
       text: (document.body?.innerText ?? '').slice(0, 3000),
-      inputs: document.querySelectorAll('input:not([type=hidden]),textarea,select').length
+      password: Boolean(document.querySelector('input[type=password]'))
     }));
-    if (looksLikeLoginWall(gate.text) && gate.inputs < 2) {
+    if (gate.password || looksLikeLoginWall(gate.text)) {
       console.log('Login wall detected on this page.');
       if (args.supervise && !args.headless) {
         // Supervise mode: the human signs in in the window; poll until the form appears.
@@ -457,16 +481,19 @@ async function main(): Promise<void> {
           if (page.isClosed()) break;
           const state = await page
             .evaluate(() => ({
-              inputs: document.querySelectorAll('input:not([type=hidden]),textarea,select').length
+              text: document.body?.innerText ?? '',
+              password: Boolean(document.querySelector('input[type=password]'))
             }))
             .catch(() => null);
-          if (state && state.inputs >= 2) break;
+          if (state && !state.password && !looksLikeLoginWall(state.text)) break;
         }
         if (page.isClosed()) {
           recordSite('login-wall');
           rl.close();
           return;
         }
+        const signedIn = await page.evaluate(() => ({ text: document.body?.innerText ?? '', password: Boolean(document.querySelector('input[type=password]')) }));
+        if (signedIn.password || looksLikeLoginWall(signedIn.text)) { console.log('Sign-in not completed; stopping.'); recordSite('login-wall'); rl.close(); return; }
         // Sign-in usually lands on a dashboard: go back to the job page.
         await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 }).catch(() => undefined);
         await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
@@ -485,6 +512,12 @@ async function main(): Promise<void> {
       await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
       await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
       }
+    }
+
+    const finalGate = await page.evaluate(() => ({ text: document.body?.innerText ?? '', password: Boolean(document.querySelector('input[type=password]')) }));
+    if (finalGate.password || looksLikeLoginWall(finalGate.text)) {
+      console.log('Still on a sign-in page; stopping without autofill.');
+      recordSite('login-wall'); rl.close(); return;
     }
 
     const fill = async () => {
@@ -533,6 +566,14 @@ async function main(): Promise<void> {
       const appliedAt = new Set<string>();
       const advancedAt = new Set<string>();
       let confirmed = false;
+      let submissionObserved = false;
+      let confirmationAlreadyPresent = false;
+      await page.exposeBinding('__jobpilotSubmission', (_source, text: string) => {
+        if (!submissionObserved) confirmationAlreadyPresent = detectConfirmation(text);
+        submissionObserved = true;
+      });
+      await page.addInitScript({ content: SUBMISSION_OBSERVER });
+      await page.evaluate(SUBMISSION_OBSERVER);
       let evidence: string | null = null;
       let changedAt: number | null = null;
       let sawReview = false;
@@ -543,7 +584,7 @@ async function main(): Promise<void> {
         if (page.isClosed()) break;
         try {
           const text = await page.evaluate(() => document.body.innerText);
-          if (detectConfirmation(text)) {
+          if (submissionObserved && !confirmationAlreadyPresent && detectConfirmation(text)) {
             confirmed = true;
             evidence = confirmationEvidence(text) ?? null;
             break;
@@ -559,7 +600,7 @@ async function main(): Promise<void> {
             if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
           } else if (!appliedAt.has(currentUrl)) {
             // A job page with only an Apply link: click it once (never a submit button).
-            const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch(() => 'none');
+            const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch((error) => { console.error('Apply detection failed:', error); return 'none'; });
             console.log('Apply step:', tagged);
             if (tagged === 'tagged') {
               appliedAt.add(currentUrl);
@@ -574,7 +615,7 @@ async function main(): Promise<void> {
               await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
               await wait(1000);
               const afterApply = page.url();
-              if (!filledAt.has(afterApply)) {
+              if (clickedApply) {
                 filledAt.add(afterApply);
                 await fill();
               }
@@ -602,13 +643,14 @@ async function main(): Promise<void> {
           if (reviewUrl && afterUrl !== reviewUrl && changedAt === null) changedAt = Date.now();
           if (reviewUrl && afterUrl === reviewUrl) changedAt = null;
           if (changedAt !== null && Date.now() - changedAt > 20_000) break;
-        } catch {
+        } catch (error) {
+          console.error('Supervision stopped:', error);
           break;
         }
       }
       const pageUrl = page.isClosed() ? beforeUrl : page.url();
       if (confirmed) writeOutcome('confirmed', evidence, pageUrl);
-      else if (sawReview && pageUrl !== beforeUrl) writeOutcome('submission-uncertain', null, pageUrl);
+      else if (submissionObserved) writeOutcome('submission-uncertain', null, pageUrl);
       else console.log('No submission detected; nothing recorded.');
       rl.close();
       recordSite(runResult);
@@ -654,7 +696,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((error) => {
   console.error(error);
   process.exit(1);
 });

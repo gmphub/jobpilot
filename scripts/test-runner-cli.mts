@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = await mkdtemp(join(tmpdir(), 'jobpilot-runner-test-'));
+const server = createServer((_req, res) => {
+  res.writeHead(200, { 'content-type': 'text/html' });
+  res.end('<h1>Sign in</h1><input type="email"><input type="password"><button>Sign in</button>');
+});
+await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+const addr = server.address();
+if (!addr || typeof addr === 'string') throw new Error('Test server did not start');
+const url = `http://127.0.0.1:${addr.port}/`;
+const backup = join(dir, 'backup.json');
+await writeFile(backup, JSON.stringify({ profile: { name: 'Test Applicant', email: 'test@example.invalid' }, jobs: [{ id: 'test', url }] }));
+function run(args: string[]) {
+  return new Promise<{ code: number | null; output: string }>((resolve, reject) => {
+    const child = spawn(process.execPath, ['--import', 'tsx', 'runner/apply.mts', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', (data) => { output += data; });
+    child.stderr.on('data', (data) => { output += data; });
+    const timer = setTimeout(() => child.kill('SIGKILL'), 45000);
+    child.on('error', reject);
+    child.on('close', (code) => { clearTimeout(timer); resolve({ code, output }); });
+  });
+}
+try {
+  const noId = await run(['--url', url, '--backup', backup, '--outcome-backup', join(dir, 'out.json'), '--dry-run']);
+  assert.notEqual(noId.code, 0);
+  assert.match(noId.output, /requires --job or --draft/);
+  const login = await run(['--url', url, '--backup', backup, '--profile-dir', join(dir, 'profile'), '--channel', 'chromium', '--headless', '--supervise']);
+  assert.equal(login.code, 0, login.output);
+  assert.match(login.output, /Login wall detected/);
+  assert.doesNotMatch(login.output, /Autofill report/);
+  console.log('Runner CLI login and outcome guard checks passed.');
+} finally {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await rm(dir, { recursive: true, force: true });
+}
