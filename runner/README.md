@@ -39,6 +39,10 @@ pnpm apply --url "..." --backup ~/backup.json --auto-next --allow-submit --outco
 pnpm apply --url "..." --backup ~/backup.json --dry-run
 ```
 
+Login walls: if the page is a sign-in/registration gate (no real form), the runner stops and asks you to sign in in the opened browser window, then press Enter to reload. Your session stays in the profile, so the next run is already signed in. No credentials are stored anywhere.
+
+Site registry: every run records host, last result, last CV and the date in `sites.json` inside the profile directory (no passwords). Add a note with `--note "account: ..."` and print the registry with `--sites`.
+
 Useful options: `--profile runner/profile.example.json` (override name/email/phone/location/linkedin/portfolio),
 `--draft <id|jobId>` (answers and cover letter from a prepared draft; answers needing approval are skipped unless approved),
 `--answers <json>` (explicit answers; they win over the draft), `--auto-next` (click Next/Continue and refill
@@ -80,6 +84,7 @@ repeat. Type `s` + Enter to close the browser.
 - `runner/input.mts` — pure helpers (field mapping, CV selection, data-URL parsing, base64).
 - `runner/extras.mts` — select/radio pass (fill from explicit answers, report the rest).
 - `runner/match.mts` / `runner/ats.mts` / `runner/widgets.mts` — question matching, per-ATS submit/next signals, combobox/date filling.
+- `runner/sites.mts` — local per-site registry (no credentials).
 - `runner/draft.mts` / `runner/confirm.mts` / `runner/outcome.mts` — draft lookup, approved-answer selection, cover letter, confirmation detection and write-back.
 - `runner/profile.example.json` / `runner/answers.example.json` — example override files.
 - `scripts/test-apply-runner.mts` — unit checks for the helpers.

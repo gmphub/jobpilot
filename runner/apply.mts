@@ -22,9 +22,10 @@ import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, typ
 import { buildExtrasScript } from './extras.mts';
 import { buildWidgetsScript } from './widgets.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
-import { nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
+import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
 import { applyOutcomeToBackup, type RunnerOutcome } from './outcome.mts';
+import { hostOf, upsertSiteEntry, type SiteEntry, type SiteRegistry } from './sites.mts';
 import type { ApplicationDraft, CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
@@ -43,6 +44,8 @@ interface Args {
   allowSubmit: boolean;
   outcomeFile?: string;
   outcomeBackup?: string;
+  sites: boolean;
+  note?: string;
 }
 
 interface FillReport {
@@ -71,7 +74,8 @@ function parseArgs(argv: string[]): Args {
     headless: false,
     dryRun: false,
     autoNext: false,
-    allowSubmit: false
+    allowSubmit: false,
+    sites: false
   };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
@@ -96,9 +100,11 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--allow-submit') args.allowSubmit = true;
     else if (flag === '--outcome') args.outcomeFile = value();
     else if (flag === '--outcome-backup') args.outcomeBackup = value();
+    else if (flag === '--sites') args.sites = true;
+    else if (flag === '--note') args.note = value();
     else if (flag === '--help' || flag === '-h') {
       console.log(
-        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--allow-submit] [--outcome <json>] [--outcome-backup <json>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
+        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--allow-submit] [--outcome <json>] [--outcome-backup <json>] [--sites] [--note <text>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
       );
       process.exit(0);
     } else throw new Error(`Unknown option ${flag}`);
@@ -108,6 +114,23 @@ function parseArgs(argv: string[]): Args {
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T;
+}
+
+/** Local per-site notes live next to the browser profile. No credentials are stored. */
+function registryPath(dir: string): string {
+  return `${dir}/sites.json`;
+}
+
+function loadRegistry(dir: string): SiteRegistry {
+  try {
+    return readJson<SiteRegistry>(registryPath(dir));
+  } catch {
+    return {};
+  }
+}
+
+function saveRegistry(dir: string, registry: SiteRegistry): void {
+  writeFileSync(registryPath(dir), `${JSON.stringify(registry, null, 2)}\n`);
 }
 
 interface BackupShape {
@@ -244,6 +267,16 @@ return 'clicked';
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+  if (args.sites) {
+    const entries = Object.values(loadRegistry(args.profileDir));
+    if (!entries.length) console.log('No sites recorded yet.');
+    for (const entry of entries) {
+      console.log(
+        `${entry.host} | ${entry.lastResult ?? '-'} | ${entry.lastRunAt ?? '-'} | ${entry.lastCv ?? '-'}${entry.note ? ` | ${entry.note}` : ''}`
+      );
+    }
+    return;
+  }
   const backup: BackupShape = args.backup ? readJson<BackupShape>(args.backup) : {};
   const profile: Partial<Profile> = {
     ...(backup.profile ?? {}),
@@ -300,6 +333,7 @@ async function main(): Promise<void> {
   );
   if (args.dryRun) return;
 
+
   // Buffer stdin lines from the start: piped input can arrive before the first prompt.
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   const pendingLines: string[] = [];
@@ -318,6 +352,22 @@ async function main(): Promise<void> {
     return new Promise((resolve) => lineWaiters.push(resolve));
   };
 
+  let runResult: SiteEntry['lastResult'] = 'stopped';
+  const recordSite = (result: SiteEntry['lastResult']) => {
+    saveRegistry(
+      args.profileDir,
+      upsertSiteEntry(loadRegistry(args.profileDir), {
+        host: hostOf(url),
+        url,
+        lastRunAt: new Date().toISOString(),
+        lastResult: result,
+        lastCv: cv?.fileName,
+        note: args.note
+      })
+    );
+    console.log(`Site registry updated: ${registryPath(args.profileDir)}`);
+  };
+
   const context = await chromium.launchPersistentContext(args.profileDir, {
     channel: args.channel === 'chromium' ? undefined : args.channel,
     headless: args.headless,
@@ -328,6 +378,28 @@ async function main(): Promise<void> {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
     await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+
+    const gate = await page.evaluate(() => ({
+      text: (document.body?.innerText ?? '').slice(0, 3000),
+      inputs: document.querySelectorAll('input:not([type=hidden]),textarea,select').length
+    }));
+    if (looksLikeLoginWall(gate.text) && gate.inputs < 2) {
+      console.log('Login wall detected on this page.');
+      if (args.headless) {
+        console.log('Headless run: no window to sign in. Stopping.');
+        recordSite('login-wall');
+        rl.close();
+        return;
+      }
+      const answer = await ask('Sign in in the opened browser window, then press Enter to reload · s to stop: ');
+      if (answer === null || answer.trim().toLowerCase() === 's') {
+        recordSite('login-wall');
+        rl.close();
+        return;
+      }
+      await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
+    }
 
     const fill = async () => {
       const report = await fillFrames(page, ats, filledFields, cv);
@@ -346,6 +418,7 @@ async function main(): Promise<void> {
         console.log('Widgets needing you:');
         for (const item of widgets.unanswered) console.log(`  - [${item.kind}] ${item.label}${item.options?.length ? ` → ${item.options.join(' | ')}` : ''}${item.note ? ` (${item.note})` : ''}`);
       }
+      runResult = 'filled';
       return { report, extras, widgets };
     };
 
@@ -402,6 +475,7 @@ async function main(): Promise<void> {
           evidence: confirmationEvidence(text) ?? null,
           pageUrl
         };
+        runResult = confirmed ? 'confirmed' : 'submission-uncertain';
         console.log('Submission outcome:', JSON.stringify(outcome));
         if (!confirmed) console.log('No confirmation detected: verify the ATS or your email. Nothing will be retried automatically.');
         if (args.outcomeFile) writeFileSync(args.outcomeFile, `${JSON.stringify(outcome, null, 2)}\n`);
@@ -414,6 +488,7 @@ async function main(): Promise<void> {
       await fill();
     }
     rl.close();
+    recordSite(runResult);
   } finally {
     await context.close();
   }

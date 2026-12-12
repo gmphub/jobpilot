@@ -3,7 +3,8 @@ import vm from 'node:vm';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
-import { nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
+import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
+import { hostOf, upsertSiteEntry } from '../runner/sites.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from '../runner/draft.mts';
 import { confirmationEvidence, detectConfirmation } from '../runner/confirm.mts';
 import { applyOutcomeToBackup } from '../runner/outcome.mts';
@@ -130,4 +131,18 @@ assert.equal(toIsoDate('01/15/2027'), '2027-01-15', 'month-first when the second
 assert.equal(toIsoDate('03/04/2027'), null, 'ambiguous day/month is never guessed');
 assert.equal(toIsoDate('January 2027'), null);
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates.');
+assert.equal(looksLikeLoginWall('Sign in to continue'), true);
+assert.equal(looksLikeLoginWall('Create an account to apply'), true);
+assert.equal(looksLikeLoginWall('Sign in and upload your resume'), false, 'a real form is not a wall');
+assert.equal(looksLikeLoginWall('Learning Architect application'), false);
+
+assert.equal(hostOf('https://job-boards.greenhouse.io/codepath/jobs/1'), 'job-boards.greenhouse.io');
+assert.equal(hostOf('nonsense'), 'nonsense');
+const registry = upsertSiteEntry({}, { host: 'a.com', url: 'https://a.com', lastResult: 'filled', note: 'account x' });
+assert.equal(registry['a.com'].lastResult, 'filled');
+const mergedRegistry = upsertSiteEntry(registry, { host: 'a.com', url: 'https://a.com/2', lastResult: 'confirmed' });
+assert.equal(mergedRegistry['a.com'].note, 'account x', 'note survives later runs');
+assert.equal(mergedRegistry['a.com'].lastResult, 'confirmed');
+assert.equal(registry['a.com'].lastResult, 'filled', 'registry input is not mutated');
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry.');
