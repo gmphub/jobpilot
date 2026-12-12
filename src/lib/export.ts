@@ -149,10 +149,6 @@ export async function savePdf(title: string, bodyHtml: string, filename?: string
   printHtml(filename ? filename.replace(/\.pdf$/i, '') : title, bodyHtml);
 }
 
-function safeFilename(name: string): string {
-  return name.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim();
-}
-
 /**
  * Extract text content from HTML and render as a true text-based PDF.
  * Parses HTML to extract text, headings, and list items.

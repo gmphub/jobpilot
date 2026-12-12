@@ -31,16 +31,12 @@ export function Feed() {
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
-  const preps = useStore((state) => state.preps);
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const lastScan = useStore((state) => state.lastScan);
   const upsertJobs = useStore((state) => state.upsertJobs);
   const updateJob = useStore((state) => state.updateJob);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const settings = useStore((state) => state.settings);
-  const cvs = useStore((state) => state.cvs);
-  const applicationDrafts = useStore((state) => state.applicationDrafts);
-  const applicationRules = useStore((state) => state.applicationRules);
   const { run, busy } = useScan();
 
   const [query, setQuery] = useState(params.get('q') ?? '');

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
-import { useStore, rescoreAll } from '../store/useStore';
+import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, type SeniorityCategory } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
@@ -9,7 +9,6 @@ import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../li
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 
 export function Dashboard() {
-  const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const lastScan = useStore((state) => state.lastScan);
