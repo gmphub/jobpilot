@@ -3,16 +3,22 @@
  * groups. It only picks an option when the user supplied an explicit answer
  * (answers JSON); otherwise it reports the question and its options so the
  * runner can list what still needs a human decision.
+ *
+ * Matching scores mirror runner/match.mts; the answer keys are tokenised here
+ * in Node and passed to the page as data so the page only does the scoring.
  */
+import { buildMatchers } from './match.mts';
+
 export interface ExtrasPayload {
   /** Question label (or a distinctive part of it) → answer text or option value. */
   answers: Record<string, string>;
 }
 
 export function buildExtrasScript(payload: ExtrasPayload): string {
-  const answers = JSON.stringify(payload.answers ?? {});
-  return `(function(answers){
+  const matchers = JSON.stringify(buildMatchers(payload.answers ?? {}));
+  return `(function(matchers){
 var norm=function(t){return (t||'').toLowerCase().replace(/\\s+/g,' ').trim();};
+var toks=function(t){return [].slice.call(new Set(norm(t).replace(/[^a-z0-9à-ÿ]+/g,' ').split(' ').filter(function(x){return x.length>2;})));};
 var labelFor=function(el){
 var parts=[];
 if(el.getAttribute&&el.getAttribute('aria-label'))parts.push(el.getAttribute('aria-label'));
@@ -23,31 +29,37 @@ var box=el.closest?el.closest('[data-testid]'):null;if(box)parts.push(box.getAtt
 if(el.name)parts.push(el.name);
 return parts.join(' ').replace(/\\s+/g,' ').trim();
 };
-var findAnswer=function(label){var n=norm(label);for(var key in answers){var k=norm(key);if(!k)continue;if(n===k||n.indexOf(k)>=0)return answers[key];}return null;};
+var scoreLabel=function(label,m){var n=norm(label);if(!n||!m.key)return 0;if(n===m.key)return 10;if(n.indexOf(m.key)>=0)return 6;if(!m.tokens.length)return 0;var lt=toks(label);var hits=m.tokens.filter(function(t){return lt.indexOf(t)>=0;}).length;var ratio=hits/m.tokens.length;return ratio>=0.6?1+ratio*3:0;};
+var findAnswer=function(label){var best=null,bestScore=0;matchers.forEach(function(m){var s=scoreLabel(label,m);if(s>bestScore){best=m;bestScore=s;}});return best?best.answer:null;};
+var scoreOption=function(option,answer){var o=norm(option),a=norm(answer);if(!o||!a)return 0;if(o===a)return 10;if(o.indexOf(a)===0||a.indexOf(o)===0)return 6;if(o.indexOf(a)>=0||a.indexOf(o)>=0)return 4;var at=toks(a);if(!at.length)return 0;var ot=toks(o);var hits=at.filter(function(t){return ot.indexOf(t)>=0;}).length;var ratio=hits/at.length;return ratio>=0.75?1+ratio*3:0;};
 var report={filled:[],unanswered:[]};
 var selects=[].slice.call(document.querySelectorAll('select'));
 for(var si=0;si<selects.length;si++){var sel=selects[si];if(sel.disabled)continue;
-var opts=[].slice.call(sel.options).filter(function(o){return o.value&&!o.disabled;}).map(function(o){return (o.textContent||'').trim();});
-if(!opts.length)continue;var label=labelFor(sel);var answer=findAnswer(label);
-if(answer==null){report.unanswered.push({type:'select',label:label.slice(0,120),options:opts.slice(0,10)});continue;}
-var target=[].slice.call(sel.options).find(function(o){return norm(o.textContent)===norm(answer)||norm(o.value)===norm(answer)||norm(o.textContent).indexOf(norm(answer))>=0;});
-if(!target){report.unanswered.push({type:'select',label:label.slice(0,120),options:opts.slice(0,10),note:'no option matches "'+answer+'"'});continue;}
+var opts=[].slice.call(sel.options).filter(function(o){return o.value&&!o.disabled;});
+if(!opts.length)continue;
+var label=labelFor(sel);var answer=findAnswer(label);
+if(answer==null){report.unanswered.push({type:'select',label:label.slice(0,120),options:opts.slice(0,10).map(function(o){return (o.textContent||'').trim();})});continue;}
+var target=null,targetScore=0;
+opts.forEach(function(o){var s=scoreOption((o.textContent||'')+' '+o.value,answer);if(s>targetScore){target=o;targetScore=s;}});
+if(!target){report.unanswered.push({type:'select',label:label.slice(0,120),options:opts.slice(0,10).map(function(o){return (o.textContent||'').trim();}),note:'no option matches "'+answer+'"'});continue;}
 var setter=Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set;
 setter.call(sel,target.value);sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));
-report.filled.push({type:'select',label:label.slice(0,120),value:target.textContent.trim()});}
+report.filled.push({type:'select',label:label.slice(0,120),value:(target.textContent||'').trim()});}
 var radios=[].slice.call(document.querySelectorAll('input[type=radio]'));
 var groups={};
 radios.forEach(function(r){if(r.disabled)return;var key=r.name||labelFor(r);(groups[key]=groups[key]||[]).push(r);});
 Object.keys(groups).forEach(function(key){var group=groups[key];if(group.some(function(r){return r.checked;}))return;
 var label=labelFor(group[0])||key;
-var opts=[].slice.call(new Set(group.map(function(r){try{var l=document.querySelector('label[for="'+CSS.escape(r.id)+'"]');return (l?l.textContent:r.value).trim();}catch(e){return r.value;}}).filter(Boolean)));
+var entries=group.map(function(r){var text='';try{var l=document.querySelector('label[for="'+CSS.escape(r.id)+'"]');text=(l?l.textContent:r.value);}catch(e){text=r.value;}return {radio:r,text:(text||'').trim()};});
+var opts=entries.map(function(e){return e.text;}).filter(Boolean);
 var answer=findAnswer(label);
 if(answer==null){report.unanswered.push({type:'radio',label:label.slice(0,120),options:opts.slice(0,10)});return;}
-var target=group.find(function(r){try{var l=document.querySelector('label[for="'+CSS.escape(r.id)+'"]');var text=(l?l.textContent:r.value);return norm(text)===norm(answer)||norm(r.value)===norm(answer)||norm(text).indexOf(norm(answer))>=0;}catch(e){return norm(r.value)===norm(answer);}});
-if(!target){report.unanswered.push({type:'radio',label:label.slice(0,120),options:opts.slice(0,10),note:'no option matches "'+answer+'"'});return;}
-target.click();target.checked=true;target.dispatchEvent(new Event('change',{bubbles:true}));
-report.filled.push({type:'radio',label:label.slice(0,120),value:target.value});});
+var best=null,bestScore=0;
+entries.forEach(function(e){var s=scoreOption(e.text+' '+e.radio.value,answer);if(s>bestScore){best=e;bestScore=s;}});
+if(!best){report.unanswered.push({type:'radio',label:label.slice(0,120),options:opts.slice(0,10),note:'no option matches "'+answer+'"'});return;}
+best.radio.click();best.radio.checked=true;best.radio.dispatchEvent(new Event('change',{bubbles:true}));
+report.filled.push({type:'radio',label:label.slice(0,120),value:best.text||best.radio.value});});
 window.__jobpilotExtrasReport=report;
 console.log('JobPilot extras report',JSON.stringify(report));
-})(${answers});`;
+})(${matchers});`;
 }

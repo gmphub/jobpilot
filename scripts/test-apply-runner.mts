@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
+import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
+import { nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
 import type { CVAsset } from '../src/types';
 
 const cvs = [
@@ -50,4 +52,20 @@ const extras = buildExtrasScript({ answers: { Country: 'Italy', tricky: 'a "b" }
 new vm.Script(extras); // must stay syntactically valid for any answer text
 assert.ok(extras.includes('__jobpilotExtrasReport'), 'extras report is exposed for the runner');
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script.');
+const matchers = buildMatchers({ 'Country of residence': 'Italy', 'legally authorized': 'Yes' });
+assert.equal(bestMatcher('Country of residence', matchers)?.answer, 'Italy', 'exact question label');
+assert.equal(bestMatcher('Please enter your country of residence', matchers)?.answer, 'Italy', 'label contains the key');
+assert.equal(bestMatcher('Are you legally authorized to work?', matchers)?.answer, 'Yes', 'token overlap on the key');
+assert.equal(bestMatcher('What is your favourite colour?', matchers), null, 'unrelated questions do not match');
+assert.equal(scoreOption('Italy', 'Italy'), 10);
+assert.equal(scoreOption('Italy (Remote)', 'Italy'), 6, 'prefix option');
+assert.equal(scoreOption('Yes', 'Yes'), 10);
+assert.equal(scoreOption('No', 'Yes'), 0);
+
+assert.ok(submitSelectors('greenhouse').includes('#submit_app'), 'greenhouse submit selector');
+assert.deepEqual(submitSelectors('unknown'), ['button[type="submit"]']);
+assert.ok(submitTexts().includes('submit application'));
+assert.ok(nextTexts().includes('next'));
+assert.ok(reviewTexts().length > 0);
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals.');
