@@ -7,6 +7,7 @@ import { nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from '../runner/draft.mts';
 import { confirmationEvidence, detectConfirmation } from '../runner/confirm.mts';
 import { applyOutcomeToBackup } from '../runner/outcome.mts';
+import { toIsoDate } from '../runner/widgets.mts';
 import type { ApplicationDraft, CVAsset } from '../src/types';
 
 const cvs = [
@@ -123,4 +124,10 @@ assert.equal(uncertain.applicationDrafts?.d1.evidence[1].confidence, 'low');
 const orphan = applyOutcomeToBackup(outcomeBackup, { ...outcome, jobId: null });
 assert.equal(orphan.jobs?.[0].status, 'new', 'no job touched without a job id');
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back.');
+assert.equal(toIsoDate('2027-01-15'), '2027-01-15');
+assert.equal(toIsoDate('15/01/2027'), '2027-01-15', 'day-first when the day is > 12');
+assert.equal(toIsoDate('01/15/2027'), '2027-01-15', 'month-first when the second number is > 12');
+assert.equal(toIsoDate('03/04/2027'), null, 'ambiguous day/month is never guessed');
+assert.equal(toIsoDate('January 2027'), null);
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates.');
