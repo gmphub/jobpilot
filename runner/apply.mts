@@ -560,9 +560,16 @@ async function main(): Promise<void> {
           } else if (!sawReview && !appliedAt.has(currentUrl)) {
             // A job page with only an Apply link: click it once (never a submit button).
             const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch(() => 'none');
+            console.log('Apply step:', tagged);
             if (tagged === 'tagged') {
               appliedAt.add(currentUrl);
-              await page.locator('[data-jp-apply="1"]').first().click({ timeout: 5000 }).catch(() => undefined);
+              const clickedApply = await page
+                .locator('[data-jp-apply="1"]')
+                .first()
+                .click({ timeout: 5000 })
+                .then(() => true)
+                .catch(() => false);
+              console.log('Apply click:', clickedApply ? 'ok' : 'failed');
               await page.waitForLoadState('domcontentloaded').catch(() => undefined);
               await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
               await wait(1000);
