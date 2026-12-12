@@ -201,6 +201,44 @@ async function fillWidgets(page: import('playwright').Page, answers: Record<stri
   };
 }
 
+/** Attach the cover letter as a .txt file when the ATS has a cover-letter file input. */
+async function attachCoverLetterFile(page: import('playwright').Page, coverLetter: string | undefined): Promise<string[]> {
+  if (!coverLetter) return [];
+  const attached: string[] = [];
+  for (const frame of page.frames()) {
+    try {
+      const target = (await frame.evaluate(() => {
+        const inputs = [...document.querySelectorAll('input[type=file]')];
+        const index = inputs.findIndex((el) => {
+          const label = [
+            el.getAttribute('aria-label') || '',
+            el.getAttribute('name') || '',
+            el.id,
+            [...(el as HTMLInputElement).labels || []].map((labelEl) => labelEl.textContent || '').join(' '),
+            el.getAttribute('accept') || ''
+          ].join(' ');
+          return /cover.?letter|motivation/i.test(label);
+        });
+        return index >= 0 ? { index } : null;
+      })) as { index: number } | null;
+      if (!target) continue;
+      await frame.locator('input[type=file]').nth(target.index).setInputFiles({
+        name: 'cover-letter.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from(coverLetter, 'utf8')
+      });
+      const fileName = (await frame.evaluate((index) => {
+        const input = document.querySelectorAll('input[type=file]')[index] as HTMLInputElement | undefined;
+        return input?.files?.[0]?.name ?? null;
+      }, target.index)) as string | null;
+      if (fileName) attached.push(fileName);
+    } catch {
+      // Not a file input Playwright can set, or the frame is gone.
+    }
+  }
+  return attached;
+}
+
 /** What the current page looks like. Never clicks anything. */
 function stepScript(ats: string): string {
   const config = {
@@ -413,6 +451,8 @@ async function main(): Promise<void> {
         console.log('Questions needing you:');
         for (const item of extras.unanswered) console.log(`  - [${item.type}] ${item.label}${item.options.length ? ` → ${item.options.join(' | ')}` : ''}${item.note ? ` (${item.note})` : ''}`);
       }
+      const coverFiles = await attachCoverLetterFile(page, coverLetter);
+      if (coverFiles.length) console.log('Cover letter file attached:', coverFiles.join(', '));
       if (widgets.filled.length) console.log('Widgets answered:', JSON.stringify(widgets.filled));
       if (widgets.unanswered.length) {
         console.log('Widgets needing you:');

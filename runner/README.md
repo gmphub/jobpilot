@@ -71,7 +71,7 @@ repeat. Type `s` + Enter to close the browser.
 
 ## Limitations (v1)
 
-- Fills every frame of the page (top document, same-origin and cross-origin iframes).
+- Fills every frame of the page (top document, same-origin and cross-origin iframes), and attaches the cover letter as a .txt file when the ATS has a cover-letter file input.
 - Selects, radio groups, comboboxes and `input[type=date]` are filled only from `--answers`; everything
   unanswered is listed with its options. Ambiguous dates (e.g. 03/04/2027) are reported, never guessed.
 - `--auto-next` is heuristic: it stops when it sees a Submit button or no Next button. Review the page it stops on.
