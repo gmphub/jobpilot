@@ -1,0 +1,125 @@
+/**
+ * Browser smoke tests: run the production bundle under `vite preview` and
+ * check the things TypeScript and unit tests cannot see.
+ *
+ * Covers issue #8 acceptance criteria "where practical":
+ * - every route loads without page errors (browser smoke)
+ * - PWA: manifest is valid JSON with icons, service worker is served
+ * - accessibility basics: html[lang], labelled controls, named buttons, img alt
+ * - keyboard: first Tab moves focus into the document
+ * - theme toggle flips light/dark
+ * - print: built CSS carries an @media print block
+ */
+import { spawn } from 'node:child_process';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const PORT = 4187;
+const BASE = `http://localhost:${PORT}/jobpilot/`;
+
+// Serve the already-built dist (run after `pnpm build`).
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+  cwd: ROOT,
+  stdio: 'pipe',
+  detached: true, // own process group so the whole npx→vite tree can be killed
+});
+const serverReady = new Promise<void>((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error('vite preview did not start in time')), 30_000);
+  const onData = (chunk: Buffer) => {
+    if (String(chunk).includes('localhost')) {
+      clearTimeout(timer);
+      resolve();
+    }
+  };
+  server.stdout.on('data', onData);
+  server.stderr.on('data', onData);
+  server.on('exit', (code) => reject(new Error(`vite preview exited early (${code})`)));
+});
+
+const routes = ['/', '/feed', '/pipeline', '/cv', '/cover-letter', '/interview', '/automation', '/settings'];
+const pageErrors: string[] = [];
+
+try {
+  await serverReady;
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  // 1. Every route loads and renders the app shell.
+  for (const route of routes) {
+    const res = await page.goto(BASE + route.replace(/^\//, ''), { waitUntil: 'networkidle' });
+    assert.equal(res?.status(), 200, `route ${route} returns 200`);
+    const hasApp = await page.locator('#root > *').count();
+    assert.ok(hasApp > 0, `route ${route} renders the app`);
+  }
+
+  // 2. PWA: manifest JSON + icons + service worker served.
+  const manifestRes = await page.request.get(BASE + 'manifest.webmanifest');
+  assert.equal(manifestRes.status(), 200, 'manifest served');
+  const manifest = (await manifestRes.json()) as { name?: string; icons?: unknown[] };
+  assert.ok(manifest.name, 'manifest has a name');
+  assert.ok((manifest.icons ?? []).length >= 1, 'manifest declares icons');
+  for (const icon of manifest.icons ?? []) {
+    const src = (icon as { src: string }).src;
+    const iconRes = await page.request.get(BASE + src.replace(/^\//, ''));
+    assert.equal(iconRes.status(), 200, `manifest icon ${src} served`);
+  }
+  const swRes = await page.request.get(BASE + 'sw.js');
+  assert.equal(swRes.status(), 200, 'service worker script served');
+
+  // 3. Accessibility basics on the feed page.
+  await page.goto(BASE + 'feed', { waitUntil: 'networkidle' });
+  assert.ok(await page.locator('html[lang]').count(), 'html has a lang attribute');
+  const imgs = await page.locator('img:not([alt])').count();
+  assert.equal(imgs, 0, 'every <img> has an alt attribute');
+  const unnamedButtons = await page.evaluate(() =>
+    [...document.querySelectorAll('button')].filter((b) => !(b.textContent ?? '').trim() && !b.getAttribute('aria-label') && !b.title).length,
+  );
+  assert.equal(unnamedButtons, 0, 'every button has text, aria-label, or title');
+  const unlabeledControls = await page.evaluate(() =>
+    [...document.querySelectorAll('input:not([type=hidden]), textarea, select')].filter((el) => {
+      if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return false;
+      if (el.labels && el.labels.length > 0) return false;
+      const wrap = el.closest('label');
+      return !wrap;
+    }).length,
+  );
+  assert.equal(unlabeledControls, 0, 'every form control has a label association');
+
+  // 4. Keyboard: Tab moves focus into the page.
+  await page.keyboard.press('Tab');
+  const focused = await page.evaluate(() => document.activeElement?.tagName ?? 'NONE');
+  assert.ok(['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(focused), `first Tab focuses an interactive element (got ${focused})`);
+
+  // 5. Theme toggle flips the theme attribute/class on <html> or <body>.
+  const themeBefore = await page.evaluate(() => document.documentElement.className + ' ' + document.body.className);
+  const toggle = page.locator('button[title*="theme" i], button[aria-label*="theme" i]').first();
+  if (await toggle.count()) {
+    await toggle.click();
+    const themeAfter = await page.evaluate(() => document.documentElement.className + ' ' + document.body.className);
+    assert.notEqual(themeAfter, themeBefore, 'theme toggle changes theme classes');
+  }
+
+  // 6. Print stylesheet exists in the built CSS.
+  const assetsDir = path.join(ROOT, 'dist', 'assets');
+  const cssFiles = (await readdir(assetsDir)).filter((f) => f.endsWith('.css'));
+  assert.ok(cssFiles.length >= 1, 'bundle has a CSS file');
+  const css = await readFile(path.join(assetsDir, cssFiles[0]), 'utf8');
+  assert.ok(css.includes('@media print'), 'built CSS contains an @media print block');
+
+  await browser.close();
+
+  // 7. No page errors on any visited route.
+  assert.deepEqual(pageErrors, [], `no uncaught page errors (got: ${pageErrors.join(' | ')})`);
+
+  console.log('Browser smoke checks passed: routes, PWA, a11y basics, keyboard, theme, print CSS.');
+  process.exit(0); // vite preview would otherwise keep the CI step alive
+} finally {
+  if (server.pid) {
+    try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already gone */ }
+  }
+  server.kill('SIGTERM');
+}
