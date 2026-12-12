@@ -64,10 +64,14 @@ assert.equal(bestMatcher('Country of residence', matchers)?.answer, 'Italy', 'ex
 assert.equal(bestMatcher('Please enter your country of residence', matchers)?.answer, 'Italy', 'label contains the key');
 assert.equal(bestMatcher('Are you legally authorized to work?', matchers)?.answer, 'Yes', 'token overlap on the key');
 assert.equal(bestMatcher('What is your favourite colour?', matchers), null, 'unrelated questions do not match');
+assert.equal(bestMatcher('Do you identify as transgender?', buildMatchers({ Gender: 'Male' })), null, '"gender" does not match "transgender"');
+assert.equal(bestMatcher('Gender', buildMatchers({ Gender: 'Male' }))?.answer, 'Male', 'the plain Gender label still matches');
 assert.equal(scoreOption('Italy', 'Italy'), 10);
 assert.equal(scoreOption('Italy (Remote)', 'Italy'), 6, 'prefix option');
 assert.equal(scoreOption('Yes', 'Yes'), 10);
 assert.equal(scoreOption('No', 'Yes'), 0);
+assert.equal(scoreOption('Non-binary', 'No'), 0, 'short answers need a word boundary');
+assert.ok(scoreOption('No, not a veteran', 'No') > 0, 'a real prefix still matches');
 
 assert.ok(submitSelectors('greenhouse').includes('#submit_app'), 'greenhouse submit selector');
 assert.deepEqual(submitSelectors('unknown'), ['button[type="submit"]']);

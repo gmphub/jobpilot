@@ -40,9 +40,10 @@ export function scoreAnswerLabel(label: string, matcher: AnswerMatcher): number 
   const normalized = (label || '').toLowerCase().replace(/\s+/g, ' ').trim();
   if (!normalized || !matcher.key) return 0;
   if (normalized === matcher.key) return 10;
-  if (normalized.includes(matcher.key)) return 6;
   if (!matcher.tokens.length) return 0;
   const labelTokens = tokens(label);
+  // Whole tokens only: "gender" must not match "transgender".
+  if (matcher.tokens.every((token) => labelTokens.includes(token))) return 6;
   const hits = matcher.tokens.filter((token) => labelTokens.includes(token)).length;
   const ratio = hits / matcher.tokens.length;
   return ratio >= 0.6 ? 1 + ratio * 3 : 0;
@@ -63,12 +64,15 @@ export function bestMatcher(label: string, matchers: AnswerMatcher[]): AnswerMat
 
 /** 10 exact option, 6 prefix, 4 substring, 1–4 token overlap (needs 75% of the answer's tokens). */
 export function scoreOption(option: string, answer: string): number {
-  const o = (option || '').toLowerCase().replace(/\s+/g, ' ').trim();
-  const a = (answer || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const clean = (value: string) =>
+    (value || '').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const o = clean(option);
+  const a = clean(answer);
   if (!o || !a) return 0;
   if (o === a) return 10;
-  if (o.startsWith(a) || a.startsWith(o)) return 6;
-  if (o.includes(a) || a.includes(o)) return 4;
+  const prefix = (long: string, short: string) => long.startsWith(short) && (long.length === short.length || long.charAt(short.length) === ' ');
+  if (prefix(o, a) || prefix(a, o)) return 6;
+  if (` ${o} `.includes(` ${a} `) || ` ${a} `.includes(` ${o} `)) return 4;
   const answerTokens = tokens(a);
   if (!answerTokens.length) return 0;
   const optionTokens = tokens(o);
