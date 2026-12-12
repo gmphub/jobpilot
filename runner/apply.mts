@@ -293,7 +293,7 @@ var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().r
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled');});
 if(usable.some(function(el){return /submit|send application|finish application/.test(textOf(el));}))return 'submit-present';
-var apply=usable.find(function(el){return /^(apply|apply now|apply for this job|start application)$/.test(textOf(el));});
+var apply=usable.find(function(el){var t=textOf(el);return /\\bapply\\b/.test(t)&&!/status|history|saved|questions|profile/i.test(t);});
 if(!apply)return 'none';
 apply.setAttribute('data-jp-apply','1');
 return 'tagged';
@@ -559,9 +559,9 @@ async function main(): Promise<void> {
             if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
           } else if (!sawReview && !appliedAt.has(currentUrl)) {
             // A job page with only an Apply link: click it once (never a submit button).
-            appliedAt.add(currentUrl);
             const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch(() => 'none');
             if (tagged === 'tagged') {
+              appliedAt.add(currentUrl);
               await page.locator('[data-jp-apply="1"]').first().click({ timeout: 5000 }).catch(() => undefined);
               await page.waitForLoadState('domcontentloaded').catch(() => undefined);
               await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
