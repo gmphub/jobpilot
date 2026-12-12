@@ -19,11 +19,15 @@ assert.equal(atsLabelFromUrl('https://example.com/careers/apply'), 'Custom form'
 
 // Field scoring: real-world ATS field names map to the right kind.
 const nameField = { name: '', id: '', testid: 'answers-field-firstname', placeholder: '', label: '' };
-assert.ok(scoreField(nameField, 'name') > 0, 'ashby answers-field-firstname should score as name');
+assert.equal(scoreField(nameField, 'name'), 0, 'ashby answers-field-firstname is not a full-name field');
+assert.ok(scoreField(nameField, 'firstName') > 0, 'ashby answers-field-firstname should score as firstName');
 assert.ok(scoreField({ name: 'email', type: 'email' }, 'email') >= 3, 'typed email input must win');
 assert.ok(scoreField({ name: 'phone_number', type: 'tel' }, 'phone') >= 3, 'typed tel input must win');
 assert.ok(scoreField({ id: 'linkedin_profile_url' }, 'linkedin') > 0, 'greenhouse linkedin id');
-assert.ok(scoreField({ id: 'first_name' }, 'name') > 0, 'greenhouse first_name');
+assert.equal(scoreField({ id: 'first_name' }, 'name'), 0, 'first name is not a full-name field');
+assert.ok(scoreField({ id: 'first_name' }, 'firstName') > 0, 'greenhouse first_name as firstName');
+assert.ok(scoreField({ id: 'last_name' }, 'lastName') > 0, 'greenhouse last_name as lastName');
+assert.ok(scoreField({ label: 'Surname' }, 'lastName') > 0, 'surname label');
 assert.ok(scoreField({ label: 'Current city' }, 'location') > 0, 'location label');
 // Ashby-style: plain "Name" label / _systemfield_name name must map to the name kind,
 // while company/file names must NOT.

@@ -39,6 +39,8 @@ const fields = fieldsFromProfile(
   { email: ' override@x ' }
 );
 assert.equal(fields.name, 'Gian Mario');
+assert.equal(fields.firstName, 'Gian');
+assert.equal(fields.lastName, 'Mario');
 assert.equal(fields.email, 'override@x');
 assert.equal(fields.phone, '1');
 assert.equal(fields.portfolio, 'p');
