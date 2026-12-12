@@ -454,7 +454,6 @@ async function main(): Promise<void> {
         recordSite('login-wall');
         rl.close();
         return;
-      }
       } else {
       const answer = await ask('Sign in in the opened browser window, then press Enter to reload · s to stop: ');
       if (answer === null || answer.trim().toLowerCase() === 's') {
