@@ -5,6 +5,7 @@ import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
 import { nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from '../runner/draft.mts';
+import { confirmationEvidence, detectConfirmation } from '../runner/confirm.mts';
 import type { ApplicationDraft, CVAsset } from '../src/types';
 
 const cvs = [
@@ -91,4 +92,10 @@ assert.equal(coverLetterFromDraft(draft), 'Dear team');
 assert.equal(coverLetterFromDraft(undefined), undefined);
 assert.deepEqual(mergeAnswers({ a: '1', b: '2' }, { b: '3' }), { a: '1', b: '3' }, 'explicit answers win');
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers.');
+assert.equal(detectConfirmation('Thank you for applying! Your application was received.'), true);
+assert.equal(detectConfirmation('We have received your application.'), true);
+assert.equal(detectConfirmation('Please complete the form to continue'), false);
+assert.equal(detectConfirmation(undefined), false);
+assert.ok(confirmationEvidence('Thanks! Thank you for your application.') !== undefined);
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection.');
