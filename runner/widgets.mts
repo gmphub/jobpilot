@@ -55,7 +55,11 @@ var el=candidates[ci];var label=labelFor(el);var answer=findAnswer(label);
 var isDate=el.getAttribute('type')==='date';
 if(!answer){report.unanswered.push({kind:isDate?'date':'combobox',label:label.slice(0,120)});continue;}
 if(isDate){var iso=toIso(answer);if(!iso){report.unanswered.push({kind:'date',label:label.slice(0,120),note:'ambiguous date; use YYYY-MM-DD'});continue;}setValue(el,iso);report.filled.push({kind:'date',label:label.slice(0,120),value:iso});continue;}
-try{el.click();el.focus();}catch(e){}
+try{
+el.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,view:window}));
+el.click();el.focus();
+if(el.tagName==='INPUT'&&!el.readOnly&&(el.getAttribute('aria-autocomplete')||el.placeholder))setValue(el,answer);
+}catch(e){}
 var picked=null,seenOptions=[];
 for(var i=0;i<20&&!picked;i++){
 await new Promise(function(r){setTimeout(r,100);});
