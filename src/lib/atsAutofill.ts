@@ -93,6 +93,7 @@ interface FillPayload {
   fields: Partial<Record<FieldKind, string>>;
   cv?: AutofillCv | null;
   trackUrl?: string;
+  showBanner?: boolean;
 }
 
 /**
@@ -127,10 +128,11 @@ report.missing=report.missing.filter(function(k){return report.filled.indexOf(k)
 var cvResult='no-cv';
 if(d.cv){var fileInputs=[...document.querySelectorAll('input[type=file]')];var fileInput=fileInputs.find(function(x){return /pdf/.test((x.accept||'').toLowerCase());})||fileInputs.find(function(x){return !(x.accept||'').trim();});
 if(fileInput){try{var bin=atob(d.cv.base64);var arr=new Uint8Array(bin.length);for(var j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j);var file=new File([arr],d.cv.fileName,{type:d.cv.mime||'application/pdf'});var dt=new DataTransfer();dt.items.add(file);fileInput.files=dt.files;fileInput.dispatchEvent(new Event('input',{bubbles:true}));fileInput.dispatchEvent(new Event('change',{bubbles:true}));cvResult='attached';}catch(e){cvResult='error';}}else{cvResult='no-file-input';}}
-var banner=document.createElement('div');
+${payload.showBanner === false ? '' : `var banner=document.createElement('div');
 banner.style.cssText='position:fixed;bottom:14px;right:14px;z-index:2147483647;background:#111;color:#fff;padding:12px 16px;border-radius:10px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);max-width:340px';
 banner.innerHTML='<strong>JobPilot autofill</strong><br>Filled '+report.filled.length+' field(s)'+(cvResult==='attached'?' + CV attached':cvResult==='no-file-input'?' (no PDF input on page)':(cvResult==='error'?' (CV error)':''))+'.<br>Missing: '+(report.missing.length?report.missing.join(', '):'none')+'.<br><strong>REVIEW AND SUBMIT YOURSELF.</strong>';
 document.body.appendChild(banner);
+`}
 console.log('JobPilot autofill report',JSON.stringify({filled:report.filled,missing:report.missing,cv:cvResult}));
 report.cv=cvResult;
 window.__jobpilotAutofillReport=report;

@@ -150,7 +150,7 @@ async function fillFrames(page: import('playwright').Page, ats: string, fields: 
   const reports: (FillReport & { url: string })[] = [];
   for (const frame of page.frames()) {
     try {
-      await frame.evaluate(buildFillScript({ ats, fields, cv }));
+      await frame.evaluate(buildFillScript({ ats, fields, cv, showBanner: false }));
       const report = (await frame.evaluate(
         () => (window as unknown as { __jobpilotAutofillReport?: FillReport }).__jobpilotAutofillReport
       )) as FillReport | undefined;

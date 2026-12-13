@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { buildExtrasScript } from '../runner/extras.mts';
+import { buildFillScript } from '../src/lib/atsAutofill';
 import { selectDefaultsFromProfile } from '../runner/input.mts';
 import { fillWidgetsWithPlaywright } from '../runner/widgetRunner.mts';
 import { APPLY_TAG_SCRIPT, APPLICATION_PAGE_SCRIPT, SUBMISSION_OBSERVER, clickNext, fillSkillTags, stepScript } from '../runner/apply.mts';
@@ -45,6 +46,11 @@ try {
   await page.setContent(`<section><label>General Skills *</label><div id="tags"></div><div><input placeholder="Type a skill and press Enter…"><button type="button" onclick="document.querySelector('#tags').textContent += ' '+this.previousElementSibling.value;this.previousElementSibling.value=''">Add</button></div></section>`);
   assert.deepEqual(await fillSkillTags(page, { 'General Skills': 'User-Centred Design|Accessibility' }), ['User-Centred Design', 'Accessibility']);
   assert.deepEqual(await fillSkillTags(page, { 'General Skills': 'User-Centred Design|Accessibility' }), [], 'skills are not duplicated');
+  await page.setContent('<input placeholder="First name">');
+  await page.evaluate(buildFillScript({ ats: 'generic', fields: { firstName: 'Test' }, showBanner: false }));
+  assert.equal(await page.locator('input').inputValue(), 'Test');
+  assert.equal(await page.getByText('JobPilot autofill').count(), 0, 'runner does not cover the application');
+  assert.ok(await page.evaluate(() => (window as any).__jobpilotAutofillReport), 'report remains available');
   let submissions = 0;
   await page.exposeBinding('__jobpilotSubmission', () => { submissions += 1; });
   await page.setContent('<button type=button>Next</button><button type=button>Submit application</button>');
