@@ -26,7 +26,7 @@ export async function observeProgress(page: Page, log: (message: string) => void
   let previous = '';
   await page.exposeBinding('__jobpilotProgress', ({ frame }, message: unknown) => {
     if (frame !== page.mainFrame() || typeof message !== 'string') return;
-    if (/^Next clicked \((trusted|scripted)\)$/.test(message)) return log(message);
+    if (/^Next clicked \((trusted|scripted|runner)\)$/.test(message)) return log(message);
     if (!/^(Step \d{1,3} )?(profile|interview|review|form)$/.test(message) || message === previous) return;
     log(previous ? 'Stage changed: ' + previous + ' → ' + message : 'Stage: ' + message);
     previous = message;
@@ -49,7 +49,7 @@ export async function observeProgress(page: Page, log: (message: string) => void
       const label = (el.innerText || el.value || el.getAttribute('aria-label') || '').trim();
       if (/^(next\b|continue\b|save and continue\b)/i.test(label) && !/submit|send application/i.test(label)) {
         report();
-        window.__jobpilotProgress(event.isTrusted ? 'Next clicked (trusted)' : 'Next clicked (scripted)');
+        window.__jobpilotProgress(el.hasAttribute('data-jp-advancing') ? 'Next clicked (runner)' : event.isTrusted ? 'Next clicked (trusted)' : 'Next clicked (scripted)');
       }
     }, true);
     report();
@@ -57,4 +57,32 @@ export async function observeProgress(page: Page, log: (message: string) => void
   })()`;
   await page.addInitScript({ content });
   await page.evaluate(content);
+}
+
+// Exclude button text and validation messages. A loading spinner or a newly
+// enabled control is not evidence that the site accepted a step.
+export function stepKey(page: Page) {
+  return page.evaluate<string>(`(() => {
+    const visible = el => el.getClientRects().length;
+    return JSON.stringify([location.pathname, (${stage})(),
+      [...document.querySelectorAll('h1,h2,h3,[aria-current=step]')].filter(visible).map(el => el.innerText),
+      [...document.querySelectorAll('input:not([type=hidden]),textarea,select')].filter(visible)
+        .map(el => [el.name,el.type,el.placeholder])]);
+  })()`);
+}
+
+export async function waitForTransition(page: Page, before: string, timeout = 6000) {
+  const end = Date.now() + timeout;
+  let previous = before;
+  while (!page.isClosed() && Date.now() < end) {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    const key = await stepKey(page).catch(() => before);
+    if (key !== before && key === previous && await page.evaluate(() =>
+      document.readyState !== 'loading' && !!document.body?.innerText.trim() &&
+      !document.querySelector('[aria-busy=true]')).catch(() => false)) return true;
+    previous = key;
+  }
+  const invalid = await page.locator('input:invalid:visible,select:invalid:visible,textarea:invalid:visible,[aria-invalid=true]:visible').count().catch(() => null);
+  console.log('Next clicked, no stable step change observed. Visible invalid fields:', invalid ?? 'unknown');
+  return false;
 }

@@ -131,3 +131,7 @@ A change is done only when:
 - No sensitive data or credentials are introduced.
 - The UI explains uncertainty and user responsibility clearly.
 - The agent leaves a concise handoff for the next agent.
+
+Runner workflow (PR #174, 2026-12-13)
+- Keep supervised Next attempts, observed page transitions, and confirmed submissions separate. Log progress in the terminal without form contents or URLs in the progress events.
+- Avoid repeated clicks on an unchanged form. Leave ambiguous controls and interviews to the applicant. Validate with test-runner-browser.mts and test-runner-cli.mts before handoff.

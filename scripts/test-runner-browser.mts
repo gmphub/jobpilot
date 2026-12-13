@@ -1,4 +1,4 @@
-import { observeProgress, atInterview } from '../runner/progress.mts';
+import { observeProgress, atInterview, stepKey, waitForTransition } from '../runner/progress.mts';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { buildExtrasScript } from '../runner/extras.mts';
@@ -23,6 +23,10 @@ try {
   assert.equal(await page.locator('button').innerText(), 'advanced');
   await page.setContent('<h1>Review and submit</h1><button>Submit application</button>');
   assert.equal(await clickNext(page, 'generic'), 'review');
+  for (const html of ['<button>Continue to submit</button>', '<button aria-disabled="true">Next</button>', '<button>Next</button><button>Continue</button>', '<button aria-label="Next">Submit application</button>']) {
+    await page.setContent(html);
+    assert.notEqual(await clickNext(page, 'generic'), 'next');
+  }
   const defaults = selectDefaultsFromProfile({ location: 'Sennori, Italy', timezone: 'Europe/Rome' }, new Date('2026-07-01T12:00:00Z'));
   assert.equal(defaults.country, 'Italy');
   await page.setContent(`<div><label>Country *</label><select id="country"><option value="">Select country</option><option value="it">Italy</option><option value="fr">France</option></select></div>
@@ -73,17 +77,20 @@ try {
   const events: string[] = [];
   await live.setContent('<h1>Step 1 Profile</h1><input value="private"><button><span>Next</span></button>');
   await observeProgress(live, message => events.push(message));
+  const before = await stepKey(live);
   await live.locator('span').click();
-  await live.waitForTimeout(600);
+  assert.equal(await waitForTransition(live, before, 550), false);
   assert.deepEqual(events, ['Stage: Step 1 profile', 'Next clicked (trusted)']);
   await live.evaluate(() => {
-    document.querySelector('button')!.onclick = () => {
-      document.body.innerHTML = '<h1>Step 2 Voice Interview</h1><button>Continue</button>';
+    document.querySelector('button')!.onpointerdown = event => {
+      if (!event.isTrusted) return;
+      document.querySelector('button')!.onclick = () => { document.body.innerHTML = '<h1>Step 2 Voice Interview</h1><button>Continue</button>'; };
     };
   });
   assert.equal(await clickNext(live, 'generic'), 'next');
   for (let i = 0; i < 50 && events.length < 5; i++) await live.waitForTimeout(30);
-  assert.equal(events[2], 'Next clicked (scripted)');
+  assert.equal(await waitForTransition(live, before), true);
+  assert.equal(events[2], 'Next clicked (runner)');
   assert.equal(events[3], 'Stage changed: Step 1 profile → Step 2 interview');
   assert.match(events[4], /paused/);
   assert.equal(await atInterview(live), true);

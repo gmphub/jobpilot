@@ -23,7 +23,7 @@ import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, selectDefault
 import { buildExtrasScript } from './extras.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
-import { atInterview, observeProgress } from './progress.mts';
+import { atInterview, observeProgress, stepKey, waitForTransition } from './progress.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
 import { applyOutcomeToBackup, type RunnerOutcome } from './outcome.mts';
@@ -290,25 +290,28 @@ async function detectStep(page: import('playwright').Page, ats: string): Promise
 /** Click a Next/Continue button (never Submit). */
 export async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
   if (await atInterview(page)) return 'none';
-  const config = {
-    submitSelectors: submitSelectors(ats),
-    submitTexts: submitTexts(),
-    nextTexts: nextTexts(),
-    reviewTexts: reviewTexts()
-  };
-  return (await page.evaluate(`(function(cfg){
-var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'+(cfg.submitSelectors.length?', '+cfg.submitSelectors.join(', '):'')));
-var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
-var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
-var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
-var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
-if(usable.some(isSubmit))return 'review';
-var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
-var next=usable.find(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});});
-if(!next)return cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;})?'review':'none';
-next.click();
-return 'next';
-})(${JSON.stringify(config)})`)) as 'review' | 'next' | 'none';
+  const control = page.getByRole('button', { name: /^(?:next(?: step)?|continue|save and continue)\s*[→›»]?$/i });
+  const result = await detectStep(page, ats);
+  if (result === 'review') return result;
+  if (await control.count() !== 1 || !(await control.isEnabled())) return 'none';
+  const target = await control.elementHandle({ timeout: 1500 });
+  if (!target) return 'none';
+  // A real pointer click also triggers pointerdown handlers. Pin it to this
+  // element so a rerender cannot silently retarget another control.
+  const allowed = await target.evaluate(el => {
+    const label = el instanceof HTMLInputElement ? el.value : el.textContent;
+    if (/submit|send application|finish|interview/i.test(label || '')) return false;
+    el.setAttribute('data-jp-advancing', '1');
+    return true;
+  });
+  if (!allowed) { await target.dispose(); return 'none'; }
+  try {
+    await target.click({ timeout: 2500 });
+    return 'next';
+  } finally {
+    await target.evaluate(el => el.removeAttribute('data-jp-advancing')).catch(() => undefined);
+    await target.dispose();
+  }
 }
 
 /** Click the ATS submit button. Only called after the user typed `submit`. */
@@ -599,16 +602,19 @@ async function main(): Promise<void> {
 
     await fill();
 
-    if (args.autoNext) {
+    if (args.autoNext && !args.supervise) {
       for (let step = 0; step < 6; step += 1) {
+        const before = await stepKey(page);
         const action = await clickNext(page, ats);
         if (action !== 'next') {
           console.log(`Auto-advance stopped: ${action === 'review' ? 'review/submit page reached (not submitting)' : 'no next button'} after ${step + 1} step(s).`);
           break;
         }
-        await page.waitForLoadState('domcontentloaded').catch(() => undefined);
-        await wait(1200);
-        await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
+        if (!(await waitForTransition(page, before))) break;
+        if (await atInterview(page)) {
+          console.log('Interview detected. Auto-advance stopped.');
+          break;
+        }
         await fill();
       }
     }
@@ -687,15 +693,15 @@ async function main(): Promise<void> {
               state = await page.evaluate(FORM_STATE_SCRIPT) as { step: string; hasFields: boolean };
               filledSteps.add(state.step);
             }
-            if (state.step && !advancedAt.has(state.step)) {
+            const before = await stepKey(page);
+            if (state.step && !advancedAt.has(before)) {
               const action = await clickNext(page, ats).catch(() => 'none');
               // A disabled Next button may become enabled later; retry it on the next poll.
-              if (action === 'review') { advancedAt.add(state.step); sawReview = true; }
+              if (action === 'review') { advancedAt.add(before); sawReview = true; }
               else if (action === 'next') {
-                advancedAt.add(state.step);
-                await page.waitForLoadState('domcontentloaded').catch(() => undefined);
-                await wait(1200);
-                await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
+                advancedAt.add(before);
+                if (!(await waitForTransition(page, before))) continue;
+                if (await atInterview(page)) continue;
                 await fill();
                 const nextState = await page.evaluate(FORM_STATE_SCRIPT) as { step: string };
                 filledSteps.add(nextState.step);

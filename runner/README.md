@@ -90,3 +90,9 @@ repeat. Type `s` + Enter to close the browser.
 ## Safe backup restore
 
 Export a fresh JobPilot backup immediately before the run. Restore replaces workspace collections, so export another backup before restoring and review any changes made since the original export. A backup output requires `--job` or `--draft` matching a job in that backup. In supervised mode, confirmation detection requires a user click on a recognized final submission control; if the site uses a different control or Enter to submit, verify and record the result manually.
+
+### Checking a supervised run
+
+Watch the terminal for the current stage and Next clicks. A trusted click comes from browser input outside the runner's marked action. A runner click uses Playwright pointer input. A scripted click comes from page code. These labels describe input events and do not prove who performed them or that the site accepted them.
+
+The runner waits for a stable change in the route, headings, step number or field layout. If nothing changes within six seconds it prints the visible invalid-field count and leaves that step for manual review. Check the browser for validation messages. Interview detection is heuristic and pauses subsequent fills and advancement on recognized interview pages. Resume manually after the interview. Supervision ends after 30 minutes or when the window closes. A new process is required to pick up code changes. No progress event marks a job submitted.

@@ -344,3 +344,6 @@ Next in priority order:
 
 ### PR #174 · Supervised application progress
 Previously a manual Next click left no runner evidence. Supervised runs now log trusted and scripted clicks separately from observed stage changes. Interview detection pauses subsequent fills and Next attempts. These events are terminal-only and never count as submissions. Chromium fixtures cover a stalled click, same-page interview and navigation to review. Runner tests and typecheck passed. Live Rise verification is pending on a fresh run. Check the profile log, click Next once, then verify the interview pause before proceeding manually.
+
+### 2026-12-13 · codex/runner-audit-fixes · PR #174
+After progress instrumentation (0b55bbc), a pointer-only fixture reproduced a limitation of DOM click(). The runner now uses browser pointer input and checks for stable changes before refilling. The CLI test goes from profile to a simulated voice interview, then verifies there was only one autofill. Local checklist in read.txt passed. Keep the PR in progress. The original Rise click was manual and the exact cause there remains unverified. Next live check on a fresh session only, with the applicant available. Do not restart the deferred interview. Profile recovery and published restore verification are also pending.
