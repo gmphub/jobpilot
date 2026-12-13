@@ -349,3 +349,6 @@ Project 4 tracks #10 as an ongoing handoff contract. For #44 the owner chose to 
 
 ### 2026-12-13 · Runner Review navigation
 The browser regression reproduced a background pagination click instead of Review. Navigation now stays within a single visible dialog and treats a standalone Review button separately from submission. A four-page local CLI fixture exercises contact autofill, résumé, questions and the review stop. Live authenticated runner verification remains separate. No submission or interview is part of this test.
+
+### 2026-12-13 · Same-URL application pages
+An authenticated six-page Easy Apply test stalled after Work experience because Education used the same route, headings and input types. A single visible dialog's page counter now contributes to the transition check. The regression failed before the patch and passed afterward. A local harness using the runner's fill script and navigation functions reached Review on page six and stopped without submission. Site-specific fields were handled by the harness. No applicant data or session files are included.
