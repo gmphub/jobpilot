@@ -186,6 +186,13 @@ async function fillExtras(page: import('playwright').Page, answers: Record<strin
   };
 }
 
+async function countWithTimeout(locator: import('playwright').Locator): Promise<number> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([locator.count(), new Promise<number>((resolve) => { timer = setTimeout(() => resolve(0), 3000); })]); }
+  catch { return 0; }
+  finally { if (timer) clearTimeout(timer); }
+}
+
 /** Add explicitly supplied profile skills only to the matching tag-entry controls. */
 export async function fillSkillTags(page: import('playwright').Page, answers: Record<string, string>): Promise<string[]> {
   const filled: string[] = [];
@@ -198,11 +205,11 @@ export async function fillSkillTags(page: import('playwright').Page, answers: Re
     const values = (answers[type.key] ?? '').split('|').map((v) => v.trim()).filter(Boolean);
     if (!values.length) continue;
     const field = frame.getByPlaceholder(new RegExp(`^${type.placeholder}`, 'i')).filter({ visible: true });
-    if (await field.count() !== 1) continue;
+    if (await countWithTimeout(field) !== 1) continue;
     const container = field.locator('..');
     const section = container.locator('..');
     const button = container.getByRole('button', { name: /^add$/i });
-    if (await button.count() !== 1) continue;
+    if (await countWithTimeout(button) !== 1) continue;
     for (const skill of values) {
       try {
         const existing = (await section.innerText({ timeout: 3000 })).toLowerCase();
