@@ -18,7 +18,7 @@ concurrency:
 jobs:
   quality-gates:
     name: Typecheck, logic, persistence tests, and build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
