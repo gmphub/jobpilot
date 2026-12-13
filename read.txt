@@ -53,6 +53,10 @@ For changes to firestore.rules, run this separate local check with the Firebase 
 
   firebase emulators:exec --project demo-jobpilot --only firestore "pnpm exec tsx scripts/test-firestore-rules.mts"
 
+For sync changes run a fresh emulator with a separate demo workspace and Chromium installed.
+
+  firebase emulators:exec --project demo-jobpilot --only firestore "pnpm exec tsx scripts/test-firestore-sync.mts"
+
 If a command fails, report the exact failure. Do not claim completion because the app builds if the logic suite fails.
 
 Visual verification is mandatory for anything with a visual outcome (2026-12-11 rule): open the published app in a real browser, perform the user action and see the result. Code, tests and green CI are prerequisites, never proof. If the agent cannot see images, it must say so explicitly and verify by DOM geometry/snapshot instead of claiming a visual check.

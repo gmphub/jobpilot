@@ -215,17 +215,9 @@ The project has a relay/server path and source adapters from earlier work. Publi
 
 Remote eligibility must continue to distinguish worldwide, region-limited, country-locked, onsite/hybrid and unknown roles. User-specific exclusions include Arabic language roles. Do not weaken filters merely to increase job counts.
 
-## 7. Known documentation drift
+## 7. Workspace privacy
 
-`README.md` and `plan.md` still contain old statements such as “no account, no server, no database” and “nothing leaves the device unless exported.” Those statements were accurate before Firebase account sync and are now partially outdated. The next documentation task should update them to say:
-
-- The app remains local-first.
-- LocalStorage holds the browser workspace.
-- When the user signs into Firebase, the persisted workspace is synchronized privately to that user's Firestore document.
-- CVs, application history and notes therefore do leave the device only after deliberate Google sign-in, under the published per-user rules.
-- Job boards and relay/network behavior still need separate privacy wording.
-
-Do not change this handoff's Firebase facts without checking the source code and Firebase Console.
+The owner signs in with Google. The browser keeps a working copy, and Firestore stores the workspace projection described in README.md. Explicit CV uploads use authenticated R2 storage for original files. Connecting a folder does not copy original files to R2. Treat exported backups as private.
 
 ## 8. Unresolved risks and recommended tests
 
@@ -310,13 +302,7 @@ After coding, run the baseline gates, commit one logical change, push the branch
 
 Status update (2026-12-09): the Firebase document-size failure (the main sync blocker) is fixed and verified — Firestore round-trips confirmed writing/reading a lean payload, and the badge clears once each browser picks up the new bundle.
 
-Next in priority order:
-
-1. Three-browser Firebase propagation smoke test (still worth doing, now with a working sync path — apply a job in one browser, confirm it flips in the other two).
-2. Documentation drift: `README.md`/`plan.md` still describe a pre-Firebase privacy model. Update as described in §7.
-3. Regression tests for the sync merge (the Firestore-lean path added in the workspace-size fix) — mocked snapshots, not live credentials.
-4. Board triage in `docs/` (items 4–9 in `AUDIT-FOLLOWUP-2026-12-08.md`): scorer divergence (CI vs app), dead "daily scan" settings UI, `react-router-dom` upgrade, CSP meta, license choice, sync unit tests.
-5. Optional: Fly.io relay for Himalayas (currently 429-throttled from Cloudflare egress) — owner decision pending.
+Current next steps are in the latest dated handoff and TODO.md. The scheduled feed decision is recorded in #59.
 
 ## 12. Safety reminders
 
@@ -352,3 +338,11 @@ On codex/runner-audit-fixes, a reload inside the save debounce window reproduced
 - #116 closed after reviewing the linked fixes, the successful scheduled scan, scorer parity, dependency audit and main checks. The production dependency audit returned no known vulnerabilities. The Pages meta policy cannot enforce frame-ancestors. Do not treat it as an HTTP header.
 - #44 remains open for production rules verification and the owner decision about public history. MIT licensing, Router 7, scorer parity, notifications and CSP are in place. Commit 0d5e5be adds independent CV and draft precedence cases and restricts Firestore access to the owner's own main path. The original rules failed a path isolation assertion in the emulator. Updated rules passed owner, other-account, anonymous and alternate-workspace read/write cases. Run the separate emulator check in read.txt when changing rules.
 - Local quality gates passed. PR #174 merged as 566e1db with main CI 49080786629 and Pages 49080786733. Browser access to the deployed app, Firebase console and alternate application was unavailable. The CLI has no authenticated Firebase account. Compare the deployed rules with firestore.rules before any separate rules deployment. No live data or applications changed. The Rise interview remains deferred.
+
+
+### 2026-12-13 · Production policy and sync follow-up · codex/sync-emulator-handoff
+Supersedes earlier pending deployment notes. PR #176 merged as 4435300. Main quality gates 49081751775 and Pages 49081751768 passed. The owner authorized a separate Firestore rules release. The production file matched the checked-in rules byte for byte on readback. The app deployment and rules release are independent.
+
+Three isolated browser contexts using the real Firestore SDK with a local demo identity and emulator converged after concurrent profile and theme edits, reload, a reverse update and an applied-state change to a synthetic fixture. No external application or production workspace write was used. Run the separate emulator check in read.txt. Live signed-in verification remains blocked by site permissions. Keep Rise deferred.
+
+Project 4 tracks #10 as an ongoing handoff contract. For #44 the owner chose to stay public and plan a coordinated history cleanup. A private baseline and cutover plan were prepared. Do not rewrite history, change protections or change visibility without explicit separate approval.
