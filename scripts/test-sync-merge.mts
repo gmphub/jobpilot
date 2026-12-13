@@ -32,6 +32,28 @@ const savedProfile = { ...placeholderProfile, name: 'Existing User', email: 'exi
 useStore.getState().mergeRemoteState({ profile: savedProfile });
 assert.equal(useStore.getState().profile.name, 'Existing User', 'a fresh default must not outrank a saved profile');
 
+// A confirmed restore is a new edit even if the backup predates the cloud copy.
+const newerCloud = { ...savedProfile, name: 'Before restore', updatedAt: '2026-02-01T00:00:00.000Z' };
+useStore.getState().mergeRemoteState({ profile: newerCloud });
+useStore.getState().importState({ profile: savedProfile });
+useStore.getState().mergeRemoteState({ profile: newerCloud });
+assert.equal(useStore.getState().profile.name, savedProfile.name, 'restored profile must survive a stale snapshot');
+useStore.getState().updateSettings({ theme: 'dark' });
+const beforeRestore = { ...useStore.getState().settings, settingsUpdatedAt: '2025-01-01T00:00:00.000Z' };
+useStore.getState().importState({ settings: { ...beforeRestore, theme: 'light', settingsUpdatedAt: '2024-01-01T00:00:00.000Z' } });
+useStore.getState().mergeRemoteState({ settings: beforeRestore });
+assert.equal(useStore.getState().settings.theme, 'light', 'restored preferences survive stale snapshots');
+const restoredAt = useStore.getState().profile.updatedAt;
+useStore.getState().importState({ profile: { ...useStore.getState().profile, updatedAt: savedProfile.updatedAt } });
+assert.equal(useStore.getState().profile.updatedAt, restoredAt, 'unchanged backup cannot rewind the profile clock');
+useStore.getState().mergeRemoteState({ profile: { ...newerCloud, updatedAt: '2099-01-01T00:00:00.000Z' } });
+assert.equal(useStore.getState().profile.name, newerCloud.name, 'a later remote edit still wins');
+for (const malformed of [{}, { version: 999, jobs: [] }, { jobs: [null] }, { profile: { name: 42 } }]) {
+  const prior = useStore.getState();
+  assert.throws(() => prior.importState(malformed));
+  assert.equal(useStore.getState(), prior, 'invalid restore cannot mutate the workspace');
+}
+
 useStore.getState().resetAll();
 useStore.setState({ cvs: [{ ...useStore.getState().cvs[0], localDataUrl: 'data:application/pdf;base64,private' }] });
 const syncProjection = buildBackupPayload({ sync: true });

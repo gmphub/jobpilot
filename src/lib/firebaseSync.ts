@@ -1,3 +1,4 @@
+import { canonicalize } from './workspaceData';
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -62,18 +63,6 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 
-function canonicalize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  const record = asRecord(value);
-  if (!record) return value;
-  return Object.fromEntries(
-    Object.keys(record)
-      .filter((key) => record[key] !== undefined)
-      .sort()
-      .map((key) => [key, canonicalize(record[key])])
-  );
-}
-
 function validateRemoteState(data: unknown): Partial<AppState> | undefined {
   const envelope = asRecord(data) as WorkspaceEnvelope | undefined;
   const state = asRecord(envelope?.state);
@@ -128,6 +117,7 @@ function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefi
   for (const item of [...(local.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])]) feedback.set(`${item.jobId}|${item.createdAt}`, item);
   const profile = remote.profile && (remote.profile.updatedAt ?? '') >= (local.profile.updatedAt ?? '') ? remote.profile : local.profile;
   const lastScan = remote.lastScan && (remote.lastScan.finishedAt ?? '') >= (local.lastScan?.finishedAt ?? '') ? remote.lastScan : local.lastScan;
+  const deletedJobs = new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])]);
   const deletedCvs = new Set([...(local.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])]);
   const realCv = (cv: { id: string }) => cv.id !== 'cv-master-default';
   const cvs = Object.fromEntries(Object.entries(newestByTimestamp(Object.fromEntries((local.cvs ?? []).filter(realCv).map((cv) => [cv.id, cv])), Object.fromEntries((remote.cvs ?? []).filter(realCv).map((cv) => [cv.id, cv])))).filter(([id]) => !deletedCvs.has(id)));
@@ -145,7 +135,7 @@ function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefi
   return {
     ...local,
     profile,
-    jobs: mergeJobs(local.jobs ?? [], remote.jobs ?? []),
+    jobs: mergeJobs(local.jobs ?? [], remote.jobs ?? []).filter(job => !deletedJobs.has(job.id)),
     preps,
     settings,
     lastScan,
@@ -154,7 +144,7 @@ function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefi
     irrelevantFeedback: [...feedback.values()],
     applicationRules: [...ruleMap.values()].sort((a, b) => a.priority - b.priority),
     applicationAssetConfig: remote.applicationAssetConfig ?? local.applicationAssetConfig,
-    deletedJobIds: [...new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])])],
+    deletedJobIds: [...deletedJobs],
     deletedCvIds: [...deletedCvs]
   };
 }
@@ -167,7 +157,7 @@ async function saveWorkspace(user: User): Promise<void> {
     if (snapshot.exists() && !remote) throw new Error('Firebase workspace has an unsupported or malformed version');
     const merged = mergeSyncPayload(local, remote);
     const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? []) };
-    if (JSON.stringify(lean).length > 900 * 1024) {
+    if (new TextEncoder().encode(JSON.stringify(lean)).byteLength > 900 * 1024) {
       throw new Error('Firebase workspace is too large to sync; remove large notes or CV text before retrying');
     }
     transaction.set(workspaceRef(user), {
@@ -221,6 +211,7 @@ function startWorkspaceSync(user: User) {
   stopWorkspaceSync();
   status('connecting');
   stopWorkspace = onSnapshot(workspaceRef(user), (snapshot) => {
+    if (snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists()) {
       queueSave(user);
       return;
@@ -239,10 +230,6 @@ function startWorkspaceSync(user: User) {
     } finally {
       suppressSave = false;
     }
-    // A transaction emits a local optimistic snapshot before its server
-    // acknowledgement. Do not treat our own pending write as a remote change,
-    // or every save will enqueue another transaction indefinitely.
-    if (snapshot.metadata.hasPendingWrites) return;
     if (comparableWorkspace() !== before) queueSave(user);
     else status('synced');
     notify('jobpilot:firebase-synced');
