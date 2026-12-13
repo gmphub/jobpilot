@@ -1,6 +1,6 @@
 # GMP JobPilot
 
-A local-first job-search workspace for fully remote Learning Experience Design (LXD) and Instructional Design (ID) roles. It monitors public job sources, scores every listing against a master CV, tailors applications and tracks the pipeline. The workspace remains in browser storage unless you deliberately sign in with Google to synchronize a privacy-scoped projection to your private Firebase workspace.
+A local-first job-search workspace for fully remote Learning Experience Design (LXD) and Instructional Design (ID) roles. It monitors public job sources, scores every listing against a master CV, tailors applications and tracks the pipeline. The app requires the owner’s Google sign-in and keeps a local working copy.
 
 Built for a Europe-based, fully remote Learning Experience Design search — local-first, private by default, and explicit about everything your data does and does not leave the device.
 
@@ -12,19 +12,18 @@ Each job receives a transparent **0–100 match score** built from six weighted 
 
 The **pipeline** is a six-column Kanban board (Saved, Tailoring, Applied, Interview, Offer, Rejected) with drag-and-drop, follow-up dates and per-job timelines. The **CV Studio** produces a role-specific summary and a re-ordered bullet set with a before/after diff; the **cover letter generator** writes 250–265 words in three tones, flags gaps and stays editable. The **interview workspace** holds a question bank, STAR story builder, questions to ask and a printable script. Both documents print to PDF from the browser.
 
-Data lives in the browser via Zustand persistence under `gmp-jobpilot-v1`. The Settings page exports and imports the whole workspace as one JSON file. Optional Google sign-in synchronizes profile, jobs, notes, pipeline history, feedback, drafts and CV metadata/extracted text to `users/{uid}/workspace/main` under the published per-user Firestore rules; browser-only CV binary data is not sent. Job-board requests and the public relay have separate network/privacy behavior. The app installs as a PWA on macOS and Android, works offline, and supports light and dark themes.
+Settings can export and restore a JSON backup. Confirmed restores can change synchronized data. Store backups privately because they can contain CV files, extracted text and application history.
 
 ## Privacy and data
 
-- **Local-first.** The workspace lives in this browser's storage (`gmp-jobpilot-v1`). Nothing leaves the device until you deliberately act.
-- **Optional sync.** Signing in with Google syncs a privacy-scoped projection of the workspace — profile, jobs, notes, pipeline history, feedback, drafts and CV metadata/extracted text — to your own `users/{uid}/workspace/main` Firestore document under per-user security rules. CV binaries (`localDataUrl`) are never uploaded.
-- **Network calls.** Job-board APIs and the public relay are fetched directly from the browser; those providers see your IP and a generic user agent, never your workspace. The relay (source relay URL, configurable in Settings) forwards requests you initiate; it does not receive workspace data.
-- **No analytics, no telemetry, no tracking.** There is no application server and no first-party data collection.
-- Export everything any time from Settings → export; delete the browser data and the app forgets you completely.
+- **Browser storage.** The working copy uses `gmp-jobpilot-v1`. Clearing local data leaves cloud copies intact.
+- **Firestore.** The owner’s profile, jobs, notes, pipeline, feedback, drafts, settings, CV metadata and extracted text sync to `users/{uid}/workspace/main`. The workspace payload omits local CV binaries and job descriptions.
+- **Original CVs.** Uploading a CV also attempts to store its original bytes in Cloudflare R2 through the authenticated CV Worker. If that upload fails, the original stays local. Connecting a folder keeps the original files on disk while metadata and extracted text can sync.
+- **Network calls.** Scans contact public job boards and the configured relay. Opening or filling an external application can share information with the hiring site before submission.
 
 ## Stack
 
-Vite 6, React 18, TypeScript 5.9, React Router 6, Zustand 5 with `persist`, Firebase Auth/Firestore for optional account sync, plain CSS with custom properties, `vite-plugin-pwa` (auto-update service worker), lazy-loaded `pdfjs-dist` for CV text extraction, `date-fns` and `lucide-react`. Fonts are self-hosted through `@fontsource`: Instrument Serif for display, Inter for body, JetBrains Mono for labels. There is no application server for workspace data and no automatic application submission.
+Vite 8, React 19, TypeScript 7, React Router 7, Zustand 5 with `persist`, Firebase Auth/Firestore for owner account sync, plain CSS with custom properties, `vite-plugin-pwa` (auto-update service worker), lazy-loaded `pdfjs-dist` for CV text extraction, `date-fns` and `lucide-react`. Fonts are self-hosted through `@fontsource`: Instrument Serif for display, Inter for body, JetBrains Mono for labels. There is no application server for workspace data and no automatic application submission.
 
 ## Run it
 
@@ -51,7 +50,7 @@ On macOS, open the Preview or published URL in Chrome or Edge and choose **Insta
 
 The app is local-first, so unattended monitoring needs a runner you control. Two templates ship in `public/automation/` and are downloadable from the Automation page.
 
-`scan.mjs` is a dependency-free Node script that queries public sources, normalises and scores results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` runs it every hour and uploads artifacts; it does not write to a user's Firebase workspace. Download `jobs.json` from the run to import into the app.
+`scan.mjs` is a dependency-free Node script that queries public sources, normalises and scores results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` requests an hourly run and uploads artifacts; it does not write to a user's Firebase workspace. The app checks the scheduled feed branch and falls back to the bundled snapshot. GitHub may delay scheduled runs.
 
 `n8n-workflow.json` does the same in n8n: schedule trigger, three HTTP requests, a Code node for normalisation and scoring, a filter at score 40, a digest Code node and a Gmail node using `$env.DIGEST_EMAIL`. Import it, set the environment variable, and activate.
 

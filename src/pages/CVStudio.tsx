@@ -92,7 +92,7 @@ export function CVStudio() {
       const cv: CVAsset = { id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now };
       storageUrl = await uploadCv(cv, localDataUrl, file.name);
     } catch {
-      toast('CV added locally — sign in to sync across browsers');
+      toast('Cloud upload failed. The original is available only in this browser.');
     }
     upsertCv({ id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, storageUrl: storageUrl || undefined, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now });
     toast(`${file.name} added to CV library${storageUrl ? ' — synced to cloud' : ''}`);
@@ -337,10 +337,10 @@ export function CVStudio() {
                   ) : (
                     <button className="btn btn-ghost btn-sm" onClick={connectFolder}><FolderOpen size={13} /> Connect CV folder (read-only)</button>
                   )}
-                  <p className="hint">Uploaded CVs stay in this browser; the folder is read-only and never synced to the cloud.</p>
+                  <p className="hint">Folder originals stay on disk. File details and extracted text can sync. Uploading a CV also sends the original to cloud storage.</p>
                 </div>
               ) : (
-                <p className="hint mb-16">Your browser does not support folder access. Upload CVs to keep them in this browser.</p>
+                <p className="hint mb-16">Folder access is unavailable. Uploading a CV sends the original to cloud storage and syncs extracted text.</p>
               )}
               <input id="cv-upload" className="hidden" type="file" accept=".pdf,.doc,.docx,.txt" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadCv(file); event.currentTarget.value = ''; }} />
               <div className="stack-sm mb-16">
@@ -561,7 +561,7 @@ export function CVStudio() {
                 {draft.skills.length} skills · {draft.tools.length} tools
               </p>
               <p className="hint">
-                Your CV is stored in this browser only. Export a JSON backup from Settings before changing devices.
+                Your profile syncs through Firebase. Keep a private backup from Settings before changing devices.
               </p>
               <button className="btn btn-ghost btn-sm mt-16" onClick={() => downloadText('gmp-master-cv.txt', cvText())}>
                 <FileDown size={13} /> Download CV text
