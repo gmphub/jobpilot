@@ -98,3 +98,8 @@ Watch the terminal for the current stage and Next clicks. A trusted click comes 
 The runner waits for a stable change in the route, headings, step number or field layout. If nothing changes within six seconds it prints the visible invalid-field count and leaves that step for manual review. Check the browser for validation messages. Interview detection is heuristic and pauses subsequent fills and advancement on recognized interview pages. Resume manually after the interview. Supervision ends after 30 minutes or when the window closes. A new process is required to pick up code changes. No progress event marks a job submitted.
 
 While supervising, the terminal reports changes to Next availability (enabled, disabled, absent or ambiguous) and the count of visible invalid controls. This count covers native validation and aria-invalid. A site may show additional errors in custom text. The runner stops at a visible final submission control, including a disabled one.
+
+### Review navigation
+A single enabled Review button can advance to the final page. Its visible and accessible labels must agree and it cannot be a form submission control. An open application dialog limits navigation to that dialog. LinkedIn job results require a dialog so pagination cannot be mistaken for an application step. A visible submission control or final review heading stops auto-advance. A review page does not confirm submission.
+
+Sign in directly in the separate runner browser. Reuse the same channel and profile directory after closing that window. Never copy cookies from your personal profile or put passwords or one-time codes in answer files.

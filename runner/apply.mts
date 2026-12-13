@@ -275,11 +275,15 @@ var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], i
 var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
-var isSubmit=function(el){var t=textOf(el);return t==='submit'||cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
+var isSubmit=function(el){
+  return [textOf(el),(el.getAttribute('aria-label')||'').trim().toLowerCase()].some(function(t){
+    return t==='submit'||cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});
+  });
+};
 if(els.some(function(el){return visible(el)&&isSubmit(el);}))return 'review';
 var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).filter(visible).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
 if(cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;}))return 'review';
-if(usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});}))return 'next';
+if(usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x;});}))return 'next';
 return 'none';
 })(${JSON.stringify(config)})`;
 }
@@ -288,23 +292,37 @@ async function detectStep(page: import('playwright').Page, ats: string): Promise
   return (await page.evaluate(stepScript(ats))) as 'review' | 'next' | 'none';
 }
 
-/** Click a Next/Continue button (never Submit). */
+/** Advance one step, including an explicit Review navigation control. */
 export async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
   if (await atInterview(page)) return 'none';
-  const control = page.getByRole('button', { name: /^(?:next(?: step)?|continue|save and continue)\s*[→›»]?$/i });
   const result = await detectStep(page, ats);
   if (result === 'review') return result;
+  const dialogs = page.getByRole('dialog').filter({ visible: true });
+  const count = await dialogs.count();
+  if (count > 1) return 'none';
+  // LinkedIn jobs pages also have a Next button for result pagination.
+  if (!count && /^https:\/\/(?:[\w-]+\.)*linkedin\.com\/jobs\//i.test(page.url())) return 'none';
+  const scope = count ? dialogs : page;
+  const control = scope.getByRole('button', { name: /^(?:next(?: step)?|continue|save and continue|review)\s*[→›»]?$/i });
   if (await control.count() !== 1 || !(await control.isEnabled())) return 'none';
+  const isReview = await scope.getByRole('button', { name: /^review\s*[→›»]?$/i }).count() === 1;
   const target = await control.elementHandle({ timeout: 1500 });
   if (!target) return 'none';
   // A real pointer click also triggers pointerdown handlers. Pin it to this
   // element so a rerender cannot silently retarget another control.
-  const allowed = await target.evaluate(el => {
+  const allowed = await target.evaluate((el, isReview) => {
     const label = el instanceof HTMLInputElement ? el.value : el.textContent;
     if (/submit|send application|finish|interview/i.test(label || '')) return false;
+    const review = /^review\s*[→›»]?$/i;
+    const accessible = (el.getAttribute('aria-label') || '').trim();
+    if (isReview || review.test((label || '').trim()) || review.test(accessible)) {
+      if (!isReview || !review.test((label || '').trim()) || (accessible && !review.test(accessible))) return false;
+      if (!(el instanceof HTMLButtonElement) || el.hasAttribute('formaction') ||
+          (el.type !== 'button' && (el.form || el.hasAttribute('type')))) return false;
+    }
     el.setAttribute('data-jp-advancing', '1');
     return true;
-  });
+  }, isReview);
   if (!allowed) { await target.dispose(); return 'none'; }
   try {
     await target.click({ timeout: 2500 });
@@ -614,6 +632,10 @@ async function main(): Promise<void> {
           break;
         }
         if (!(await waitForTransition(page, before))) break;
+        if (await detectStep(page, ats) === 'review') {
+          console.log('Auto-advance stopped: review/submit page reached (not submitting).');
+          break;
+        }
         if (await atInterview(page)) {
           console.log('Interview detected. Auto-advance stopped.');
           break;
@@ -710,7 +732,7 @@ async function main(): Promise<void> {
               else if (action === 'next') {
                 advancedAt.add(before);
                 if (!(await waitForTransition(page, before))) continue;
-                if (await atInterview(page)) continue;
+                if (await atInterview(page) || await detectStep(page, ats) === 'review') continue;
                 await fill();
                 const nextState = await page.evaluate(FORM_STATE_SCRIPT) as { step: string };
                 filledSteps.add(nextState.step);

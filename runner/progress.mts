@@ -43,9 +43,11 @@ export async function observeProgress(page: Page, log: (message: string) => void
       const current = read();
       if (current !== last) window.__jobpilotProgress(current);
       last = current;
-      const controls = [...document.querySelectorAll('button,input[type=button],input[type=submit],[role=button]')]
+      const dialogs = [...document.querySelectorAll('dialog,[role=dialog]')].filter(el => el.getClientRects().length);
+      const scope = dialogs.length === 1 ? dialogs[0] : document;
+      const controls = [...scope.querySelectorAll('button,input[type=button],input[type=submit],[role=button]')]
         .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' &&
-          /^(next( step)?|continue|save and continue)\s*[→›»]?$/i.test((el.getAttribute('aria-label') || el.innerText || el.value || '').trim()));
+          /^(next( step)?|continue|save and continue|review)\s*[→›»]?$/i.test((el.getAttribute('aria-label') || el.innerText || el.value || '').trim()));
       const state = controls.length === 0 ? 'absent' : controls.length > 1 ? 'ambiguous' :
         controls[0].matches(':disabled,[aria-disabled=true]') ? 'disabled' : 'enabled';
       const invalid = [...document.querySelectorAll('input:invalid,select:invalid,textarea:invalid,[aria-invalid=true]')]
@@ -58,7 +60,7 @@ export async function observeProgress(page: Page, log: (message: string) => void
       const el = event.target.closest?.('button,input[type=button],input[type=submit],[role=button],a');
       if (!el) return;
       const label = (el.innerText || el.value || el.getAttribute('aria-label') || '').trim();
-      if (/^(next\b|continue\b|save and continue\b)/i.test(label) && !/submit|send application/i.test(label)) {
+      if (/^(next\b|continue\b|save and continue\b|review$)/i.test(label) && !/submit|send application/i.test(label)) {
         report();
         window.__jobpilotProgress(el.hasAttribute('data-jp-advancing') ? 'Next clicked (runner)' : event.isTrusted ? 'Next clicked (trusted)' : 'Next clicked (scripted)');
       }

@@ -24,7 +24,7 @@ export function submitTexts(): string[] {
 }
 
 export function nextTexts(): string[] {
-  return ['next', 'continue', 'save and continue', 'next step'];
+  return ['next', 'continue', 'save and continue', 'next step', 'review'];
 }
 
 /** Headings that mean the form is on its review page even if the submit button is custom. */
