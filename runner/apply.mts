@@ -194,6 +194,7 @@ export async function fillSkillTags(page: import('playwright').Page, answers: Re
     { key: 'Technical Skills', placeholder: 'Type a technical skill and press Enter' }
   ];
   for (const frame of page.frames()) for (const type of types) {
+    if (/^(?:chrome|edge)-extension:|\.pdf(?:[?#]|$)|\/api\/resume\/view(?:[?#]|$)/i.test(frame.url())) continue;
     const values = (answers[type.key] ?? '').split('|').map((v) => v.trim()).filter(Boolean);
     if (!values.length) continue;
     const field = frame.getByPlaceholder(new RegExp(`^${type.placeholder}`, 'i')).filter({ visible: true });
@@ -203,11 +204,13 @@ export async function fillSkillTags(page: import('playwright').Page, answers: Re
     const button = container.getByRole('button', { name: /^add$/i });
     if (await button.count() !== 1) continue;
     for (const skill of values) {
-      const existing = (await section.innerText()).toLowerCase();
-      if (existing.includes(skill.toLowerCase())) continue;
-      await field.fill(skill);
-      await button.click();
-      if ((await section.innerText()).toLowerCase().includes(skill.toLowerCase())) filled.push(skill);
+      try {
+        const existing = (await section.innerText({ timeout: 3000 })).toLowerCase();
+        if (existing.includes(skill.toLowerCase())) continue;
+        await field.fill(skill, { timeout: 3000 });
+        await button.click({ timeout: 3000 });
+        if ((await section.innerText({ timeout: 3000 })).toLowerCase().includes(skill.toLowerCase())) filled.push(skill);
+      } catch (error) { console.warn(`Could not add ${type.key}:`, error); break; }
     }
   }
   return filled;
@@ -551,7 +554,9 @@ async function main(): Promise<void> {
       const report = await fillFrames(page, ats, filledFields, cv);
       const extras = await fillExtras(page, answers, coverLetter, selectDefaultsFromProfile(profile));
       if (extras.coverLetter && extras.coverLetter !== 'none') console.log('Cover letter:', extras.coverLetter);
+      console.log('Checking form widgets...');
       const widgets = await fillWidgetsWithPlaywright(page, answers);
+      console.log('Checking profile skills...');
       const skills = await fillSkillTags(page, answers);
       if (skills.length) console.log('Skills added:', JSON.stringify(skills));
       console.log('Autofill report:', JSON.stringify(report));

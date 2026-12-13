@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { selectDefaultsFromProfile } from '../runner/input.mts';
+import { fillWidgetsWithPlaywright } from '../runner/widgetRunner.mts';
 import { APPLY_TAG_SCRIPT, APPLICATION_PAGE_SCRIPT, SUBMISSION_OBSERVER, clickNext, fillSkillTags, stepScript } from '../runner/apply.mts';
 
 const browser = await chromium.launch({ headless: true });
@@ -53,5 +54,10 @@ try {
   await page.getByText('Submit application').click();
   for (let i = 0; i < 50 && !submissions; i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(submissions, 1, 'trusted submit click is observed');
+  const stalledFrame = { evaluate: () => new Promise(() => {}) };
+  const started = Date.now();
+  const stalledReport = await fillWidgetsWithPlaywright({ frames: () => [stalledFrame] } as never, {});
+  assert.deepEqual(stalledReport.filled, []);
+  assert.ok(Date.now() - started < 5000, 'unresponsive frame must not hang supervision');
   console.log('Runner browser signal checks passed.');
 } finally { await browser.close(); }

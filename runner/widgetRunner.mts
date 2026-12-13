@@ -30,6 +30,13 @@ const CLEANUP_SCRIPT = `(function(){var els=document.querySelectorAll('[data-jp-
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Embedded document viewers can leave evaluate pending; don't block the application. */
+async function bounded<T>(promise: Promise<T>, timeoutMs = 3000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Frame did not respond')), timeoutMs); })]); }
+  finally { if (timer) clearTimeout(timer); }
+}
+
 function answerFor(label: string, matchers: AnswerMatcher[]): string | null {
   return bestMatcher(label, matchers)?.answer ?? null;
 }
@@ -77,7 +84,7 @@ export async function fillWidgetsWithPlaywright(page: Page, answers: Record<stri
   for (const frame of page.frames()) {
     let candidates: Candidate[] = [];
     try {
-      candidates = (await frame.evaluate(COLLECT_SCRIPT(SELECTOR))) as Candidate[];
+      candidates = (await bounded(frame.evaluate(COLLECT_SCRIPT(SELECTOR)))) as Candidate[];
     } catch {
       continue; // inaccessible frame
     }
@@ -169,7 +176,7 @@ export async function fillWidgetsWithPlaywright(page: Page, answers: Record<stri
       }
     }
 
-    await frame.evaluate(CLEANUP_SCRIPT).catch(() => undefined);
+    await bounded(frame.evaluate(CLEANUP_SCRIPT)).catch(() => undefined);
   }
   return report;
 }
