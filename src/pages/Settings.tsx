@@ -250,6 +250,8 @@ export function Settings() {
                 className="hidden"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
+                  // Allow choosing the same backup again after cancellation or an error.
+                  event.currentTarget.value = '';
                   if (file) importAll(file);
                 }}
               />

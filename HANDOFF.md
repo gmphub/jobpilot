@@ -347,3 +347,6 @@ Previously a manual Next click left no runner evidence. Supervised runs now log 
 
 ### 2026-12-13 · codex/runner-audit-fixes · PR #174
 After progress instrumentation (0b55bbc), a pointer-only fixture reproduced a limitation of DOM click(). The runner now uses browser pointer input and checks for stable changes before refilling. The CLI test goes from profile to a simulated voice interview, then verifies there was only one autofill. Local checklist in read.txt passed. Keep the PR in progress. The original Rise click was manual and the exact cause there remains unverified. Next live check on a fresh session only, with the applicant available. Do not restart the deferred interview. Profile recovery and published restore verification are also pending.
+
+### PR #174 · Settings recovery
+Runner commit f0671c3 passed GitHub Actions run 49075000045. The isolated Settings test reproduced a missing second confirmation when selecting the same JSON backup after cancelling. Clearing the picker allows retry. The local browser test verifies cancellation, confirmed restore and persistence after reload without connecting to Firebase. It does not recover an overwritten cloud profile. Published and authenticated verification remains pending.
