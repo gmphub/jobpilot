@@ -220,7 +220,7 @@ export function Settings() {
           <section className="card card-pad">
             <div className="mono mb-16">Data & privacy</div>
             <p className="small muted mb-16">
-              Your CV, applications and notes are stored locally and synchronized privately through Firebase after Google sign-in. Job descriptions come from the boards you enable; nothing about you is sent to them.
+              Firebase syncs your profile, applications, notes and extracted CV text. CV uploads also send original files to Cloudflare R2. Clearing browser storage leaves cloud copies intact.
             </p>
             <div className="stack-sm">
               <div className="row-between small">

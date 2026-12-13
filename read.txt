@@ -1,6 +1,6 @@
 GMP JOBPILOT — SHARED AGENT RULES
 Version: 1.1
-Updated: 2026-12-11
+Updated: 2026-12-13
 
 PURPOSE
 This repository is a local-first job-search workspace for the owner. Agents improve the same codebase sequentially or through isolated branches. The repository is the source of truth; do not exchange ZIP files for ordinary code handoffs.
@@ -33,24 +33,36 @@ This repository is a local-first job-search workspace for the owner. Agents impr
 Run these commands before declaring a change complete (the same set the quality-gates workflow requires):
 
   pnpm typecheck
+  pnpm exec tsc --noEmit -p tsconfig.runner.json
   pnpm exec tsx scripts/test-logic.mts
   pnpm exec tsx scripts/test-relevance-feedback.mts
   pnpm exec tsx scripts/test-sync-merge.mts
   pnpm exec tsx scripts/test-cv-worker.mts
   pnpm exec tsx scripts/test-ats-autofill.mts
   pnpm exec tsx scripts/test-scorer-parity.mts
+  pnpm exec tsx scripts/test-draft-repair.mts
+  pnpm exec tsx scripts/test-apply-runner.mts
   pnpm build
+  pnpm exec playwright install chromium
+  pnpm exec tsx scripts/test-smoke.mts
+  pnpm exec tsx scripts/test-runner-browser.mts
+  pnpm exec tsx scripts/test-runner-cli.mts
+  pnpm exec tsx scripts/test-settings-recovery.mts
+
+For changes to firestore.rules, run this separate local check with the Firebase CLI and Java installed. The script refuses non-loopback hosts.
+
+  firebase emulators:exec --project demo-jobpilot --only firestore "pnpm exec tsx scripts/test-firestore-rules.mts"
 
 If a command fails, report the exact failure. Do not claim completion because the app builds if the logic suite fails.
 
 Visual verification is mandatory for anything with a visual outcome (2026-12-11 rule): open the published app in a real browser, perform the user action and see the result. Code, tests and green CI are prerequisites, never proof. If the agent cannot see images, it must say so explicitly and verify by DOM geometry/snapshot instead of claiming a visual check.
 
-When the project gains CI, the same three commands must be required checks. Add browser, accessibility, and migration tests before calling ATS automation production-ready.
+Add browser, accessibility, and migration tests before calling ATS automation production-ready.
 
 5. PRODUCT BOUNDARIES
 
 - Preserve the local-first privacy model. Browser storage remains the working copy. Candidate CVs, application history, notes, and drafts leave the browser only when the user deliberately exports them, uses an explicitly configured external runner, or signs in to the approved private Firebase workspace.
-- Firebase Google sign-in and Firestore are the explicit account-sync decision. Sync only the documented privacy-scoped projection to `users/{uid}/workspace/main` under the per-user rules; never send CV binary `localDataUrl` data or service-account credentials.
+- Firebase Google sign-in and Firestore are the explicit account-sync decision. Sync only the documented privacy-scoped projection to `users/{uid}/workspace/main` under owner-only rules. Omit CV binary data from Firestore. Explicit CV uploads use the authenticated R2 Worker for original bytes. Never put service-account credentials in the client or backups.
 - Do not add telemetry, job-board credentials, a second account system, or another workspace backend without an explicit product decision.
 - JobPilot discovers and ranks jobs; it does not mass-apply.
 - Never submit an application automatically by default.

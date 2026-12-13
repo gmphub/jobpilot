@@ -1,6 +1,6 @@
 # GMP JobPilot — Co-master Agent Handoff
 
-**Updated:** 2026-12-11
+**Updated:** 2026-12-13
 **Repository:** `https://github.com/gmphub/jobpilot`
 **Live app:** https://gmphub.github.io/jobpilot/
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
@@ -101,21 +101,7 @@ Current console path:
 
 `Databases & Storage → Firestore → Rules`
 
-Current rules in `firestore.rules`:
-
-```text
-rules_version = '2';
-
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId}/workspace/{workspaceId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId && workspaceId == 'main';
-    }
-  }
-}
-```
-
-Rules allow each authenticated Google user to read/write only their own `main` workspace. Do not broaden them.
+The historical per-user example is obsolete. Use the checked-in `firestore.rules` as the intended policy. Only the owner may access their own main workspace. Compare with the deployed rules before declaring production parity. Pages deployment does not publish Firebase rules.
 
 ### Gist removal and convergence fixes
 
@@ -360,3 +346,9 @@ Runner diagnostics commit 72b3104 passed local quality gates. GitHub run 4907823
 
 ### 2026-12-13 · PR #174 · Interrupted synchronization
 On codex/runner-audit-fixes, a reload inside the save debounce window reproduced a false Synced status. The persisted profile was newer than the server but the incoming merge left local state unchanged. Profile and preference clocks now trigger recovery, transactions skip equivalent writes, and the runner's browser fixture is separate from the Settings fixture. The Settings test covers two independent Chromium contexts with a simulated Firebase boundary, a reload before save, a preference-only change, one aborted transaction, retry, and no duplicate write after acknowledgement. Production account and published restore verification remain pending. The owner deferred Rise. Do not start the interview or submit applications.
+
+### 2026-12-13 · Audit review · codex/audit-closure
+- #10 remains the recurring handoff contract. Updated read.txt, README, CV Studio and Settings to describe owner sign-in, Firestore data and separate R2 uploads. Inspected local Edge component renders at 390 and 1280 pixels.
+- #116 closed after reviewing the linked fixes, the successful scheduled scan, scorer parity, dependency audit and main checks. The production dependency audit returned no known vulnerabilities. The Pages meta policy cannot enforce frame-ancestors. Do not treat it as an HTTP header.
+- #44 remains open for production rules verification and the owner decision about public history. MIT licensing, Router 7, scorer parity, notifications and CSP are in place. Commit 0d5e5be adds independent CV and draft precedence cases and restricts Firestore access to the owner's own main path. The original rules failed a path isolation assertion in the emulator. Updated rules passed owner, other-account, anonymous and alternate-workspace read/write cases. Run the separate emulator check in read.txt when changing rules.
+- Local quality gates passed. PR #174 merged as 566e1db with main CI 49080786629 and Pages 49080786733. Browser access to the deployed app, Firebase console and alternate application was unavailable. The CLI has no authenticated Firebase account. Compare the deployed rules with firestore.rules before any separate rules deployment. No live data or applications changed. The Rise interview remains deferred.
