@@ -1,3 +1,4 @@
+import { BACKUP_PAYLOAD_VERSION, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
@@ -108,7 +109,8 @@ const defaultProfile: Profile = {
     }
   ],
   certifications: ['BEP CET Certificate'],
-  updatedAt: new Date().toISOString()
+  // Defaults are not a user edit and must never outrank a saved profile at sync.
+  updatedAt: '1970-01-01T00:00:00.000Z'
 };
 
 // Keep the portfolio links current across the master profile and every saved CV.
@@ -301,6 +303,9 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
 export function sanitizeImportedState(input: unknown): Partial<AppState> {
   const state = asRecord(input);
   if (!state) throw new Error('Backup must contain a JSON object');
+  if (state.version !== undefined && ![1, BACKUP_PAYLOAD_VERSION].includes(Number(state.version))) {
+    throw new Error('Unsupported backup version');
+  }
   const result: Partial<AppState> = {};
 
   if ('profile' in state && !asRecord(state.profile)) throw new Error('Backup profile must be an object');
@@ -316,7 +321,21 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if ('deletedJobIds' in state && !Array.isArray(state.deletedJobIds)) throw new Error('Backup deleted-job IDs must be an array');
   if ('deletedCvIds' in state && !Array.isArray(state.deletedCvIds)) throw new Error('Backup deleted-CV IDs must be an array');
 
-  if (state.profile) result.profile = state.profile as Profile;
+  const profile = asRecord(state.profile);
+  if (profile) {
+    for (const [key, value] of Object.entries(profile)) {
+      if (!Object.hasOwn(defaultProfile, key)) continue;
+      const expected = defaultProfile[key as keyof Profile];
+      if (Array.isArray(expected) ? !Array.isArray(value) : typeof value !== typeof expected) {
+        throw new Error('Invalid backup profile field: ' + key);
+      }
+    }
+    result.profile = profile as unknown as Profile;
+  }
+  if (Array.isArray(state.jobs) && state.jobs.some(item => {
+    const job = asRecord(item);
+    return !job || typeof job.id !== 'string' || typeof job.source !== 'string';
+  })) throw new Error('Backup contains an invalid job');
   if (state.jobs) result.jobs = withoutStarterJobs(state.jobs);
   if (state.preps) result.preps = state.preps as AppState['preps'];
   if (state.settings) result.settings = state.settings as Settings;
@@ -328,6 +347,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if (state.irrelevantFeedback) result.irrelevantFeedback = state.irrelevantFeedback as RelevanceFeedback[];
   if (Array.isArray(state.deletedJobIds)) result.deletedJobIds = state.deletedJobIds.filter((item): item is string => typeof item === 'string');
   if (Array.isArray(state.deletedCvIds)) result.deletedCvIds = state.deletedCvIds.filter((item): item is string => typeof item === 'string');
+  if (!Object.keys(result).length) throw new Error('No workspace data in this backup');
   return result;
 }
 
@@ -640,12 +660,16 @@ export const useStore = create<Store>()(
           const deletedCvs = new Set(deletedCvIds);
           const irrelevantFeedback = state.irrelevantFeedback ?? current.irrelevantFeedback;
           return {
-            profile: state.profile ? withCurrentContent({ ...current.profile, ...state.profile }) : current.profile,
+            profile: state.profile
+              ? restoreRecord(current.profile, withCurrentContent({ ...current.profile, ...state.profile }), 'updatedAt')
+              : current.profile,
             jobs: (state.jobs ?? current.jobs).filter(
               (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
             ).filter((job) => !isExcludedByFeedback(job, irrelevantFeedback)),
             preps: state.preps ?? current.preps,
-            settings: { ...current.settings, ...(state.settings ?? {}) },
+            settings: state.settings
+              ? restoreRecord(current.settings, { ...current.settings, ...state.settings }, 'settingsUpdatedAt')
+              : current.settings,
             lastScan: state.lastScan ?? current.lastScan,
             cvs: withoutSyntheticCv(state.cvs?.length ? state.cvs.map(withCurrentCv) : current.cvs).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,

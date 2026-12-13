@@ -16,12 +16,14 @@ import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
-import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, type RunnerFields } from './input.mts';
+import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, selectDefaultsFromProfile, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
+import { atInterview, observeProgress, stepKey, waitForTransition } from './progress.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
 import { applyOutcomeToBackup, type RunnerOutcome } from './outcome.mts';
@@ -137,6 +139,7 @@ function saveRegistry(dir: string, registry: SiteRegistry): void {
 }
 
 interface BackupShape {
+  [key: string]: unknown;
   profile?: Partial<Profile>;
   cvs?: CVAsset[];
   jobs?: Job[];
@@ -148,7 +151,7 @@ async function fillFrames(page: import('playwright').Page, ats: string, fields: 
   const reports: (FillReport & { url: string })[] = [];
   for (const frame of page.frames()) {
     try {
-      await frame.evaluate(buildFillScript({ ats, fields, cv }));
+      await frame.evaluate(buildFillScript({ ats, fields, cv, showBanner: false }));
       const report = (await frame.evaluate(
         () => (window as unknown as { __jobpilotAutofillReport?: FillReport }).__jobpilotAutofillReport
       )) as FillReport | undefined;
@@ -164,11 +167,11 @@ async function fillFrames(page: import('playwright').Page, ats: string, fields: 
 }
 
 /** Ask select/radio questions; fill only the ones answered in the answers file. */
-async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string) {
+async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string, profileDefaults?: ReturnType<typeof selectDefaultsFromProfile>) {
   const reports: (ExtrasReport & { url: string })[] = [];
   for (const frame of page.frames()) {
     try {
-      await frame.evaluate(buildExtrasScript({ answers, coverLetter }));
+      await frame.evaluate(buildExtrasScript({ answers, coverLetter, profileDefaults }));
       const report = (await frame.evaluate(
         () => (window as unknown as { __jobpilotExtrasReport?: ExtrasReport }).__jobpilotExtrasReport
       )) as ExtrasReport | undefined;
@@ -182,6 +185,43 @@ async function fillExtras(page: import('playwright').Page, answers: Record<strin
     unanswered: reports.flatMap((report) => report.unanswered ?? []),
     coverLetter: reports.map((report) => report.coverLetter).find((value) => value && value !== 'none')
   };
+}
+
+async function countWithTimeout(locator: import('playwright').Locator): Promise<number> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([locator.count(), new Promise<number>((resolve) => { timer = setTimeout(() => resolve(0), 3000); })]); }
+  catch { return 0; }
+  finally { if (timer) clearTimeout(timer); }
+}
+
+/** Add explicitly supplied profile skills only to the matching tag-entry controls. */
+export async function fillSkillTags(page: import('playwright').Page, answers: Record<string, string>): Promise<string[]> {
+  const filled: string[] = [];
+  const types = [
+    { key: 'General Skills', placeholder: 'Type a skill and press Enter' },
+    { key: 'Technical Skills', placeholder: 'Type a technical skill and press Enter' }
+  ];
+  for (const frame of page.frames()) for (const type of types) {
+    if (/^(?:chrome|edge)-extension:|\.pdf(?:[?#]|$)|\/api\/resume\/view(?:[?#]|$)/i.test(frame.url())) continue;
+    const values = (answers[type.key] ?? '').split('|').map((v) => v.trim()).filter(Boolean);
+    if (!values.length) continue;
+    const field = frame.getByPlaceholder(new RegExp(`^${type.placeholder}`, 'i')).filter({ visible: true });
+    if (await countWithTimeout(field) !== 1) continue;
+    const container = field.locator('..');
+    const section = container.locator('..');
+    const button = container.getByRole('button', { name: /^add$/i });
+    if (await countWithTimeout(button) !== 1) continue;
+    for (const skill of values) {
+      try {
+        const existing = (await section.innerText({ timeout: 3000 })).toLowerCase();
+        if (existing.includes(skill.toLowerCase())) continue;
+        await field.fill(skill, { timeout: 3000 });
+        await button.click({ timeout: 3000 });
+        if ((await section.innerText({ timeout: 3000 })).toLowerCase().includes(skill.toLowerCase())) filled.push(skill);
+      } catch (error) { console.warn(`Could not add ${type.key}:`, error); break; }
+    }
+  }
+  return filled;
 }
 
 /** Attach the cover letter as a .txt file when the ATS has a cover-letter file input. */
@@ -223,7 +263,7 @@ async function attachCoverLetterFile(page: import('playwright').Page, coverLette
 }
 
 /** What the current page looks like. Never clicks anything. */
-function stepScript(ats: string): string {
+export function stepScript(ats: string): string {
   const config = {
     submitSelectors: submitSelectors(ats),
     submitTexts: submitTexts(),
@@ -235,11 +275,12 @@ var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], i
 var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
-var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
-if(usable.some(isSubmit))return 'review';
-var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
+var isSubmit=function(el){var t=textOf(el);return t==='submit'||cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
+if(els.some(function(el){return visible(el)&&isSubmit(el);}))return 'review';
+var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).filter(visible).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
 if(cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;}))return 'review';
-return usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});})?'next':'none';
+if(usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});}))return 'next';
+return 'none';
 })(${JSON.stringify(config)})`;
 }
 
@@ -248,27 +289,30 @@ async function detectStep(page: import('playwright').Page, ats: string): Promise
 }
 
 /** Click a Next/Continue button (never Submit). */
-async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
-  const config = {
-    submitSelectors: submitSelectors(ats),
-    submitTexts: submitTexts(),
-    nextTexts: nextTexts(),
-    reviewTexts: reviewTexts()
-  };
-  return (await page.evaluate(`(function(cfg){
-var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'+(cfg.submitSelectors.length?', '+cfg.submitSelectors.join(', '):'')));
-var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
-var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
-var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
-var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
-if(usable.some(isSubmit))return 'review';
-var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
-if(cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;}))return 'review';
-var next=usable.find(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});});
-if(!next)return 'none';
-next.click();
-return 'next';
-})(${JSON.stringify(config)})`)) as 'review' | 'next' | 'none';
+export async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
+  if (await atInterview(page)) return 'none';
+  const control = page.getByRole('button', { name: /^(?:next(?: step)?|continue|save and continue)\s*[→›»]?$/i });
+  const result = await detectStep(page, ats);
+  if (result === 'review') return result;
+  if (await control.count() !== 1 || !(await control.isEnabled())) return 'none';
+  const target = await control.elementHandle({ timeout: 1500 });
+  if (!target) return 'none';
+  // A real pointer click also triggers pointerdown handlers. Pin it to this
+  // element so a rerender cannot silently retarget another control.
+  const allowed = await target.evaluate(el => {
+    const label = el instanceof HTMLInputElement ? el.value : el.textContent;
+    if (/submit|send application|finish|interview/i.test(label || '')) return false;
+    el.setAttribute('data-jp-advancing', '1');
+    return true;
+  });
+  if (!allowed) { await target.dispose(); return 'none'; }
+  try {
+    await target.click({ timeout: 2500 });
+    return 'next';
+  } finally {
+    await target.evaluate(el => el.removeAttribute('data-jp-advancing')).catch(() => undefined);
+    await target.dispose();
+  }
 }
 
 /** Click the ATS submit button. Only called after the user typed `submit`. */
@@ -287,20 +331,48 @@ return 'clicked';
 }
 
 /** Tag an Apply link (never a Submit button) so Playwright can click it. */
-const APPLY_TAG_SCRIPT = `(function(){
-var els=[].slice.call(document.querySelectorAll('a,button'));
-var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
+export const APPLY_TAG_SCRIPT = String.raw`(function(){
+var els=[].slice.call(document.querySelectorAll('a,button,input[type=submit],[role="button"]'));
+var textOf=function(el){return ((el.value||el.innerText||el.textContent||'')+'').toLowerCase().replace(/\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled');});
-var hasFields=document.querySelectorAll('input:not([type=hidden]):not([type=search]),textarea,select').length>0;
-var apply=usable.find(function(el){var t=textOf(el);var href=(el.getAttribute('href')||'').toLowerCase();return (/\bapply\b/.test(t)&&!/status|history|saved|questions|profile/i.test(t))||/\/apply(\b|\/|$)/.test(href);});
+var hasFields=[].slice.call(document.querySelectorAll('input:not([type=hidden]):not([type=search]),textarea,select')).some(visible);
+document.querySelectorAll('[data-jp-apply]').forEach(function(el){el.removeAttribute('data-jp-apply');});
+if(els.some(function(el){return visible(el)&&/submit|send application|finish application/.test(textOf(el));}))return 'submit-present';
+var apply=usable.find(function(el){
+  var t=textOf(el);
+  var href=(el.getAttribute('href')||'').toLowerCase();
+  if (el.getAttribute('aria-disabled') === 'true' || (el.form && el.type === 'submit') || el.getAttribute('type') === 'submit' || /\b(submit|send|finish)\b/.test(t)) return false;
+  return (/\bapply\b/.test(t)&&!/status|history|saved|questions|profile/i.test(t))||
+         /\/apply(\b|\/|$)/.test(el.getAttribute('href')||'');
+});
 if(apply&&!hasFields){apply.setAttribute('data-jp-apply','1');return 'tagged';}
-if(usable.some(function(el){return /submit|send application|finish application/.test(textOf(el));}))return 'submit-present';
+
 return 'none';
 })()`;
 
+export const SUBMISSION_OBSERVER = `(function(){
+        document.addEventListener('click', function(event) {
+          if (!event.isTrusted) return;
+          var el = event.target && event.target.closest && event.target.closest('button,input[type=submit],[role=button]');
+          var text = ((el && (el.value || el.textContent)) || '').trim().toLowerCase();
+          if (/^(submit|submit application|submit my application|send application|finish application)$/.test(text)) {
+            window.__jobpilotSubmission((document.body && document.body.innerText) || '');
+          }
+        }, true);
+      })()`;
+
+/** Identifies the visible form step without collecting entered values. */
+export const FORM_STATE_SCRIPT = String.raw`(function(){
+var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
+var fields=[].slice.call(document.querySelectorAll('input:not([type=hidden]),textarea,select')).filter(visible);
+var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).filter(visible).map(function(el){return (el.innerText||'').trim();});
+var buttons=[].slice.call(document.querySelectorAll('button,input[type=submit],[role=button]')).filter(visible).map(function(el){return (el.innerText||el.value||'').trim();});
+return {step:JSON.stringify([location.href,headings,fields.map(function(el){return [el.tagName,el.type||'',el.name||'',el.id||'',el.placeholder||''];}),buttons]),hasFields:fields.length>0};
+})()`;
+
 /** Is this a job/application page rather than a dashboard or settings screen? */
-const APPLICATION_PAGE_SCRIPT = `(function(){
+export const APPLICATION_PAGE_SCRIPT = String.raw`(function(){
 var fields=[].slice.call(document.querySelectorAll('input,textarea,select'));
 var hint=fields.some(function(el){var label=[el.getAttribute('aria-label')||'',el.name||'',el.id||'',el.placeholder||'',[].slice.call(el.labels||[]).map(function(l){return l.textContent;}).join(' ')].join(' ');return /resume|\bcv\b|cover letter|\bname\b|e-?mail|application|linkedin|portfolio/i.test(label)||el.type==='email';});
 return hint||/\/(jobs?|apply|application)\b/i.test(location.pathname);
@@ -343,6 +415,12 @@ async function main(): Promise<void> {
     console.error('Missing --url (or --job plus a backup that contains that job).');
     process.exit(1);
   }
+
+  const outcomeJobId = draft?.jobId ?? args.job ?? null;
+  if (args.outcomeBackup && (!outcomeJobId || !jobs.some((job) => job.id === outcomeJobId))) {
+    throw new Error('--outcome-backup requires --job or --draft matching a job in the backup; export a fresh backup first.');
+  }
+  if (args.job && draft && args.job !== draft.jobId) throw new Error('--job and --draft refer to different jobs.');
 
   const fields = fieldsFromProfile(profile);
   const filledFields = Object.fromEntries(Object.entries(fields).filter(([, value]) => value)) as Partial<RunnerFields>;
@@ -413,7 +491,7 @@ async function main(): Promise<void> {
   };
   const writeOutcome = (result: 'confirmed' | 'submission-uncertain', evidence: string | null, pageUrl: string) => {
     const outcome: RunnerOutcome = {
-      jobId: draft?.jobId ?? args.job ?? null,
+      jobId: outcomeJobId,
       url,
       at: new Date().toISOString(),
       ats,
@@ -438,15 +516,16 @@ async function main(): Promise<void> {
   });
   try {
     const page = context.pages()[0] ?? (await context.newPage());
+    if (args.supervise) await observeProgress(page);
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
     await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
 
     const gate = await page.evaluate(() => ({
       text: (document.body?.innerText ?? '').slice(0, 3000),
-      inputs: document.querySelectorAll('input:not([type=hidden]),textarea,select').length
+      password: Boolean(document.querySelector('input[type=password]'))
     }));
-    if (looksLikeLoginWall(gate.text) && gate.inputs < 2) {
+    if (gate.password || looksLikeLoginWall(gate.text)) {
       console.log('Login wall detected on this page.');
       if (args.supervise && !args.headless) {
         // Supervise mode: the human signs in in the window; poll until the form appears.
@@ -457,16 +536,19 @@ async function main(): Promise<void> {
           if (page.isClosed()) break;
           const state = await page
             .evaluate(() => ({
-              inputs: document.querySelectorAll('input:not([type=hidden]),textarea,select').length
+              text: document.body?.innerText ?? '',
+              password: Boolean(document.querySelector('input[type=password]'))
             }))
             .catch(() => null);
-          if (state && state.inputs >= 2) break;
+          if (state && !state.password && !looksLikeLoginWall(state.text)) break;
         }
         if (page.isClosed()) {
           recordSite('login-wall');
           rl.close();
           return;
         }
+        const signedIn = await page.evaluate(() => ({ text: document.body?.innerText ?? '', password: Boolean(document.querySelector('input[type=password]')) }));
+        if (signedIn.password || looksLikeLoginWall(signedIn.text)) { console.log('Sign-in not completed; stopping.'); recordSite('login-wall'); rl.close(); return; }
         // Sign-in usually lands on a dashboard: go back to the job page.
         await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 }).catch(() => undefined);
         await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
@@ -487,11 +569,22 @@ async function main(): Promise<void> {
       }
     }
 
+    const finalGate = await page.evaluate(() => ({ text: document.body?.innerText ?? '', password: Boolean(document.querySelector('input[type=password]')) }));
+    if (finalGate.password || looksLikeLoginWall(finalGate.text)) {
+      console.log('Still on a sign-in page; stopping without autofill.');
+      recordSite('login-wall'); rl.close(); return;
+    }
+
     const fill = async () => {
+      if (await atInterview(page)) return;
       const report = await fillFrames(page, ats, filledFields, cv);
-      const extras = await fillExtras(page, answers, coverLetter);
+      const extras = await fillExtras(page, answers, coverLetter, selectDefaultsFromProfile(profile));
       if (extras.coverLetter && extras.coverLetter !== 'none') console.log('Cover letter:', extras.coverLetter);
+      console.log('Checking form widgets...');
       const widgets = await fillWidgetsWithPlaywright(page, answers);
+      console.log('Checking profile skills...');
+      const skills = await fillSkillTags(page, answers);
+      if (skills.length) console.log('Skills added:', JSON.stringify(skills));
       console.log('Autofill report:', JSON.stringify(report));
       if (report.missing.length) console.log('Missing text fields:', report.missing.join(', '));
       if (extras.filled.length) console.log('Questions answered:', JSON.stringify(extras.filled));
@@ -512,16 +605,19 @@ async function main(): Promise<void> {
 
     await fill();
 
-    if (args.autoNext) {
+    if (args.autoNext && !args.supervise) {
       for (let step = 0; step < 6; step += 1) {
+        const before = await stepKey(page);
         const action = await clickNext(page, ats);
         if (action !== 'next') {
           console.log(`Auto-advance stopped: ${action === 'review' ? 'review/submit page reached (not submitting)' : 'no next button'} after ${step + 1} step(s).`);
           break;
         }
-        await page.waitForLoadState('domcontentloaded').catch(() => undefined);
-        await wait(1200);
-        await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
+        if (!(await waitForTransition(page, before))) break;
+        if (await atInterview(page)) {
+          console.log('Interview detected. Auto-advance stopped.');
+          break;
+        }
         await fill();
       }
     }
@@ -532,7 +628,16 @@ async function main(): Promise<void> {
       const filledAt = new Set<string>([beforeUrl]);
       const appliedAt = new Set<string>();
       const advancedAt = new Set<string>();
+      const filledSteps = new Set<string>([(await page.evaluate(FORM_STATE_SCRIPT) as { step: string }).step]);
       let confirmed = false;
+      let submissionObserved = false;
+      let confirmationAlreadyPresent = false;
+      await page.exposeBinding('__jobpilotSubmission', (_source, text: string) => {
+        if (!submissionObserved) confirmationAlreadyPresent = detectConfirmation(text);
+        submissionObserved = true;
+      });
+      await page.addInitScript({ content: SUBMISSION_OBSERVER });
+      await page.evaluate(SUBMISSION_OBSERVER);
       let evidence: string | null = null;
       let changedAt: number | null = null;
       let sawReview = false;
@@ -543,11 +648,12 @@ async function main(): Promise<void> {
         if (page.isClosed()) break;
         try {
           const text = await page.evaluate(() => document.body.innerText);
-          if (detectConfirmation(text)) {
+          if (submissionObserved && !confirmationAlreadyPresent && detectConfirmation(text)) {
             confirmed = true;
             evidence = confirmationEvidence(text) ?? null;
             break;
           }
+          if (await atInterview(page)) continue;
           if ((await detectStep(page, ats).catch(() => 'none')) === 'review') {
             sawReview = true;
             reviewUrl = page.url();
@@ -556,11 +662,13 @@ async function main(): Promise<void> {
           if (!sawReview && !filledAt.has(currentUrl)) {
             // The site moved us (sign-in, Apply, next page): fill the new form once.
             filledAt.add(currentUrl);
-            if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
-          } else if (!appliedAt.has(currentUrl)) {
+            if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) {
+              await fill();
+              filledSteps.add((await page.evaluate(FORM_STATE_SCRIPT) as { step: string }).step);
+            }
+          } else if (!sawReview && !appliedAt.has(currentUrl)) {
             // A job page with only an Apply link: click it once (never a submit button).
-            const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch(() => 'none');
-            console.log('Apply step:', tagged);
+            const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch((error) => { console.error('Apply detection failed:', error); return 'none'; });
             if (tagged === 'tagged') {
               appliedAt.add(currentUrl);
               const clickedApply = await page
@@ -574,26 +682,38 @@ async function main(): Promise<void> {
               await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
               await wait(1000);
               const afterApply = page.url();
-              if (!filledAt.has(afterApply)) {
+              if (clickedApply) {
                 filledAt.add(afterApply);
                 await fill();
+                const state = await page.evaluate(FORM_STATE_SCRIPT) as { step: string };
+                filledSteps.add(state.step);
               }
             }
           }
-          if (!sawReview) {
-            // Walk multi-step forms: click Next once per distinct page state, never Submit.
-            const signature = await page
-              .evaluate(() => `${location.href}|${document.querySelectorAll('input,textarea,select').length}|${(document.body?.innerText ?? '').length}`)
-              .catch(() => '');
-            if (signature && !advancedAt.has(signature)) {
-              advancedAt.add(signature);
-              const action = await clickNext(page, ats).catch(() => 'none');
-              if (action === 'review') sawReview = true;
+          if (!sawReview && !(await atInterview(page))) {
+            // Same-URL applications can replace the entire form without navigation.
+            let state = await page.evaluate(FORM_STATE_SCRIPT) as { step: string; hasFields: boolean };
+            if (state.hasFields && !filledSteps.has(state.step)) {
+              await fill();
+              state = await page.evaluate(FORM_STATE_SCRIPT) as { step: string; hasFields: boolean };
+              filledSteps.add(state.step);
+            }
+            const before = await stepKey(page);
+            if (state.step && !advancedAt.has(before)) {
+              const action = await clickNext(page, ats).catch(() => {
+                advancedAt.add(before);
+                console.log('Next could not be clicked safely. Waiting for manual review.');
+                return 'none';
+              });
+              // A disabled Next button may become enabled later; retry it on the next poll.
+              if (action === 'review') { advancedAt.add(before); sawReview = true; }
               else if (action === 'next') {
-                await page.waitForLoadState('domcontentloaded').catch(() => undefined);
-                await wait(1200);
-                await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
+                advancedAt.add(before);
+                if (!(await waitForTransition(page, before))) continue;
+                if (await atInterview(page)) continue;
                 await fill();
+                const nextState = await page.evaluate(FORM_STATE_SCRIPT) as { step: string };
+                filledSteps.add(nextState.step);
               }
             }
           }
@@ -602,13 +722,14 @@ async function main(): Promise<void> {
           if (reviewUrl && afterUrl !== reviewUrl && changedAt === null) changedAt = Date.now();
           if (reviewUrl && afterUrl === reviewUrl) changedAt = null;
           if (changedAt !== null && Date.now() - changedAt > 20_000) break;
-        } catch {
+        } catch (error) {
+          console.error('Supervision stopped:', error);
           break;
         }
       }
       const pageUrl = page.isClosed() ? beforeUrl : page.url();
       if (confirmed) writeOutcome('confirmed', evidence, pageUrl);
-      else if (sawReview && pageUrl !== beforeUrl) writeOutcome('submission-uncertain', null, pageUrl);
+      else if (submissionObserved) writeOutcome('submission-uncertain', null, pageUrl);
       else console.log('No submission detected; nothing recorded.');
       rl.close();
       recordSite(runResult);
@@ -654,7 +775,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((error) => {
   console.error(error);
   process.exit(1);
 });

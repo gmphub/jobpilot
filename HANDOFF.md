@@ -341,3 +341,22 @@ Next in priority order:
 - Do not put Firebase service-account credentials in the client or repository.
 - Treat the user's CV and application history as sensitive personal data.
 - Verify current Firebase Console instructions instead of relying on old menu names.
+
+### PR #174 · Supervised application progress
+Previously a manual Next click left no runner evidence. Supervised runs now log trusted and scripted clicks separately from observed stage changes. Interview detection pauses subsequent fills and Next attempts. These events are terminal-only and never count as submissions. Chromium fixtures cover a stalled click, same-page interview and navigation to review. Runner tests and typecheck passed. Live Rise verification is pending on a fresh run. Check the profile log, click Next once, then verify the interview pause before proceeding manually.
+
+### 2026-12-13 · codex/runner-audit-fixes · PR #174
+After progress instrumentation (0b55bbc), a pointer-only fixture reproduced a limitation of DOM click(). The runner now uses browser pointer input and checks for stable changes before refilling. The CLI test goes from profile to a simulated voice interview, then verifies there was only one autofill. Local checklist in read.txt passed. Keep the PR in progress. The original Rise click was manual and the exact cause there remains unverified. Next live check on a fresh session only, with the applicant available. Do not restart the deferred interview. Profile recovery and published restore verification are also pending.
+
+### PR #174 · Settings recovery
+Runner commit f0671c3 passed GitHub Actions run 49075000045. The isolated Settings test reproduced a missing second confirmation when selecting the same JSON backup after cancelling. Clearing the picker allows retry. The local browser test verifies cancellation, confirmed restore and persistence after reload without connecting to Firebase. It does not recover an overwritten cloud profile. Published and authenticated verification remains pending.
+
+### 2026-12-13 · Recovery and supervised runner follow-up · PR #174
+On codex/runner-audit-fixes, 7768a33 addresses a reproduced rollback when the backup clock predates the remote copy. Changed profile and preference records receive a new timestamp on confirmed restore. Identical records retain their clock. Settings now warns about sync. The isolated browser test uses two Chromium contexts with in-memory Firebase adapters. It exercises transaction merge, deleted-job filtering, ignored pending snapshots, confirmed recovery and reload. No production account was changed. Do not equate this evidence with live Firebase verification.
+
+The deferred Rise session ended without a submission signal. Previous terminal output repeated Apply diagnostics without showing control status. Supervised runs now report Next availability and visible invalid counts on change. Disabled Next under a profile review heading can become actionable. Visible final controls stop advancement. Recheck the live route only when the applicant returns. Keep the draft open pending live verification.
+
+Runner diagnostics commit 72b3104 passed local quality gates. GitHub run 49078239979 stopped at the Playwright OS dependency installation with HTTP 403 from the Microsoft Ubuntu 26.04 feed. The quality job now uses Ubuntu 24.04 with package signature checks unchanged. Branch refreshed with main snapshot 3d31bf4.
+
+### 2026-12-13 · PR #174 · Interrupted synchronization
+On codex/runner-audit-fixes, a reload inside the save debounce window reproduced a false Synced status. The persisted profile was newer than the server but the incoming merge left local state unchanged. Profile and preference clocks now trigger recovery, transactions skip equivalent writes, and the runner's browser fixture is separate from the Settings fixture. The Settings test covers two independent Chromium contexts with a simulated Firebase boundary, a reload before save, a preference-only change, one aborted transaction, retry, and no duplicate write after acknowledgement. Production account and published restore verification remain pending. The owner deferred Rise. Do not start the interview or submit applications.

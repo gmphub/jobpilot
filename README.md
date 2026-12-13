@@ -81,3 +81,7 @@ Personal project. The starter jobs are labelled examples, not live listings. Job
 ## License
 
 [MIT](LICENSE)
+
+### Local Firebase configuration
+
+The app uses the existing JobPilot Firebase project by default. To override its public web client settings locally, copy `.env.example` to `.env` and set the `VITE_FIREBASE_*` values from the Firebase web app configuration. Restart the Vite server after editing. Vite embeds these values in the browser bundle: they are not secrets. Never put passwords, service-account keys, or other private credentials in `VITE_` variables. Google sign-in and Firestore security rules control access.

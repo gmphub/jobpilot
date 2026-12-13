@@ -18,7 +18,7 @@ concurrency:
 jobs:
   quality-gates:
     name: Typecheck, logic, persistence tests, and build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
@@ -40,7 +40,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm typecheck && pnpm exec tsc --noEmit -p tsconfig.runner.json
 
       - name: Run logic tests
         run: pnpm exec tsx scripts/test-logic.mts
@@ -61,4 +61,4 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run browser smoke tests
-        run: pnpm exec tsx scripts/test-smoke.mts
+        run: pnpm exec tsx scripts/test-smoke.mts && pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts && pnpm exec tsx scripts/test-settings-recovery.mts

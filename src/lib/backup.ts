@@ -1,6 +1,7 @@
 import { useStore } from '../store/useStore';
 
-export const BACKUP_PAYLOAD_VERSION = 2;
+import { BACKUP_PAYLOAD_VERSION } from './workspaceData';
+export { BACKUP_PAYLOAD_VERSION };
 
 /** Strip job descriptions for storage in Firestore (1 MiB document limit). */
 export function leanJobsForSync<T extends { description?: string }>(jobs: T[]): T[] {

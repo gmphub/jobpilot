@@ -29,6 +29,7 @@ export function Settings() {
   async function importAll(file: File) {
     try {
       const data = JSON.parse(await file.text());
+      if (!window.confirm('Restoring replaces your current jobs, drafts and other included data. Restored profile and settings changes will sync to your other devices when connected. Export a fresh backup first. Continue?')) return;
       importState(data);
       setTimeout(rescoreAll, 50);
       toast('Backup restored');
@@ -249,6 +250,8 @@ export function Settings() {
                 className="hidden"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
+                  // Allow choosing the same backup again after cancellation or an error.
+                  event.currentTarget.value = '';
                   if (file) importAll(file);
                 }}
               />
