@@ -2,8 +2,8 @@
 
 ## 1. Local-first foundation and onboarding
 - [x] App installs as a PWA on macOS and Android: web manifest, icons, offline service worker, responsive layout, light/dark theme.
-- [x] First run opens guided onboarding that imports the user's CV (PDF text extraction or paste), extracts skills and target titles, sets remote/timezone preferences, and seeds the first search without requiring an account.
-- [x] Workspace data persists locally and can be exported/imported as a single JSON file; optional Google sign-in synchronizes the documented projection to the user's private Firebase workspace.
+- [x] First run opens guided onboarding that imports the user's CV (PDF text extraction or paste), extracts skills and target titles, sets remote/timezone preferences, and seeds the first search after owner sign-in.
+- [x] Browser storage supports JSON export and restore. Google owner sign-in enables the workspace. Firestore sync omits original CV bytes. Direct uploads use a separate authenticated CV Worker.
 
 ## 2. Job feed aggregation and filters
 - [x] Feed aggregates jobs from public APIs (Remotive, Jobicy, Arbeitnow) through one normalised model, with per-source status and graceful failure.
@@ -63,9 +63,11 @@ Items 1–10 are implemented and verified with the typecheck, logic, relevance-f
 - [x] Source feeds fixed: We Work Remotely (customer-support + design), Remote Leaf (sitemap scraper), Remotive (fixed-but-limited), dead sources disabled with a migration forcing them off, customer-support relevance family added (EN/IT/PT). See `docs/source-audit-2026-12-08.md`.
 - [x] Firestore document-too-large sync failure fixed (lean payload, merge-tolerant); verified live (PR #51).
 - [x] Cloudflare relay deployed (`jobpilot-relay.cyclicgmp.workers.dev`); proxyUrl configurable in Settings → Source directory; relayed sources verified live (Remote.co, HigherEdJobs, eLearning Industry, TES, Remote Leaf).
-- [ ] Himalayas still 429-throttled from Cloudflare egress — needs Fly.io/Render or acceptance (owner decision).
-- [ ] README/plan.md privacy wording vs. Firebase (see HANDOFF.md §7).
-- [ ] Regression tests for the sync merge (mocked Firestore snapshots).
-- [ ] Board triage in `docs/` (items 4–9 in `AUDIT-FOLLOWUP-2026-12-08.md`).
-- [ ] Decide: repo private (needs paid Pages or Firebase/Cloudflare hosting) vs history scrub vs accept public.
-- [ ] Project board (https://github.com/users/gmphub/projects/4) cannot be updated by agents without `project` scope on the token; see issue #44 for the tracked list.
+- [x] Keep the scheduled feed for Himalayas as agreed in #59. No additional hosting.
+- [x] Reconcile README, plan and handoff privacy wording with owner authentication and CV storage.
+- [x] Exercise sync with simulated snapshots and three browser contexts on the local Firestore emulator.
+- [x] Audit triage in #116 and #44 completed. Production Firestore rules matched the checked-in file on 13 December 2026.
+- [x] Owner decision for #44: stay public and plan coordinated history cleanup. Execution requires separate approval.
+- [x] Project 4 write access confirmed. PR #176 and #116 are Done.
+- [ ] Verify the signed-in production app after browser access is granted. Do not use real applications for test writes.
+- [ ] Follow the approved cutover process for #44 only after the owner authorizes a maintenance window and exact ref changes.

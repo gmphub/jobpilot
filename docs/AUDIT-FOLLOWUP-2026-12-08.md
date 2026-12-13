@@ -21,7 +21,7 @@ Note: git history still contains the scrubbed PII (it is in old commits). Rewrit
 - Deployed app confirmed on Firebase (Firestore `users/{uid}/workspace/main`, real-time `onSnapshot`); Gist code is gone from the bundle.
 - Local checkout after `git pull` is clean; local `dist/` is stale (gitignored) — rebuild before any local serving.
 
-## Still open (not fixed here — needs owner or board decision)
+## Historical open items at the time of the audit
 
 1. **Make the repo private or scrub history** (see above; blocks "done" for the PII finding).
 2. **License**: repo has none. Owner must choose (MIT recommended for a public portfolio piece, or proprietary + private).
@@ -45,3 +45,8 @@ PRs merged: #38 (PII scrub + branch protection base), #44–#55 (audit follow-up
 - **Agent attribution**: local commits carry `Gian Mario Pintus <gmpintus@g-MM.local>`; PRs/UI show `gmphub`. A bot identity is not yet configured.
 
 **Backup note:** Any temporary pre-delete snapshot contains personal data and must be deleted by the owner once verification is complete; no snapshot path or contents are tracked here. Local `dist/` is stale; rebuild before local serving.
+
+
+## 13 December 2026 review
+
+See #116, #44 and HANDOFF.md for current status. MIT licensing, branch protection, scorer parity, Router 7, synchronization tests and owner-only production Firestore rules are in place. The owner chose to retain public visibility and plan coordinated history cleanup. No rewrite is authorized. Keep the affected-object inventory and replacement data private.

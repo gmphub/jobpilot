@@ -2,12 +2,12 @@
 
 ## Product summary
 
-GMP JobPilot is a local-first, installable web app (PWA) for the owner's search for **fully remote Learning Experience Design (LXD) and Instructional Design (ID)** roles worldwide, managed from Italy. It replaces scattered job-board tabs, spreadsheets and generic cover letters with one calm workspace: a scored job feed, a tailoring studio, a cover-letter generator, an interview desk and an application pipeline. Browser storage is the default. If the user deliberately signs in with Google, a privacy-scoped workspace projection is synchronized to that user's private Firestore document.
+GMP JobPilot is a local-first, installable web app (PWA) for the owner's search for **fully remote Learning Experience Design (LXD) and Instructional Design (ID)** roles worldwide, managed from Italy. It replaces scattered job-board tabs, spreadsheets and generic cover letters with one calm workspace: a scored job feed, a tailoring studio, a cover-letter generator, an interview desk and an application pipeline. Browser storage is the default. The app requires Google sign-in by the owner and syncs a workspace projection to Firestore.
 
 ## Architecture
 
 - **Stack:** Vite 6, React 18, TypeScript, React Router 6, Zustand (state + persistence), plain CSS with design tokens, `pdfjs-dist` for client-side CV text extraction, `vite-plugin-pwa` for installability and offline caching.
-- **Local-first sync:** LocalStorage remains the working copy. Optional Firebase Auth/Firestore sync stores the authenticated user's workspace projection at `users/{uid}/workspace/main`; local CV binary data is excluded. Live job data comes from public APIs or the relay. Optional scheduled monitoring is delegated to user-owned n8n or GitHub Actions and does not write Firebase.
+- **Local-first sync:** LocalStorage remains the working copy. Firebase stores the authenticated owner’s workspace projection at `users/{uid}/workspace/main`; Firestore excludes CV binaries. Explicit uploads send originals to the authenticated R2 Worker. Folder originals remain on disk, while metadata and extracted text can sync. Live job data comes from public APIs or the relay. Optional scheduled monitoring is delegated to user-owned n8n or GitHub Actions and does not write Firebase.
 - **Data model:** `Profile`, `Job`, `Application`, `Settings`, `InterviewPrep`. A single persisted Zustand store with versioned migrations and JSON import/export.
 - **Scoring engine** (`src/lib/scoring.ts`): deterministic, explainable score from title match, CV keyword overlap, remote-worldwide eligibility, Italy/Europe timezone fit, salary signal and recency. Every score returns weighted components with human-readable reasons.
 - **Tailoring engine** (`src/lib/tailoring.ts`): extracts requirements from the job description, ranks the user's master-CV bullets by keyword relevance, and rewrites the professional summary and bullet order without inventing facts.
