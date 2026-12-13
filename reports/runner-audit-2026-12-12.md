@@ -7,3 +7,7 @@ This change corrects script escaping, adds login checks, observes a recognized t
 Local validation: typecheck, runner typecheck, runner helper and Chromium browser signal tests, production build and app browser smoke passed. A separate local fixture was inspected in Chrome for Testing: Apply opened the form on the same URL, name and email were filled, Next reached the review page, and a user-like click on the synthetic fixture Submit produced a confirmed outcome with the fixture job applied. No external application was submitted.
 
 Limits: the Rise Data Labs authenticated application, published Settings restore flow, live sync and actual submitted outcome remain unverified. Site-specific controls and confirmations can require manual verification. A fresh backup and a matching job or draft ID are required before outcome backup use; restoring an old complete backup can overwrite newer workspace state. CI and published-site verification are pending.
+
+## 2026-12-13 follow-up
+
+A fresh workspace export showed placeholder identity details even though saved CV profiles contained a real identity. The precise historical cause is not established. The default profile previously received a current timestamp on module initialization, so a new browser's untouched defaults could outrank an older saved profile in timestamp-based sync. The default now carries an epoch timestamp, and a regression check confirms that an existing profile wins. This does not restore already-overwritten profile data; recovery and authenticated cross-browser verification remain pending.

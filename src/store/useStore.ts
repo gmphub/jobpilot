@@ -108,7 +108,8 @@ const defaultProfile: Profile = {
     }
   ],
   certifications: ['BEP CET Certificate'],
-  updatedAt: new Date().toISOString()
+  // Defaults are not a user edit and must never outrank a saved profile at sync.
+  updatedAt: '1970-01-01T00:00:00.000Z'
 };
 
 // Keep the portfolio links current across the master profile and every saved CV.

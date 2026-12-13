@@ -24,6 +24,14 @@ const job = (overrides: Partial<Job> = {}): Job => ({
   ...overrides
 });
 
+// A fresh browser's placeholder profile must not overwrite an existing profile.
+useStore.getState().resetAll();
+const placeholderProfile = useStore.getState().profile;
+assert.equal(placeholderProfile.updatedAt, '1970-01-01T00:00:00.000Z');
+const savedProfile = { ...placeholderProfile, name: 'Existing User', email: 'existing@example.test', updatedAt: '2026-01-01T00:00:00.000Z' };
+useStore.getState().mergeRemoteState({ profile: savedProfile });
+assert.equal(useStore.getState().profile.name, 'Existing User', 'a fresh default must not outrank a saved profile');
+
 useStore.getState().resetAll();
 useStore.setState({ cvs: [{ ...useStore.getState().cvs[0], localDataUrl: 'data:application/pdf;base64,private' }] });
 const syncProjection = buildBackupPayload({ sync: true });
