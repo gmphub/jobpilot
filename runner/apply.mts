@@ -19,7 +19,7 @@ import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
-import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, toBase64, type RunnerFields } from './input.mts';
+import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, selectDefaultsFromProfile, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
@@ -166,11 +166,11 @@ async function fillFrames(page: import('playwright').Page, ats: string, fields: 
 }
 
 /** Ask select/radio questions; fill only the ones answered in the answers file. */
-async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string) {
+async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string, profileDefaults?: ReturnType<typeof selectDefaultsFromProfile>) {
   const reports: (ExtrasReport & { url: string })[] = [];
   for (const frame of page.frames()) {
     try {
-      await frame.evaluate(buildExtrasScript({ answers, coverLetter }));
+      await frame.evaluate(buildExtrasScript({ answers, coverLetter, profileDefaults }));
       const report = (await frame.evaluate(
         () => (window as unknown as { __jobpilotExtrasReport?: ExtrasReport }).__jobpilotExtrasReport
       )) as ExtrasReport | undefined;
@@ -184,6 +184,33 @@ async function fillExtras(page: import('playwright').Page, answers: Record<strin
     unanswered: reports.flatMap((report) => report.unanswered ?? []),
     coverLetter: reports.map((report) => report.coverLetter).find((value) => value && value !== 'none')
   };
+}
+
+/** Add explicitly supplied profile skills only to the matching tag-entry controls. */
+export async function fillSkillTags(page: import('playwright').Page, answers: Record<string, string>): Promise<string[]> {
+  const filled: string[] = [];
+  const types = [
+    { key: 'General Skills', placeholder: 'Type a skill and press Enter' },
+    { key: 'Technical Skills', placeholder: 'Type a technical skill and press Enter' }
+  ];
+  for (const frame of page.frames()) for (const type of types) {
+    const values = (answers[type.key] ?? '').split('|').map((v) => v.trim()).filter(Boolean);
+    if (!values.length) continue;
+    const field = frame.getByPlaceholder(new RegExp(`^${type.placeholder}`, 'i')).filter({ visible: true });
+    if (await field.count() !== 1) continue;
+    const container = field.locator('..');
+    const section = container.locator('..');
+    const button = container.getByRole('button', { name: /^add$/i });
+    if (await button.count() !== 1) continue;
+    for (const skill of values) {
+      const existing = (await section.innerText()).toLowerCase();
+      if (existing.includes(skill.toLowerCase())) continue;
+      await field.fill(skill);
+      await button.click();
+      if ((await section.innerText()).toLowerCase().includes(skill.toLowerCase())) filled.push(skill);
+    }
+  }
+  return filled;
 }
 
 /** Attach the cover letter as a .txt file when the ATS has a cover-letter file input. */
@@ -522,9 +549,11 @@ async function main(): Promise<void> {
 
     const fill = async () => {
       const report = await fillFrames(page, ats, filledFields, cv);
-      const extras = await fillExtras(page, answers, coverLetter);
+      const extras = await fillExtras(page, answers, coverLetter, selectDefaultsFromProfile(profile));
       if (extras.coverLetter && extras.coverLetter !== 'none') console.log('Cover letter:', extras.coverLetter);
       const widgets = await fillWidgetsWithPlaywright(page, answers);
+      const skills = await fillSkillTags(page, answers);
+      if (skills.length) console.log('Skills added:', JSON.stringify(skills));
       console.log('Autofill report:', JSON.stringify(report));
       if (report.missing.length) console.log('Missing text fields:', report.missing.join(', '));
       if (extras.filled.length) console.log('Questions answered:', JSON.stringify(extras.filled));

@@ -11,3 +11,7 @@ Limits: the Rise Data Labs authenticated application, published Settings restore
 ## 2026-12-13 follow-up
 
 A fresh workspace export showed placeholder identity details even though saved CV profiles contained a real identity. The precise historical cause is not established. The default profile previously received a current timestamp on module initialization, so a new browser's untouched defaults could outrank an older saved profile in timestamp-based sync. The default now carries an epoch timestamp, and a regression check confirms that an existing profile wins. This does not restore already-overwritten profile data; recovery and authenticated cross-browser verification remain pending.
+
+## Profile form follow-up
+
+The Rise profile page exposed additional select and number controls. The runner now derives a country from an unambiguous saved location and chooses a time-zone option from the saved IANA zone, using its abbreviation or a unique current offset. Existing selections are preserved, and citizenship is not inferred. Explicit answers can fill numeric fields and add skills to the observed tag-entry controls. Browser fixture checks cover summer and winter time-zone selection, number and text answers, skill tags and duplicate prevention. Live validation is still pending.

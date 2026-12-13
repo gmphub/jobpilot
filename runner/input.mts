@@ -40,6 +40,32 @@ export function fieldsFromProfile(
   };
 }
 
+/** Conservative defaults for clearly labeled country-of-residence and timezone selects. */
+export function selectDefaultsFromProfile(profile: Partial<Profile>, at = new Date()): { country?: string; timezone?: string; timezoneShort?: string; offsetMinutes?: number } {
+  const location = clean(profile.location);
+  const candidate = location.includes(',') ? location.split(',').pop()?.trim() : location;
+  let country: string | undefined;
+  if (candidate) {
+    const names = new Intl.DisplayNames(['en'], { type: 'region' });
+    const matches = new Set<string>();
+    for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+      const code = String.fromCharCode(a, b);
+      const name = names.of(code);
+      if (name && name !== code && name.toLocaleLowerCase('en') === candidate.toLocaleLowerCase('en')) matches.add(name);
+    }
+    if (matches.size === 1) country = [...matches][0];
+  }
+  const timezone = clean(profile.timezone);
+  if (!timezone) return { country };
+  try {
+    const short = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, timeZoneName: 'short' }).formatToParts(at).find((p) => p.type === 'timeZoneName')?.value;
+    const offset = new Intl.DateTimeFormat('en-US', { timeZone: timezone, timeZoneName: 'shortOffset' }).formatToParts(at).find((p) => p.type === 'timeZoneName')?.value;
+    const m = /^(?:GMT|UTC)(?:([+-])(\d{1,2})(?::(\d{2}))?)?$/.exec(offset ?? '');
+    const offsetMinutes = m ? (m[1] === '-' ? -1 : 1) * (Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0)) : undefined;
+    return { country, timezone, timezoneShort: short && /^[A-Z]{2,5}$/.test(short) && short !== 'GMT' ? short : undefined, offsetMinutes };
+  } catch { return { country }; }
+}
+
 /** Split a `data:<mime>;base64,<bytes>` URL. Returns null for anything else (e.g. an R2 https URL). */
 export function parseDataUrl(dataUrl: string | undefined): { mime: string; base64: string } | null {
   if (!dataUrl) return null;
