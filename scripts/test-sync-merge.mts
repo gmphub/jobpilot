@@ -146,4 +146,23 @@ useStore.getState().mergeRemoteState({ cvs: [cvA] });
 assert.equal(useStore.getState().cvs.some((cv) => cv.id === 'cv:test-a'), false, 'a remote copy of a deleted CV must not resurrect it');
 assert.ok(useStore.getState().deletedCvIds.includes('cv:test-a'), 'tombstone survives a remote merge');
 
+// The latest draft and CV win independently. Keep local-only bytes across metadata updates.
+const localCv = { ...cvB, profile: savedProfile, localDataUrl: 'data:application/pdf;base64,fixture' };
+const draft = { id: 'draft:fixture', jobId: 'fixture', state: 'prepared', updatedAt: cvB.updatedAt };
+useStore.setState({ cvs: [localCv], applicationDrafts: { [draft.id]: draft } });
+const later = '2026-12-11T09:00:00.000Z';
+const earlier = '2026-12-09T09:00:00.000Z';
+useStore.getState().mergeRemoteState({
+  cvs: [{ ...cvB, profile: savedProfile, updatedAt: later, fileName: 'latest.pdf' }],
+  applicationDrafts: { [draft.id]: { ...draft, state: 'created', updatedAt: earlier } }
+});
+assert.equal(useStore.getState().cvs[0].fileName, 'latest.pdf');
+assert.equal(useStore.getState().cvs[0].localDataUrl, localCv.localDataUrl);
+assert.equal(useStore.getState().applicationDrafts[draft.id].state, 'prepared');
+useStore.getState().mergeRemoteState({
+  cvs: [{ ...cvB, profile: savedProfile, updatedAt: earlier }],
+  applicationDrafts: { [draft.id]: { ...draft, state: 'submission-uncertain', updatedAt: later } }
+});
+assert.equal(useStore.getState().cvs[0].fileName, 'latest.pdf');
+assert.equal(useStore.getState().applicationDrafts[draft.id].state, 'submission-uncertain');
 console.log('sync merge checks passed');
