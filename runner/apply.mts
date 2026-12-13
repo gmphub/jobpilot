@@ -275,11 +275,12 @@ var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], i
 var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
-var isSubmit=function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
-if(usable.some(isSubmit))return 'review';
-var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
+var isSubmit=function(el){var t=textOf(el);return t==='submit'||cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});};
+if(els.some(function(el){return visible(el)&&isSubmit(el);}))return 'review';
+var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).filter(visible).map(function(h){return (h.textContent||'').toLowerCase();}).join(' ');
+if(cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;}))return 'review';
 if(usable.some(function(el){var t=textOf(el);return cfg.nextTexts.some(function(x){return t===x||t.indexOf(x)===0;});}))return 'next';
-return cfg.reviewTexts.some(function(x){return headings.indexOf(x)>=0;})?'review':'none';
+return 'none';
 })(${JSON.stringify(config)})`;
 }
 
@@ -331,20 +332,22 @@ return 'clicked';
 
 /** Tag an Apply link (never a Submit button) so Playwright can click it. */
 export const APPLY_TAG_SCRIPT = String.raw`(function(){
-var els=[].slice.call(document.querySelectorAll('a,button,[role="button"]'));
+var els=[].slice.call(document.querySelectorAll('a,button,input[type=submit],[role="button"]'));
 var textOf=function(el){return ((el.value||el.innerText||el.textContent||'')+'').toLowerCase().replace(/\s+/g,' ').trim();};
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled');});
 var hasFields=[].slice.call(document.querySelectorAll('input:not([type=hidden]):not([type=search]),textarea,select')).some(visible);
+document.querySelectorAll('[data-jp-apply]').forEach(function(el){el.removeAttribute('data-jp-apply');});
+if(els.some(function(el){return visible(el)&&/submit|send application|finish application/.test(textOf(el));}))return 'submit-present';
 var apply=usable.find(function(el){
   var t=textOf(el);
   var href=(el.getAttribute('href')||'').toLowerCase();
-  if (el.getAttribute('type') === 'submit' || /\b(submit|send|finish)\b/.test(t)) return false;
+  if (el.getAttribute('aria-disabled') === 'true' || (el.form && el.type === 'submit') || el.getAttribute('type') === 'submit' || /\b(submit|send|finish)\b/.test(t)) return false;
   return (/\bapply\b/.test(t)&&!/status|history|saved|questions|profile/i.test(t))||
          /\/apply(\b|\/|$)/.test(el.getAttribute('href')||'');
 });
 if(apply&&!hasFields){apply.setAttribute('data-jp-apply','1');return 'tagged';}
-if(usable.some(function(el){return /submit|send application|finish application/.test(textOf(el));}))return 'submit-present';
+
 return 'none';
 })()`;
 
@@ -625,7 +628,7 @@ async function main(): Promise<void> {
       const filledAt = new Set<string>([beforeUrl]);
       const appliedAt = new Set<string>();
       const advancedAt = new Set<string>();
-      const filledSteps = new Set<string>();
+      const filledSteps = new Set<string>([(await page.evaluate(FORM_STATE_SCRIPT) as { step: string }).step]);
       let confirmed = false;
       let submissionObserved = false;
       let confirmationAlreadyPresent = false;
@@ -659,11 +662,13 @@ async function main(): Promise<void> {
           if (!sawReview && !filledAt.has(currentUrl)) {
             // The site moved us (sign-in, Apply, next page): fill the new form once.
             filledAt.add(currentUrl);
-            if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) await fill();
-          } else if (!appliedAt.has(currentUrl)) {
+            if ((await page.evaluate(APPLICATION_PAGE_SCRIPT).catch(() => false)) === true) {
+              await fill();
+              filledSteps.add((await page.evaluate(FORM_STATE_SCRIPT) as { step: string }).step);
+            }
+          } else if (!sawReview && !appliedAt.has(currentUrl)) {
             // A job page with only an Apply link: click it once (never a submit button).
             const tagged = await page.evaluate(APPLY_TAG_SCRIPT).catch((error) => { console.error('Apply detection failed:', error); return 'none'; });
-            console.log('Apply step:', tagged);
             if (tagged === 'tagged') {
               appliedAt.add(currentUrl);
               const clickedApply = await page
@@ -685,7 +690,7 @@ async function main(): Promise<void> {
               }
             }
           }
-          if (!sawReview) {
+          if (!sawReview && !(await atInterview(page))) {
             // Same-URL applications can replace the entire form without navigation.
             let state = await page.evaluate(FORM_STATE_SCRIPT) as { step: string; hasFields: boolean };
             if (state.hasFields && !filledSteps.has(state.step)) {
@@ -695,7 +700,11 @@ async function main(): Promise<void> {
             }
             const before = await stepKey(page);
             if (state.step && !advancedAt.has(before)) {
-              const action = await clickNext(page, ats).catch(() => 'none');
+              const action = await clickNext(page, ats).catch(() => {
+                advancedAt.add(before);
+                console.log('Next could not be clicked safely. Waiting for manual review.');
+                return 'none';
+              });
               // A disabled Next button may become enabled later; retry it on the next poll.
               if (action === 'review') { advancedAt.add(before); sawReview = true; }
               else if (action === 'next') {

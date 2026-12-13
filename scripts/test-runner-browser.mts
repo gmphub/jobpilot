@@ -27,6 +27,15 @@ try {
     await page.setContent(html);
     assert.notEqual(await clickNext(page, 'generic'), 'next');
   }
+  await page.setContent('<h1>Please review your profile</h1><button disabled>Next</button>');
+  assert.equal(await page.evaluate(stepScript('generic')), 'none');
+  await page.setContent('<h1>Review and submit</h1><button>Continue</button>');
+  assert.equal(await clickNext(page, 'generic'), 'review');
+  await page.setContent('<button>Next</button><button disabled>Submit</button><a href="/apply">Apply</a>');
+  assert.equal(await clickNext(page, 'generic'), 'review');
+  assert.equal(await page.evaluate(APPLY_TAG_SCRIPT), 'submit-present');
+  await page.setContent('<form><button>Apply</button></form>');
+  assert.equal(await page.evaluate(APPLY_TAG_SCRIPT), 'none');
   const defaults = selectDefaultsFromProfile({ location: 'Sennori, Italy', timezone: 'Europe/Rome' }, new Date('2026-07-01T12:00:00Z'));
   assert.equal(defaults.country, 'Italy');
   await page.setContent(`<div><label>Country *</label><select id="country"><option value="">Select country</option><option value="it">Italy</option><option value="fr">France</option></select></div>
@@ -76,10 +85,12 @@ try {
   const live = await browser.newPage();
   const events: string[] = [];
   await live.setContent('<h1>Step 1 Profile</h1><input value="private"><button><span>Next</span></button>');
-  await observeProgress(live, message => events.push(message));
+  const controls: string[] = [];
+  await observeProgress(live, message => (message.startsWith('Next:') ? controls : events).push(message));
   const before = await stepKey(live);
   await live.locator('span').click();
   assert.equal(await waitForTransition(live, before, 550), false);
+  assert.equal(controls[0], 'Next: enabled, invalid fields: 0');
   assert.deepEqual(events, ['Stage: Step 1 profile', 'Next clicked (trusted)']);
   await live.evaluate(() => {
     document.querySelector('button')!.onpointerdown = event => {
@@ -100,6 +111,17 @@ try {
   assert.equal(events[5], 'Stage changed: Step 2 interview → Step 3 review');
   console.log(events);
   await live.close();
+  const statusPage = await browser.newPage();
+  const statusEvents: string[] = [];
+  await statusPage.setContent('<h1>Step 1 Profile</h1><input required><button disabled>Next</button>');
+  await observeProgress(statusPage, message => statusEvents.push(message));
+  await statusPage.locator('input').fill('Never log this value');
+  await statusPage.locator('button').evaluate(el => el.removeAttribute('disabled'));
+  for (let i = 0; i < 50 && !statusEvents.includes('Next: enabled, invalid fields: 0'); i++) await statusPage.waitForTimeout(30);
+  assert.ok(statusEvents.includes('Next: disabled, invalid fields: 1'));
+  assert.ok(statusEvents.includes('Next: enabled, invalid fields: 0'));
+  assert.ok(!statusEvents.join(' ').includes('Never log'));
+  await statusPage.close();
   const stalledFrame = { evaluate: () => new Promise(() => {}) };
   const started = Date.now();
   const stalledReport = await fillWidgetsWithPlaywright({ frames: () => [stalledFrame] } as never, {});

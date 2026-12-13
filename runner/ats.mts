@@ -29,7 +29,7 @@ export function nextTexts(): string[] {
 
 /** Headings that mean the form is on its review page even if the submit button is custom. */
 export function reviewTexts(): string[] {
-  return ['review your application', 'review and submit', 'review application', 'please review'];
+  return ['review your application', 'review and submit', 'review application', 'please review and submit'];
 }
 
 /** Heuristic: a login/registration wall rather than an application form. */

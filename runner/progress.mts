@@ -13,7 +13,7 @@ const stage = String.raw`function(){
   const interview = /\binterview\b/i.test(titles) ||
     [...document.querySelectorAll('button,iframe')].some(el => visible(el) &&
       /(?:start|begin|resume|voice|video|ai) interview/i.test(el.innerText || el.title || el.getAttribute('aria-label') || ''));
-  const kind = interview ? 'interview' : /\breview\b/i.test(titles) ? 'review' :
+  const kind = interview ? 'interview' : /\breview\b/i.test(titles) && !/please review your profile/i.test(titles) ? 'review' :
     /\bprofile\b/i.test(titles) ? 'profile' : 'form';
   return (number ? 'Step ' + number + ' ' : '') + kind;
 }`;
@@ -26,6 +26,7 @@ export async function observeProgress(page: Page, log: (message: string) => void
   let previous = '';
   await page.exposeBinding('__jobpilotProgress', ({ frame }, message: unknown) => {
     if (frame !== page.mainFrame() || typeof message !== 'string') return;
+    if (/^Next: (enabled|disabled|absent|ambiguous), invalid fields: [0-9]+$/.test(message)) return log(message);
     if (/^Next clicked \((trusted|scripted|runner)\)$/.test(message)) return log(message);
     if (!/^(Step \d{1,3} )?(profile|interview|review|form)$/.test(message) || message === previous) return;
     log(previous ? 'Stage changed: ' + previous + ' → ' + message : 'Stage: ' + message);
@@ -36,12 +37,22 @@ export async function observeProgress(page: Page, log: (message: string) => void
     if (window !== top || window.__jpWatching) return;
     window.__jpWatching = true;
     const read = ${stage};
-    let last = '';
+    let last = '', lastControls = '';
     function report() {
       if (!document.body || !document.body.innerText.trim()) return;
       const current = read();
       if (current !== last) window.__jobpilotProgress(current);
       last = current;
+      const controls = [...document.querySelectorAll('button,input[type=button],input[type=submit],[role=button]')]
+        .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' &&
+          /^(next( step)?|continue|save and continue)\s*[→›»]?$/i.test((el.getAttribute('aria-label') || el.innerText || el.value || '').trim()));
+      const state = controls.length === 0 ? 'absent' : controls.length > 1 ? 'ambiguous' :
+        controls[0].matches(':disabled,[aria-disabled=true]') ? 'disabled' : 'enabled';
+      const invalid = [...document.querySelectorAll('input:invalid,select:invalid,textarea:invalid,[aria-invalid=true]')]
+        .filter(el => el.getClientRects().length).length;
+      const message = 'Next: ' + state + ', invalid fields: ' + invalid;
+      if (message !== lastControls) window.__jobpilotProgress(message);
+      lastControls = message;
     }
     document.addEventListener('click', event => {
       const el = event.target.closest?.('button,input[type=button],input[type=submit],[role=button],a');
