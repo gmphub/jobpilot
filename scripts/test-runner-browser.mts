@@ -17,6 +17,29 @@ try {
   assert.equal(await page.evaluate(APPLY_TAG_SCRIPT), 'submit-present');
   await page.setContent('<label>Email<input type="email"></label>');
   assert.equal(await page.evaluate(APPLICATION_PAGE_SCRIPT), true);
+  // Background pagination must never advance while an application dialog is open.
+  await page.setContent(`<button onclick="window.wrong=true">Next</button>
+    <div role="dialog"><h2>Additional questions</h2>
+      <button type="button" onclick="this.parentElement.innerHTML='<h2>Review your application</h2><button onclick=window.wrong=true>Submit application</button>'">Review</button>
+    </div>`);
+  assert.equal(await clickNext(page, 'generic'), 'next');
+  assert.equal(await page.locator('[role=dialog] h2').innerText(), 'Review your application');
+  assert.equal(await clickNext(page, 'generic'), 'review');
+  assert.equal(await page.evaluate('window.wrong'), undefined);
+  for (const html of [
+    '<button disabled>Review</button>', '<button>Review and submit</button>',
+    '<button aria-label="Review">Send</button>', '<button type="submit">Review</button>',
+    '<form><button>Review</button></form>', '<button>Review</button><button>Next</button>',
+    '<button>Next</button><div role="dialog">Wait</div>',
+    '<button>Review</button><button aria-label="Submit application"></button>',
+    '<button>Review</button><button disabled>Submit application</button>'
+  ]) {
+    await page.setContent(html);
+    assert.notEqual(await clickNext(page, 'generic'), 'next', html);
+  }
+  await page.setContent('<button type="button">Review</button>');
+  assert.equal(await page.evaluate(stepScript('generic')), 'next');
+  assert.equal(await clickNext(page, 'generic'), 'next');
   await page.setContent('<h1>Please review your profile</h1><button onclick="this.textContent=\'advanced\'">Next</button>');
   assert.equal(await page.evaluate(stepScript('generic')), 'next');
   assert.equal(await clickNext(page, 'generic'), 'next');

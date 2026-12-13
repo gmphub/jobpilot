@@ -346,3 +346,6 @@ Supersedes earlier pending deployment notes. PR #176 merged as 4435300. Main qua
 Three isolated browser contexts using the real Firestore SDK with a local demo identity and emulator converged after concurrent profile and theme edits, reload, a reverse update and an applied-state change to a synthetic fixture. No external application or production workspace write was used. Run the separate emulator check in read.txt. Live signed-in verification remains blocked by site permissions. Keep Rise deferred.
 
 Project 4 tracks #10 as an ongoing handoff contract. For #44 the owner chose to stay public and plan a coordinated history cleanup. A private baseline and cutover plan were prepared. Do not rewrite history, change protections or change visibility without explicit separate approval.
+
+### 2026-12-13 · Runner Review navigation
+The browser regression reproduced a background pagination click instead of Review. Navigation now stays within a single visible dialog and treats a standalone Review button separately from submission. A four-page local CLI fixture exercises contact autofill, résumé, questions and the review stop. Live authenticated runner verification remains separate. No submission or interview is part of this test.
