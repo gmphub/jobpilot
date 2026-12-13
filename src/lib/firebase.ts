@@ -3,13 +3,13 @@ import { getAuth } from 'firebase/auth';
 import { initializeFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyCyUWr8fCdtoZtyyuRRQDuJIjSpT3IaJAM',
-  authDomain: 'jobpilot-14bc5.firebaseapp.com',
-  projectId: 'jobpilot-14bc5',
-  storageBucket: 'jobpilot-14bc5.firebasestorage.app',
-  messagingSenderId: '776356427532',
-  appId: '1:776356427532:web:364ec93a270b7ae83c3b29',
-  measurementId: 'G-06G1EW9K5G'
+  apiKey: import.meta.env?.VITE_FIREBASE_API_KEY || 'AIzaSyCyUWr8fCdtoZtyyuRRQDuJIjSpT3IaJAM',
+  authDomain: import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN || 'jobpilot-14bc5.firebaseapp.com',
+  projectId: import.meta.env?.VITE_FIREBASE_PROJECT_ID || 'jobpilot-14bc5',
+  storageBucket: import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET || 'jobpilot-14bc5.firebasestorage.app',
+  messagingSenderId: import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID || '776356427532',
+  appId: import.meta.env?.VITE_FIREBASE_APP_ID || '1:776356427532:web:364ec93a270b7ae83c3b29',
+  measurementId: import.meta.env?.VITE_FIREBASE_MEASUREMENT_ID || 'G-06G1EW9K5G'
 };
 
 const app = initializeApp(firebaseConfig);
