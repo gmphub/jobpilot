@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore';
 import { firebaseAuth, firebaseDb } from './firebase';
 import { BACKUP_PAYLOAD_VERSION, buildBackupPayload, leanJobsForSync } from './backup';
-import { jobChangedAt, useStore } from '../store/useStore';
+import { defaultProfile, jobChangedAt, useStore } from '../store/useStore';
 import type { AppState, Job, RelevanceFeedback } from '../types';
 
 const provider = new GoogleAuthProvider();
@@ -54,8 +54,8 @@ function isTransientSyncError(error: unknown): boolean {
   return ['aborted', 'deadline-exceeded', 'unavailable', 'internal', 'resource-exhausted', 'failed-precondition', 'transaction'].some((term) => value.includes(term));
 }
 
-function comparableWorkspace() {
-  const { exportedAt: _exportedAt, ...workspace } = buildBackupPayload({ sync: true });
+function comparableWorkspace(payload: Partial<AppState> & { exportedAt?: string } = buildBackupPayload({ sync: true })) {
+  const { exportedAt: _exportedAt, ...workspace } = payload;
   return JSON.stringify(canonicalize(workspace));
 }
 
@@ -157,6 +157,7 @@ async function saveWorkspace(user: User): Promise<void> {
     if (snapshot.exists() && !remote) throw new Error('Firebase workspace has an unsupported or malformed version');
     const merged = mergeSyncPayload(local, remote);
     const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? []) };
+    if (remote && comparableWorkspace(lean) === comparableWorkspace(remote)) return;
     if (new TextEncoder().encode(JSON.stringify(lean)).byteLength > 900 * 1024) {
       throw new Error('Firebase workspace is too large to sync; remove large notes or CV text before retrying');
     }
@@ -179,7 +180,13 @@ async function flushSave(user: User) {
   if (!saveQueued || saveInFlight) return;
   saveQueued = false;
   saveInFlight = saveWorkspace(user)
-    .then(() => { retryDelay = 0; status('synced'); notify('jobpilot:firebase-synced'); })
+    .then(() => {
+      retryDelay = 0;
+      if (!saveQueued && firebaseAuth.currentUser?.uid === user.uid) {
+        status('synced');
+        notify('jobpilot:firebase-synced');
+      }
+    })
     .catch((error) => {
       const message = error instanceof Error ? error.message : 'Firebase save failed';
       retryDelay = retryDelay ? Math.min(retryDelay * 2, 30_000) : 1_000;
@@ -230,9 +237,18 @@ function startWorkspaceSync(user: User) {
     } finally {
       suppressSave = false;
     }
-    if (comparableWorkspace() !== before) queueSave(user);
-    else status('synced');
-    notify('jobpilot:firebase-synced');
+    // A reload can interrupt the debounce timer. When the local edit wins
+    // the merge, comparing local state before and after cannot detect it.
+    const { profile, settings } = useStore.getState();
+    const localEdit = (profile.updatedAt > defaultProfile.updatedAt &&
+      profile.updatedAt > (remote.profile?.updatedAt ?? '')) ||
+      (settings.settingsUpdatedAt ?? '') > (remote.settings?.settingsUpdatedAt ?? '');
+    if (localEdit || comparableWorkspace() !== before) {
+      queueSave(user);
+    } else if (!saveQueued && !saveInFlight) {
+      status('synced');
+      notify('jobpilot:firebase-synced');
+    }
   }, (error) => {
     const transient = isTransientSyncError(error);
     status(navigator.onLine === false ? 'offline' : transient ? 'connecting' : 'error', transient ? 'Reconnecting to Firebase…' : error.message);

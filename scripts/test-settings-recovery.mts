@@ -32,6 +32,10 @@ const result = await build({
         };
         window.commits = [];
         export async function runTransaction(db, fn) {
+          if (window.failOnce) {
+            window.failOnce = false;
+            throw Object.assign(new Error('Simulated contention'), { code: 'aborted' });
+          }
           await fn({
             get: async () => snapshot(remote, false),
             set: (ref, data) => {
@@ -48,6 +52,8 @@ const result = await build({
         import {Toaster} from './src/components/Toast';
         import {startFirebaseSync} from './src/lib/firebaseSync';
         window.connect = startFirebaseSync;
+        window.syncStates = [];
+        window.addEventListener('jobpilot:firebase-status', e => window.syncStates.push(e.detail.status));
         createRoot(document.body).render(h('main', null, h(Settings), h(Toaster)));
       `;
     }
@@ -116,6 +122,28 @@ try {
   }, committed);
   await second.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert.equal(await nameField(second).inputValue(), 'Recovery fixture', 'pending snapshots must not replace the UI');
+  // Simulate an edit followed by closing the page before the debounce timer.
+  await nameField(second).fill('Local edit awaiting sync');
+  await second.reload({ waitUntil: 'domcontentloaded' });
+  await second.waitForFunction(() => document.querySelector('input')?.value === 'Local edit awaiting sync');
+  await second.evaluate(data => { window.connect(); window.deliver(data); }, committed);
+  assert.equal(await second.evaluate(() => window.syncStates.at(-1)), 'saving', 'stale server snapshot must not report synced');
+  await second.waitForFunction(() => window.commits.at(-1)?.state.profile.name === 'Local edit awaiting sync');
+  const recovered = await second.evaluate(() => window.commits.at(-1));
+  await second.evaluate(data => window.deliver(data), recovered);
+  assert.equal(await second.evaluate(() => window.syncStates.at(-1)), 'synced');
+  await second.waitForTimeout(1000);
+  assert.equal(await second.evaluate(() => window.commits.length), 1, 'server acknowledgement must not cause another write');
+  // Check a separate preference-only change, including one failed transaction.
+  const theme = recovered.state.settings.theme === 'dark' ? 'light' : 'dark';
+  await second.getByRole('button', { name: theme, exact: true }).click();
+  await second.reload({ waitUntil: 'domcontentloaded' });
+  await second.evaluate(data => { window.failOnce = true; window.connect(); window.deliver(data); }, recovered);
+  assert.equal(await second.evaluate(() => window.syncStates.at(-1)), 'saving');
+  await second.waitForFunction(() => window.commits.length === 1);
+  assert.equal(await second.evaluate(() => window.commits[0].state.settings.theme), theme);
+  assert.equal(await second.evaluate(() => window.failOnce), false);
+  assert.equal(await second.evaluate(() => window.syncStates.at(-1)), 'synced');
   await second.close();
   await page.reload({ waitUntil: 'networkidle' });
   assert.equal(await nameInput.inputValue(), 'Recovery fixture', 'restored profile survives reload');
