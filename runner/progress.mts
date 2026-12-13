@@ -8,7 +8,13 @@ const stage = String.raw`function(){
   const step = /\bstep\s+(\d{1,3})\b/i;
   const active = [...document.querySelectorAll('[aria-current=step]')].find(visible)?.innerText || '';
   const numbers = (document.body?.innerText || '').match(/\bstep\s+\d{1,3}\b/gi) || [];
-  const number = active.match(step)?.[1] || titles.match(step)?.[1] ||
+  // Some application dialogs switch between plain paragraphs on the same URL.
+  const dialogs = [...document.querySelectorAll('dialog,[role=dialog]')].filter(visible);
+  const counters = dialogs.length === 1
+    ? [...dialogs[0].innerText.matchAll(/^\s*(\d{1,3})\s*\/\s*(\d{1,3})\s+pages\s*$/gim)] : [];
+  const counter = counters.length === 1 && +counters[0][1] > 0 && +counters[0][1] <= +counters[0][2]
+    ? counters[0][1] : undefined;
+  const number = counter || active.match(step)?.[1] || titles.match(step)?.[1] ||
     (numbers.length === 1 ? numbers[0].match(step)?.[1] : undefined);
   const interview = /\binterview\b/i.test(titles) ||
     [...document.querySelectorAll('button,iframe')].some(el => visible(el) &&

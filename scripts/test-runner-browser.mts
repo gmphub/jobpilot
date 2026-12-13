@@ -17,6 +17,12 @@ try {
   assert.equal(await page.evaluate(APPLY_TAG_SCRIPT), 'submit-present');
   await page.setContent('<label>Email<input type="email"></label>');
   assert.equal(await page.evaluate(APPLICATION_PAGE_SCRIPT), true);
+  await page.setContent('<div role="dialog"><p>3/6 pages</p><p>Work experience</p><button>Next</button></div>');
+  const workStep = await stepKey(page);
+  await page.setContent('<div role="dialog"><p>3/6 pages</p><p>Required</p><button disabled>Next</button></div>');
+  assert.equal(await stepKey(page), workStep);
+  await page.setContent('<div role="dialog"><p>4/6 pages</p><p>Education</p><button>Next</button></div>');
+  assert.equal(await waitForTransition(page, workStep, 1200), true);
   // Background pagination must never advance while an application dialog is open.
   await page.setContent(`<button onclick="window.wrong=true">Next</button>
     <div role="dialog"><h2>Additional questions</h2>

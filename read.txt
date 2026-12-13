@@ -153,3 +153,5 @@ Runner workflow (PR #174, 2026-12-13)
 - Avoid repeated clicks on an unchanged form. Leave ambiguous controls and interviews to the applicant. Validate with test-runner-browser.mts and test-runner-cli.mts before handoff.
 
 Runner review regression: pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts (four-page local fixture, no live submission).
+
+Run pnpm exec tsx scripts/test-runner-browser.mts to verify same-URL dialog counters and unchanged-page validation.
