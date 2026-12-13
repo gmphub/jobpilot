@@ -23,6 +23,7 @@ import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, selectDefault
 import { buildExtrasScript } from './extras.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
+import { atInterview, observeProgress } from './progress.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
 import { applyOutcomeToBackup, type RunnerOutcome } from './outcome.mts';
@@ -288,6 +289,7 @@ async function detectStep(page: import('playwright').Page, ats: string): Promise
 
 /** Click a Next/Continue button (never Submit). */
 export async function clickNext(page: import('playwright').Page, ats: string): Promise<'review' | 'next' | 'none'> {
+  if (await atInterview(page)) return 'none';
   const config = {
     submitSelectors: submitSelectors(ats),
     submitTexts: submitTexts(),
@@ -508,6 +510,7 @@ async function main(): Promise<void> {
   });
   try {
     const page = context.pages()[0] ?? (await context.newPage());
+    if (args.supervise) await observeProgress(page);
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
     await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
@@ -567,6 +570,7 @@ async function main(): Promise<void> {
     }
 
     const fill = async () => {
+      if (await atInterview(page)) return;
       const report = await fillFrames(page, ats, filledFields, cv);
       const extras = await fillExtras(page, answers, coverLetter, selectDefaultsFromProfile(profile));
       if (extras.coverLetter && extras.coverLetter !== 'none') console.log('Cover letter:', extras.coverLetter);
@@ -640,6 +644,7 @@ async function main(): Promise<void> {
             evidence = confirmationEvidence(text) ?? null;
             break;
           }
+          if (await atInterview(page)) continue;
           if ((await detectStep(page, ats).catch(() => 'none')) === 'review') {
             sawReview = true;
             reviewUrl = page.url();

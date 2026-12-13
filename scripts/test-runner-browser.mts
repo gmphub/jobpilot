@@ -1,3 +1,4 @@
+import { observeProgress, atInterview } from '../runner/progress.mts';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { buildExtrasScript } from '../runner/extras.mts';
@@ -68,6 +69,30 @@ try {
   await page.getByText('Submit application').click();
   for (let i = 0; i < 50 && !submissions; i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(submissions, 1, 'trusted submit click is observed');
+  const live = await browser.newPage();
+  const events: string[] = [];
+  await live.setContent('<h1>Step 1 Profile</h1><input value="private"><button><span>Next</span></button>');
+  await observeProgress(live, message => events.push(message));
+  await live.locator('span').click();
+  await live.waitForTimeout(600);
+  assert.deepEqual(events, ['Stage: Step 1 profile', 'Next clicked (trusted)']);
+  await live.evaluate(() => {
+    document.querySelector('button')!.onclick = () => {
+      document.body.innerHTML = '<h1>Step 2 Voice Interview</h1><button>Continue</button>';
+    };
+  });
+  assert.equal(await clickNext(live, 'generic'), 'next');
+  for (let i = 0; i < 50 && events.length < 5; i++) await live.waitForTimeout(30);
+  assert.equal(events[2], 'Next clicked (scripted)');
+  assert.equal(events[3], 'Stage changed: Step 1 profile → Step 2 interview');
+  assert.match(events[4], /paused/);
+  assert.equal(await atInterview(live), true);
+  assert.equal(await clickNext(live, 'generic'), 'none');
+  await live.goto('data:text/html,<h1>Step 3 Review</h1><button>Submit application</button>');
+  for (let i = 0; i < 50 && events.length < 6; i++) await live.waitForTimeout(30);
+  assert.equal(events[5], 'Stage changed: Step 2 interview → Step 3 review');
+  console.log(events);
+  await live.close();
   const stalledFrame = { evaluate: () => new Promise(() => {}) };
   const started = Date.now();
   const stalledReport = await fillWidgetsWithPlaywright({ frames: () => [stalledFrame] } as never, {});

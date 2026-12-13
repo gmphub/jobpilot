@@ -341,3 +341,6 @@ Next in priority order:
 - Do not put Firebase service-account credentials in the client or repository.
 - Treat the user's CV and application history as sensitive personal data.
 - Verify current Firebase Console instructions instead of relying on old menu names.
+
+### PR #174 · Supervised application progress
+Previously a manual Next click left no runner evidence. Supervised runs now log trusted and scripted clicks separately from observed stage changes. Interview detection pauses subsequent fills and Next attempts. These events are terminal-only and never count as submissions. Chromium fixtures cover a stalled click, same-page interview and navigation to review. Runner tests and typecheck passed. Live Rise verification is pending on a fresh run. Check the profile log, click Next once, then verify the interview pause before proceeding manually.
