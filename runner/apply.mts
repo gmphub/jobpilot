@@ -354,6 +354,15 @@ export const SUBMISSION_OBSERVER = `(function(){
         }, true);
       })()`;
 
+/** Identifies the visible form step without collecting entered values. */
+export const FORM_STATE_SCRIPT = String.raw`(function(){
+var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
+var fields=[].slice.call(document.querySelectorAll('input:not([type=hidden]),textarea,select')).filter(visible);
+var headings=[].slice.call(document.querySelectorAll('h1,h2,h3')).filter(visible).map(function(el){return (el.innerText||'').trim();});
+var buttons=[].slice.call(document.querySelectorAll('button,input[type=submit],[role=button]')).filter(visible).map(function(el){return (el.innerText||el.value||'').trim();});
+return {step:JSON.stringify([location.href,headings,fields.map(function(el){return [el.tagName,el.type||'',el.name||'',el.id||'',el.placeholder||''];}),buttons]),hasFields:fields.length>0};
+})()`;
+
 /** Is this a job/application page rather than a dashboard or settings screen? */
 export const APPLICATION_PAGE_SCRIPT = String.raw`(function(){
 var fields=[].slice.call(document.querySelectorAll('input,textarea,select'));
@@ -606,6 +615,7 @@ async function main(): Promise<void> {
       const filledAt = new Set<string>([beforeUrl]);
       const appliedAt = new Set<string>();
       const advancedAt = new Set<string>();
+      const filledSteps = new Set<string>();
       let confirmed = false;
       let submissionObserved = false;
       let confirmationAlreadyPresent = false;
@@ -659,23 +669,31 @@ async function main(): Promise<void> {
               if (clickedApply) {
                 filledAt.add(afterApply);
                 await fill();
+                const state = await page.evaluate(FORM_STATE_SCRIPT) as { step: string };
+                filledSteps.add(state.step);
               }
             }
           }
           if (!sawReview) {
-            // Walk multi-step forms: click Next once per distinct page state, never Submit.
-            const signature = await page
-              .evaluate(() => `${location.href}|${document.querySelectorAll('input,textarea,select').length}|${(document.body?.innerText ?? '').length}`)
-              .catch(() => '');
-            if (signature && !advancedAt.has(signature)) {
-              advancedAt.add(signature);
+            // Same-URL applications can replace the entire form without navigation.
+            let state = await page.evaluate(FORM_STATE_SCRIPT) as { step: string; hasFields: boolean };
+            if (state.hasFields && !filledSteps.has(state.step)) {
+              await fill();
+              state = await page.evaluate(FORM_STATE_SCRIPT) as { step: string; hasFields: boolean };
+              filledSteps.add(state.step);
+            }
+            if (state.step && !advancedAt.has(state.step)) {
               const action = await clickNext(page, ats).catch(() => 'none');
-              if (action === 'review') sawReview = true;
+              // A disabled Next button may become enabled later; retry it on the next poll.
+              if (action === 'review') { advancedAt.add(state.step); sawReview = true; }
               else if (action === 'next') {
+                advancedAt.add(state.step);
                 await page.waitForLoadState('domcontentloaded').catch(() => undefined);
                 await wait(1200);
                 await page.waitForSelector('input,textarea,select', { timeout: 15_000 }).catch(() => undefined);
                 await fill();
+                const nextState = await page.evaluate(FORM_STATE_SCRIPT) as { step: string };
+                filledSteps.add(nextState.step);
               }
             }
           }

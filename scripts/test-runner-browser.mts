@@ -4,7 +4,7 @@ import { buildExtrasScript } from '../runner/extras.mts';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { selectDefaultsFromProfile } from '../runner/input.mts';
 import { fillWidgetsWithPlaywright } from '../runner/widgetRunner.mts';
-import { APPLY_TAG_SCRIPT, APPLICATION_PAGE_SCRIPT, SUBMISSION_OBSERVER, clickNext, fillSkillTags, stepScript } from '../runner/apply.mts';
+import { APPLY_TAG_SCRIPT, APPLICATION_PAGE_SCRIPT, SUBMISSION_OBSERVER, FORM_STATE_SCRIPT, clickNext, fillSkillTags, stepScript } from '../runner/apply.mts';
 
 const browser = await chromium.launch({ headless: true });
 try {
@@ -51,6 +51,14 @@ try {
   assert.equal(await page.locator('input').inputValue(), 'Test');
   assert.equal(await page.getByText('JobPilot autofill').count(), 0, 'runner does not cover the application');
   assert.ok(await page.evaluate(() => (window as any).__jobpilotAutofillReport), 'report remains available');
+  await page.setContent('<h1>Profile</h1><input placeholder="Name"><button disabled>Next</button>');
+  const firstStep = await page.evaluate(FORM_STATE_SCRIPT) as { step: string };
+  assert.equal(await clickNext(page, 'generic'), 'none');
+  await page.locator('button').evaluate((button) => { (button as HTMLButtonElement).disabled = false; });
+  assert.equal(await clickNext(page, 'generic'), 'next', 'retry a Next button after it becomes enabled');
+  await page.setContent('<h1>Interview</h1><input placeholder="Question"><button>Next</button>');
+  const secondStep = await page.evaluate(FORM_STATE_SCRIPT) as { step: string };
+  assert.notEqual(firstStep.step, secondStep.step, 'same-URL forms have distinct step identities');
   let submissions = 0;
   await page.exposeBinding('__jobpilotSubmission', () => { submissions += 1; });
   await page.setContent('<button type=button>Next</button><button type=button>Submit application</button>');
