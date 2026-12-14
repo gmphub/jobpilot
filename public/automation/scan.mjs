@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { fetchLinkedInAlertJobs, linkedInConfigFromEnv } from './linkedin-alerts.mjs';
 
 const args = process.argv.slice(2);
 const argValue = (name, fallback) => {
@@ -722,6 +723,23 @@ async function main() {
     if (result.status === 'fulfilled') jobs.push(...result.value);
     else errors.push(`${name}: ${result.reason?.message ?? result.reason}`);
   });
+
+  // Optional: LinkedIn job-alert emails from Gmail. Skipped silently unless the
+  // GMAIL_* secrets are configured; a failure here never blocks the other sources.
+  const linkedInConfig = linkedInConfigFromEnv(process.env);
+  if (linkedInConfig) {
+    try {
+      const { jobs: alertJobs, stats } = await fetchLinkedInAlertJobs(linkedInConfig);
+      for (const job of alertJobs) {
+        if (!relevant(job.title)) continue;
+        const scope = detectScope(job.description, job.location);
+        jobs.push({ ...job, remoteScope: scope.scope, remoteEvidence: scope.evidence });
+      }
+      console.log(`LinkedIn alerts: ${stats.messages} emails -> ${stats.entries} unique jobs.`);
+    } catch (error) {
+      errors.push(`LinkedIn alerts: ${error?.message ?? error}`);
+    }
+  }
 
   const scored = dedupe(jobs)
     .map((job) => ({ ...job, ...scoreJob(job) }))

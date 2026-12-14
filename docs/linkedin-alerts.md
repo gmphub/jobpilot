@@ -1,0 +1,47 @@
+# LinkedIn job alerts → JobPilot feed
+
+The hourly scan (`public/automation/scan.mjs`) can also read LinkedIn **job-alert emails** from a Gmail
+mailbox and add those jobs to the same scored feed the app already reads. Issue #183 tracks the OAuth setup.
+
+What is kept: title, company, location, canonical `https://www.linkedin.com/jobs/view/<id>` link.
+What is never stored or published: email bodies, senders, recipients. (The feed branch is public.)
+The alert email has no job description, so scoring leans on title/company/location; open the LinkedIn link for the full text.
+
+## One-time setup
+
+1. **Google Cloud → Google Auth Platform**
+   - *Audience*: add `profgmpintus@gmail.com` and `gmpintus@gmail.com` as **Test users**.
+   - *Data access*: add scope `.../auth/gmail.readonly` (read-only is all the importer needs).
+   - **Refresh-token lifetime:** while the app is in *Testing*, Google expires refresh tokens after **7 days**
+     (the importer then fails with `invalid_grant`). For a permanent setup, move the app to **In production**
+     (it stays "unverified" with a warning screen, which is fine for your own account).
+2. **Credentials → Create credentials → OAuth client ID → type "Desktop app"**. Desktop clients accept any
+   loopback port (a Web client cannot, which is the likely second error after the 403 in #183).
+3. Mint a token (opens nothing; prints a URL):
+   ```bash
+   GMAIL_CLIENT_ID=... GMAIL_CLIENT_SECRET=... node scripts/gmail-refresh-token.mjs
+   ```
+   Sign in as the mailbox that **receives** the LinkedIn alerts, approve read-only access, copy the printed token.
+4. Store three repository secrets: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`
+   (`gh secret set NAME`). Without them the importer is skipped silently.
+5. Dry run locally to check the parsing against your real emails:
+   ```bash
+   GMAIL_CLIENT_ID=... GMAIL_CLIENT_SECRET=... GMAIL_REFRESH_TOKEN=... node public/automation/linkedin-alerts.mjs --dry-run
+   ```
+   Each line is `title | company | location | url`. If titles/companies look wrong, paste a real alert email
+   (redacted) into `scripts/test-linkedin-alerts.mts` as a fixture and adjust the parser in `linkedin-alerts.mjs`.
+
+## Tuning
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `GMAIL_ALERT_QUERY` | `(label:linkedin-jobs OR from:linkedin.com) newer_than:3d` | Gmail search used to find alert emails |
+| `GMAIL_ALERT_DAYS` | `3` | Lookback when the default query is used (max 30) |
+
+A Gmail filter that labels alerts `linkedin-jobs` is optional; the `from:linkedin.com` fallback finds them anyway,
+and the importer ignores any message whose sender is not `@linkedin.com`.
+
+## Safety notes
+- The token is read-only (`gmail.readonly`): it cannot send, modify or delete mail.
+- The importer only calls the Gmail `messages.list` / `messages.get` and Google token endpoints.
+- Failures never block the other sources; they appear under "Source errors" in the digest.
