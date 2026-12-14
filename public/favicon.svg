@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#F6F2EA"/>
-  <rect x="10" y="10" width="44" height="44" fill="#14110F"/>
-  <rect x="19" y="19" width="20" height="26" fill="#F6F2EA"/>
-  <path d="M39 19 h-7 l7 7 z" fill="#D9D2C5"/>
-  <circle cx="45" cy="45" r="4" fill="#E4572E"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="GMP JobPilot">
+  <circle cx="40" cy="40" r="40.0" fill="#FFFF00" />
+  <rect x="33.25" y="4.0" width="6.25" height="71.75" fill="#000000" />
+  <rect x="33.25" y="4.0" width="11.75" height="6.25" fill="#000000" />
+  <rect x="33.25" y="36.75" width="11.75" height="6.25" fill="#000000" />
 </svg>
