@@ -155,3 +155,5 @@ Runner workflow (PR #174, 2026-12-13)
 Runner review regression: pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts (four-page local fixture, no live submission).
 
 Run pnpm exec tsx scripts/test-runner-browser.mts to verify same-URL dialog counters and unchanged-page validation.
+
+2026-12-14 — Start the selected-job desktop runner with pnpm run selected. Only Select & submit grants one job-specific authorization. Run pnpm exec tsx scripts/test-selected.mts with simulated employers. Keep the dedicated profile and receipts private.

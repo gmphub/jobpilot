@@ -1,10 +1,22 @@
 # JobPilot application runner (desktop)
 
-Local Playwright runner that opens an ATS application page in **your own browser profile**, injects
+The preparation command `pnpm apply` opens an ATS application page in **your own browser profile**, injects
 the same autofill program as the JobPilot bookmarklet, attaches the CV you pick, prints a
 filled/missing report and **stops before Submit**. You review the form and submit yourself.
 
 The runner uses its own persistent Chrome/Edge profile directory, which may contain browser-managed credentials and session cookies. In supervised mode you click Submit yourself. In interactive mode, `--allow-submit` offers a typed `submit` command that clicks it after review.
+
+## Send one selected application
+
+Run `pnpm run selected` with Edge and the project dependencies installed. Set `JOBPILOT_PROFILE` to an existing **dedicated runner** profile if you use one. Never point it at your everyday browser. Sign into JobPilot in the window marked **Submission runner connected**. Use only sites that permit this workflow.
+
+1. Open a job's Application Assistant. A direct LinkedIn jobs/view, Lever, Greenhouse or Ashby posting is required. Check the company, role, CV filename and contact information.
+2. Confirm the candidate fields and required checks. Saving, opening a form and approving preparation cannot trigger submission.
+3. **Select & submit** authorizes exactly one send. Keep the JobPilot page open. The runner opens the employer form and proceeds as soon as the requirements are satisfied. On LinkedIn it advances English Easy Apply dialogs and checks the final review. On the other sites it watches for a supported form with the matching attached résumé. Open the application section if necessary. It can attach a selected PDF up to 10 MiB to an unambiguous résumé input. Complete required questions yourself. Never press Submit in parallel. There is no final approval prompt.
+4. Closing the form before sending stops preparation. The runner waits up to ten minutes. A different posting, login wall, interview, missing data, changed CV or ambiguous control can prevent sending. Rise remains deferred.
+5. The runner reserves the posting on disk before clicking. A fresh confirmation within 30 seconds moves the job to Applied and adds a follow-up. Uncertain attempts remain locked. Check the employer record manually. Never delete the profile to force a retry. The local receipts folder contains private job references and evidence. Reloading can read receipts but cannot replay a send.
+
+Test with `pnpm exec tsx scripts/test-selected.mts`. Browser requests are intercepted in an isolated profile. No real application is sent.
 
 ## Requirements
 

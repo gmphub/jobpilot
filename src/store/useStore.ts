@@ -367,6 +367,7 @@ interface StoreActions {
   upsertCv: (cv: CVAsset) => void;
   updateCv: (id: string, patch: Partial<CVAsset>) => void;
   removeCv: (id: string) => void;
+  recordReceipt: (receipt: import('../lib/selectedSubmission').Receipt) => void;
   createApplicationDraft: (draft: ApplicationDraft) => void;
   updateApplicationDraft: (id: string, patch: Partial<ApplicationDraft>) => void;
   getPrep: (jobId: string) => InterviewPrep;
@@ -622,6 +623,31 @@ export const useStore = create<Store>()(
       removeCv: (id) => set((state) => state.cvs.length <= 1 ? state : {
         cvs: state.cvs.filter((cv) => cv.id !== id),
         deletedCvIds: Array.from(new Set([...(state.deletedCvIds ?? []), id]))
+      }),
+
+      recordReceipt: (receipt) => set((state) => {
+        const { jobId, draftId, id, url, result, message, at } = receipt;
+        const draft = state.applicationDrafts[draftId];
+        const job = state.jobs.find(j => j.id === jobId);
+        if (!job || !draft || draft.jobId !== jobId || draft.sendAttempt?.id !== id ||
+            draft.sendAttempt.status !== 'pending' || draft.sendAttempt.url !== url || job.url !== url) return state;
+        const confirmed = result === 'confirmed';
+        const label = confirmed ? 'Application confirmed by employer site' :
+          result === 'uncertain' ? 'Submission uncertain — verify before retrying' : 'Stopped before submission';
+        const updated: ApplicationDraft = {
+          ...draft, sendAttempt: { id, url, status: result, message },
+          state: confirmed ? 'confirmed' : result === 'uncertain' ? 'submission-uncertain' : draft.state,
+          updatedAt: new Date().toISOString(),
+          evidence: [...draft.evidence, { id, kind: result === 'blocked' ? 'browser' : 'confirmation',
+            source: 'browser', confidence: confirmed ? 'high' : 'low', capturedAt: at, label, value: message, reference: url }]
+        };
+        const jobs = confirmed ? state.jobs.map(j => j.id !== jobId ? j : withUserJobMutation(j, updated.updatedAt, {
+          status: ['interview', 'offer', 'rejected'].includes(j.status) ? j.status : 'applied',
+          applicationUrl: url, applicationUpdatedAt: at,
+          followUpAt: j.followUpAt ?? new Date(Date.parse(at) + 14 * 86400000).toISOString(),
+          timeline: [...j.timeline, { id, date: at, label }]
+        })) : state.jobs;
+        return { applicationDrafts: { ...state.applicationDrafts, [draftId]: updated }, jobs };
       }),
 
       createApplicationDraft: (draft) => set((state) => ({

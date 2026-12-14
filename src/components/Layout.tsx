@@ -31,6 +31,23 @@ const TITLES: Record<string, string> = {
 
 export function Layout() {
   const location = useLocation();
+  const drafts = useStore(s => s.applicationDrafts);
+  useEffect(() => {
+    const read = window.jobPilotReceipt;
+    if (!read) return;
+    const pending = Object.values(drafts).filter(d => d.sendAttempt?.status === 'pending');
+    if (!pending.length) return;
+    const recover = () => {
+      for (const draft of pending) {
+        void read(draft.sendAttempt!.id).then(receipt => {
+          if (receipt) useStore.getState().recordReceipt(receipt);
+        }).catch(() => undefined);
+      }
+    };
+    recover();
+    const timer = window.setInterval(recover, 5000);
+    return () => window.clearInterval(timer);
+  }, [drafts]);
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const settings = useStore((state) => state.settings);
@@ -153,6 +170,7 @@ export function Layout() {
         <div className="sidebar-foot">
           LOCAL-FIRST · v1.1
           <br />
+          {window.jobPilotSend && <strong style={{ display: 'block' }}>Submission runner connected</strong>}
           {firebaseUser ? 'Workspace sync is active for this account.' : 'Your workspace stays local until you sign in.'}
         </div>
       </aside>

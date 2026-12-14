@@ -4,6 +4,10 @@ A local-first job-search workspace for fully remote Learning Experience Design (
 
 Built for a Europe-based, fully remote Learning Experience Design search — local-first, private by default, and explicit about everything your data does and does not leave the device.
 
+## One-job submission
+
+Launch the [desktop runner](runner/README.md) with `pnpm run selected`. In its JobPilot tab, **Select & submit** authorizes one named application. The runner sends automatically when ready and records a confirmed receipt in Pipeline. A missing receipt never triggers an automatic retry. Browser-only sessions can still prepare applications. Use automation only where the site permits it.
+
 ## What it does
 
 The app covers eleven connected areas. The **dashboard** shows the strongest new roles, pipeline totals and follow-ups due. The **feed** aggregates Remotive, Jobicy, Arbeitnow, Remote OK and We Work Remotely through one normalised model, with filters for keyword, source, remote scope, seniority, date and minimum score. Every listing shows title, company, remote evidence, salary if stated, source, date and a link to the original.
