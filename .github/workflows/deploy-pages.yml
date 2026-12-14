@@ -41,6 +41,10 @@ jobs:
 
       - name: Generate static job feed
         run: node public/automation/scan.mjs --min-score 0 --out public/automation
+        env:
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
 
       - name: Build production bundle
         run: pnpm build
