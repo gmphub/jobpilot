@@ -422,9 +422,12 @@ export const useStore = create<Store>()(
         const state = get();
         const scored = rescoreJobs(incoming, state.profile, { remoteOnly: state.profile.remoteOnly });
         const existing = new Map(state.jobs.map((job) => [job.id, job]));
+        // Jobs the owner removed stay removed: a scan that still lists them must not re-add them.
+        const removedIds = new Set(state.deletedJobIds ?? []);
         let added = 0;
         let updated = 0;
         for (const job of scored) {
+          if (removedIds.has(job.id)) continue;
           const roleKey = `${normalize(job.company)}|${normalize(job.title)}`;
           const previous = existing.get(job.id) ?? [...existing.values()].find((item) => `${normalize(item.company)}|${normalize(item.title)}` === roleKey);
           if (previous) {
