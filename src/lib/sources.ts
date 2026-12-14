@@ -581,14 +581,27 @@ interface ScheduledFeedJob {
 // file (raw GitHub allows CORS) when the deployed copy is missing or stale.
 const SCHEDULED_FEED_BRANCH_URL = 'https://raw.githubusercontent.com/gmphub/jobpilot/automation/scheduled-feed/public/automation/jobs.json';
 
+export interface ScheduledFeedHealth {
+  generatedAt?: string;
+  sources: { name: string; status: 'ok' | 'error'; count?: number; emails?: number; entries?: number; message?: string }[];
+}
+
+let lastScheduledFeedHealth: ScheduledFeedHealth | undefined;
+
+/** Health snapshot of the most recent scheduled-feed read (after scanSources). */
+export function getScheduledFeedHealth(): ScheduledFeedHealth | undefined {
+  return lastScheduledFeedHealth;
+}
+
 async function fetchScheduledFeed(): Promise<Job[]> {
   if (typeof window === 'undefined') return [];
   const baseUrl = import.meta.env.BASE_URL || '/';
   const basePath = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   const localUrl = new URL(`${basePath}automation/jobs.json`, window.location.origin).toString();
-  const data = await getJson<{ jobs?: ScheduledFeedJob[] }>(localUrl).catch(() =>
-    getJson<{ jobs?: ScheduledFeedJob[] }>(SCHEDULED_FEED_BRANCH_URL)
+  const data = await getJson<{ jobs?: ScheduledFeedJob[]; generatedAt?: string; sources?: ScheduledFeedHealth['sources'] }>(localUrl).catch(() =>
+    getJson<{ jobs?: ScheduledFeedJob[]; generatedAt?: string; sources?: ScheduledFeedHealth['sources'] }>(SCHEDULED_FEED_BRANCH_URL)
   );
+  lastScheduledFeedHealth = { generatedAt: data.generatedAt, sources: data.sources ?? [] };
   return (data.jobs ?? []).flatMap((item, index) => {
     if (!item.title || !item.url || !item.description) return [];
     const id = item.id || item.url || String(index);

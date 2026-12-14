@@ -726,6 +726,10 @@ async function main() {
 
   // Optional: LinkedIn job-alert emails from Gmail. Skipped silently unless the
   // GMAIL_* secrets are configured; a failure here never blocks the other sources.
+  // The result is published in jobs.json as source health so the app can show
+  // when the Gmail token has expired (refresh tokens die every 7 days while the
+  // OAuth app is in Testing).
+  let linkedInHealth = null;
   const linkedInConfig = linkedInConfigFromEnv(process.env);
   if (linkedInConfig) {
     try {
@@ -736,8 +740,11 @@ async function main() {
         jobs.push({ ...job, remoteScope: scope.scope, remoteEvidence: scope.evidence });
       }
       console.log(`LinkedIn alerts: ${stats.messages} emails -> ${stats.entries} unique jobs.`);
+      linkedInHealth = { name: 'LinkedIn alert', status: 'ok', emails: stats.messages, entries: stats.entries };
     } catch (error) {
-      errors.push(`LinkedIn alerts: ${error?.message ?? error}`);
+      const message = error?.message ?? String(error);
+      errors.push(`LinkedIn alerts: ${message}`);
+      linkedInHealth = { name: 'LinkedIn alert', status: 'error', message };
     }
   }
 
@@ -746,8 +753,20 @@ async function main() {
     .filter((job) => job.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score);
 
+  // Per-source health for the app: counts from this scan plus the LinkedIn
+  // token state above, so the UI can flag an expired Gmail credential.
+  const sourceCounts = new Map();
+  for (const job of scored) {
+    if (linkedInHealth && job.source === linkedInHealth.name) continue; // already reported with token state above
+    sourceCounts.set(job.source, (sourceCounts.get(job.source) ?? 0) + 1);
+  }
+  const sourceHealth = [...sourceCounts.entries()]
+    .map(([name, count]) => ({ name, status: 'ok', count }))
+    .sort((a, b) => b.count - a.count);
+  if (linkedInHealth) sourceHealth.unshift(linkedInHealth);
+
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUT_DIR, 'jobs.json'), JSON.stringify({ generatedAt: new Date().toISOString(), count: scored.length, jobs: scored }, null, 2));
+  fs.writeFileSync(path.join(OUT_DIR, 'jobs.json'), JSON.stringify({ generatedAt: new Date().toISOString(), count: scored.length, sources: sourceHealth, jobs: scored }, null, 2));
   fs.writeFileSync(path.join(OUT_DIR, 'digest.md'), digest(scored, errors));
 
   console.log(`Scanned ${jobs.length} relevant roles; ${scored.length} above score ${MIN_SCORE}.`);

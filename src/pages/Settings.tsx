@@ -6,6 +6,7 @@ import { downloadJson } from '../lib/export';
 import { buildAutofillBookmarklet } from '../lib/bookmarklet';
 import { toast } from '../components/Toast';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
+import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
 
 export function Settings() {
   const profile = useStore((state) => state.profile);
@@ -149,6 +150,7 @@ export function Settings() {
               }} />
             </label>
             <p className="hint mt-16">The feed refreshes every hour via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
+            <ScheduledFeedHealth report={lastScan} />
           </section>
 
           <section className="card card-pad">
