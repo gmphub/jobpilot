@@ -323,6 +323,16 @@ After progress instrumentation (0b55bbc), a pointer-only fixture reproduced a li
 ### PR #174 · Settings recovery
 Runner commit f0671c3 passed GitHub Actions run 49075000045. The isolated Settings test reproduced a missing second confirmation when selecting the same JSON backup after cancelling. Clearing the picker allows retry. The local browser test verifies cancellation, confirmed restore and persistence after reload without connecting to Firebase. It does not recover an overwritten cloud profile. Published and authenticated verification remains pending.
 
+## 📌 Addendum — 2026-12-14 (LinkedIn importer built, branch `feat/linkedin-gmail-importer`)
+
+Built on top of `feat/second-owner-account` (so it contains PR #184's commits; rebase onto main after #184 merges).
+- `public/automation/linkedin-alerts.mjs` — Gmail (read-only) → parse LinkedIn alert emails → canonical URL dedupe → feed shape.
+- `scan.mjs` calls it only when `GMAIL_CLIENT_ID/SECRET/REFRESH_TOKEN` are set; `job-scan.yml` passes the secrets.
+- `scripts/test-linkedin-alerts.mts` (added to quality-gates) — synthetic fixtures + mocked Gmail. Parsers are UNVERIFIED against real emails.
+- `scripts/gmail-refresh-token.mjs` — mints a gmail.readonly token with a Desktop client (PKCE). Replaces the `opencode auth login gws-default` dependency for CI.
+- `docs/linkedin-alerts.md` — setup. Watch the 7-day refresh-token expiry while the OAuth app is in Testing.
+- Remaining: user-side OAuth setup, real-email fixture, tune parser. Not run end-to-end against Google.
+
 ### 2026-12-13 · Recovery and supervised runner follow-up · PR #174
 On codex/runner-audit-fixes, 7768a33 addresses a reproduced rollback when the backup clock predates the remote copy. Changed profile and preference records receive a new timestamp on confirmed restore. Identical records retain their clock. Settings now warns about sync. The isolated browser test uses two Chromium contexts with in-memory Firebase adapters. It exercises transaction merge, deleted-job filtering, ignored pending snapshots, confirmed recovery and reload. No production account was changed. Do not equate this evidence with live Firebase verification.
 

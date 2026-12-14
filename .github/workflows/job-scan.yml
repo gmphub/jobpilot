@@ -47,6 +47,12 @@ jobs:
 
       - name: Scan public job APIs
         id: scan
+        env:
+          # Optional — LinkedIn job-alert emails via Gmail (read-only). Leave the
+          # secrets unset to skip. See docs/linkedin-alerts.md.
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
         run: |
           node public/automation/scan.mjs --min-score ${{ github.event.inputs.min_score || '40' }} --out data
           echo "jobs_count=$(jq '. | length' data/jobs.json)" >> $GITHUB_OUTPUT
