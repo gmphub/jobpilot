@@ -21,3 +21,9 @@ This file is kept for the record. Both open items are decided or tracked on #44.
    - Move OAuth app to **In production** so refresh tokens stop expiring every 7 days.
 
 Do not resume the Rise supervised run — the owner completed the interview and submission himself.
+## 2026-12-14 evening update — #183 OAuth DONE
+- Project fleet-ivy-517707-m1 is owned by profgmpintus@gmail.com (gmpintus has no console access — do not retry as gmpintus).
+- Test users: gmpintus@gmail.com + profgmpintus@gmail.com.
+- Desktop client `JobPilot Gmail Reader3`; secrets GMAIL_CLIENT_ID/SECRET/REFRESH_TOKEN set in repo.
+- Dry-run: 4 emails -> 13 unique jobs; scan.mjs integration verified locally.
+- App stays in Testing (owner decision). Token expires every 7 days -> re-mint via scripts/gmail-refresh-token.mjs (consent click) + gh secret set GMAIL_REFRESH_TOKEN when the action fails with invalid_grant.
