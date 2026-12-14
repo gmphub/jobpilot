@@ -313,6 +313,11 @@ export interface ScanReport {
   added: number;
   updated: number;
   sources: { name: string; status: 'ok' | 'error'; count: number; visibleCount?: number; message?: string }[];
+  /** Health of the hourly scheduled feed (GitHub Action), incl. the LinkedIn Gmail token state. */
+  scheduledFeed?: {
+    generatedAt?: string;
+    sources: { name: string; status: 'ok' | 'error'; count?: number; emails?: number; entries?: number; message?: string }[];
+  };
 }
 
 export type NotRelevantReason = 'role' | 'location' | 'language' | 'seniority' | 'compensation' | 'duplicate' | 'company' | 'other';

@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
 import { JOB_BOARDS } from '../lib/constants';
 import { toast } from '../components/Toast';
+import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
 import type { Job } from '../types';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -89,6 +90,7 @@ export function Automation() {
               board; try again later or enable the scheduled GitHub Action/n8n runner.
             </p>
           ) : null}
+          <ScheduledFeedHealth report={lastScan} />
         </div>
       ) : null}
 

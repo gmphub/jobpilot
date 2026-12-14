@@ -7,6 +7,7 @@ import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
+import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
 
 export function Dashboard() {
   const jobs = useStore((state) => state.jobs);
@@ -247,6 +248,7 @@ export function Dashboard() {
                     ))}
                   </tbody>
                 </table>
+                <ScheduledFeedHealth report={lastScan} />
                 <div className="mt-16">
                   <div className="mono mb-8">Provided source directory</div>
                   <div className="row wrap">

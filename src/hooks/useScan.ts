@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
-import { dedupeJobs, filterRelevant, scanSources } from '../lib/sources';
+import { dedupeJobs, filterRelevant, getScheduledFeedHealth, scanSources } from '../lib/sources';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import type { ScanReport } from '../types';
@@ -70,7 +70,8 @@ export function useScan() {
           count: result.jobs.length,
           visibleCount: retained.filter((job) => job.source === result.name).length,
           message: result.message
-        }))
+        })),
+        scheduledFeed: getScheduledFeedHealth()
       };
       recordScan(report);
       if (!silent) {
