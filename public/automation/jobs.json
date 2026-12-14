@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-13T19:54:07.617Z",
-  "count": 32,
+  "generatedAt": "2026-12-14T08:59:10.491Z",
+  "count": 34,
   "jobs": [
     {
       "id": "jobicy:168550",
@@ -59,38 +59,6 @@
         "onboarding",
         "education",
         "training"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "jobicy:168263",
-      "source": "Jobicy",
-      "title": "Learning Solutions Partner",
-      "company": "Skillsoft",
-      "location": "Germany",
-      "url": "https://jobicy.com/jobs/168263-learning-solutions-partner-2",
-      "postedAt": "2026-12-10T04:53:50+00:00",
-      "tags": [
-        "Sales",
-        "Full-Time"
-      ],
-      "description": "At Skillsoft , we believe skills fuel growth. Our mission is to empower every organization and every learner to turn constant change into continuous growth. As part of the team, your skills will help organizations understand what skills they have, what they need next, and how to apply them in ways that drive real performance and progress.\n\n Skillsoft is hiring an experienced Solutions Partner, who will play a critical role in Skillsoft’s Solutions go-to-market strategy across multiple markets enabling consistent, scalable solutioning while allowing for market-specific depth and specialization. In this role you will have the opportunity to be responsible for shaping, influencing, and co-designing the Customer’s full solution including platform, services, learning experience, and transformation outcomes by partnering closely with Sales, Customer Success, Professional Services, Product, and Marketing. \n\n Our Solutions Partners apply a structured consulting and discovery methodology to engage complex, multi-stakeholder buying committees and build executive conviction for enterprise-scale transformation. This role combines C-level consulting presence, deep Percipio platform expertise, and strong grounding in instructional design and adult learning principles to ensure that solutions are not only commercially compelling, but also instructionally sound, value and learner-centered, and outcome-driven. \n\n KEY RESPONSIBILITIES \n\n Strategic Discovery & Buying Committee Engagement \n\n \n• Apply a structured, repeatable methodology to engage complex buying committees across HR, Talent, Learning, IT, Data, and Executive leadership. \n\n• Experience in building executive-level business cases and value narratives that establish urgency, confidence, and alignment for large platform-led deals. \n\n• Manage client relationships, ensuring clear communication and understanding of their needs. \n\n• Surface business priorities, workforce challenges, readiness signals, and constraints to align stakeholders around a shared transformation narrative. \n\n \n Platform Solution Architecture \n\n \n• Influence and shape the entire end-to-end solution, including Skillsoft Percipio platform capabilities, professional services, learning strategy, experience design, and change enablement components. \n\n• Partner with Sales, Customer Success and Professional Services to design solutions that are commercially viable, instructionally effective, and operationally executable. \n\n• Ensure clear alignment between customer outcomes, platform capabilities, services scope, and measurable success criteria that enables executive-level business cases. \n\n \n HR Tech Ecosystem & Data Fluency \n\n \n• Act as a market SME on Percipio and its role within broader HR tech stacks, including HCM, LMS/LXP, talent, skills intelligence, and analytics platforms. \n\n• Identify data considerations (sources, quality, flows, governance) that influence skills visibility, analytics, personalization, and measurement. \n\n• Ensure solution designs reflect realistic integration and data maturity assumptions. \n\n \n Adult Learning, Instructional Design & Learning Experience Integration \n\n \n• Provide strong consulting expertise to guide clients in their learning and development strategies. \n\n• Experience in adult learning theory, instructional design, and learning experience design to inform solution recommendations and platform use cases. \n\n• Experience in proposing learning experiences are grounded in evidence-based principles such as relevance, application, practice, personalization, and flow of work. \n\n• Influence how Percipio is positioned as a learning and experience engine, not just a content or technology platform, ensuring solutions support sustained behavior change and performance impact. \n\n \n Talent, Workforce & Transformation Consulting \n\n \n• Experience in acting as a trusted advisor to senior leaders on talent, workforce capability, skills, and organizational transformation challenges. \n\n• Conduct deep diag",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "worldwide",
-      "score": 86,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Instructional design",
-        "Learning experience design",
-        "Adult learning",
-        "LMS",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "design",
-        "customer",
-        "instructional",
-        "adult"
       ],
       "missingKeywords": []
     },
@@ -209,6 +177,38 @@
         "training",
         "rise",
         "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "jobicy:168263",
+      "source": "Jobicy",
+      "title": "Learning Solutions Partner",
+      "company": "Skillsoft",
+      "location": "Germany",
+      "url": "https://jobicy.com/jobs/168263-learning-solutions-partner-2",
+      "postedAt": "2026-12-10T04:53:50+00:00",
+      "tags": [
+        "Sales",
+        "Full-Time"
+      ],
+      "description": "At Skillsoft , we believe skills fuel growth. Our mission is to empower every organization and every learner to turn constant change into continuous growth. As part of the team, your skills will help organizations understand what skills they have, what they need next, and how to apply them in ways that drive real performance and progress.\n\n Skillsoft is hiring an experienced Solutions Partner, who will play a critical role in Skillsoft’s Solutions go-to-market strategy across multiple markets enabling consistent, scalable solutioning while allowing for market-specific depth and specialization. In this role you will have the opportunity to be responsible for shaping, influencing, and co-designing the Customer’s full solution including platform, services, learning experience, and transformation outcomes by partnering closely with Sales, Customer Success, Professional Services, Product, and Marketing. \n\n Our Solutions Partners apply a structured consulting and discovery methodology to engage complex, multi-stakeholder buying committees and build executive conviction for enterprise-scale transformation. This role combines C-level consulting presence, deep Percipio platform expertise, and strong grounding in instructional design and adult learning principles to ensure that solutions are not only commercially compelling, but also instructionally sound, value and learner-centered, and outcome-driven. \n\n KEY RESPONSIBILITIES \n\n Strategic Discovery & Buying Committee Engagement \n\n \n• Apply a structured, repeatable methodology to engage complex buying committees across HR, Talent, Learning, IT, Data, and Executive leadership. \n\n• Experience in building executive-level business cases and value narratives that establish urgency, confidence, and alignment for large platform-led deals. \n\n• Manage client relationships, ensuring clear communication and understanding of their needs. \n\n• Surface business priorities, workforce challenges, readiness signals, and constraints to align stakeholders around a shared transformation narrative. \n\n \n Platform Solution Architecture \n\n \n• Influence and shape the entire end-to-end solution, including Skillsoft Percipio platform capabilities, professional services, learning strategy, experience design, and change enablement components. \n\n• Partner with Sales, Customer Success and Professional Services to design solutions that are commercially viable, instructionally effective, and operationally executable. \n\n• Ensure clear alignment between customer outcomes, platform capabilities, services scope, and measurable success criteria that enables executive-level business cases. \n\n \n HR Tech Ecosystem & Data Fluency \n\n \n• Act as a market SME on Percipio and its role within broader HR tech stacks, including HCM, LMS/LXP, talent, skills intelligence, and analytics platforms. \n\n• Identify data considerations (sources, quality, flows, governance) that influence skills visibility, analytics, personalization, and measurement. \n\n• Ensure solution designs reflect realistic integration and data maturity assumptions. \n\n \n Adult Learning, Instructional Design & Learning Experience Integration \n\n \n• Provide strong consulting expertise to guide clients in their learning and development strategies. \n\n• Experience in adult learning theory, instructional design, and learning experience design to inform solution recommendations and platform use cases. \n\n• Experience in proposing learning experiences are grounded in evidence-based principles such as relevance, application, practice, personalization, and flow of work. \n\n• Influence how Percipio is positioned as a learning and experience engine, not just a content or technology platform, ensuring solutions support sustained behavior change and performance impact. \n\n \n Talent, Workforce & Transformation Consulting \n\n \n• Experience in acting as a trusted advisor to senior leaders on talent, workforce capability, skills, and organizational transformation challenges. \n\n• Conduct deep diag",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "worldwide",
+      "score": 85,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "Instructional design",
+        "Learning experience design",
+        "Adult learning",
+        "LMS",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "learning",
+        "design",
+        "customer",
+        "instructional",
+        "adult"
       ],
       "missingKeywords": []
     },
@@ -453,6 +453,31 @@
       "missingKeywords": []
     },
     {
+      "id": "jobicy:161737",
+      "source": "Jobicy",
+      "title": "Staff Backend Engineer, Performance Enablement",
+      "company": "GitLab",
+      "location": "Poland",
+      "url": "https://jobicy.com/jobs/161737-staff-backend-engineer-performance-enablement",
+      "postedAt": "2026-12-14T03:20:36+00:00",
+      "tags": [
+        "Software Engineering",
+        "Full-Time"
+      ],
+      "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the Fortune 100* trust GitLab to ship better, more secure software faster.\n\n The same principles built into our products are reflected in how our team works: we embrace AI as a core productivity multiplier, with all team members expected to incorporate AI into their daily workflows to drive efficiency, innovation, and impact. GitLab is where careers accelerate, innovation flourishes, and every voice is valued. Our high-performance culture is driven by our values and continuous knowledge exchange, enabling our team members to reach their full potential while collaborating with industry leaders to solve complex problems. Co-create the future with us as we build technology that transforms how the world develops software.\n\n * Fortune 500® is a registered trademark of Fortune Media IP Limited, used under license. Claim based on GitLab data. Fortune 100 refers to the top 20% ranked companies in the 2025 Fortune 500 list, published in June 2025. Fortune and Fortune Media IP Limited are not affiliated with, and do not endorse products or services of GitLab. \n\n An overview of this role\n\n As a Staff Backend Engineer in GitLab's Performance Enablement group, you'll define and build the self-serve platform that lets GitLab engineering teams own their performance. You'll give internal teams the tooling and guidance to run performance tests, analyze results, track trends, and meet their own performance requirements throughout the development lifecycle. We're a platform, not a consulting service: we build capabilities that teams use independently to deliver a reliable, performant GitLab to customers. In this hands-on technical leadership role, you'll work with the Engineering Manager to shape a multi-quarter vision and roadmap, bringing your performance engineering expertise to influence teams across research and development (R&D).\n\n Some examples of our projects in Performance Enablement :\n\n \n• Building reusable component-level testing, load testing, performance analysis, trend visibility, and artificial intelligence (AI)-assisted engineering skills\n\n• Enabling teams to test performance throughout the development lifecycle, from local development and continuous integration (CI) workflows through pre-release validation, including modular feature teams' own workflows\n\n \n What you’ll do\n\n \n• Define the team's technical vision and multi-quarter roadmap with the Engineering Manager, identify opportunities for impact across R&D, and advocate for technical priorities with stakeholders.\n\n• Design and build reusable platform capabilities for performance testing, analysis, reporting, and trend visibility, solving complex technical problems and shipping large capabilities with minimal guidance.\n\n• Turn lessons from early team engagements into reusable capabilities, documentation, and onboarding, measured by each new team needing less hands-on support than the last until teams can adopt the platform and manage their performance independently.\n\n• Coordinate with peer teams across Developer Experience, Infrastructure Platforms, and product groups to align priorities and timing.\n\n• Lead AI-first development practices in how we build and what we ship, including AI skills and agent-assisted performance workflows.\n\n• Mentor engineers in performance engineering, platform design, and technical decision-making.\n\n• Serve as a performance expert for other teams and provide technical guidance on initiatives spanning multiple groups.\n\n• Take part in on-call or operational support where your team's ownership model requires it.\n\n \n What you’ll bring\n\n \n• Staff-level backend or platform engineering experience, including setting technical direction across a team and the teams ar",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 77,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Learning analytics",
+        "Stakeholder management",
+        "Onboarding"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/crossover/jobs/ai-driven-learning-analyst-ukrainian-speaking",
       "source": "Himalayas",
       "title": "AI-Driven Learning Analyst - Ukrainian Speaking",
@@ -646,7 +671,7 @@
         "web3",
         "bitcoin"
       ],
-      "description": "Apply URL* \n https://hillside-assets.com/work/remoteok \n \n\nHILLSIDE ASSETS LIMITED is an international company working with digital assets, market research, and data-driven trading solutions. We are building a team of specialists who want to understand how markets operate in practice and develop professional skills in a real market environment.\n We are opening an Entry-Level Market Specialist position for candidates who are starting their career in the market space and are interested in analytics, market behavior, and structured decision-making. No prior professional experience is required â training and guidance are provided.\n\n Your Responsibilities\n • Assist in day-to-day market operations with mentor supervision.\n• Observe and support trading processes on digital asset markets.\n• Monitor price movements, liquidity, and market signals.\n• Collect and organize internal data related to market activity.\n• Review market news, indicators, and price charts.\n• Work with analytical platforms and internal tools.\n• Participate in team discussions and gradually develop market intuition.\n \n What We Offer\n • Opportunity to join an early-stage international company.\n• Fully remote work â no location restrictions.\n• Flexible workload.\n• Structured onboarding and practical learning from scratch.\n• Access to real market data and professional tools.\n• Step-by-step development with increasing responsibility over time.\n• Continuous support from experienced market specialists.\n \n Ideal Candidate\n • Has a strong interest in markets, digital assets, and financial analytics.\n• Is eager to learn and develop practical skills in a real market environment.\n• Comfortable working with numbers, data, and basic analytical tools.\n• Able to follow structured processes and mentor guidance.\n• Shows attention to detail and responsibility when working with information.\n• Can manage time independently in a remote work format.\n• Prior experience in trading is a plus, but not required.\n \n\nPlease mention the word **WILLING** and tag RMy40Mi4xNTcuOTI= when applying to show you read the job post completely (#RMy40Mi4xNTcuOTI=). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
+      "description": "Apply URL* \n https://hillside-assets.com/work/remoteok \n \n\nHILLSIDE ASSETS LIMITED is an international company working with digital assets, market research, and data-driven trading solutions. We are building a team of specialists who want to understand how markets operate in practice and develop professional skills in a real market environment.\n We are opening an Entry-Level Market Specialist position for candidates who are starting their career in the market space and are interested in analytics, market behavior, and structured decision-making. No prior professional experience is required â training and guidance are provided.\n\n Your Responsibilities\n • Assist in day-to-day market operations with mentor supervision.\n• Observe and support trading processes on digital asset markets.\n• Monitor price movements, liquidity, and market signals.\n• Collect and organize internal data related to market activity.\n• Review market news, indicators, and price charts.\n• Work with analytical platforms and internal tools.\n• Participate in team discussions and gradually develop market intuition.\n \n What We Offer\n • Opportunity to join an early-stage international company.\n• Fully remote work â no location restrictions.\n• Flexible workload.\n• Structured onboarding and practical learning from scratch.\n• Access to real market data and professional tools.\n• Step-by-step development with increasing responsibility over time.\n• Continuous support from experienced market specialists.\n \n Ideal Candidate\n • Has a strong interest in markets, digital assets, and financial analytics.\n• Is eager to learn and develop practical skills in a real market environment.\n• Comfortable working with numbers, data, and basic analytical tools.\n• Able to follow structured processes and mentor guidance.\n• Shows attention to detail and responsibility when working with information.\n• Can manage time independently in a remote work format.\n• Prior experience in trading is a plus, but not required.\n \n\nPlease mention the word **WILLING** and tag RMy40Mi4xNTcuMTY2 when applying to show you read the job post completely (#RMy40Mi4xNTcuMTY2). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
       "remoteScope": "worldwide",
       "remoteEvidence": "fully remote",
       "score": 66,
@@ -872,6 +897,31 @@
       "missingKeywords": []
     },
     {
+      "id": "arbeitnow:entspannungstrainer-fur-autogenes-training-nuremberg-263523",
+      "source": "Arbeitnow",
+      "title": "Entspannungstrainer (m/w/d) für Autogenes Training",
+      "company": "Dr. Ulrike Hollneck",
+      "location": "Nuremberg",
+      "url": "https://www.arbeitnow.com/jobs/companies/dr-ulrike-hollneck/entspannungstrainer-fur-autogenes-training-nuremberg-263523",
+      "postedAt": "2026-12-14T07:30:40.000Z",
+      "tags": [
+        "Remote",
+        "Beauty",
+        "Wellness"
+      ],
+      "description": "Entspannungstrainer (m/w/d) für Autogenes Training, online und in Teilzeit\n Unsere Kunden geben jeden Tag Vollgas. Du bringst sie abends wieder in ihre Kraft.\n Fixgehalt plus leistungsabhängiger Bonus. Du bestimmst selbst, wie viel du verdienst.\n Wer wir sind \n Dr. Ulrike Hollneck steht für funktionelle Medizin auf höchstem Niveau: Zellgesundheit, Biohacking, Mitochondrienmedizin. Unsere Kunden sind Unternehmer und Selbstständige mit enormem Pensum. Sie wissen: Wer Höchstleistung bringen will, muss auch richtig regenerieren können. Genau da kommst du ins Spiel.\n Was du bei uns machst \n • Du leitest Autogenes Training und weitere Entspannungsverfahren online an, in Gruppen und im Einzelsetting\n • Du arbeitest vor allem abends, dann, wenn unsere Kunden Zeit für sich haben\n • Du begleitest unsere Kunden dabei, Stress abzubauen, besser zu schlafen und ihre Energie zurückzugewinnen\n • Du kennst unsere Behandlungen und Pakete und empfiehlst aktiv, was unseren Kunden wirklich weiterhilft\n • Du arbeitest digital eng mit dem ärztlichen Team zusammen\n Was du mitbringst \n • Eine anerkannte Qualifikation als Kursleiter für Autogenes Training, gerne auch für Progressive Muskelentspannung, Achtsamkeit oder Atemtechniken\n • Erfahrung darin, Gruppen online souverän und mit Wärme anzuleiten\n • Eine ruhige, klare Stimme und eine Ausstrahlung, die Vertrauen schafft\n • Begeisterung für funktionelle Medizin und ganzheitliche Gesundheit\n • Verlässlichkeit, Selbstorganisation und einen ruhigen Arbeitsplatz mit stabiler Internetverbindung\n • Voller Fokus auf uns: Du hast keine Pläne, dich selbstständig zu machen, und baust nebenbei nichts Eigenes auf, keine eigenen Kurse, keine eigenen Kunden, keine eigene Marke\n Ein Wort zum Thema Empfehlen \n Wer eine Lösung kennt und sie nicht empfiehlt, lässt seinen Kunden im Stich. Bei uns gehört Empfehlen zur Betreuung. Wenn du das für etwas Schlechtes hältst, passt du nicht zu uns.\n Ein Wort zum Thema Selbstständigkeit \n Lass uns ehrlich sein: Wir suchen niemanden, der unsere Kunden kennenlernt, um sie danach in eigene Kurse mitzunehmen. Und auch niemanden, der nebenbei sein eigenes Entspannungsbusiness aufbaut.\n Warum wir so klar sind? Weil wir wachsen. Bei Dr. Ulrike Hollneck kannst du dich weiterentwickeln, mehr Stunden übernehmen und mit uns aufsteigen. Dieses Potenzial gibt es nur für Menschen, die mit ganzem Herzen dabei sind. Wenn du davon träumst, dein eigenes Ding zu machen: Respekt, aber dann bist du hier falsch.\n Was wir dir bieten \n • Fixgehalt für deine vereinbarten Stunden plus leistungsabhängiger Bonus. Bei uns bestimmst du selbst, wie viel du am Ende verdienst\n • Teilzeit mit Schwerpunkt am Abend, perfekt planbar\n • 100 % remote: Du arbeitest von dort, wo du dich wohlfühlst\n • Echtes Wachstumspotenzial: Wer überzeugt, bekommt mehr Verantwortung und mehr Stunden\n • Kunden, die deine Arbeit schätzen und echte Veränderung erleben\n • Ein leistungsstarkes Team, das gemeinsam gewinnt\n Bewirb dich bitte nicht, wenn \n • du remote mit Freizeit verwechselst\n • du Termine lieber spontan absagst\n • du Empfehlen unangenehm findest\n • du eine Selbstständigkeit planst oder nebenbei eigene Kurse, Kunden oder eine eigene Marke aufbaust\n So geht es weiter \n Keine Unterlagen, kein Anschreiben. Wir wollen dich kennenlernen.\n • Melde dich: Klick einfach auf Bewerben. Keine Mappe, kein Anschreiben, Name und E-Mail reichen. Wir melden uns für dein Telefoninterview\n\n 2. Telefoninterview: Ein kurzes, ehrliches Gespräch, ob es passt \n 3. Kennenlernen per Zoom: Wir gehen tiefer und lernen uns richtig kennen\n 4. Probeeinheit online: Du leitest eine kurze Entspannungseinheit für uns an und zeigst, wie du wirkst\n Du bist noch in einem Arbeitsverhältnis? Kein Problem. Deine Bewerbung behandeln wir absolut vertraulich.\n Bereit, mit uns zu wachsen? Dann klick jetzt auf Bewerben.\n Find more English Speaking Jobs in Germany on Arbeitnow",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 59,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "SAM",
+        "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/ai-training-implementation-specialist",
       "source": "Himalayas",
       "title": "AI Training Implementation Specialist",
@@ -918,7 +968,7 @@
       "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7310/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; Remote (United States)\n&lt;/p&gt;\n\n&lt;div class=\"content-intro\"&gt;&lt;p&gt;Thank you for considering Tailscale. If this job description resonates with you, please apply.&nbsp;&lt;em&gt;Frequently cited statistics show that people who identify with historically marginalized groups are likely to apply to jobs only if they meet 100% of the qualifications. &lt;/em&gt;&lt;em&gt;We encourage you to help us break that statistic!&lt;/em&gt;&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;About Tailscale&nbsp;&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Tailscale is making safe connection effortless by delivering software that makes it easy to securely interconnect people and their devices, no matter where they are. From hobbyists to multinational corporations, teams of every size use Tailscale each day to protect their networks, share access to internal tools, and more. We're building a future for the Internet that's easy, sensible, and safe, like it used to be. Founded in 2019 and fully distributed, we're backed by Accel, CRV, Insight, Heavybit, and Uncork Capital.&lt;/p&gt;&lt;/div&gt;&lt;h3&gt;&lt;span&gt;About the Role&lt;/span&gt;&lt;/h3&gt;\n&lt;p&gt;We're looking for a Product Designer with experience designing for technical documentation to join the Tailscale product design team. You will work as a designer dedicated to the Docs team focusing on information architecture of the site, presentation of content, and educational support materials.&lt;/p&gt;\n&lt;p&gt;At Tailscale, we don’t see Documentation as an afterthought; it’s how users learn, deploy, troubleshoot, and fall in love with Tailscale. It’s both a discovery surface and a place where users look to find answers in stressful situations.&nbsp;&lt;/p&gt;\n&lt;p&gt;This designer will work closely with dedicated engineers on the Docs site to ensure the quality and delivery of content meets the needs of all users. They will collaborate with technical writers, product designers, engineers, PMs, and customer-facing colleagues to ensure documentation is intuitive, visually compelling, and deeply user centric.&nbsp;&lt;/p&gt;\n&lt;h3&gt;&lt;span&gt;Key Responsibilities&lt;/span&gt;&lt;/h3&gt;\n&lt;p&gt;Some examples of projects we anticipate in the near term:&nbsp;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Support a transition from our current docs platform to a new one, including appropriate IA changes for a large docs corpus.&nbsp;&lt;/li&gt;\n&lt;li&gt;Establish a brand-appropriate style guide for the new docs site that optimizes for readability.&lt;/li&gt;\n&lt;li&gt;Draft and maintain a library of diagrams to be used as assets within the docs site and educational content.&lt;/li&gt;\n&lt;li&gt;Enable experimentation on docs surfaces through collaboration with the growth team and test-related tooling.&lt;/li&gt;\n&lt;li&gt;Design educational content for LMS materials with attention to classroom usability.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h3&gt;&lt;span&gt;What We Are Looking For&lt;/span&gt;&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;5+ years of product design experience, including complex work you've owned end-to-end (portfolio required)&lt;/li&gt;\n&lt;li&gt;Experience with technically sophisticated B2B or infrastructure applications&lt;/li&gt;\n&lt;li&gt;A portfolio that shows how you've made technical content clear, usable, and visually engaging&lt;/li&gt;\n&lt;li&gt;Experience adapting brand guidelines to documentation and educational content&lt;/li&gt;\n&lt;li&gt;Proven success working in a distributed, async environment&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h3&gt;&lt;span&gt;Mindset and Approach&lt;/span&gt;&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;You think of documentation as a product, not a deliverable: you ask what users need, test your assumptions, and iterate&lt;/li&gt;\n&lt;li&gt;You're comfortable with technical subject matter—networking, infrastructure",
       "remoteScope": "onsite",
       "remoteEvidence": "In person",
-      "score": 57,
+      "score": 55,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "LMS",
