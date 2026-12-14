@@ -1,6 +1,34 @@
 {
-  "generatedAt": "2026-12-14T22:25:36.310Z",
-  "count": 40,
+  "generatedAt": "2026-12-14T23:02:41.435Z",
+  "count": 42,
+  "sources": [
+    {
+      "name": "LinkedIn alert",
+      "status": "ok",
+      "emails": 5,
+      "entries": 17
+    },
+    {
+      "name": "Himalayas",
+      "status": "ok",
+      "count": 20
+    },
+    {
+      "name": "Jobicy",
+      "status": "ok",
+      "count": 10
+    },
+    {
+      "name": "Remote OK",
+      "status": "ok",
+      "count": 2
+    },
+    {
+      "name": "We Work Remotely",
+      "status": "ok",
+      "count": 1
+    }
+  ],
   "jobs": [
     {
       "id": "jobicy:168550",
@@ -451,6 +479,30 @@
       "missingKeywords": []
     },
     {
+      "id": "linkedin:4494426757",
+      "source": "LinkedIn alert",
+      "title": "Instructional Designer - Open to Remote",
+      "company": "Lennar",
+      "location": "Bentonville, AR",
+      "url": "https://www.linkedin.com/jobs/view/4494426757",
+      "postedAt": "2026-12-14T22:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Designer - Open to Remote at Lennar in Bentonville, AR. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 78,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "jobicy:168344",
       "source": "Jobicy",
       "title": "Senior GTM Enablement Manager",
@@ -826,7 +878,7 @@
         "web3",
         "bitcoin"
       ],
-      "description": "Apply URL* \n https://hillside-assets.com/work/remoteok \n \n\nHILLSIDE ASSETS LIMITED is an international company working with digital assets, market research, and data-driven trading solutions. We are building a team of specialists who want to understand how markets operate in practice and develop professional skills in a real market environment.\n We are opening an Entry-Level Market Specialist position for candidates who are starting their career in the market space and are interested in analytics, market behavior, and structured decision-making. No prior professional experience is required â training and guidance are provided.\n\n Your Responsibilities\n • Assist in day-to-day market operations with mentor supervision.\n• Observe and support trading processes on digital asset markets.\n• Monitor price movements, liquidity, and market signals.\n• Collect and organize internal data related to market activity.\n• Review market news, indicators, and price charts.\n• Work with analytical platforms and internal tools.\n• Participate in team discussions and gradually develop market intuition.\n \n What We Offer\n • Opportunity to join an early-stage international company.\n• Fully remote work â no location restrictions.\n• Flexible workload.\n• Structured onboarding and practical learning from scratch.\n• Access to real market data and professional tools.\n• Step-by-step development with increasing responsibility over time.\n• Continuous support from experienced market specialists.\n \n Ideal Candidate\n • Has a strong interest in markets, digital assets, and financial analytics.\n• Is eager to learn and develop practical skills in a real market environment.\n• Comfortable working with numbers, data, and basic analytical tools.\n• Able to follow structured processes and mentor guidance.\n• Shows attention to detail and responsibility when working with information.\n• Can manage time independently in a remote work format.\n• Prior experience in trading is a plus, but not required.\n \n\nPlease mention the word **WILLING** and tag RMTcyLjEzNC4yNDIuMTcz when applying to show you read the job post completely (#RMTcyLjEzNC4yNDIuMTcz). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
+      "description": "Apply URL* \n https://hillside-assets.com/work/remoteok \n \n\nHILLSIDE ASSETS LIMITED is an international company working with digital assets, market research, and data-driven trading solutions. We are building a team of specialists who want to understand how markets operate in practice and develop professional skills in a real market environment.\n We are opening an Entry-Level Market Specialist position for candidates who are starting their career in the market space and are interested in analytics, market behavior, and structured decision-making. No prior professional experience is required â training and guidance are provided.\n\n Your Responsibilities\n • Assist in day-to-day market operations with mentor supervision.\n• Observe and support trading processes on digital asset markets.\n• Monitor price movements, liquidity, and market signals.\n• Collect and organize internal data related to market activity.\n• Review market news, indicators, and price charts.\n• Work with analytical platforms and internal tools.\n• Participate in team discussions and gradually develop market intuition.\n \n What We Offer\n • Opportunity to join an early-stage international company.\n• Fully remote work â no location restrictions.\n• Flexible workload.\n• Structured onboarding and practical learning from scratch.\n• Access to real market data and professional tools.\n• Step-by-step development with increasing responsibility over time.\n• Continuous support from experienced market specialists.\n \n Ideal Candidate\n • Has a strong interest in markets, digital assets, and financial analytics.\n• Is eager to learn and develop practical skills in a real market environment.\n• Comfortable working with numbers, data, and basic analytical tools.\n• Able to follow structured processes and mentor guidance.\n• Shows attention to detail and responsibility when working with information.\n• Can manage time independently in a remote work format.\n• Prior experience in trading is a plus, but not required.\n \n\nPlease mention the word **WILLING** and tag RMjAuODMuMjI4LjI0Nw== when applying to show you read the job post completely (#RMjAuODMuMjI4LjI0Nw==). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
       "remoteScope": "worldwide",
       "remoteEvidence": "fully remote",
       "score": 66,
@@ -835,6 +887,30 @@
         "AI-assisted learning",
         "Onboarding",
         "training"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4490124535",
+      "source": "LinkedIn alert",
+      "title": "Instructional Design Specialist",
+      "company": "Relativity",
+      "location": "Iowa, United States (Hybrid)",
+      "url": "https://www.linkedin.com/jobs/view/4490124535",
+      "postedAt": "2026-12-14T22:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Design Specialist at Relativity in Iowa, United States (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "onsite",
+      "remoteEvidence": "Hybrid",
+      "score": 66,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "design"
       ],
       "missingKeywords": []
     },
