@@ -102,6 +102,8 @@ The Application Assistant must remain explainable and evidence-based:
 8. SOURCE, SCORING, AND CONTENT SAFETY
 
 - New job sources must normalise into the existing Job model, handle malformed data, surface per-source errors, and include fixtures. CORS-blocked boards go through the relay (`worker/relay.mjs`, deployed to Cloudflare Workers); bounded scraping must respect Workers subrequest limits and cache its results.
+- Sources fed from a personal mailbox (e.g. the LinkedIn job-alert importer, `public/automation/linkedin-alerts.mjs`) must use read-only scopes, keep only the minimum job fields (title, company, location, canonical URL), and never write email bodies, senders, or recipients to the repo, the published feed, logs, or fixtures. Fixtures must be synthetic or fully redacted. OAuth credentials live only in GitHub secrets, never in files, issues, or chat. See `docs/linkedin-alerts.md`.
+- Heuristic parsers (email, HTML) must ship with fixtures and a `--dry-run` path, and must fail soft: a broken optional source may add a per-source error but must not block other sources.
 - Do not weaken remote-only eligibility or scoring just to increase result volume.
 - Preserve remote evidence and distinguish worldwide, region-limited, country-locked, onsite/hybrid, and unknown roles.
 - Tailoring and cover letters may rephrase or reorder facts, but may not invent tools, employers, dates, credentials, metrics, responsibilities, or achievements.
