@@ -16,8 +16,11 @@ const stage = String.raw`function(){
     ? counters[0][1] : undefined;
   const number = counter || active.match(step)?.[1] || titles.match(step)?.[1] ||
     (numbers.length === 1 ? numbers[0].match(step)?.[1] : undefined);
+  // Step-nav items (aside/nav) merely NAME later steps; they are not an
+  // interview surface. Only the main content may pause automation.
   const interview = /\binterview\b/i.test(titles) ||
     [...document.querySelectorAll('button,iframe')].some(el => visible(el) &&
+      !el.closest('nav,aside') &&
       /(?:start|begin|resume|voice|video|ai) interview/i.test(el.innerText || el.title || el.getAttribute('aria-label') || ''));
   const kind = interview ? 'interview' : /\breview\b/i.test(titles) && !/please review your profile/i.test(titles) ? 'review' :
     /\bprofile\b/i.test(titles) ? 'profile' : 'form';
