@@ -54,7 +54,7 @@ export function SignIn() {
           Welcome back.
         </h1>
         <p className="page-lede mb-16">
-          This workspace is restricted to its owner. Sign in with the authorized Google account to open your desk.
+          This workspace is restricted to its owners. Sign in with an authorized Google account to open your desk.
         </p>
         <button className="btn" onClick={() => void handleSignIn()} disabled={busy} style={{ alignSelf: 'flex-start', padding: '12px 22px', fontSize: 15 }}>
           {busy ? 'Signing in…' : 'Continue with Google'}
