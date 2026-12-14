@@ -7,6 +7,10 @@
  * A user can only touch their own folder.
  */
 const FIREBASE_PROJECT_ID = 'jobpilot-14bc5';
+// The two authorized Google accounts share one cloud workspace, so CVs live in
+// one shared prefix. Keep this in sync with firestore.rules and src/lib/access.ts.
+const SHARED_UID = 'xjND75zaEMUIOCMZKmkhV3TrnJL2';
+const ALLOWED_UIDS = new Set([SHARED_UID, 'xjFpVGP3mkQxSLCaDB129iWwUWv1']);
 const FIREBASE_ISS = `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`;
 const JWKS_URL =
   'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -122,7 +126,9 @@ async function verifyIdToken(token) {
 async function uidFromRequest(request) {
   const header = request.headers.get('Authorization') ?? '';
   if (!header.startsWith('Bearer ')) throw new Error('missing-token');
-  return verifyIdToken(header.slice('Bearer '.length).trim());
+  const uid = await verifyIdToken(header.slice('Bearer '.length).trim());
+  // Map any allowed account onto the shared prefix.
+  return ALLOWED_UIDS.has(uid) ? SHARED_UID : uid;
 }
 
 /** Keep the original name, but never allow it to escape the user's folder. */

@@ -36,8 +36,12 @@ let saveQueued = false;
 let suppressSave = false;
 let retryDelay = 0;
 
-function workspaceRef(user: User) {
-  return doc(firebaseDb, 'users', user.uid, 'workspace', 'main');
+// Both authorized Google accounts share one cloud workspace (see firestore.rules).
+// Without this, signing in with the second account would see an empty workspace.
+const SHARED_WORKSPACE_UID = 'xjND75zaEMUIOCMZKmkhV3TrnJL2';
+
+function workspaceRef(_user: User) {
+  return doc(firebaseDb, 'users', SHARED_WORKSPACE_UID, 'workspace', 'main');
 }
 
 function notify(name: string, detail?: unknown) {
