@@ -363,7 +363,7 @@ interface StoreActions {
   markJobApplied: (id: string, options?: { applicationUrl?: string; at?: string }) => void;
   removeJob: (id: string) => void;
   saveTailored: (id: string, summary: string, bullets: TailoredBullet[]) => void;
-  saveCoverLetter: (id: string, letter: string) => void;
+  saveCoverLetter: (id: string, letter: string, timelineLabel?: string) => void;
   upsertCv: (cv: CVAsset) => void;
   updateCv: (id: string, patch: Partial<CVAsset>) => void;
   removeCv: (id: string) => void;
@@ -604,7 +604,7 @@ export const useStore = create<Store>()(
           )
         })),
 
-      saveCoverLetter: (id, letter) =>
+      saveCoverLetter: (id, letter, timelineLabel = 'Cover letter drafted') =>
         set((state) => ({
           jobs: state.jobs.map((job) =>
             job.id === id
@@ -612,7 +612,7 @@ export const useStore = create<Store>()(
                   coverLetter: letter,
                   timeline: [
                     ...job.timeline,
-                    { id: `${Date.now()}-c`, date: new Date().toISOString(), label: 'Cover letter drafted' }
+                    { id: `${Date.now()}-c`, date: new Date().toISOString(), label: timelineLabel }
                   ]
                 })
               : job

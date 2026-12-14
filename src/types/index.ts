@@ -287,6 +287,10 @@ export interface Settings {
   onboardingComplete: boolean;
   includeUnknownRemote: boolean;
   notifyOnNewJobs: boolean;
+  /** Draft a first cover letter for strong matches that have real posting text. Default on. */
+  autoDraftLetters?: boolean;
+  /** Minimum match score for auto-drafting. Default 70. */
+  autoDraftMinScore?: number;
 }
 
 export interface StarStory {
