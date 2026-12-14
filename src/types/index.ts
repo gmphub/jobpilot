@@ -183,6 +183,7 @@ export interface ApplicationAnswer {
 }
 
 export interface ApplicationDraft {
+  sendAttempt?: { id: string; url: string; status: 'pending' | 'blocked' | 'confirmed' | 'uncertain'; message: string };
   id: string;
   jobId: string;
   ats: ATSPlatform;

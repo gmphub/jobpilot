@@ -1,0 +1,394 @@
+import { chromium, type Page, type Locator } from 'playwright';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { homedir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { posting } from '../src/lib/posting';
+import type { Selection, Receipt } from '../src/lib/selectedSubmission';
+import { buildFillScript } from '../src/lib/atsAutofill';
+import { fieldsFromProfile } from './input.mts';
+import { clickNext } from './apply.mts';
+import { atInterview, stepKey, waitForTransition } from './progress.mts';
+
+const home = 'https://gmphub.github.io/jobpilot/';
+const uuid = /^[a-f0-9-]{36}$/;
+const norm = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+const finalLabel = /^(submit application|submit my application|send application|finish application)$/i;
+const success =
+  /^(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?[.!]?$|^thank you for applying[.!]?$|^we(?:'ve| have) received your application[.!]?$/i;
+
+async function confirmation(page: Page, company: string) {
+  const lines = (await page.locator('body').innerText({ timeout: 1500 })).split('\n').map((l) => l.trim());
+  return lines.find(
+    (line) =>
+      success.test(line) || norm(line).replace(/[.!]$/, '') === 'your application was sent to ' + norm(company)
+  );
+}
+
+async function identityMatches(scope: Locator, request: Selection, linkedIn: boolean) {
+  const text = await scope.innerText();
+  const values = await scope
+    .locator('input:visible:not([type=password]), textarea:visible')
+    .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+  if (linkedIn) {
+    const lines = text.split('\n').map(norm);
+    return (
+      /review your application/i.test(text) &&
+      lines.includes(norm(request.name)) &&
+      lines.includes(norm(request.email)) &&
+      lines.includes(norm(request.file))
+    );
+  }
+  const normalized = values.map(norm);
+  const names = norm(request.name).split(' ');
+  const nameOk =
+    normalized.includes(norm(request.name)) ||
+    (names.length > 1 && normalized.includes(names.slice(0, -1).join(' ')) && normalized.includes(names.at(-1)!));
+  const uploads = await scope
+    .locator('input[type=file]')
+    .evaluateAll((els) => els.flatMap((el) => Array.from((el as HTMLInputElement).files ?? [], (f) => f.name)));
+  return nameOk && normalized.includes(norm(request.email)) && uploads.includes(request.file);
+}
+
+function receiptFor(s: Selection, result: Receipt['result'], message: string): Receipt {
+  return {
+    id: s.id,
+    jobId: s.jobId,
+    draftId: s.draftId,
+    url: s.url,
+    at: new Date().toISOString(),
+    result,
+    message
+  };
+}
+
+// Persist the uncertain state BEFORE the only irreversible click. Never replay a send.
+export async function submitSelected(
+  page: Page,
+  s: Selection,
+  directory: string,
+  stillSelected: () => Promise<boolean>,
+  limits = { preparation: 600_000, confirmation: 30_000 },
+  getFile?: () => Promise<string | undefined>
+): Promise<Receipt> {
+  const target = posting(s.url);
+  const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
+  if (
+    !target ||
+    !uuid.test(s.id) ||
+    !s.jobId ||
+    !s.draftId ||
+    !s.title.trim() ||
+    !s.company.trim() ||
+    !s.name.trim() ||
+    /^your name$/i.test(s.name) ||
+    !s.file ||
+    !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email) ||
+    /@example\.com$/i.test(s.email) ||
+    /\brise\b|risedatalabs/i.test(s.company + ' ' + s.url)
+  )
+    return blocked('Unsupported target or incomplete identity. Nothing sent.');
+  const linkedIn = target.site === 'linkedin';
+  const lock = join(directory, createHash('sha256').update(target.key).digest('hex') + '.attempt');
+  const uncertain = receiptFor(
+    s,
+    'uncertain',
+    'No reliable receipt. Check the employer site. Automatic retry is disabled.'
+  );
+  if (existsSync(lock))
+    return receiptFor(
+      s,
+      'uncertain',
+      'A previous attempt is recorded for this posting. Verify the employer record before taking further action.'
+    );
+  let attempted = false;
+  try {
+    await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const deadline = Date.now() + limits.preparation;
+    const advanced = new Set<string>();
+    let opened = false;
+    let filled = false;
+    let attemptedUpload = false;
+    const sameJob = () => posting(page.url())?.key === target.key;
+    while (!page.isClosed() && Date.now() < deadline) {
+      await page.waitForTimeout(500);
+      if (!(await stillSelected()) || !sameJob() || (await atInterview(page)))
+        return blocked('Posting changed or interview detected. Nothing sent.');
+      const body = page.locator('body');
+      const text = norm(await body.innerText());
+      if (!text.includes(norm(s.title)) || !text.includes(norm(s.company))) continue;
+      if (linkedIn && !norm(await page.title()).includes(norm(s.title))) continue;
+      if (/already applied|you applied (?:on|for)|application already sent/i.test(text))
+        return blocked('Previous application detected. Nothing sent.');
+      if (await confirmation(page, s.company)) return blocked('Existing confirmation detected. Nothing sent.');
+      const dialog = page.getByRole('dialog').filter({ visible: true });
+      const scope = linkedIn ? dialog : body;
+      if (linkedIn && (await dialog.count()) !== 1) {
+        if (opened) return blocked('The application was closed. Nothing sent.');
+        const open = page.getByRole('button', {
+          name: /^(easy apply( to this job)?|continue application|resume application)$/i
+        });
+        if ((await open.count()) === 1 && (await open.isVisible())) {
+          await open.click({ timeout: 3000 });
+          opened = true;
+          await dialog.first().waitFor({ timeout: 10000 });
+        }
+        continue;
+      }
+      const formText = norm(await scope.innerText());
+      if (linkedIn && !formText.includes('apply to ' + norm(s.company))) continue;
+      if (
+        (await scope.locator('iframe[title*="challenge" i]:visible, [data-sitekey]:visible').count()) &&
+        !(await scope
+          .locator('textarea[name="g-recaptcha-response"],input[name="cf-turnstile-response"]')
+          .evaluateAll((els) => els.some((el) => !!(el as HTMLInputElement).value)))
+      )
+        continue;
+      if (linkedIn && formText.includes('contact info')) {
+        const email = scope.getByRole('combobox', { name: /email address/i });
+        if (
+          (await email.count()) === 1 &&
+          (await email.getByRole('option', { name: s.email, exact: true }).count()) === 1 &&
+          !(await email.getByRole('option', { name: s.email, exact: true, selected: true }).count())
+        )
+          await email.selectOption({ label: s.email });
+      }
+      if (
+        (await scope.locator('input[type=password]:visible').count()) ||
+        /start (?:your )?(?:voice |video )?interview/i.test(formText)
+      )
+        return blocked('Login or interview required. Nothing sent.');
+      if (
+        !filled &&
+        (await scope.locator('input[type=email]:visible,input[type=tel]:visible').count()) &&
+        (!linkedIn || formText.includes('contact info'))
+      ) {
+        const { name, firstName, lastName, email, phone } = fieldsFromProfile(s);
+        const fields = { name, firstName, lastName, email, phone };
+        if (linkedIn && phone.startsWith('+39') && formText.includes('italy (+39)'))
+          fields.phone = phone.slice(3).trim();
+        await page.evaluate(buildFillScript({ ats: target.site, fields, showBanner: false }));
+        filled = true;
+        continue;
+      }
+      if (!attemptedUpload && getFile && (!linkedIn || formText.includes('upload resume'))) {
+        const file = scope.locator('input[type=file]');
+        if (
+          (await file.count()) === 1 &&
+          !(await scope.getByRole('radio', { name: s.file, exact: true }).count()) &&
+          (await file.evaluate((el) => {
+            const input = el as HTMLInputElement;
+            const label = [
+              input.name,
+              input.id,
+              input.getAttribute('aria-label'),
+              ...Array.from(input.labels || [], (l) => l.textContent)
+            ].join(' ');
+            return !input.files?.length && /resume|résumé|\bcv\b/i.test(label) && !/cover|photo/i.test(label);
+          }))
+        ) {
+          attemptedUpload = true;
+          const data = await getFile().catch(() => undefined);
+          if (data && sameJob() && (await stillSelected())) {
+            const buffer = Buffer.from(data, 'base64');
+            if (buffer.subarray(0, 5).toString() === '%PDF-' && buffer.length <= 10 * 1024 * 1024) {
+              await file.setInputFiles({ name: s.file, mimeType: 'application/pdf', buffer });
+              continue;
+            }
+          }
+        }
+      }
+      const submit = scope.getByRole('button', { name: finalLabel }).filter({ visible: true });
+      const count = await submit.count();
+      if (count > 1) return blocked('Ambiguous submission controls. Nothing sent.');
+      if (!count) {
+        if (linkedIn && !/review your application/i.test(formText)) {
+          const key = await stepKey(page);
+          if (
+            !advanced.has(key) &&
+            !(await scope.locator(':invalid:visible,[aria-invalid=true]:visible').count())
+          ) {
+            if (formText.includes('upload resume')) {
+              const cv = scope.getByRole('radio', { name: s.file, exact: true });
+              if ((await cv.count()) !== 1) continue;
+              if (!(await cv.isChecked())) {
+                await cv.check({ timeout: 3000 });
+                continue;
+              }
+            }
+            if ((await clickNext(page, 'generic')) === 'next') {
+              advanced.add(key);
+              await waitForTransition(page, key);
+            }
+          }
+        }
+        continue;
+      }
+      if (
+        !(await submit.isEnabled()) ||
+        (await scope.locator(':invalid:visible,[aria-invalid=true]:visible').count()) ||
+        !(await identityMatches(scope, s, linkedIn))
+      )
+        continue;
+      const button = await submit.elementHandle({ timeout: 1500 });
+      if (
+        !button ||
+        !(await button.evaluate((el) => {
+          if (!(el instanceof HTMLButtonElement)) return false;
+          const action = el.getAttribute('formaction') || el.form?.getAttribute('action');
+          return !action || new URL(action, location.href).origin === location.origin;
+        })) ||
+        !finalLabel.test((await button.innerText()).trim())
+      )
+        continue;
+      await button.click({ trial: true, timeout: 3000 });
+      if (
+        !(await stillSelected()) ||
+        !sameJob() ||
+        (await atInterview(page)) ||
+        (await confirmation(page, s.company)) ||
+        !(await identityMatches(scope, s, linkedIn)) ||
+        (await submit.count()) !== 1 ||
+        !(await button.isEnabled()) ||
+        !finalLabel.test((await button.innerText()).trim())
+      )
+        return blocked('Selection or page changed. Nothing sent.');
+      try {
+        writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
+      } catch {
+        return receiptFor(
+          s,
+          'uncertain',
+          'An attempt already exists or could not be recorded. Check the employer site.'
+        );
+      }
+      attempted = true;
+      saveReceipt(directory, uncertain);
+      await button.click({ timeout: 4000 });
+      const until = Date.now() + limits.confirmation;
+      while (!page.isClosed() && Date.now() < until) {
+        await page.waitForTimeout(300);
+        const url = new URL(page.url());
+        if (url.origin !== new URL(s.url).origin || (posting(url.href) && !sameJob())) break;
+        const evidence = await confirmation(page, s.company);
+        if (evidence && !(await submit.count())) return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+      }
+      return uncertain;
+    }
+    return blocked(
+      'Timed out waiting for the selected posting, matching identity, CV or required answers. Nothing sent.'
+    );
+  } catch {
+    return attempted ? uncertain : blocked('Runner stopped before sending. Check the form and connection.');
+  }
+}
+
+function saveReceipt(directory: string, receipt: Receipt) {
+  const path = join(directory, receipt.id + '.json');
+  writeFileSync(path + '.tmp', JSON.stringify(receipt), { mode: 0o600 });
+  renameSync(path + '.tmp', path);
+}
+
+// Only the dedicated JobPilot tab gets the binding. The ATS tabs never get it.
+export async function connectDesk(desk: Page, directory: string) {
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  let active: string | undefined;
+  const valid = (frame: import('playwright').Frame) => frame === desk.mainFrame() && frame.url().startsWith(home);
+  await desk.exposeBinding('jobPilotReceipt', ({ frame }, id: string) => {
+    if (!valid(frame) || !uuid.test(id) || active === id) return null;
+    try {
+      return JSON.parse(readFileSync(join(directory, id + '.json'), 'utf8'));
+    } catch {
+      return null;
+    }
+  });
+  await desk.exposeBinding('__sendOne', async ({ frame }, s: Selection) => {
+    if (
+      !valid(frame) ||
+      !uuid.test(s.id) ||
+      !s.jobId ||
+      !frame.url().startsWith(home + 'apply/') ||
+      decodeURIComponent(new URL(frame.url()).pathname.slice('/jobpilot/apply/'.length)) !== s.jobId
+    )
+      throw Error('Wrong posting');
+    if (active) return receiptFor(s, 'blocked', 'Runner is busy. Nothing sent.');
+    active = s.id;
+    let page: Page | undefined;
+    try {
+      saveReceipt(
+        directory,
+        receiptFor(
+          s,
+          'blocked',
+          'Runner closed before sending. Select again only after checking the employer site.'
+        )
+      );
+      page = await desk.context().newPage();
+      const selected = async () =>
+        valid(frame) && (await desk.locator('[data-pending-send="' + s.id + '"]').count()) === 1;
+      const receipt = await submitSelected(page, s, directory, selected, undefined, () =>
+        desk.evaluate((id) => window.jobPilotFile?.(id), s.id)
+      );
+      saveReceipt(directory, receipt);
+      if (receipt.result === 'confirmed') await page.close().catch(() => {});
+      return receipt;
+    } finally {
+      active = undefined;
+    }
+  });
+  await desk.addInitScript(() => {
+    if (window !== window.top || !location.href.startsWith('https://gmphub.github.io/jobpilot/')) return;
+    const w = window as Window & { __sendOne?: (s: Selection) => Promise<Receipt> };
+    const send = w.__sendOne;
+    if (!send) return;
+    delete w.__sendOne;
+    let allowed: string | undefined;
+    window.addEventListener(
+      'click',
+      (event) => {
+        allowed =
+          event.isTrusted && event.target instanceof Element
+            ? event.target.closest<HTMLElement>('button[data-jobpilot-send]')?.dataset.jobpilotSend
+            : undefined;
+        setTimeout(() => {
+          allowed = undefined;
+        }, 0);
+      },
+      true
+    );
+    window.jobPilotSend = async (s) => {
+      if (!allowed || s.draftId !== allowed) throw Error('Explicit selection required');
+      allowed = undefined;
+      return send(s);
+    };
+  });
+}
+
+async function start() {
+  const profile = resolve(process.env.JOBPILOT_PROFILE || join(homedir(), '.cache/jobpilot-playwright'));
+  const context = await chromium.launchPersistentContext(profile, {
+    channel: 'msedge',
+    headless: false,
+    viewport: null
+  });
+  const desk = await context.newPage();
+  await connectDesk(desk, join(profile, 'jobpilot-receipts'));
+  await desk.goto(home, { waitUntil: 'domcontentloaded' });
+  console.log('Desktop bridge:', await desk.evaluate(() => typeof window.jobPilotSend === 'function'));
+  await desk.bringToFront();
+  const login = desk.getByText('Continue with Google', { exact: true });
+  const connected = desk.getByText('Submission runner connected', { exact: true });
+  await login.or(connected).first().waitFor({ timeout: 15000 }).catch(() => {});
+  if (await connected.isVisible()) console.log('Submission runner connected');
+  if (await login.isVisible())
+    console.log('Sign in to JobPilot in the runner window.');
+  for (const blank of context.pages()) if (blank !== desk && blank.url() === 'about:blank') await blank.close();
+  await desk.bringToFront();
+  console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  start().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });

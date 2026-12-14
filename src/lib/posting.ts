@@ -1,0 +1,20 @@
+export function posting(url: string) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return;
+    const path = u.pathname.replace(/\/$/, '');
+    if (['www.linkedin.com', 'linkedin.com'].includes(u.hostname)) {
+      const match = path.match(/^\/jobs\/view\/(?:[\w-]+-)?(\d+)$/);
+      if (match && (!u.searchParams.has('currentJobId') || u.searchParams.get('currentJobId') === match[1]))
+        return { site: 'linkedin', key: 'linkedin/' + match[1] };
+    }
+    if (/^jobs(\.eu)?\.lever\.co$/.test(u.hostname) && /^\/[\w.-]+\/[\w-]+(\/apply)?$/.test(path))
+      return { site: 'lever', key: u.host + path.replace(/\/apply$/, '') };
+    if (/^(job-boards|boards)(\.eu)?\.greenhouse\.io$/.test(u.hostname) && /^\/[\w.-]+\/jobs\/\d+$/.test(path))
+      return { site: 'greenhouse', key: 'greenhouse' + path };
+    if (u.host === 'jobs.ashbyhq.com' && /^\/[\w.-]+\/[\w-]+(\/application)?$/.test(path))
+      return { site: 'ashby', key: u.host + path.replace(/\/application$/, '') };
+  } catch {
+    return;
+  }
+}

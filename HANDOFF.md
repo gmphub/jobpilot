@@ -27,7 +27,7 @@
 
 ## 1. Mission and product contract
 
-JobPilot is the owner's private job-search workspace. The target search is fully remote Learning Experience Design, Instructional Design, learning design, teaching-language, UX and related roles, operated from Italy/Europe. The app discovers, normalizes, scores and tracks jobs. It must not submit job applications automatically or mass-apply.
+JobPilot is the owner's private job-search workspace. The target search is fully remote Learning Experience Design, Instructional Design, learning design, teaching-language, UX and related roles, operated from Italy/Europe. The app discovers, normalizes, scores and tracks jobs. Only the dedicated Select & submit action authorizes an automatic send for one posting. Never mass-apply.
 
 The user wants:
 
@@ -352,3 +352,6 @@ The browser regression reproduced a background pagination click instead of Revie
 
 ### 2026-12-13 · Same-URL application pages
 An authenticated six-page Easy Apply test stalled after Work experience because Education used the same route, headings and input types. A single visible dialog's page counter now contributes to the transition check. The regression failed before the patch and passed afterward. A local harness using the runner's fill script and navigation functions reached Review on page six and stopped without submission. Site-specific fields were handled by the harness. No applicant data or session files are included.
+
+### 2026-12-14 · Single-job desktop submission
+The owner requested automatic sending after explicit job selection. Only a trusted Select & submit click in the dedicated runner desk grants it. No previously saved or prepared job is selected. Rise stays deferred. Test against intercepted browser fixtures only. The new test exercises actual Application Assistant and Pipeline components, durable reservation, receipt handling, duplicate blocking, reload and unknown outcomes. Supported hosts still require a matching form and reliable confirmation. No live application was sent for development.
