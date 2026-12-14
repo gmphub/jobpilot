@@ -45,3 +45,6 @@ and the importer ignores any message whose sender is not `@linkedin.com`.
 - The token is read-only (`gmail.readonly`): it cannot send, modify or delete mail.
 - The importer only calls the Gmail `messages.list` / `messages.get` and Google token endpoints.
 - Failures never block the other sources; they appear under "Source errors" in the digest.
+
+## Token expiry reminders
+After minting a token also run `gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"` so the scan can warn you 2 days before the 7-day expiry. See `docs/notifications.md`.

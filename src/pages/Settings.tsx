@@ -1,3 +1,4 @@
+import { AUTO_DRAFT_DEFAULT_MIN_SCORE } from '../lib/autoDraft';
 import { useRef, useState } from 'react';
 import { Download, RotateCcw, Upload } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
@@ -148,6 +149,10 @@ export function Settings() {
                 }
                 updateSettings({ notifyOnNewJobs: enabled });
               }} />
+            </label>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span><strong>Auto-draft cover letters</strong><br /><span className="hint">After each scan, write a first-draft letter for strong matches (score {settings.autoDraftMinScore ?? AUTO_DRAFT_DEFAULT_MIN_SCORE}+) that have a real job description. Never overwrites a letter you wrote and never submits anything; review before use.</span></span>
+              <input type="checkbox" checked={settings.autoDraftLetters !== false} onChange={(event) => updateSettings({ autoDraftLetters: event.target.checked })} />
             </label>
             <p className="hint mt-16">The feed refreshes every hour via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
             <ScheduledFeedHealth report={lastScan} />

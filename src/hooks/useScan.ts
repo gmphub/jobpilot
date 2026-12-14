@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore';
 import { dedupeJobs, filterRelevant, getScheduledFeedHealth, scanSources } from '../lib/sources';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
+import { AUTO_DRAFT_LABEL, planAutoDrafts } from '../lib/autoDraft';
 import type { ScanReport } from '../types';
 
 let scanning = false;
@@ -32,6 +33,16 @@ export function useScan() {
           !isExcludedByFeedback(job, currentFeedback)
       );
       const { added, updated } = upsertJobs(combined);
+      // Draft a first cover letter for strong matches with real posting text. Never overwrites
+      // an existing letter, never changes status; the owner reviews before anything is used.
+      try {
+        const after = useStore.getState();
+        for (const draft of planAutoDrafts(after.jobs, after.profile, after.settings)) {
+          after.saveCoverLetter(draft.id, draft.letter, AUTO_DRAFT_LABEL);
+        }
+      } catch {
+        // drafting is a convenience; a failure must never break the scan
+      }
       // Honour the "Notify only when new eligible roles are found" toggle.
       // Permission must already be granted (requested from the Settings toggle); we never prompt here.
       if (added > 0 && useStore.getState().settings.notifyOnNewJobs && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
