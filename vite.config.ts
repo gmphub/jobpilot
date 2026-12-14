@@ -10,14 +10,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'GMP JobPilot',
         short_name: 'JobPilot',
         description:
           'Local-first job search desk with optional private Google/Firebase workspace sync for remote Learning Experience Design and Instructional Design roles.',
         theme_color: '#14110F',
-        background_color: '#FFFFFF',
+        background_color: '#F6F2EA',
         display: 'standalone',
         orientation: 'any',
         start_url: base,
@@ -34,13 +34,7 @@ export default defineConfig({
             type: 'image/png'
           },
           {
-            src: 'pwa-192-maskable.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'maskable'
-          },
-          {
-            src: 'pwa-512-maskable.png',
+            src: 'pwa-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable'
