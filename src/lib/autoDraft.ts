@@ -9,12 +9,17 @@ export const AUTO_DRAFT_PER_DAY = 5;
 const MIN_DESCRIPTION_CHARS = 300;
 const PLACEHOLDER_DESCRIPTION = /(alert email carries no job description|open the posting on linkedin)/i;
 /**
- * Below this many non-whitespace characters a "letter" is a stub or a placeholder (the
- * untouched "Your Name" profile text, a name-only draft) rather than something the owner
- * wrote. Real letters are longer, and a length floor cannot be dodged by a placeholder that
- * happens to match a fixed string.
+ * Below this many non-whitespace characters a letter is only a slot worth filling when it is
+ * a recognised stub. Real text the owner wrote is always longer than the floor — the shortest
+ * generated letter is ~1,480 characters — so the floor alone would draft over a short letter
+ * the owner typed on purpose.
  */
-const MIN_LETTER_CHARS = 20;
+const MIN_LETTER_CHARS = 20; // ~74x below the generator's shortest output (1,481 non-whitespace chars)
+/** Unmistakably not a letter: the seeded profile name, a bare greeting or valediction. */
+const STUB_LETTERS = new Set(['yourname', 'yourfullname', 'dear', 'dearsir', 'dearmadam',
+  'dearsirmadam', 'dearhiringmanager', 'dearhiringteam', 'dearteam', 'hello', 'hi', 'sincerely',
+  'regards', 'best', 'bestregards', 'yours', 'yourssincerely', 'yourstruly', 'thankyou',
+  'thanks', 'yournamesincerely']);
 
 export const AUTO_DRAFT_LABEL = 'Cover letter auto-drafted (review before use)';
 
@@ -41,13 +46,16 @@ export function hasDraftableDescription(job: Pick<Job, 'description'>): boolean 
 }
 
 /**
- * A cover-letter slot counts as empty when it is missing or still a stub: anything shorter
- * than a real letter (the untouched "Your Name" profile text, a name-only draft) is not
- * text the owner wrote. Real letters are longer, and a length floor cannot be dodged by a
- * placeholder that happens to equal a fixed string.
+ * A cover-letter slot counts as empty when it is blank, whitespace-only, or a known stub. A
+ * short letter the owner wrote is NOT empty: the length floor only ever disqualifies text that
+ * also matches a fixed stub, so no real letter — however brief — is drafted over.
  */
 export function isEmptyCoverLetter(value: string | undefined): boolean {
-  return (value ?? '').replace(/\s/g, '').length < MIN_LETTER_CHARS;
+  const text = typeof value === 'string' ? value : '';
+  const compact = text.replace(/\s/g, '');
+  if (compact.length === 0) return true;                 // missing, blank, whitespace-only
+  if (compact.length >= MIN_LETTER_CHARS) return false;  // real text — never drafted over, however short
+  return STUB_LETTERS.has(text.toLowerCase().replace(/[^a-z0-9]/g, '')); // short: stub only if known
 }
 
 /** True when the letter on the job is text the owner wrote or edited, never machine-generated. */

@@ -40,8 +40,9 @@ assert.deepEqual(jobsNeedingDraft([job('a', 60), job('b', 65)], { autoDraftMinSc
 assert.deepEqual(jobsNeedingDraft([job('a', 90, { coverLetter: 'My own words and my own letter' })], settings), [], "owner's letter is never overwritten");
 assert.equal(jobsNeedingDraft([job('a', 90, { coverLetter: '   ' })], settings).length, 1, 'blank letter counts as none');
 
-// Empty means missing, whitespace-only, the untouched profile placeholder or any other stub
-// shorter than a real letter — a length floor, so no placeholder string can slip through.
+// Empty means missing, blank, whitespace-only, or a known stub — the hybrid rule: under the
+// floor a slot is only a stub when it matches the fixed set, so a short letter the owner wrote
+// on purpose is never mistaken for an empty slot.
 for (const value of [undefined, '', '   \n\t ', 'Your Name', 'your name', 'YOUR NAME', 'Dear']) {
   assert.equal(isEmptyCoverLetter(value), true, `empty slot: ${JSON.stringify(value)}`);
   assert.equal(hasUserCoverLetter({ coverLetter: value }), false, `not a user letter: ${JSON.stringify(value)}`);
@@ -50,12 +51,35 @@ assert.equal(isEmptyCoverLetter('A real letter with plenty of words in it'), fal
 assert.equal(jobsNeedingDraft([job('a', 90, { coverLetter: 'Your Name' })], settings).length, 1, 'the placeholder slot is drafted');
 assert.equal(jobsNeedingDraft([job('a', 90, { coverLetter: 'Your name, sincerely' })], settings).length, 1, 'a stub is drafted, never read as the owner letter');
 
-// A short-but-real owner letter survives: real text above the floor is not a placeholder
+// A short-but-real owner letter survives: below the floor the stub set decides, and this is not in it
 const shortOwnerLetter = 'My own letter for this job';
 assert.equal(shortOwnerLetter.replace(/\s/g, '').length, 21);
 assert.equal(isEmptyCoverLetter(shortOwnerLetter), false, 'a short real letter is not empty');
 assert.equal(hasUserCoverLetter({ coverLetter: shortOwnerLetter }), true, 'a short real letter is the owner text');
 assert.deepEqual(jobsNeedingDraft([job('a', 90, { coverLetter: shortOwnerLetter })], settings), [], 'a short real letter is never overwritten');
+
+// The regression the length floor caused: a deliberately short letter the owner typed
+const briefOwnerLetter = 'My own words';
+assert.equal(briefOwnerLetter.replace(/\s/g, '').length, 10);
+assert.equal(isEmptyCoverLetter(briefOwnerLetter), false, 'a 10-char letter the owner wrote is not empty');
+assert.equal(hasUserCoverLetter({ coverLetter: briefOwnerLetter }), true, 'it is owner text, not a stub');
+assert.deepEqual(jobsNeedingDraft([job('a', 90, { coverLetter: briefOwnerLetter })], settings), [], 'a short owner letter is never drafted over');
+assert.deepEqual(planAutoDrafts([job('a', 90, { coverLetter: briefOwnerLetter })], profile, settings), [], 'no draft is planned over a short owner letter');
+
+// Below the floor only the fixed stub set counts as empty
+const dearStub = 'Dear';
+assert.equal(dearStub.replace(/\s/g, '').length, 4);
+assert.equal(isEmptyCoverLetter(dearStub), true, 'a bare greeting is empty');
+const signedStub = 'Your name, sincerely';
+assert.equal(signedStub.replace(/\s/g, '').length, 18);
+assert.equal(isEmptyCoverLetter(signedStub), true, 'the seeded placeholder with a valediction is empty');
+assert.equal(jobsNeedingDraft([job('a', 90, { coverLetter: dearStub })], settings).length, 1, 'a stub slot is drafted');
+assert.equal(jobsNeedingDraft([job('a', 90, { coverLetter: signedStub })], settings).length, 1, 'a stub slot is drafted');
+
+// Non-string input is an empty slot, never a throw (a slot restored from a bad backup)
+for (const value of [null, 42, {}, [], true] as unknown[]) {
+  assert.equal(isEmptyCoverLetter(value as unknown as string), true, `non-string slot is empty: ${JSON.stringify(value)}`);
+}
 
 // Only open leads, only active
 for (const status of ['dismissed', 'rejected', 'applied', 'interview', 'offer', 'tailoring'] as const) {
@@ -196,6 +220,13 @@ assert.equal(useStore.getState().jobs.find((item) => item.id === 'a')!.coverLett
 assert.equal(coverLetterAuthor(useStore.getState().jobs.find((item) => item.id === 'a')!), 'user', 'once the owner edits, the letter is the owner again');
 useStore.getState().saveCoverLetter('a', 'machine attempt', AUTO_DRAFT_LABEL, true);
 assert.equal(useStore.getState().jobs.find((item) => item.id === 'a')!.coverLetter, 'manual text the owner typed', 'an auto-draft save never overwrites existing text');
+// The same guard through the store for a deliberately short owner letter: the save path reads
+// the same emptiness rule, so a 10-char letter the owner typed survives an auto-draft save.
+await new Promise((resolve) => setTimeout(resolve, 5));
+useStore.getState().saveCoverLetter('a', briefOwnerLetter);
+useStore.getState().saveCoverLetter('a', 'machine attempt on a short slot', AUTO_DRAFT_LABEL, true);
+assert.equal(useStore.getState().jobs.find((item) => item.id === 'a')!.coverLetter, briefOwnerLetter, 'the store guard keeps a short owner letter');
+assert.equal(coverLetterAuthor(useStore.getState().jobs.find((item) => item.id === 'a')!), 'user', 'a short owner letter still reads as owner text');
 
 // Through the real sync merge: a letter the owner wrote locally survives a stale remote snapshot
 useStore.getState().resetAll();
