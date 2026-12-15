@@ -321,6 +321,27 @@ async function handOver(
     })
     .catch(() => {});
   await page.bringToFront().catch(() => {});
+  // Watch the owner's own submit click. The flag is recorded in the runner at click time, so it survives a
+  // tab that closes immediately afterwards — the race where "the tab closed" and "the form was sent" look
+  // identical to a poll that only checks isClosed().
+  let ownerSubmitClick = false;
+  const watchSubmitClick = () => {
+    const sink = (window as Window & { jobpilotSubmitClick?: () => void }).jobpilotSubmitClick;
+    document.addEventListener(
+      'click',
+      (event) => {
+        const el = event.target instanceof Element ? event.target.closest('button,[role=button],input[type=submit]') : null;
+        const text = el ? `${el.textContent ?? ''} ${el.getAttribute('aria-label') ?? ''} ${(el as HTMLInputElement).value ?? ''}` : '';
+        if (el && /submit|send|apply|finish|confirm/i.test(text)) sink?.();
+      },
+      true
+    );
+  };
+  await page.exposeFunction('jobpilotSubmitClick', () => {
+    ownerSubmitClick = true;
+  }).catch(() => {});
+  await page.evaluate(watchSubmitClick).catch(() => {});
+  await page.addInitScript(watchSubmitClick).catch(() => {});
   const until = Date.now() + humanWait;
   let goneSince = 0;
   const reserve = () => {
@@ -330,10 +351,27 @@ async function handOver(
       /* an earlier attempt is already recorded */
     }
   };
+  // The tab can close inside a poll right after the owner clicked Submit. isClosed() alone cannot tell a
+  // cancelled preparation from a sent one, so one final confirmation read is attempted; when the owner did
+  // click, the attempt is reserved and the outcome is uncertain instead of "nothing was sent", so the posting
+  // can never be prepared and sent a second time.
+  const closedOutcome = async (): Promise<Receipt> => {
+    const evidence = await confirmation(page, s.company).catch(() => undefined);
+    if (evidence) {
+      reserve();
+      return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+    }
+    if (ownerSubmitClick) {
+      reserve();
+      saveReceipt(directory, uncertain);
+      return uncertain;
+    }
+    return receiptFor(s, 'blocked', 'The form was closed before you submitted. Nothing was sent.');
+  };
   while (Date.now() < until) {
-    if (page.isClosed()) return receiptFor(s, 'blocked', 'The form was closed before you submitted. Nothing was sent.');
+    if (page.isClosed()) return await closedOutcome();
     await page.waitForTimeout(500).catch(() => {});
-    if (page.isClosed()) return receiptFor(s, 'blocked', 'The form was closed before you submitted. Nothing was sent.');
+    if (page.isClosed()) return await closedOutcome();
     const evidence = await confirmation(page, s.company).catch(() => undefined);
     if (evidence) {
       reserve();

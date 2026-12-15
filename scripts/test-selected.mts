@@ -60,7 +60,11 @@ try {
     'https://job-boards.greenhouse.io/fixture/jobs/123',
     'https://jobs.ashbyhq.com/fixture/abc/application'
   ];
+  // A posting whose Submit sends the application and then the tab is closed by the owner, with no
+  // confirmation text ever rendered: the only possible outcomes are uncertain or blocked.
+  const raceUrl = 'https://jobs.lever.co/fixture/race/apply';
   let directSends = 0;
+  let raceSends = 0;
   const unexpected: string[] = [];
   await ctx.route('**/*', (route) => {
     const dest = route.request().url();
@@ -98,6 +102,18 @@ try {
       <button type="submit">Submit application</button></form>
       <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/direct-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
       });
+    if (dest === raceUrl)
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
+      <form><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
+      <button type="submit">Submit application</button></form>
+      <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/race-send',{method:'POST'})}</script>`
+      });
+    if (new URL(dest).pathname === '/race-send' && route.request().method() === 'POST') {
+      raceSends++;
+      return route.fulfill({ body: 'ok' });
+    }
     if (new URL(dest).pathname === '/direct-send' && route.request().method() === 'POST') {
       directSends++;
       return route.fulfill({ body: 'ok' });
@@ -272,6 +288,32 @@ try {
   assert.equal(directSends, before + 1);
   assert.ok(!readdirSync(idleDir).some((name) => name.endsWith('.attempt')));
   await idlePage.close();
+
+  // 4) The owner clicks Submit and the tab closes inside the 500 ms poll: the send may have happened, so the
+  //    attempt is reserved and the outcome is uncertain — never "nothing was sent" with a free retry.
+  const raceDir = mkdtempSync(join(dir, 'supervised-'));
+  const racePage = await ctx.newPage();
+  const raceReq = { ...req, id: randomUUID(), url: raceUrl };
+  const raceRun = submitSelected(racePage, raceReq, raceDir, async () => true, sup(), pdf);
+  await waitReady(raceDir, raceReq.id);
+  await racePage.waitForFunction(() => typeof (window as any).jobpilotSubmitClick === 'function');
+  assert.ok(!readdirSync(raceDir).some((name) => name.endsWith('.attempt')), 'no attempt lock before the owner clicks');
+  await Promise.all([
+    racePage.waitForResponse((response) => response.url().includes('/race-send')),
+    racePage.getByRole('button', { name: 'Submit application' }).click() // the owner
+  ]);
+  await racePage.close(); // the tab closes right after the click, inside the poll window
+  const raced = await raceRun;
+  assert.equal(raced.result, 'uncertain', raced.message);
+  assert.match(raced.message, /No reliable receipt/);
+  assert.equal(raceSends, 1, 'the owner click was sent exactly once');
+  assert.ok(readdirSync(raceDir).some((name) => name.endsWith('.attempt')), 'the attempt is reserved after a possible send');
+  // The same posting can no longer be prepared until the employer record is verified
+  const raceRetry = await submitSelected(racePage, { ...raceReq, id: randomUUID() }, raceDir, async () => true, sup(), pdf);
+  assert.equal(raceRetry.result, 'uncertain');
+  assert.match(raceRetry.message, /previous attempt/i);
+  assert.equal(raceSends, 1, 'no duplicate send while an attempt is recorded');
+  await racePage.close();
   console.log('Supervised mode: stops at the final button, records only the owner click, cancels cleanly.');
   assert.deepEqual(unexpected, []);
   console.log('No implicit send, duplicate, retry or false Applied status. All traffic intercepted.');
