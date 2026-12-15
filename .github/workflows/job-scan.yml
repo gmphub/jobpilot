@@ -11,6 +11,14 @@ on:
         required: false
         default: '30'
         type: string
+      # Manual "Run workflow" keeps defaulting to true, so the owner's habit of forcing
+      # the daily digest still works. The heartbeat dispatches with force_digest=false
+      # and schedule runs carry no inputs, so neither can re-send an already-sent digest.
+      force_digest:
+        description: Force the daily digest even if it already went out today
+        required: false
+        default: 'true'
+        type: boolean
 
 permissions:
   contents: write # pushes the automation/scheduled-feed branch
@@ -102,8 +110,12 @@ jobs:
           DIGEST_HOUR_UTC: ${{ vars.DIGEST_HOUR_UTC }}
           GMAIL_TOKEN_MINTED_ON: ${{ vars.GMAIL_TOKEN_MINTED_ON }}
         run: |
+          # Only a manual dispatch with force_digest=true forces the digest. The heartbeat
+          # dispatches with -f force_digest=false, and a schedule run has no inputs at all,
+          # so neither can re-send an already-sent daily digest (event_name is
+          # workflow_dispatch for every dispatch, including the heartbeat's).
           FORCE=""
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then FORCE="--force"; fi
+          if [ "${{ github.event.inputs.force_digest }}" = "true" ]; then FORCE="--force"; fi
           PREV=""
           if [ -f data/previous-jobs.json ]; then PREV="--previous data/previous-jobs.json"; fi
           node public/automation/notify.mjs --current data/jobs.json $PREV --out data $FORCE
