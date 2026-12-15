@@ -47,16 +47,82 @@ export function detectRemoteScope(text: string, location = ''): { scope: RemoteS
   return { scope: 'unknown', evidence: 'No explicit remote statement found.' };
 }
 
-export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' | 'description' | 'remoteEvidence'>): boolean {
-  if (job.remoteScope === 'worldwide') return true;
-  if (job.remoteScope === 'country' || job.remoteScope === 'onsite') return false;
+export type EligibilityReason =
+  | 'ok: worldwide'
+  | 'ok: region covers Europe'
+  | 'ok: remote signal'
+  | 'onsite'
+  | 'country-limited: US only'
+  | 'country-limited: Canada only'
+  | 'country-limited: UK only'
+  | 'country-limited: India only'
+  | 'country-limited: Australia only'
+  | 'country-limited: one country only'
+  | 'region-limited: Europe not confirmed'
+  | 'no remote evidence';
+
+const COUNTRY_LIMIT_PATTERN = /(us only|usa only|united states only|u\.s\. only|canada only|uk only|united kingdom only|india only|australia only|residents of the united states|must be located in|based in the (us|usa|united states|canada|india|australia|uk|united kingdom)|remote in (the )?(us|usa|united states|canada|india|australia|uk|united kingdom))/i;
+const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
+const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
+
+function countryLimitReason(matched: string): EligibilityReason {
+  if (/us\b|u\.s\.|united states/.test(matched)) return 'country-limited: US only';
+  if (/canada/.test(matched)) return 'country-limited: Canada only';
+  if (/uk\b|united kingdom/.test(matched)) return 'country-limited: UK only';
+  if (/india/.test(matched)) return 'country-limited: India only';
+  if (/australia/.test(matched)) return 'country-limited: Australia only';
+  return 'country-limited: one country only';
+}
+
+/**
+ * The same decision `isItalyEligibleRemote` makes, but explainable: every branch
+ * returns the verdict AND the reason, so the UI can tell the owner why a job was
+ * hidden instead of silently dropping it (LinkedIn alerts arrive with no posting
+ * text, so the textual hints below are often all the evidence there is).
+ */
+export function italyRemoteEligibility(
+  job: Pick<Job, 'remoteScope' | 'location' | 'description' | 'remoteEvidence'>
+): { eligible: boolean; reason: EligibilityReason } {
+  if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
+  if (job.remoteScope === 'onsite') return { eligible: false, reason: 'onsite' };
+  if (job.remoteScope === 'country') return { eligible: false, reason: 'country-limited: one country only' };
 
   const text = normalize(`${job.location}\n${job.description}\n${job.remoteEvidence}`);
-  const countryLimit = /(us only|usa only|united states only|u\.s\. only|canada only|uk only|united kingdom only|india only|australia only|residents of the united states|must be located in|based in the (us|usa|united states|canada|india|australia|uk|united kingdom)|remote in (the )?(us|usa|united states|canada|india|australia|uk|united kingdom))/i;
-  if (countryLimit.test(text)) return false;
+  const countryLimit = COUNTRY_LIMIT_PATTERN.exec(text);
+  if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
 
-  if (job.remoteScope === 'region') return /europe|european|emea|european union|\beu\b/i.test(text);
-  return /remote|work from home|distributed|anywhere|global|worldwide|international/i.test(text);
+  if (job.remoteScope === 'region') {
+    return EUROPE_HINT.test(text)
+      ? { eligible: true, reason: 'ok: region covers Europe' }
+      : { eligible: false, reason: 'region-limited: Europe not confirmed' };
+  }
+  return REMOTE_HINT.test(text)
+    ? { eligible: true, reason: 'ok: remote signal' }
+    : { eligible: false, reason: 'no remote evidence' };
+}
+
+const ELIGIBILITY_EXPLANATIONS: Record<EligibilityReason, string> = {
+  'ok: worldwide': 'open worldwide from Italy',
+  'ok: region covers Europe': 'the eligible region covers Europe',
+  'ok: remote signal': 'the posting signals remote work',
+  onsite: 'the posting is on-site or hybrid',
+  'country-limited: US only': 'the posting says US only',
+  'country-limited: Canada only': 'the posting says Canada only',
+  'country-limited: UK only': 'the posting says UK only',
+  'country-limited: India only': 'the posting says India only',
+  'country-limited: Australia only': 'the posting says Australia only',
+  'country-limited: one country only': 'the posting restricts the role to a single country',
+  'region-limited: Europe not confirmed': 'the eligible region is stated, but Europe is not confirmed',
+  'no remote evidence': 'the posting carries no evidence of remote work'
+};
+
+/** UI copy for a reason string; reads naturally after "Not eligible for remote work in Europe: …". */
+export function eligibilityExplanation(reason: EligibilityReason): string {
+  return ELIGIBILITY_EXPLANATIONS[reason];
+}
+
+export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' | 'description' | 'remoteEvidence'>): boolean {
+  return italyRemoteEligibility(job).eligible;
 }
 
 export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'tags'>, profile: Pick<Profile, 'excludeKeywords'>): boolean {
