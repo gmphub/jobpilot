@@ -231,8 +231,15 @@ export function Dashboard() {
                     <tr>
                       <th>Source</th>
                       <th>Status</th>
-                      <th className="right">Fetched</th>
-                      <th className="right">In app</th>
+                      <th
+                        className="right"
+                        title="Listings this source reported for the scan. The scheduled feed reports the listings it parsed, and some of them are filtered out before they reach the app."
+                      >
+                        Fetched
+                      </th>
+                      <th className="right" title="Roles from this source currently held in your workspace.">
+                        In app
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
