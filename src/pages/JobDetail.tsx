@@ -110,11 +110,6 @@ export function JobDetail() {
               {job.company} · {job.location}
             </div>
             <div className="row wrap mt-16">
-              {job.status === 'new' ? (
-                <button className="btn" onClick={() => setJobStatus(job.id, 'saved')}>
-                  Save to pipeline
-                </button>
-              ) : null}
               {job.url ? <button className="btn" onClick={() => navigate(`/apply/${encodeURIComponent(job.id)}`)}>Apply</button> : null}
               <NotRelevantMenu
                 label="Not relevant"

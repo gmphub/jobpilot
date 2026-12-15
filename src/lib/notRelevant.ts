@@ -8,6 +8,7 @@ export const NOT_RELEVANT_REASONS: { id: NotRelevantReason; label: string; hint:
   { id: 'compensation', label: 'Pay or contract', hint: 'Compensation or contract type doesn’t work' },
   { id: 'duplicate', label: 'Duplicate', hint: 'Same posting seen elsewhere' },
   { id: 'company', label: 'Company or industry', hint: 'Not an employer I want to work with' },
+  { id: 'closed', label: 'Closed / not interested', hint: 'The posting closed, or I am not interested' },
   { id: 'other', label: 'Other', hint: 'Doesn’t fit for another reason' }
 ];
 

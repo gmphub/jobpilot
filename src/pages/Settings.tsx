@@ -356,8 +356,7 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
               Copy autofill bookmarklet
             </button>
             <p className="hint mt-8">
-              Generic version: fills name, email, phone, location and LinkedIn. On any job’s Apply screen you can copy the
-              job-specific version, which also records the application in your Pipeline when you press the form’s submit button.
+              Generic version: fills name, email, phone, location and LinkedIn on a supported form.
             </p>
           </section>
 

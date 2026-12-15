@@ -1,47 +1,15 @@
-import { useRef, useState } from 'react';
-import { Download, Play, Upload } from 'lucide-react';
+import { Download, Play } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
 import { JOB_BOARDS } from '../lib/constants';
-import { toast } from '../components/Toast';
 import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
-import type { Job } from '../types';
 import { formatDistanceToNow } from 'date-fns';
 
 export function Automation() {
   const settings = useStore((state) => state.settings);
   const updateSettings = useStore((state) => state.updateSettings);
   const lastScan = useStore((state) => state.lastScan);
-  const upsertJobs = useStore((state) => state.upsertJobs);
   const { run, busy } = useScan();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [imported, setImported] = useState<number | null>(null);
-
-  async function importFeed(file: File) {
-    try {
-      const text = await file.text();
-      const data = JSON.parse(text) as { jobs?: Job[] } | Job[];
-      const jobs = Array.isArray(data) ? data : data.jobs ?? [];
-      if (!jobs.length) throw new Error('No jobs found in this file');
-      const normalised = jobs.map((job, index) => ({
-        ...job,
-        id: job.id ?? `import:${index}-${Date.now()}`,
-        externalId: job.externalId ?? String(index),
-        source: job.source ?? 'Imported feed',
-        status: job.status ?? 'new',
-        notes: job.notes ?? '',
-        research: job.research ?? '',
-        timeline: job.timeline ?? [],
-        contacts: job.contacts ?? [],
-        fetchedAt: new Date().toISOString()
-      })) as Job[];
-      const { added } = upsertJobs(normalised);
-      setImported(added);
-      toast(`${added} roles imported from the scheduled feed`);
-    } catch (error) {
-      toast(error instanceof Error ? `Import failed: ${error.message}` : 'Import failed');
-    }
-  }
 
   return (
     <div className="page">
@@ -194,25 +162,8 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
           <p className="small muted mb-16">
             The scheduled snapshot is published to this repository automatically, so the feed is read from that
             snapshot (with a same-origin fallback) with no clicks and no external dependency. If it ever looks stale,
-            force-refresh the scan below, or import a
-            <code>jobs.json</code> from the Action artifact — every role is re-scored against your current CV, deduplicated and added to the feed.
+            force a refresh from the header, and the Action publishes the next snapshot on its hourly run.
           </p>
-          <div className="row wrap">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) importFeed(file);
-              }}
-            />
-            <button className="btn" onClick={() => fileRef.current?.click()}>
-              <Upload size={14} /> Import jobs.json
-            </button>
-            {imported !== null ? <span className="mono">{imported} new roles</span> : null}
-          </div>
         </div>
       </section>
 

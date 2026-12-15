@@ -137,7 +137,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               if (event.isTrusted && window.top === window.self) void send();
             }}
           >
-            {supervised ? 'Prepare in Edge' : 'Select \u0026 submit'}
+            {'Prepare in Edge'}
           </button>
         </>
       ) : null}

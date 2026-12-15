@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
-import { JobRow, EmptyState, type SeniorityCategory } from '../components/JobRow';
+import { JobRow, EmptyState } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
@@ -15,16 +15,6 @@ export function Dashboard() {
   const lastScan = useStore((state) => state.lastScan);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const { run, busy } = useScan();
-  const [seniority, setSeniority] = useState<SeniorityCategory[]>([]);
-
-  const seniorityOptions: { value: SeniorityCategory; label: string }[] = [
-    { value: 'entry', label: 'Entry level' },
-    { value: 'associate', label: 'Associate' },
-    { value: 'mid-senior', label: 'Mid-Senior level' },
-    { value: 'director', label: 'Director' },
-    { value: 'executive', label: 'Executive' },
-    { value: 'freelancer', label: 'Freelancer' }
-  ];
 
   const open = useMemo(() => jobs.filter((job) => !isExcludedByProfile(job, profile) && !isPipelineJob(job) && isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected'), [jobs, profile]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
@@ -73,36 +63,6 @@ export function Dashboard() {
         </div>
       </header>
 
-      <section className="card card-pad mb-16">
-        <div className="row-between">
-          <div>
-            <div className="mono">Search filters · choose any</div>
-            <p className="hint mt-8">Filter by the standard experience categories used by major job boards.</p>
-          </div>
-          <Link
-            className="btn btn-ghost btn-sm"
-            to={`/feed${seniority.length ? `?levels=${seniority.join(',')}` : ''}`}
-          >
-            Open job feed
-          </Link>
-        </div>
-        <div className="row wrap mt-16">
-          {seniorityOptions.map((option) => (
-            <button
-              key={option.value}
-              className={`chip ${seniority.includes(option.value) ? 'on' : ''}`}
-              onClick={() => setSeniority((current) => current.includes(option.value) ? current.filter((value) => value !== option.value) : [...current, option.value])}
-            >
-              {option.label}
-            </button>
-          ))}
-          {seniority.length ? <button className="chip" onClick={() => setSeniority([])}>Any</button> : null}
-        </div>
-        <div className="hint mt-16">
-          Your provided job sites are listed at <Link to="/settings">Settings → Source directory</Link>, with root sites and remote-job links.
-        </div>
-      </section>
-
       <div className="stat-grid mb-16">
         <div className="stat">
           <div className="stat-value">{open.length}</div>
@@ -131,9 +91,6 @@ export function Dashboard() {
           <span className="section-num">01</span>
           <h2 className="section-title">Best matches</h2>
           <span className="section-rule" />
-          <Link className="section-link" to="/feed">
-            All roles
-          </Link>
         </div>
 
         {top.length ? (
@@ -147,13 +104,6 @@ export function Dashboard() {
             mark="01"
             title="The desk is empty"
             text="Scan the live remote-job sources for current vacancies."
-            action={
-              <div className="row" style={{ justifyContent: 'center' }}>
-                <button className="btn" onClick={() => run()} disabled={busy}>
-                  Scan live sources
-                </button>
-              </div>
-            }
           />
         )}
       </section>
@@ -273,14 +223,6 @@ export function Dashboard() {
                 boards are covered through the import flow and the scheduled workflow.
               </p>
             )}
-            <div className="row mt-16">
-              <button className="btn btn-ghost btn-sm" onClick={() => run()} disabled={busy}>
-                Scan now
-              </button>
-              <Link className="btn btn-ghost btn-sm" to="/automation">
-                Set up monitoring
-              </Link>
-            </div>
           </div>
         </section>
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Menu, Moon, RefreshCw, Sun, X } from 'lucide-react';
+import { Bell, Menu, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
 import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
@@ -245,9 +245,6 @@ export function Layout() {
                     </div>
                   )}
                   <div className="notification-actions">
-                    <button className="btn btn-ghost btn-sm" onClick={() => { setNotificationsOpen(false); void run(); }} disabled={busy}>
-                      {busy ? 'Scanning…' : 'Scan now'}
-                    </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => { setNotificationsOpen(false); navigate('/settings'); }}>
                       Source directory
                     </button>
@@ -257,11 +254,11 @@ export function Layout() {
             </div>
             <button
               className="btn btn-icon"
-              onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+              onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : settings.theme === 'light' ? 'dark' : 'system' })}
               aria-label="Toggle theme"
-              title="Toggle light / dark"
+              title={`Theme: ${settings.theme} — click for ${settings.theme === 'dark' ? 'light' : settings.theme === 'light' ? 'dark' : 'system'}`}
             >
-              {settings.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              {settings.theme === 'system' ? <Monitor size={15} /> : settings.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             </button>
           </div>
         </header>
