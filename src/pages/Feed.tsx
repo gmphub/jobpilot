@@ -10,7 +10,7 @@ import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
-import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { eligibilityExplanation, isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob, italyRemoteEligibility } from '../lib/scoring';
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, NotRelevantReason, RemoteScope } from '../types';
@@ -240,19 +240,27 @@ export function Feed() {
           </div>
           {filtered.length ? (
             <div className="job-list">
-              {filtered.map((job, index) => (
-                <div key={job.id} data-job-id={job.id} onClick={() => setActiveId(job.id)}>
-                  <JobRow
-                    job={job}
-                    active={active?.id === job.id}
-                    position={index + 1}
-                    onNotRelevant={handleNotRelevant}
-                    selectable
-                    selected={selected.has(job.id)}
-                    onToggleSelect={() => toggleSelect(job.id)}
-                  />
-                </div>
-              ))}
+              {filtered.map((job, index) => {
+                const eligibility = italyRemoteEligibility(job);
+                return (
+                  <div key={job.id} data-job-id={job.id} onClick={() => setActiveId(job.id)}>
+                    <JobRow
+                      job={job}
+                      active={active?.id === job.id}
+                      position={index + 1}
+                      onNotRelevant={handleNotRelevant}
+                      selectable
+                      selected={selected.has(job.id)}
+                      onToggleSelect={() => toggleSelect(job.id)}
+                    />
+                    {eligibility.eligible ? null : (
+                      <div className="small muted" style={{ padding: '0 16px 10px' }}>
+                        Not remote-eligible: {eligibilityExplanation(eligibility.reason)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : jobs.length ? (
             <EmptyState
@@ -301,6 +309,7 @@ export function Feed() {
 }
 
 function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismiss: () => void; onNotRelevant: (reason: NotRelevantReason) => void; onApply: () => void }) {
+  const eligibility = italyRemoteEligibility(job);
   return (
     <div className="card card-pad">
       <div className="row-between mb-16">
@@ -322,6 +331,9 @@ function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismi
       <p className="job-snippet mt-16" style={{ WebkitLineClamp: 6, display: '-webkit-box' }}>
         {truncate(job.description, 520)}
       </p>
+      {eligibility.eligible ? null : (
+        <p className="small muted mt-8">Not remote-eligible: {eligibilityExplanation(eligibility.reason)}</p>
+      )}
       <div className="stack-sm mt-16">
         {job.score?.components.slice(0, 3).map((component) => (
           <div key={component.key} className="row-between small">

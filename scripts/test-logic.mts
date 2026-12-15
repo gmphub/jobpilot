@@ -10,7 +10,7 @@ const store = new Map<string, string>();
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
-const { scoreJob } = await import('../src/lib/scoring.ts');
+const { scoreJob, italyRemoteEligibility, isItalyEligibleRemote } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
@@ -46,6 +46,54 @@ assert.deepEqual(
   'fixtures should cover worldwide, region, country and onsite roles'
 );
 assert.ok(STARTER_JOBS.some((job) => job.employmentType === 'Contract'), 'fixtures should include a contract role');
+
+// Eligibility must stay explainable: every reason branch is asserted, and the thin
+// predicate wrapper must keep exactly the old verdict (a job the app hides now says why).
+const eligibilityJob = (
+  remoteScope: Parameters<typeof italyRemoteEligibility>[0]['remoteScope'],
+  location: string,
+  description: string,
+  remoteEvidence = ''
+) => ({ remoteScope, location, description, remoteEvidence });
+
+const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligibility>[0]; eligible: boolean; reason: string }[] = [
+  { name: 'worldwide scope', job: eligibilityJob('worldwide', 'Remote — worldwide', 'Work from anywhere in the world.', 'worldwide'), eligible: true, reason: 'ok: worldwide' },
+  { name: 'region covering Europe', job: eligibilityJob('region', 'EMEA', 'Remote across Europe, any location in the region.', 'EMEA region'), eligible: true, reason: 'ok: region covers Europe' },
+  { name: 'region without Europe', job: eligibilityJob('region', 'US time zones', 'Remote within US time zones.', 'US time zones required'), eligible: false, reason: 'region-limited: Europe not confirmed' },
+  { name: 'unknown scope with a remote signal', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: true, reason: 'ok: remote signal' },
+  { name: 'unknown scope without remote evidence', job: eligibilityJob('unknown', 'Austin, TX', 'Great team, great benefits, great coffee.', ''), eligible: false, reason: 'no remote evidence' },
+  { name: 'onsite scope', job: eligibilityJob('onsite', 'Austin, TX', 'Hybrid, three days in office.', 'Location-bound role.'), eligible: false, reason: 'onsite' },
+  { name: 'US-only posting', job: eligibilityJob('unknown', 'United States', 'Remote role. US only.', ''), eligible: false, reason: 'country-limited: US only' },
+  { name: 'Canada-only posting', job: eligibilityJob('unknown', 'Canada', 'Remote. Canada only.', ''), eligible: false, reason: 'country-limited: Canada only' },
+  { name: 'UK-only posting', job: eligibilityJob('unknown', 'London, UK', 'Remote. Must be based in the UK.', ''), eligible: false, reason: 'country-limited: UK only' },
+  { name: 'India-only posting', job: eligibilityJob('unknown', 'India', 'Remote. India only.', ''), eligible: false, reason: 'country-limited: India only' },
+  { name: 'Australia-only posting', job: eligibilityJob('unknown', 'Australia', 'Remote. Australia only.', ''), eligible: false, reason: 'country-limited: Australia only' },
+  { name: 'single-country scope', job: eligibilityJob('country', 'Austin, TX', 'Authorized to work in the US required. Remote.', 'US work authorization required'), eligible: false, reason: 'country-limited: one country only' },
+  { name: 'unnamed location limit', job: eligibilityJob('unknown', 'Remote', 'You must be located in the country to apply.', ''), eligible: false, reason: 'country-limited: one country only' }
+];
+for (const item of ELIGIBILITY_CASES) {
+  const verdict = italyRemoteEligibility(item.job);
+  assert.equal(verdict.eligible, item.eligible, `${item.name}: eligibility verdict must stay stable`);
+  assert.equal(verdict.reason, item.reason, `${item.name}: the reason must explain the verdict`);
+  assert.equal(isItalyEligibleRemote(item.job), item.eligible, `${item.name}: the thin wrapper must keep the predicate verdict`);
+}
+for (const job of STARTER_JOBS) {
+  assert.equal(isItalyEligibleRemote(job), italyRemoteEligibility(job).eligible, `${job.id}: wrapper and explainable decision must agree`);
+}
+// A LinkedIn alert arrives with unknown scope and no posting text, but the scope
+// detector's evidence sentence still carries the word "remote", so the app rule
+// admits it — the reason names that signal instead of pretending there was proof.
+// scripts/test-notify.mts guards the stricter server-side digest parity.
+const alertScope = {
+  remoteScope: 'unknown' as const,
+  location: 'Austin, TX',
+  description: 'LinkedIn job alert match: Learning Technology Analyst at Acme (Austin, TX). The alert email carries no job description — open the posting on LinkedIn for the full text.',
+  remoteEvidence: 'No explicit remote statement found.'
+};
+const alertVerdict = italyRemoteEligibility(alertScope);
+assert.equal(alertVerdict.eligible, true, 'an unknown-scope alert keeps its current (admitted) verdict');
+assert.equal(alertVerdict.reason, 'ok: remote signal', 'an admitted alert must name the signal that admitted it');
+console.log('Eligibility reason checks passed: every reason branch keeps its verdict and now explains it.');
 assert.equal(
   jobChangedAt({ fetchedAt: '2026-12-08T07:00:00.000Z', timeline: [{ id: 'applied', date: '2026-12-08T07:05:00.000Z', label: 'Application sent' }] }),
   '2026-12-08T07:05:00.000Z',
