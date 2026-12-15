@@ -60,6 +60,8 @@ Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command
 
 Before starting, the launcher checks for Node, `node_modules` and Edge and prints one actionable message if something is missing; it never fails with a stack trace. Set `JOBPILOT_LAUNCHER_DRY_RUN=1` to print the command it would use without opening the browser.
 
+Test with `./node_modules/.bin/tsx scripts/test-selected.mts` (or `pnpm exec tsx scripts/test-selected.mts` if pnpm is installed). Browser requests are intercepted in an isolated profile, and the last section of the test starts a real browser on a temporary debugging port and drives it over CDP. No real application is sent, and your own Edge window and profile are never touched.
+
 Either way, **use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
 
 1. Open a job's Application Assistant. JobPilot has already chosen the CV (Learning Experience, Instructional Design or Teacher, from the posting itself) and shows why. Review your answers and the required checks.
@@ -89,8 +91,6 @@ debugging port and the runner attaches to it. The runner's output goes to
 Closing the runner's window ends the runner, and the agent brings the window back (launchd throttles
 restarts). To stop everything, run `runner/uninstall-autostart.command` — it only unloads the agent;
 it never closes a window or deletes a profile.
-
-Test with `./node_modules/.bin/tsx scripts/test-selected.mts` (or `pnpm exec tsx scripts/test-selected.mts` if pnpm is installed). Browser requests are intercepted in an isolated profile, and the last section of the test starts a real browser on a temporary debugging port and drives it over CDP. No real application is sent, and your own Edge window and profile are never touched.
 
 ## Requirements
 
