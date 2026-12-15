@@ -34,7 +34,6 @@ export function Feed() {
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const lastScan = useStore((state) => state.lastScan);
   const upsertJobs = useStore((state) => state.upsertJobs);
-  const updateJob = useStore((state) => state.updateJob);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const settings = useStore((state) => state.settings);
   const { run, busy } = useScan();
@@ -217,7 +216,7 @@ export function Feed() {
           {seniority.length ? <button className="chip" onClick={() => setSeniority([])}>Any</button> : null}
         </div>
         <button className={`chip ${showClosed ? 'on' : ''}`} onClick={() => setShowClosed((value) => !value)}>
-          <SlidersHorizontal size={11} /> Closed
+          <SlidersHorizontal size={11} /> Show closed & dismissed
         </button>
       </div>
 
@@ -286,7 +285,6 @@ export function Feed() {
           {active ? (
             <Preview
               job={active}
-              onDismiss={() => updateJob(active.id, { status: 'dismissed' })}
               onNotRelevant={(reason: NotRelevantReason) => handleNotRelevant(active.id, reason)}
               onApply={() => navigate(`/apply/${encodeURIComponent(active.id)}`)}
             />
@@ -308,7 +306,7 @@ export function Feed() {
   );
 }
 
-function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismiss: () => void; onNotRelevant: (reason: NotRelevantReason) => void; onApply: () => void }) {
+function Preview({ job, onNotRelevant, onApply }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void; onApply: () => void }) {
   const eligibility = italyRemoteEligibility(job);
   return (
     <div className="card card-pad">
@@ -352,9 +350,6 @@ function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismi
           Open workspace
         </Link>
         <NotRelevantMenu onSelect={onNotRelevant} />
-        <button className="btn btn-ghost btn-sm" onClick={onDismiss}>
-          Dismiss
-        </button>
       </div>
     </div>
   );

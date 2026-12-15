@@ -328,7 +328,7 @@ export interface ScanReport {
   };
 }
 
-export type NotRelevantReason = 'role' | 'location' | 'language' | 'seniority' | 'compensation' | 'duplicate' | 'company' | 'other';
+export type NotRelevantReason = 'role' | 'location' | 'language' | 'seniority' | 'compensation' | 'duplicate' | 'company' | 'closed' | 'other';
 
 export interface RelevanceFeedback {
   jobId: string;
