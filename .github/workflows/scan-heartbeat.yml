@@ -72,7 +72,10 @@ jobs:
             echo "a Job scan run is already in progress/queued; nothing to do"
             exit 0
           fi
-          if ! gh workflow run "Job scan" --repo "$GITHUB_REPOSITORY" --ref main; then
+          # -f force_digest=false: the heartbeat must NEVER send a digest on its own.
+          # Without it the dispatch would look like a manual run and re-force the
+          # once-a-day digest every ~55 minutes.
+          if ! gh workflow run "Job scan" --repo "$GITHUB_REPOSITORY" --ref main -f force_digest=false; then
             echo "::error::failed to dispatch the Job scan workflow"
             exit 1
           fi
