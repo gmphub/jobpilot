@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-15T08:03:45.174Z",
-  "count": 43,
+  "generatedAt": "2026-12-15T13:49:47.437Z",
+  "count": 41,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -16,12 +16,12 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 11
+      "count": 10
     },
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 2
+      "count": 1
     },
     {
       "name": "We Work Remotely",
@@ -55,38 +55,6 @@
         "Stakeholder management",
         "learning",
         "design"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "jobicy:168083",
-      "source": "Jobicy",
-      "title": "GTM Enablement Program Manager",
-      "company": "1mind",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/168083-gtm-enablement-program-manager",
-      "postedAt": "2026-12-08T13:12:44+00:00",
-      "tags": [
-        "Project & Program Management",
-        "Full-Time"
-      ],
-      "description": "GTM Enablement, Program Manager\n\n This is a fully remote opportunity and can be worked from any location in the United States. \n\n About Us \n\n 1mind is building the next generation of revenue teams. \n\n We are creating a new category of enterprise software: Autonomous Customer Experience. Our platform deploys Superhumans , go-to-market teammates with a face, a voice, and a GTM brain that serve the buyer across the entire journey with one continuous memory. They engage, demo, onboard, and support in the moments no company could ever staff, so the handoffs disappear and growth stops leaking.\n\n Join us as we define the category and build the platform that powers the next generation of revenue teams. When the buyer wins, the company wins. Every1 Wins. \n\n About the Role \n\n At 1mind, our Go-to-market (GTM) team is building the revenue engine for a product that’s changing how companies go to market. We need enablement that can keep pace.\n\n We’re hiring a GTM Enablement Manager to build and run the programs that help our revenue team get productive faster, stay sharp as the business evolves, and deliver a consistent experience across the customer journey.\n\n You’ll work closely with the Head of Enablement and partners across GTM to own high-impact programs from start to finish. That includes onboarding, ongoing enablement, customer education, content development, training and priority initiatives that shift as the needs of the business change.\n\n This is a high-ownership role for someone who likes building useful programs, improving what already exists, and staying close to what the team actually needs.\n\n What You’ll Do \n\n \n• \n Own onboarding for new GTM hires across sales and customer-facing roles, helping people ramp faster and more consistently\n\n• \n Build ongoing enablement programs that keep the team current as our product, market, and GTM motions evolve\n\n• \n Design enablement across pre and post-sales so the customer experience feels connected from the first conversation through adoption and growth\n\n• \n Build customer education programs that help customers adopt, expand, and succeed with 1mind\n\n• \n Lead high-priority enablement programs tied to company initiatives, from scoping through delivery and measurement\n\n• \n Deliver live and async training, including workshops, role plays, and certifications\n\n• \n Partner with Sales, Customer Success, RevOps, Product, and Marketing to make sure enablement stays aligned to business needs\n\n• \n Use AI to improve the quality and reach of enablement programs and help the GTM team work more effectively with AI\n\n• \n Measure outcomes including ramp time, productivity, certification, adoption, and revenue impact, then use those insights to improve programs\n\n \n What You’ll Bring \n\n \n• \n 5+ years of experience in GTM, sales, or revenue enablement, ideally in a high-growth B2B SaaS environment\n\n• \n Experience building enablement programs from scratch and improving them as the business scales\n\n• \n Strong knowledge of adult learning and instructional design, with good judgment about when to apply formal learning practices and when to keep things simple\n\n• \n Strong facilitation and communication skills with both individual contributors and leaders\n\n• \n Comfort using AI as part of your day-to-day work and curiosity about how it can improve GTM and enablement\n\n• \n A practical, data-driven approach to measuring whether programs are working\n\n• \n The ability to move quickly and make progress in an environment where priorities can change\n\n• \n Familiarity with common enablement tools such as LMS, CMS, conversation intelligence, and CRM platforms\n\n• \n Experience managing enablement content, knowledge bases, or content libraries, ideally in Notion or a similar CMS\n\n• \n Familiarity with sales methodologies such as MEDDPICC, Challenger, SPICED, or similar\n\n• \n Experience applying AI within sales or enablement workflows, supporting multiple GTM motions, or working in an early-stage or scaling company is a plus.\n\n \n Why J",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "fully remote",
-      "score": 88,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Instructional design",
-        "Adult learning",
-        "LMS",
-        "AI-assisted learning",
-        "Facilitation",
-        "Onboarding",
-        "Customer education",
-        "customer",
-        "onboarding",
-        "education",
-        "training"
       ],
       "missingKeywords": []
     },
@@ -136,34 +104,6 @@
         "Data Science"
       ],
       "description": "About this opportunity.\n \n About Rise Data Labs \n\n Rise Data Labs is a leading AI training and data annotation company that specializes in creating high-quality training data for artificial intelligence systems. We work with top AI companies and research institutions to improve machine learning models through expert human annotation and validation.\n\n Our team of domain specialists, subject matter experts, and quality assurance professionals work across various fields including economics, finance, psychology, computer science, business, mathematics, chemistry, physics, and engineering. We pride ourselves on our attention to detail, domain expertise, and commitment to delivering accurate, high-quality training data.\n\n At Rise Data Labs , we believe in the power of human expertise to enhance AI capabilities. We offer our team members the opportunity to work on cutting-edge AI projects while contributing their specialized knowledge to advance the field of artificial intelligence. Our flexible, remote-first approach allows experts from around the world to participate in shaping the future of AI.\n\n Job Overview\n\n As an AI Training Specialist specializing in Mechanical Engineering, you will play a critical role in enhancing the performance of AI models through data annotation, labeling, and validation. You will leverage your domain expertise to ensure the accuracy and relevance of AI-generated content across various projects.\n\n Key Responsibilities\n\n \n• Train and improve AI models by annotating and labeling data specific to mechanical engineering.\n\n• Review and validate AI-generated content for accuracy and domain relevance.\n\n• Provide expert insights to enhance AI model performance in the mechanical engineering field.\n\n• Collaborate with cross-functional teams on diverse AI training projects.\n\n• Ensure high-quality data for machine learning applications to drive model effectiveness.\n\n \n Required Skills and Qualifications\n\n \n• Bachelor's degree in Mechanical Engineering or a related field.\n\n• Strong understanding of mechanical engineering principles and applications.\n\n• Experience with data annotation and AI training processes.\n\n• Excellent attention to detail and quality assurance skills.\n\n• Proficient in using annotation tools and software.\n\n \n Preferred Qualifications\n\n \n• Master's degree in Mechanical Engineering or a related field.\n\n• Experience in AI/ML development and understanding of machine learning frameworks.\n\n• Familiarity with data privacy and ethical considerations in AI training.\n\n \n What We Offer\n\n At Rise Data Labs , we value our team members and offer competitive compensation, flexible working hours, and opportunities for professional growth in the rapidly evolving field of AI. Join us to make a significant impact in the realm of AI training and development.\n\n Originally posted on Himalayas",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
-      "score": 86,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Stakeholder management",
-        "training",
-        "rise",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/javascript-ai-training-specialist",
-      "source": "Himalayas",
-      "title": "JavaScript AI Training Specialist",
-      "company": "Rise Data Labs",
-      "location": "Worldwide, remote",
-      "url": "https://himalayas.app/companies/rise-data-labs/jobs/javascript-ai-training-specialist?utm_source=api",
-      "postedAt": "2026-11-30T11:28:02.000Z",
-      "tags": [
-        "AI-Training-Specialist",
-        "Data-Annotator",
-        "Machine-Learning-Data-Specialist",
-        "Data Science"
-      ],
-      "description": "About this opportunity.\n \n About Rise Data Labs \n\n Rise Data Labs is a leading AI training and data annotation company that specializes in creating high-quality training data for artificial intelligence systems. We work with top AI companies and research institutions to improve machine learning models through expert human annotation and validation.\n\n Our team of domain specialists, subject matter experts, and quality assurance professionals work across various fields including economics, finance, psychology, computer science, business, mathematics, chemistry, physics, and engineering. We pride ourselves on our attention to detail, domain expertise, and commitment to delivering accurate, high-quality training data.\n\n At Rise Data Labs , we believe in the power of human expertise to enhance AI capabilities. We offer our team members the opportunity to work on cutting-edge AI projects while contributing their specialized knowledge to advance the field of artificial intelligence. Our flexible, remote-first approach allows experts from around the world to participate in shaping the future of AI.\n\n Job Overview\n\n As a JavaScript AI Training Specialist at Rise Data Labs , you will play a critical role in enhancing the performance of AI models through precise data annotation and labeling. Your expertise in JavaScript will allow you to develop and refine tools that facilitate the training of AI systems, ensuring the highest quality data for machine learning applications. You will be tasked with reviewing AI-generated content for accuracy and providing domain expertise to improve overall model effectiveness.\n\n Key Responsibilities\n\n \n• Train and improve AI models through detailed data annotation and labeling.\n\n• Review and validate AI-generated content to ensure accuracy and relevance.\n\n• Provide domain expertise to enhance AI model performance across various projects.\n\n• Collaborate with cross-functional teams to identify and implement improvements in data quality.\n\n• Work on diverse AI training projects spanning multiple fields.\n\n• Maintain a high standard of quality assurance throughout the training process.\n\n \n Required Skills and Qualifications\n\n \n• Strong proficiency in JavaScript programming.\n\n• Experience in data annotation and AI model training.\n\n• Attention to detail with a focus on data accuracy and quality.\n\n• Ability to work independently and collaboratively within a team environment.\n\n• Strong analytical and problem-solving skills.\n\n \n Preferred Qualifications\n\n \n• Familiarity with machine learning concepts and frameworks.\n\n• Experience in a similar role within the AI training or data annotation field.\n\n• Knowledge of additional programming languages is a plus.\n\n \n What We Offer\n\n Join a dynamic team at the forefront of AI technology, where you will have the opportunity to make a meaningful impact on the development of cutting-edge AI solutions. We offer competitive compensation, flexible working hours, and a supportive work environment that encourages professional growth and development.\n\n Originally posted on Himalayas",
       "remoteScope": "worldwide",
       "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
       "score": 86,
@@ -296,6 +236,34 @@
       "missingKeywords": []
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/javascript-ai-training-specialist",
+      "source": "Himalayas",
+      "title": "JavaScript AI Training Specialist",
+      "company": "Rise Data Labs",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/rise-data-labs/jobs/javascript-ai-training-specialist?utm_source=api",
+      "postedAt": "2026-11-30T11:28:02.000Z",
+      "tags": [
+        "AI-Training-Specialist",
+        "Data-Annotator",
+        "Machine-Learning-Data-Specialist",
+        "Data Science"
+      ],
+      "description": "About this opportunity.\n \n About Rise Data Labs \n\n Rise Data Labs is a leading AI training and data annotation company that specializes in creating high-quality training data for artificial intelligence systems. We work with top AI companies and research institutions to improve machine learning models through expert human annotation and validation.\n\n Our team of domain specialists, subject matter experts, and quality assurance professionals work across various fields including economics, finance, psychology, computer science, business, mathematics, chemistry, physics, and engineering. We pride ourselves on our attention to detail, domain expertise, and commitment to delivering accurate, high-quality training data.\n\n At Rise Data Labs , we believe in the power of human expertise to enhance AI capabilities. We offer our team members the opportunity to work on cutting-edge AI projects while contributing their specialized knowledge to advance the field of artificial intelligence. Our flexible, remote-first approach allows experts from around the world to participate in shaping the future of AI.\n\n Job Overview\n\n As a JavaScript AI Training Specialist at Rise Data Labs , you will play a critical role in enhancing the performance of AI models through precise data annotation and labeling. Your expertise in JavaScript will allow you to develop and refine tools that facilitate the training of AI systems, ensuring the highest quality data for machine learning applications. You will be tasked with reviewing AI-generated content for accuracy and providing domain expertise to improve overall model effectiveness.\n\n Key Responsibilities\n\n \n• Train and improve AI models through detailed data annotation and labeling.\n\n• Review and validate AI-generated content to ensure accuracy and relevance.\n\n• Provide domain expertise to enhance AI model performance across various projects.\n\n• Collaborate with cross-functional teams to identify and implement improvements in data quality.\n\n• Work on diverse AI training projects spanning multiple fields.\n\n• Maintain a high standard of quality assurance throughout the training process.\n\n \n Required Skills and Qualifications\n\n \n• Strong proficiency in JavaScript programming.\n\n• Experience in data annotation and AI model training.\n\n• Attention to detail with a focus on data accuracy and quality.\n\n• Ability to work independently and collaboratively within a team environment.\n\n• Strong analytical and problem-solving skills.\n\n \n Preferred Qualifications\n\n \n• Familiarity with machine learning concepts and frameworks.\n\n• Experience in a similar role within the AI training or data annotation field.\n\n• Knowledge of additional programming languages is a plus.\n\n \n What We Offer\n\n Join a dynamic team at the forefront of AI technology, where you will have the opportunity to make a meaningful impact on the development of cutting-edge AI solutions. We offer competitive compensation, flexible working hours, and a supportive work environment that encourages professional growth and development.\n\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
+      "score": 83,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Stakeholder management",
+        "training",
+        "rise",
+        "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/vietnamese-linguistic-ai-training-specialist",
       "source": "Himalayas",
       "title": "Vietnamese Linguistic AI Training Specialist",
@@ -343,35 +311,6 @@
         "Data Science"
       ],
       "description": "About this opportunity.\n \n About Rise Data Labs \n\n Rise Data Labs is a leading AI training and data annotation company that specializes in creating high-quality training data for artificial intelligence systems. We work with top AI companies and research institutions to improve machine learning models through expert human annotation and validation.\n\n Our team of domain specialists, subject matter experts, and quality assurance professionals work across various fields including economics, finance, psychology, computer science, business, mathematics, chemistry, physics, and engineering. We pride ourselves on our attention to detail, domain expertise, and commitment to delivering accurate, high-quality training data.\n\n At Rise Data Labs , we believe in the power of human expertise to enhance AI capabilities. We offer our team members the opportunity to work on cutting-edge AI projects while contributing their specialized knowledge to advance the field of artificial intelligence. Our flexible, remote-first approach allows experts from around the world to participate in shaping the future of AI.\n\n Tamil Language AI Training Specialist\n\n Join Rise Data Labs as a Tamil Language AI Training Specialist and play a crucial role in enhancing AI models through data annotation and expertise in the Tamil language. In this role, you will be responsible for training and improving AI systems by providing high-quality data, reviewing AI-generated content, and ensuring its accuracy and relevance.\n\n Key Responsibilities\n\n \n• Train and improve AI models through meticulous data annotation and labeling.\n\n• Review and validate AI-generated content for accuracy and contextual relevance.\n\n• Provide domain expertise in the Tamil language to enhance AI model performance.\n\n• Collaborate on various AI training projects across different fields and domains.\n\n• Ensure high-quality data for machine learning applications, maintaining strict quality assurance standards.\n\n \n Required Skills and Qualifications\n\n \n• Fluency in Tamil and strong command of English.\n\n• Experience in data annotation, content validation, or AI training.\n\n• Attention to detail with strong analytical skills.\n\n• Ability to work independently and as part of a team.\n\n \n Preferred Qualifications\n\n \n• Familiarity with machine learning concepts and AI technologies.\n\n• Previous experience in a similar role is an advantage.\n\n• Strong communication skills and the ability to provide feedback effectively.\n\n \n What We Offer\n\n At Rise Data Labs , we value our employees and offer a supportive working environment, opportunities for professional growth, and competitive compensation. Join us to be part of a dynamic team that is shaping the future of AI!\n\n Originally posted on Himalayas",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
-      "score": 83,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Stakeholder management",
-        "training",
-        "rise",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/ai-training-specialist-hindi-roman-script-expert",
-      "source": "Himalayas",
-      "title": "AI Training Specialist - Hindi Roman Script Expert",
-      "company": "Rise Data Labs",
-      "location": "Worldwide, remote",
-      "url": "https://himalayas.app/companies/rise-data-labs/jobs/ai-training-specialist-hindi-roman-script-expert?utm_source=api",
-      "postedAt": "2026-11-30T10:40:22.000Z",
-      "tags": [
-        "AI-Training-Specialist",
-        "Data-Annotator",
-        "Data-Labeling-Specialist",
-        "QA-Specialist",
-        "Data Science"
-      ],
-      "description": "About this opportunity.\n \n About Rise Data Labs \n\n Rise Data Labs is a leading AI training and data annotation company that specializes in creating high-quality training data for artificial intelligence systems. We work with top AI companies and research institutions to improve machine learning models through expert human annotation and validation.\n\n Our team of domain specialists, subject matter experts, and quality assurance professionals work across various fields including economics, finance, psychology, computer science, business, mathematics, chemistry, physics, and engineering. We pride ourselves on our attention to detail, domain expertise, and commitment to delivering accurate, high-quality training data.\n\n At Rise Data Labs , we believe in the power of human expertise to enhance AI capabilities. We offer our team members the opportunity to work on cutting-edge AI projects while contributing their specialized knowledge to advance the field of artificial intelligence. Our flexible, remote-first approach allows experts from around the world to participate in shaping the future of AI.\n\n Job Overview\n\n As an AI Training Specialist fluent in Hindi (Roman Script), you will play a crucial role in enhancing our AI models through precise data annotation and labeling. Your domain expertise will ensure that our AI-generated content meets the highest standards of accuracy and relevance across various projects.\n\n Key Responsibilities\n\n \n• Train and improve AI models through effective data annotation and labeling.\n\n• Review and validate AI-generated content for accuracy and relevance.\n\n• Provide domain expertise to enhance AI model performance in diverse fields.\n\n• Work on various AI training projects, ensuring high-quality data for machine learning applications.\n\n• Collaborate with cross-functional teams to achieve project goals and deadlines.\n\n \n Required Skills and Qualifications\n\n \n• Fluency in Hindi (Roman Script) with strong written communication skills.\n\n• Experience in data annotation, labeling, or a related field is essential.\n\n• Attention to detail and a passion for quality assurance.\n\n• Ability to work independently as well as collaboratively in a team environment.\n\n• Familiarity with AI and machine learning concepts is preferred.\n\n \n Preferred Qualifications\n\n \n• Previous experience in AI training or data annotation projects.\n\n• Understanding of various AI applications and their impact on different industries.\n\n• Strong analytical skills and problem-solving capabilities.\n\n \n What We Offer\n\n We provide a dynamic work environment, opportunities for professional growth, competitive compensation, and the chance to contribute to innovative AI solutions that make a difference.\n\n Originally posted on Himalayas",
       "remoteScope": "worldwide",
       "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
       "score": 83,
@@ -501,6 +440,35 @@
         "training",
         "learning",
         "rise"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/ai-training-specialist-hindi-roman-script-expert",
+      "source": "Himalayas",
+      "title": "AI Training Specialist - Hindi Roman Script Expert",
+      "company": "Rise Data Labs",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/rise-data-labs/jobs/ai-training-specialist-hindi-roman-script-expert?utm_source=api",
+      "postedAt": "2026-11-30T10:40:22.000Z",
+      "tags": [
+        "AI-Training-Specialist",
+        "Data-Annotator",
+        "Data-Labeling-Specialist",
+        "QA-Specialist",
+        "Data Science"
+      ],
+      "description": "About this opportunity.\n \n About Rise Data Labs \n\n Rise Data Labs is a leading AI training and data annotation company that specializes in creating high-quality training data for artificial intelligence systems. We work with top AI companies and research institutions to improve machine learning models through expert human annotation and validation.\n\n Our team of domain specialists, subject matter experts, and quality assurance professionals work across various fields including economics, finance, psychology, computer science, business, mathematics, chemistry, physics, and engineering. We pride ourselves on our attention to detail, domain expertise, and commitment to delivering accurate, high-quality training data.\n\n At Rise Data Labs , we believe in the power of human expertise to enhance AI capabilities. We offer our team members the opportunity to work on cutting-edge AI projects while contributing their specialized knowledge to advance the field of artificial intelligence. Our flexible, remote-first approach allows experts from around the world to participate in shaping the future of AI.\n\n Job Overview\n\n As an AI Training Specialist fluent in Hindi (Roman Script), you will play a crucial role in enhancing our AI models through precise data annotation and labeling. Your domain expertise will ensure that our AI-generated content meets the highest standards of accuracy and relevance across various projects.\n\n Key Responsibilities\n\n \n• Train and improve AI models through effective data annotation and labeling.\n\n• Review and validate AI-generated content for accuracy and relevance.\n\n• Provide domain expertise to enhance AI model performance in diverse fields.\n\n• Work on various AI training projects, ensuring high-quality data for machine learning applications.\n\n• Collaborate with cross-functional teams to achieve project goals and deadlines.\n\n \n Required Skills and Qualifications\n\n \n• Fluency in Hindi (Roman Script) with strong written communication skills.\n\n• Experience in data annotation, labeling, or a related field is essential.\n\n• Attention to detail and a passion for quality assurance.\n\n• Ability to work independently as well as collaboratively in a team environment.\n\n• Familiarity with AI and machine learning concepts is preferred.\n\n \n Preferred Qualifications\n\n \n• Previous experience in AI training or data annotation projects.\n\n• Understanding of various AI applications and their impact on different industries.\n\n• Strong analytical skills and problem-solving capabilities.\n\n \n What We Offer\n\n We provide a dynamic work environment, opportunities for professional growth, competitive compensation, and the chance to contribute to innovative AI solutions that make a difference.\n\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
+      "score": 80,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Stakeholder management",
+        "training",
+        "rise",
+        "learning"
       ],
       "missingKeywords": []
     },
@@ -885,36 +853,6 @@
       "missingKeywords": [
         "UX / usability"
       ]
-    },
-    {
-      "id": "remoteok:1138770",
-      "source": "Remote OK",
-      "title": "Entry Level Market Specialist ( Full Training Provide",
-      "company": "HILLSIDE ASSETS LIMITED",
-      "location": "Remote",
-      "url": "https://remoteOK.com/remote-jobs/remote-entry-level-market-specialist-full-training-provide-hillside-assets-limited-1138770",
-      "postedAt": "2026-12-08T15:23:45+00:00",
-      "tags": [
-        "other",
-        "crypto",
-        "finance",
-        "remote",
-        "remote work",
-        "analyst",
-        "web3",
-        "bitcoin"
-      ],
-      "description": "Apply URL* \n https://hillside-assets.com/work/remoteok \n \n\nHILLSIDE ASSETS LIMITED is an international company working with digital assets, market research, and data-driven trading solutions. We are building a team of specialists who want to understand how markets operate in practice and develop professional skills in a real market environment.\n We are opening an Entry-Level Market Specialist position for candidates who are starting their career in the market space and are interested in analytics, market behavior, and structured decision-making. No prior professional experience is required â training and guidance are provided.\n\n Your Responsibilities\n • Assist in day-to-day market operations with mentor supervision.\n• Observe and support trading processes on digital asset markets.\n• Monitor price movements, liquidity, and market signals.\n• Collect and organize internal data related to market activity.\n• Review market news, indicators, and price charts.\n• Work with analytical platforms and internal tools.\n• Participate in team discussions and gradually develop market intuition.\n \n What We Offer\n • Opportunity to join an early-stage international company.\n• Fully remote work â no location restrictions.\n• Flexible workload.\n• Structured onboarding and practical learning from scratch.\n• Access to real market data and professional tools.\n• Step-by-step development with increasing responsibility over time.\n• Continuous support from experienced market specialists.\n \n Ideal Candidate\n • Has a strong interest in markets, digital assets, and financial analytics.\n• Is eager to learn and develop practical skills in a real market environment.\n• Comfortable working with numbers, data, and basic analytical tools.\n• Able to follow structured processes and mentor guidance.\n• Shows attention to detail and responsibility when working with information.\n• Can manage time independently in a remote work format.\n• Prior experience in trading is a plus, but not required.\n \n\nPlease mention the word **WILLING** and tag RNTIuMTg4Ljg3LjI2 when applying to show you read the job post completely (#RNTIuMTg4Ljg3LjI2). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "fully remote",
-      "score": 66,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Onboarding",
-        "training"
-      ],
-      "missingKeywords": []
     },
     {
       "id": "linkedin:4490124535",
