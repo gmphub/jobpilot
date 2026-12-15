@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore';
 import { dedupeJobs, filterRelevant, getScheduledFeedHealth, scanSources } from '../lib/sources';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
-import { AUTO_DRAFT_LABEL, planAutoDrafts } from '../lib/autoDraft';
+import { AUTO_DRAFT_LABEL, hasUserCoverLetter, planAutoDrafts } from '../lib/autoDraft';
 import type { ScanReport } from '../types';
 
 let scanning = false;
@@ -36,9 +36,12 @@ export function useScan() {
       // Draft a first cover letter for strong matches with real posting text. Never overwrites
       // an existing letter, never changes status; the owner reviews before anything is used.
       try {
-        const after = useStore.getState();
-        for (const draft of planAutoDrafts(after.jobs, after.profile, after.settings)) {
-          after.saveCoverLetter(draft.id, draft.letter, AUTO_DRAFT_LABEL);
+        for (const draft of planAutoDrafts(useStore.getState().jobs, useStore.getState().profile, useStore.getState().settings)) {
+          // Re-read before each write: a sync merge may have delivered a letter in another
+          // browser while this scan was running, and the owner's letter always wins.
+          const current = useStore.getState().jobs.find((job) => job.id === draft.id);
+          if (current && hasUserCoverLetter(current)) continue;
+          useStore.getState().saveCoverLetter(draft.id, draft.letter, AUTO_DRAFT_LABEL, true);
         }
       } catch {
         // drafting is a convenience; a failure must never break the scan

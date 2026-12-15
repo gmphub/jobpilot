@@ -6,15 +6,22 @@ filled/missing report and **stops before Submit**. You review the form and submi
 
 The runner uses its own persistent Chrome/Edge profile directory, which may contain browser-managed credentials and session cookies. In supervised mode you click Submit yourself. In interactive mode, `--allow-submit` offers a typed `submit` command that clicks it after review.
 
-## Send one selected application
+## Apply to one selected job (supervised, the default)
 
-Run `pnpm run selected` with Edge and the project dependencies installed. Set `JOBPILOT_PROFILE` to an existing **dedicated runner** profile if you use one. Never point it at your everyday browser. Sign into JobPilot in the window marked **Submission runner connected**. Use only sites that permit this workflow.
+Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command` (macOS/Linux), or run `pnpm run selected`. An Edge window opens with its own saved logins. **Use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
 
-1. Open a job's Application Assistant. A direct LinkedIn jobs/view, Lever, Greenhouse or Ashby posting is required. Check the company, role, CV filename and contact information.
-2. Confirm the candidate fields and required checks. Saving, opening a form and approving preparation cannot trigger submission.
-3. **Select & submit** authorizes exactly one send. Keep the JobPilot page open. The runner opens the employer form and proceeds as soon as the requirements are satisfied. On LinkedIn it advances English Easy Apply dialogs and checks the final review. On the other sites it watches for a supported form with the matching attached résumé. Open the application section if necessary. It can attach a selected PDF up to 10 MiB to an unambiguous résumé input. Complete required questions yourself. Never press Submit in parallel. There is no final approval prompt.
-4. Closing the form before sending stops preparation. The runner waits up to ten minutes. A different posting, login wall, interview, missing data, changed CV or ambiguous control can prevent sending. Rise remains deferred.
-5. The runner reserves the posting on disk before clicking. A fresh confirmation within 30 seconds moves the job to Applied and adds a follow-up. Uncertain attempts remain locked. Check the employer record manually. Never delete the profile to force a retry. The local receipts folder contains private job references and evidence. Reloading can read receipts but cannot replay a send.
+1. Open a job's Application Assistant. JobPilot has already chosen the CV (Learning Experience, Instructional Design or Teacher, from the posting itself) and shows why. Review your answers and the required checks.
+2. Click **Prepare in Edge**. The runner opens the employer form in a new tab, attaches the CV (a PDF tailored to the job, or your stored original), fills your details, and advances multi-step forms.
+3. When the form is complete and every check has passed, the runner **highlights the final Submit button in green, brings the window to the front and stops**. It never clicks that button. You review the form and click Submit yourself.
+4. JobPilot detects the employer's confirmation message and only then moves the job to **Applied** and sets a follow-up. If you close the form instead, nothing was sent, nothing is locked, and you can prepare it again. The runner waits up to 30 minutes.
+
+Supported forms: LinkedIn Easy Apply, Lever, Greenhouse, Ashby. Login walls, interview questions it cannot answer, or an ambiguous control stop the run with nothing sent.
+
+**Edge Workspaces.** Edge's Workspaces feature cannot be opened or controlled by automation, and the runner needs its own browser profile anyway (never your everyday one). The runner window is that dedicated profile: it keeps the sign-ins for the sites you apply through. To keep it organised, pin it as its own Edge window; do not point the runner at your normal profile.
+
+### Optional: automatic submission
+
+The previous behaviour, where the runner also clicks Submit once the form is complete, is still available but off. Start the runner with `JOBPILOT_AUTO_SUBMIT=1` to enable it. The Apply button then reads **Select & submit** and there is no final review.
 
 Test with `pnpm exec tsx scripts/test-selected.mts`. Browser requests are intercepted in an isolated profile. No real application is sent.
 

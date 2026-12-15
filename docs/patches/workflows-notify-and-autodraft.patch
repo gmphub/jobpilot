@@ -1,3 +1,5 @@
+# HISTORY ONLY — applied and merged into the live workflows. Do NOT `git apply` this file
+# (it fails by design); edit .github/workflows/job-scan.yml and docs/notifications.md instead.
 diff --git a/.github/workflows/job-scan.yml b/.github/workflows/job-scan.yml
 index 22d0768..6a0c01d 100644
 --- a/.github/workflows/job-scan.yml

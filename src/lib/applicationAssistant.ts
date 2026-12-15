@@ -19,6 +19,7 @@ import type {
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
 import { normalize } from './text';
+import { chooseCvCategory } from './cvChoice';
 
 export const DEFAULT_APPLICATION_RULES: ApplicationRule[] = [
   {
@@ -137,28 +138,31 @@ export function atsLabel(ats: ATSPlatform): string {
   return ats === 'generic' ? 'Generic form' : ats[0].toUpperCase() + ats.slice(1);
 }
 
-function categoryForJob(job: Job): CVAsset['category'] {
-  const text = `${job.title} ${job.description}`.toLowerCase();
-  if (/teacher|teaching|educator|tutor/.test(text)) return 'teacher';
-  if (/language|linguistic|translation|locali[sz]ation/.test(text)) return 'language-ability';
-  if (/instructional|e-learning|elearning|curriculum|lms|addie/.test(text)) return 'instructional-design';
-  return 'lxd';
-}
-
 export function selectCV(job: Job, cvs: CVAsset[], preferredId?: string): { cv?: CVAsset; reason: string; warning?: string } {
-  const category = categoryForJob(job);
+  const choice = chooseCvCategory(job);
+  const category = choice.category;
   const active = cvs.filter((cv) => cv.active);
-  const preferredByRule = preferredId ? active.find((cv) => cv.id === preferredId) : undefined;
+  const ruleCv = preferredId ? active.find((cv) => cv.id === preferredId) : undefined;
+  // A matched rule is honoured when it agrees with the posting analysis, or when that analysis is unsure.
+  // When the posting clearly points to another CV, the evidence wins over a broad keyword rule.
+  const preferredByRule = ruleCv && (ruleCv.category === category || choice.confidence !== 'high') ? ruleCv : undefined;
+  const overruled = ruleCv && !preferredByRule ? ruleCv : undefined;
   const preferred = preferredByRule
     ?? active.find((cv) => cv.defaultForCategories.includes(category) && cv.category === category)
     ?? active.find((cv) => cv.defaultForCategories.includes(category))
     ?? active.find((cv) => cv.category === category)
+    ?? masterCvAsset(active)
     ?? active[0];
   if (!preferred) return { reason: 'No active CV has been uploaded.', warning: 'Upload a CV before preparing an application.' };
+  const warnings: string[] = [];
+  if (preferred.category !== category && category !== 'lxd') warnings.push(`No ${category.replace('-', ' ')} CV is uploaded; sending ${preferred.label} instead.`);
+  if (overruled) warnings.push(`The posting clearly points to ${category.replace('-', ' ')}, so that CV was chosen over ${overruled.label}.`);
   return {
     cv: preferred,
-    reason: preferredByRule ? `Selected by the ${preferredId} application rule.` : `Selected for ${category.replace('-', ' ')} roles from the job title and description.`,
-    warning: preferred.category !== category ? `Fallback CV used; this role looks like ${category.replace('-', ' ')}.` : undefined
+    reason: preferredByRule && preferredByRule.category !== category
+      ? `Selected by the ${preferredId} application rule (posting signals are mixed).`
+      : choice.reason,
+    warning: warnings.length ? warnings.join(' ') : undefined
   };
 }
 

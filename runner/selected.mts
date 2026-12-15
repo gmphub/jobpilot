@@ -69,9 +69,15 @@ export async function submitSelected(
   s: Selection,
   directory: string,
   stillSelected: () => Promise<boolean>,
-  limits = { preparation: 600_000, confirmation: 30_000 },
+  limits: { preparation: number; confirmation: number; autoSubmit?: boolean; humanWait?: number } = {
+    preparation: 600_000,
+    confirmation: 30_000
+  },
   getFile?: () => Promise<string | undefined>
 ): Promise<Receipt> {
+  // Default: supervised. The runner fills and checks everything, then stops at the final button and the
+  // OWNER clicks it. Automatic clicking exists only behind an explicit opt-in.
+  const autoSubmit = limits.autoSubmit ?? process.env.JOBPILOT_AUTO_SUBMIT === '1';
   const target = posting(s.url);
   const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
   if (
@@ -254,6 +260,8 @@ export async function submitSelected(
         !finalLabel.test((await button.innerText()).trim())
       )
         return blocked('Selection or page changed. Nothing sent.');
+      if (!autoSubmit)
+        return await handOver(page, button, s, directory, lock, submit, uncertain, limits.humanWait ?? 1_800_000);
       try {
         writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
       } catch {
@@ -284,6 +292,65 @@ export async function submitSelected(
   }
 }
 
+/**
+ * Supervised hand-over. The form is filled and every pre-send check has passed. The final button is
+ * highlighted and the window brought to the front, but it is NEVER clicked here. The owner reviews and clicks.
+ * The attempt lock is written only once something suggests the owner did click, so a form that is simply
+ * closed leaves no lock and can be prepared again.
+ */
+async function handOver(
+  page: Page,
+  button: import('playwright').ElementHandle,
+  s: Selection,
+  directory: string,
+  lock: string,
+  submit: Locator,
+  uncertain: Receipt,
+  humanWait: number
+): Promise<Receipt> {
+  saveReceipt(
+    directory,
+    receiptFor(s, 'ready', 'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.')
+  );
+  await button
+    .evaluate((el) => {
+      const node = el as HTMLElement;
+      node.style.outline = '4px solid #16a34a';
+      node.style.outlineOffset = '3px';
+      node.scrollIntoView({ block: 'center' });
+    })
+    .catch(() => {});
+  await page.bringToFront().catch(() => {});
+  const until = Date.now() + humanWait;
+  let goneSince = 0;
+  const reserve = () => {
+    try {
+      writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
+    } catch {
+      /* an earlier attempt is already recorded */
+    }
+  };
+  while (Date.now() < until) {
+    if (page.isClosed()) return receiptFor(s, 'blocked', 'The form was closed before you submitted. Nothing was sent.');
+    await page.waitForTimeout(500).catch(() => {});
+    if (page.isClosed()) return receiptFor(s, 'blocked', 'The form was closed before you submitted. Nothing was sent.');
+    const evidence = await confirmation(page, s.company).catch(() => undefined);
+    if (evidence) {
+      reserve();
+      return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+    }
+    const present = await submit.count().catch(() => 1);
+    if (present) goneSince = 0;
+    else if (!goneSince) goneSince = Date.now();
+    else if (Date.now() - goneSince > 30_000) {
+      reserve();
+      saveReceipt(directory, uncertain);
+      return uncertain;
+    }
+  }
+  return receiptFor(s, 'blocked', 'Prepared, but not submitted within 30 minutes. Nothing was sent.');
+}
+
 function saveReceipt(directory: string, receipt: Receipt) {
   const path = join(directory, receipt.id + '.json');
   writeFileSync(path + '.tmp', JSON.stringify(receipt), { mode: 0o600 });
@@ -296,9 +363,11 @@ export async function connectDesk(desk: Page, directory: string) {
   let active: string | undefined;
   const valid = (frame: import('playwright').Frame) => frame === desk.mainFrame() && frame.url().startsWith(home);
   await desk.exposeBinding('jobPilotReceipt', ({ frame }, id: string) => {
-    if (!valid(frame) || !uuid.test(id) || active === id) return null;
+    if (!valid(frame) || !uuid.test(id)) return null;
     try {
-      return JSON.parse(readFileSync(join(directory, id + '.json'), 'utf8'));
+      const receipt = JSON.parse(readFileSync(join(directory, id + '.json'), 'utf8'));
+      // While a send is running only progress may be read; an outcome is returned by the send itself.
+      return active === id && receipt.result !== 'ready' ? null : receipt;
     } catch {
       return null;
     }
@@ -337,8 +406,9 @@ export async function connectDesk(desk: Page, directory: string) {
       active = undefined;
     }
   });
-  await desk.addInitScript(() => {
+  await desk.addInitScript((supervised: boolean) => {
     if (window !== window.top || !location.href.startsWith('https://gmphub.github.io/jobpilot/')) return;
+    window.jobPilotSupervised = supervised;
     const w = window as Window & { __sendOne?: (s: Selection) => Promise<Receipt> };
     const send = w.__sendOne;
     if (!send) return;
@@ -362,7 +432,7 @@ export async function connectDesk(desk: Page, directory: string) {
       allowed = undefined;
       return send(s);
     };
-  });
+  }, process.env.JOBPILOT_AUTO_SUBMIT !== '1');
 }
 
 async function start() {

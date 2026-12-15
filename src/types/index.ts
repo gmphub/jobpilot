@@ -75,6 +75,8 @@ export interface CVAsset {
   storageUrl?: string;
   extractedText?: string;
   profile: Profile;
+  /** The owner confirmed this CV's structured profile matches its PDF, so tailored PDFs may be generated from it. */
+  profileConfirmed?: boolean;
   active: boolean;
   defaultForCategories: CVCategory[];
   createdAt: string;
@@ -291,6 +293,8 @@ export interface Settings {
   autoDraftLetters?: boolean;
   /** Minimum match score for auto-drafting. Default 70. */
   autoDraftMinScore?: number;
+  /** Send a per-job tailored, ATS-safe PDF instead of the stored original, where the CV allows it. Default on. */
+  attachTailoredCv?: boolean;
 }
 
 export interface StarStory {

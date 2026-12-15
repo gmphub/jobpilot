@@ -23,7 +23,13 @@ const argValue = (name, fallback) => {
   return index >= 0 && args[index + 1] ? args[index + 1] : fallback;
 };
 
-const MIN_SCORE = Number(argValue('--min-score', '40'));
+// MIN_SCORE / min-score: a non-numeric, NaN or EMPTY value must never filter out every job
+// (that would silently publish an empty feed), so it falls back to the default. Note
+// Number('') === 0, so an empty string needs the explicit check, not just isFinite.
+const DEFAULT_MIN_SCORE = 40;
+const minScoreRaw = String(argValue('--min-score', process.env.MIN_SCORE ?? String(DEFAULT_MIN_SCORE))).trim();
+const parsedMinScore = Number(minScoreRaw);
+const MIN_SCORE = minScoreRaw !== '' && Number.isFinite(parsedMinScore) ? parsedMinScore : DEFAULT_MIN_SCORE;
 const OUT_DIR = path.resolve(argValue('--out', 'data'));
 
 const PROFILE = {

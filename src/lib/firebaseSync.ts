@@ -1,4 +1,5 @@
 import { canonicalize } from './workspaceData';
+import { letterWinner, withLetterBookkeeping } from './autoDraft';
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -84,7 +85,8 @@ function validateRemoteState(data: unknown): Partial<AppState> | undefined {
   return remote;
 }
 
-function mergeJobs(local: Job[], remote: Job[]): Job[] {
+/** Exported for the auto-draft save-path test: jobs merge before a workspace is written. */
+export function mergeJobs(local: Job[], remote: Job[]): Job[] {
   const map = new Map(local.map((job) => [job.id, job]));
   for (const incoming of remote) {
     const current = map.get(incoming.id);
@@ -100,9 +102,17 @@ function mergeJobs(local: Job[], remote: Job[]): Job[] {
     for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt'] as const) {
       mergedRecord[field] = userRecord[field];
     }
+    // The cover letter is decided by who wrote it, not by the fetch clock: a letter the owner
+    // wrote or edited always beats an auto-generated one — including a stale device pushing
+    // its draft back with a newer fetchedAt — and an empty slot can still be filled by the
+    // other side's draft. The auto-draft stamp is bookkeeping, so it travels with the letter
+    // it belongs to instead of riding along on the fetch-newer side.
+    const letter = letterWinner(current, incoming, user);
+    merged.coverLetter = letter.coverLetter;
+    merged.coverLetterTone = letter.coverLetterTone ?? user.coverLetterTone ?? current.coverLetterTone;
     merged.timeline = [...new Map([...(current.timeline ?? []), ...(incoming.timeline ?? [])].map((event) => [event.id, event])).values()]
       .sort((a, b) => a.date.localeCompare(b.date));
-    map.set(incoming.id, merged);
+    map.set(incoming.id, withLetterBookkeeping(merged, letter));
   }
   return [...map.values()];
 }

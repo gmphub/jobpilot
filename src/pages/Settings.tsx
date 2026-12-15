@@ -154,6 +154,10 @@ export function Settings() {
               <span><strong>Auto-draft cover letters</strong><br /><span className="hint">After each scan, write a first-draft letter for strong matches (score {settings.autoDraftMinScore ?? AUTO_DRAFT_DEFAULT_MIN_SCORE}+) that have a real job description. Never overwrites a letter you wrote and never submits anything; review before use.</span></span>
               <input type="checkbox" checked={settings.autoDraftLetters !== false} onChange={(event) => updateSettings({ autoDraftLetters: event.target.checked })} />
             </label>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span><strong>Send a tailored, ATS-safe CV</strong><br /><span className="hint">For direct employer forms, attach a one-column PDF tailored to the job (built from your master CV) instead of the stored original. CVs that are not confirmed to match their own structured content always send their real PDF.</span></span>
+              <input type="checkbox" checked={settings.attachTailoredCv !== false} onChange={(event) => updateSettings({ attachTailoredCv: event.target.checked })} />
+            </label>
             <p className="hint mt-16">The feed refreshes every hour via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
             <ScheduledFeedHealth report={lastScan} />
           </section>
