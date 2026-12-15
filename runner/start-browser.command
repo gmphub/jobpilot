@@ -40,7 +40,8 @@ fi
 # JOBPILOT_LAUNCHER_DRY_RUN=1 prints the command instead of opening the window.
 if [ "${JOBPILOT_LAUNCHER_DRY_RUN:-}" = "1" ]; then
   printf '[dry run] would start the browser launcher with: %s\n' "${launcher[*]}"
+else
+  printf 'Opening the JobPilot window.\n'
 fi
 
-printf 'Opening the JobPilot window.\n'
 exec "${launcher[@]}" "$@"
