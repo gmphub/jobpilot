@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 // @ts-expect-error — legacy Node build ships without types here
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName } from '../src/lib/tailoredCv.ts';
+import { masterCvAsset } from '../src/lib/applicationAssistant.ts';
 import { auditPdfBytes } from '../src/lib/atsAudit.ts';
 import { useStore } from '../src/store/useStore.ts';
 import type { CVAsset, Job } from '../src/types/index.ts';
@@ -20,6 +21,22 @@ assert.equal(canTailorPdf(cvs[2], cvs), false);
 assert.equal(canTailorPdf({ ...cvs[2], profileConfirmed: true }, cvs), true);
 assert.equal(canTailorPdf({ ...cvs[0], active: false }, cvs), false);
 assert.equal(canTailorPdf(undefined, cvs), false);
+
+// A library with no master and no Learning Experience CV: the first active CV is NOT a master. It still
+// holds a copy of the master profile, so tailoring from it would send LXD content under its own label.
+const noMaster = [cv('only-teacher', 'teacher'), cv('only-id', 'instructional-design')];
+assert.equal(canTailorPdf(noMaster[0], noMaster), false, 'the first active CV is not a master by position');
+assert.equal(canTailorPdf(noMaster[1], noMaster), false);
+assert.equal(canTailorPdf({ ...noMaster[0], profileConfirmed: true }, noMaster), true, 'a confirmed profile still allows tailoring');
+// Each master signal counts on its own
+const flagged = cv('flagged', 'teacher', { isMaster: true });
+assert.equal(canTailorPdf(flagged, [flagged]), true, 'the owner flag marks the master');
+const plainLxd = cv('plain-lxd', 'lxd', { defaultForCategories: [] });
+assert.equal(canTailorPdf(plainLxd, [plainLxd]), true, 'the Learning Experience category marks the master');
+const lxdDefault = cv('lxd-default', 'teacher', { defaultForCategories: ['teacher', 'lxd'] });
+assert.equal(canTailorPdf(lxdDefault, [lxdDefault]), true, 'a default for LXD marks the master');
+// The placeholder alias no longer silently resolves to the first active CV
+assert.equal(masterCvAsset(noMaster), undefined, 'no master CV means no master — configuration must report it');
 
 // Filename: ASCII, carries the company, and can never equal the stored original
 const name = tailoredFileName(cvs[0], job);
