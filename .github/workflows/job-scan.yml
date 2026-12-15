@@ -53,24 +53,72 @@ jobs:
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
           GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          # Passed through the env, never interpolated into the shell, so a typo or an
+          # injectable input value cannot turn min_score into NaN and empty the feed.
+          MIN_SCORE: ${{ github.event.inputs.min_score || '40' }}
         run: |
-          node public/automation/scan.mjs --min-score ${{ github.event.inputs.min_score || '40' }} --out data
-          echo "jobs_count=$(jq '. | length' data/jobs.json)" >> $GITHUB_OUTPUT
+          node public/automation/scan.mjs --out data
+          echo "jobs_count=$(jq '.jobs | length' data/jobs.json)" >> "$GITHUB_OUTPUT"
 
-      - name: Load the feed from ~24h ago (for "new since yesterday")
+      - name: Load the snapshot the last digest used
         continue-on-error: true
         run: |
-          git fetch --quiet --shallow-since="36 hours ago" origin main || true
-          PREV_SHA=$(git rev-list -1 --before="24 hours ago" origin/main -- public/automation/jobs.json 2>/dev/null || true)
-          if [ -n "$PREV_SHA" ]; then
-            git show "$PREV_SHA:public/automation/jobs.json" > data/previous-jobs.json
-            echo "previous snapshot: $PREV_SHA"
+          # The exact feed the previous digest diffed against is committed by the feed PR
+          # (public/automation/last-digest-jobs.json). Diffing against git history instead
+          # made windows overlap (~40 min) and re-announced the same jobs two days running.
+          mkdir -p data
+          if git cat-file -e HEAD:public/automation/last-digest-jobs.json 2>/dev/null; then
+            git show HEAD:public/automation/last-digest-jobs.json > data/previous-jobs.json
+            echo "previous digest snapshot loaded from HEAD"
           else
-            echo "no snapshot older than 24h available; the first digest will list current top matches"
+            echo "no previous digest snapshot yet; the first digest will list current top matches"
           fi
+          # last-digest.json carries the UTC day a digest last went out. Without restoring it
+          # the once-a-day gate is dead in CI and every hourly run after the digest hour sends
+          # the same digest again.
+          if git cat-file -e HEAD:public/automation/last-digest.json 2>/dev/null; then
+            git show HEAD:public/automation/last-digest.json > data/last-digest.json
+            echo "last-digest date restored: $(cat data/last-digest.json | tr -d '\n')"
+          else
+            echo "no last-digest.json yet; today's run will be the first digest"
+          fi
+
+      # Notify runs BEFORE the publish step on purpose: it writes data/last-digest.json and
+      # data/last-digest-jobs.json, and the publish step commits them. The other order left
+      # them unwritten at commit time, so no snapshot ever reached the next run and every
+      # hourly run re-announced the same digest.
+      - name: Notify (daily new-jobs digest + LinkedIn token health)
+        id: notify
+        # always(): a failed scan must still produce the digest / token alert.
+        # No continue-on-error: a silently broken notifier (it writes GITHUB_OUTPUT only on
+        # success) must fail the step, which the trailing failure issue then reports.
+        if: always()
+        env:
+          # All optional. Telegram and/or ntfy; see docs/notifications.md.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NOTIFY_MIN_SCORE: ${{ vars.NOTIFY_MIN_SCORE }}
+          DIGEST_HOUR_UTC: ${{ vars.DIGEST_HOUR_UTC }}
+          GMAIL_TOKEN_MINTED_ON: ${{ vars.GMAIL_TOKEN_MINTED_ON }}
+        run: |
+          FORCE=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then FORCE="--force"; fi
+          PREV=""
+          if [ -f data/previous-jobs.json ]; then PREV="--previous data/previous-jobs.json"; fi
+          node public/automation/notify.mjs --current data/jobs.json $PREV --out data $FORCE
+
+      - name: Ensure the token-expiry label exists
+        if: always()
+        continue-on-error: true
+        run: gh label create "token-expiry" --description "LinkedIn Gmail token health" --force
 
       - name: Publish scheduled feed via PR
         id: publish
+        # always(): a failed scan must still commit the digest snapshot, otherwise the next
+        # run diffs against a stale snapshot and re-announces the same jobs.
+        if: always()
+        continue-on-error: true
         env:
           # PAT needed so the bot's push triggers CI (GITHUB_TOKEN-triggered events don't).
           GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
@@ -82,11 +130,20 @@ jobs:
           git checkout -B automation/scheduled-feed origin/main
           mkdir -p public/automation
           cp /tmp/jobs.json.new public/automation/jobs.json
-          if git cat-file -e HEAD:public/automation/jobs.json 2>/dev/null && git cat-file blob HEAD:public/automation/jobs.json | cmp -s - public/automation/jobs.json; then
-            echo "feed unchanged; nothing to publish"
+          # Commit the exact snapshot the last digest diffed against, so tomorrow's digest
+          # diffs against it instead of git history (no overlapping windows).
+          [ -f data/last-digest-jobs.json ] && cp data/last-digest-jobs.json public/automation/last-digest-jobs.json || true
+          [ -f data/last-digest.json ] && cp data/last-digest.json public/automation/last-digest.json || true
+          # Nothing to publish only when the feed AND the digest snapshot are both unchanged. A
+          # digest-only day (no new jobs) must still commit its snapshot, otherwise the next
+          # day diffs against a stale one and re-announces the same roles.
+          git add public/automation/jobs.json
+          [ -f public/automation/last-digest-jobs.json ] && git add public/automation/last-digest-jobs.json || true
+          [ -f public/automation/last-digest.json ] && git add public/automation/last-digest.json || true
+          if git diff --cached --quiet; then
+            echo "feed and digest snapshot unchanged; nothing to publish"
             exit 0
           fi
-          git add public/automation/jobs.json
           git commit -m "chore(data): scheduled feed snapshot $(date -u +'%Y-%m-%dT%H:%MZ')"
           git push --force origin automation/scheduled-feed
           PR_URL=$(gh pr list --head automation/scheduled-feed --state open --json url --jq '.[0].url')
@@ -113,26 +170,9 @@ jobs:
             echo "No digest generated" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Notify (daily new-jobs digest + LinkedIn token health)
-        id: notify
-        continue-on-error: true
-        env:
-          # All optional. Telegram and/or ntfy; see docs/notifications.md.
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          NOTIFY_MIN_SCORE: ${{ vars.NOTIFY_MIN_SCORE }}
-          DIGEST_HOUR_UTC: ${{ vars.DIGEST_HOUR_UTC }}
-          GMAIL_TOKEN_MINTED_ON: ${{ vars.GMAIL_TOKEN_MINTED_ON }}
-        run: |
-          FORCE=""
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then FORCE="--force"; fi
-          PREV=""
-          if [ -f data/previous-jobs.json ]; then PREV="--previous data/previous-jobs.json"; fi
-          node public/automation/notify.mjs --current data/jobs.json $PREV --out data $FORCE
-
       - name: Open or close the LinkedIn token issue
-        if: steps.notify.outputs.token_level != ''
+        # token_level is always emitted ('' when health is unknown), so the guard below only
+        # skips on a crash; the level itself decides below.
         continue-on-error: true
         uses: actions/github-script@v7
         env:
@@ -174,8 +214,11 @@ jobs:
         id: emailconfig
         env:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
         run: |
-          if [ -n "$SMTP_PASSWORD" ]; then echo "configured=true" >> "$GITHUB_OUTPUT"; else echo "configured=false" >> "$GITHUB_OUTPUT"; fi
+          # The send-mail step needs the username too: a password alone used to fail the step
+          # (and open a failure issue) every day.
+          if [ -n "$SMTP_PASSWORD" ] && [ -n "$SMTP_USER" ]; then echo "configured=true" >> "$GITHUB_OUTPUT"; else echo "configured=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: Compute digest subject
         id: subj
