@@ -22,6 +22,10 @@ export function Settings() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  // LinkedIn alert importer health, taken from the same scheduled-feed snapshot the
+  // health table reads — no extra fetch.
+  const linkedInAlert = lastScan?.scheduledFeed?.sources.find((source) => source.name === 'LinkedIn alert');
+
 
   function exportAll() {
     downloadJson(`jobpilot-backup-${new Date().toISOString().slice(0, 10)}.json`, buildBackupPayload());
@@ -160,6 +164,48 @@ export function Settings() {
             </label>
             <p className="hint mt-16">The feed refreshes every hour via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
             <ScheduledFeedHealth report={lastScan} />
+            <div className="card card-pad mt-16">
+              <div className="mono mb-16">LinkedIn job alerts (Gmail)</div>
+              <p className="small muted mb-16">
+                The hourly Action also imports your LinkedIn job-alert emails from a Gmail mailbox into this feed,
+                read-only (<code>gmail.readonly</code>) and without opening LinkedIn. It needs the{' '}
+                <code>GMAIL_CLIENT_ID</code>, <code>GMAIL_CLIENT_SECRET</code> and <code>GMAIL_REFRESH_TOKEN</code>{' '}
+                repository secrets.
+              </p>
+              {linkedInAlert?.status === 'error' ? (
+                <p className="small muted mb-16">
+                  <strong>Last scheduled scan:</strong> {linkedInAlert.message ?? 'the importer errored.'} The token dies
+                  every 7 days while the Google OAuth app is in Testing, so re-mint it:
+                </p>
+              ) : linkedInAlert ? (
+                <p className="small muted mb-16">
+                  Last scheduled scan read the alerts
+                  {typeof linkedInAlert.emails === 'number' ? ` from ${linkedInAlert.emails} emails` : ''}
+                  {typeof linkedInAlert.entries === 'number' ? ` and added ${linkedInAlert.entries} jobs` : ''}. The
+                  refresh token still expires every 7 days while the app is in Testing, so re-mint it before it does:
+                </p>
+              ) : (
+                <p className="small muted mb-16">
+                  The latest scheduled-feed report does not mention this importer, so its state is unknown here. The
+                  refresh token expires every 7 days while the Google app is in Testing, so re-mint it:
+                </p>
+              )}
+              <div className="code mb-16">
+                {`GMAIL_CLIENT_ID=... GMAIL_CLIENT_SECRET=... node scripts/gmail-refresh-token.mjs
+gh secret set GMAIL_REFRESH_TOKEN
+gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
+              </div>
+              <div className="row wrap">
+                <a
+                  className="btn btn-ghost btn-sm"
+                  href="https://github.com/gmphub/jobpilot/blob/main/docs/linkedin-alerts.md"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Setup docs
+                </a>
+              </div>
+            </div>
           </section>
 
           <section className="card card-pad">

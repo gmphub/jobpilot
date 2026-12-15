@@ -182,7 +182,7 @@ export const JOB_BOARDS = [
   { name: 'eLearning Industry Jobs', url: 'https://jobs.elearningindustry.com/', note: 'Instructional design and e-learning roles.' },
   { name: 'Learning Strategy & Design', url: 'https://learningstrategyanddesign.com/jobs/', note: 'Screened ID roles, including remote.' },
   { name: 'HigherEdJobs', url: 'https://www.higheredjobs.com/', note: 'University instructional design and technology roles.' },
-  { name: 'LinkedIn Jobs', url: 'https://www.linkedin.com/jobs/', note: 'Use saved-search alerts; automated applying violates the user agreement.' },
+  { name: 'LinkedIn Jobs', url: 'https://www.linkedin.com/jobs/', note: 'Your saved-search alert emails are imported automatically by the hourly scan; applying stays manual.' },
   { name: 'Indeed', url: 'https://it.indeed.com/', note: 'Use email alerts and the assisted apply flow.' },
   { name: 'Welcome to the Jungle', url: 'https://www.welcometothejungle.com/', note: 'Strong European coverage, including Italy.' },
   { name: 'EURES', url: 'https://eures.europa.eu/', note: 'Official EU job mobility portal.' }

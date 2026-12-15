@@ -143,6 +143,12 @@ export function Layout() {
 
   const title = location.pathname.startsWith('/jobs/') ? 'Job detail' : TITLES[location.pathname] ?? 'JobPilot';
 
+  // Scheduled-feed failure attribution for the error banner: the LinkedIn alert
+  // importer dies on its Gmail token (7-day Testing clock), not on browser access.
+  // Read straight from the last scan already in the store — no extra fetch.
+  const feedFailing = Boolean(lastScan?.sources.some((source) => source.name === 'Scheduled feed' && source.status === 'error'));
+  const linkedInTokenExpired = lastScan?.scheduledFeed?.sources.some((source) => source.name === 'LinkedIn alert' && source.status === 'error') ?? false;
+
   return (
     <div className="shell">
       <aside className={`sidebar ${open ? 'open' : ''}`}>
@@ -226,6 +232,11 @@ export function Layout() {
                     <div className="notification-item notification-error">
                       <strong>Source access needs attention</strong>
                       <span>{lastScan.sources.filter((source) => source.status === 'error').map((source) => source.name).join(', ')}</span>
+                      {feedFailing && linkedInTokenExpired ? (
+                        <span>
+                          The scheduled feed failure is the LinkedIn alert importer’s Gmail token — Google expires it every 7 days while the OAuth app is in Testing, so re-mint it in Settings › Sources rather than checking browser access.
+                        </span>
+                      ) : null}
                     </div>
                   ) : (
                     <div className="notification-item">

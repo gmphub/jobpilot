@@ -104,7 +104,9 @@ export function Automation() {
           <div className="card card-pad">
             <p className="small muted mb-16">
               Schedule → fetch three boards → normalise and score → filter → one email digest. Import the JSON into
-              n8n, connect Gmail, set <code>DIGEST_EMAIL</code>, activate. No code required.
+              n8n, connect a Gmail account to the Gmail node that sends that digest, set <code>DIGEST_EMAIL</code>,
+              activate. No code required. That Gmail account only sends the digest — it is not the mailbox the
+              LinkedIn alert importer reads.
             </p>
             <div className="code mb-16">
               {`Import: n8n → Workflows → Import from file
@@ -147,6 +149,35 @@ public/automation/scan.mjs
               </a>
               <a className="btn btn-ghost" href="/automation/scan.mjs" download>
                 <Download size={14} /> Scan script
+              </a>
+            </div>
+          </div>
+          <div className="card card-pad mt-16">
+            <div className="mono mb-16">LinkedIn job alerts (Gmail)</div>
+            <p className="small muted mb-16">
+              The same hourly Action also reads your LinkedIn job-alert emails from a Gmail mailbox and adds those jobs
+              to the scored feed. It is read-only (<code>gmail.readonly</code>: list and read messages, nothing else)
+              and it never opens LinkedIn — no browsing, no applications.
+            </p>
+            <p className="small muted mb-16">
+              It needs three repository secrets: <code>GMAIL_CLIENT_ID</code>, <code>GMAIL_CLIENT_SECRET</code> and{' '}
+              <code>GMAIL_REFRESH_TOKEN</code>. Without them the importer is skipped silently. The Google OAuth app is
+              left in Testing, and Google then expires the refresh token every 7 days (the importer fails with{' '}
+              <code>invalid_grant</code>), so plan a re-mint every 7 days — or move the app to In production to stop the clock:
+            </p>
+            <div className="code mb-16">
+              {`GMAIL_CLIENT_ID=... GMAIL_CLIENT_SECRET=... node scripts/gmail-refresh-token.mjs
+gh secret set GMAIL_REFRESH_TOKEN
+gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
+            </div>
+            <div className="row wrap">
+              <a
+                className="btn btn-ghost btn-sm"
+                href="https://github.com/gmphub/jobpilot/blob/main/docs/linkedin-alerts.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Setup docs
               </a>
             </div>
           </div>
