@@ -395,6 +395,7 @@ Twenty PRs merged to `main` today. Every merge commit below was verified present
 - #215 (`4eb9085`) — gitignore temp/bak patterns; keeps the PR #203 merge plan.
 - #218 (`4f01516`) — `.gitignore` ignores `node_modules` as a name, not just a directory.
 - #221 (`ed7a2a2`) — `docs/visual-verification.md`: the register of visual checks still owed (see Pending below).
+- #227 (`28217d8`, merged 17:38 UTC, after the batch above) — a 5-minute scan heartbeat (`.github/workflows/scan-heartbeat.yml`): GitHub silently skips scheduled runs on this quiet repo (measured today: 5 scheduled runs in 66 hours, worst gap 21h36m), so the heartbeat dispatches the Job scan whenever the published feed is older than 55 minutes. `docs/notifications.md` gained a "Scan heartbeat" section.
 
 **Visibility**
 
@@ -426,7 +427,7 @@ Twenty PRs merged to `main` today. Every merge commit below was verified present
 
 **Operational facts for a successor**
 
-- The digest runs hourly at :15 UTC (cron `15 * * * *`, `.github/workflows/job-scan.yml`) and sends at most once a day. The once-a-day gate is the committed `public/automation/last-digest.json`: restored into `data/` at run start, written by `notify.mjs`, re-committed by the publish step. A manual "Run workflow" always sends (`--force`).
+- The digest runs hourly at :15 UTC (cron `15 * * * *`, `.github/workflows/job-scan.yml`) and sends at most once a day. The once-a-day gate is the committed `public/automation/last-digest.json`: restored into `data/` at run start, written by `notify.mjs`, re-committed by the publish step. A manual "Run workflow" always sends (`--force`). Since #227 a 5-minute heartbeat (`.github/workflows/scan-heartbeat.yml`) also dispatches the scan whenever the published feed is older than 55 minutes, because GitHub skips the hourly schedule on a quiet repo — see `docs/notifications.md` §4.
 - The Gmail importer token is a 7-day Testing-mode refresh token, minted 2026-12-14 (`GMAIL_TOKEN_MINTED_ON=2026-12-14`), so it expires 2026-12-21. The hourly scan watches token age and, from 2 days before expiry, raises the `token-expiry` issue and warns through the digest channels; `invalid_grant` flips it to expired. Re-mint per `docs/linkedin-alerts.md`, then update the variable.
 - The runner needs its own throwaway browser profile at `~/.cache/jobpilot-playwright` (the default `--profile-dir`, `runner/README.md`); never point it at the owner's everyday profile.
 - The local machine has no pnpm. #224 made the runner launchers work without it; for local gates use the `node_modules/.bin` binaries or `npx`, or install pnpm first.
