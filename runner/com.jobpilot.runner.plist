@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template. Do not load this file directly: runner/install-autostart.command substitutes
+     __REPO_DIR__ (this checkout) and __HOME_DIR__ (the owner's home) and copies the result to
+     ~/Library/LaunchAgents/com.jobpilot.runner.plist. launchd does not expand ~ itself. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.jobpilot.runner</string>
+	<!-- RunAtLoad starts the agent at login; KeepAlive restarts the runner if it exits (for example after the owner closes the window), so Edge comes back up with the debugging port and the runner attaches to it again. -->
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>__REPO_DIR__/runner/jobpilot-apply.command</string>
+	</array>
+	<key>StandardOutPath</key>
+	<string>__HOME_DIR__/Library/Logs/com.jobpilot.runner.log</string>
+	<key>StandardErrorPath</key>
+	<string>__HOME_DIR__/Library/Logs/com.jobpilot.runner.log</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>
