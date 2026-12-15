@@ -157,7 +157,7 @@ try {
   desk.on('pageerror', (err) => console.error(err.message));
   await connectDesk(desk, dir);
   await desk.goto(home);
-  const send = desk.getByRole('button', { name: 'Prepare in Edge' });
+  const send = desk.getByRole('button', { name: 'Apply' });
   await send.waitFor();
   assert.ok(await send.isEnabled(), 'Runner should be connected');
   await desk.evaluate(() =>

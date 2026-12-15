@@ -10,7 +10,7 @@ returns `"mergeable":"MERGEABLE"`, `"mergeStateStatus":"CLEAN"`, with the single
   the final Submit button in green and brings the window to the front, and **never clicks it**. You
   review and click Submit yourself (runner/selected.mts:80, :263-264, :301-324; green outline at
   :318; front at :323; wait up to 30 minutes at :264/:324; "ready" receipt at :313).
-- The UI follows that mode: the button reads "Prepare in Edge" and the copy states JobPilot stops
+- The UI follows that mode: the button reads "Apply" and the copy states JobPilot stops
   before the final button (src/components/SubmitSelection.tsx:17, :121-123, :140).
 - The job moves to Applied only after JobPilot detects the employer's confirmation message; a form
   you close sends nothing, locks nothing, and can be prepared again (runner/README.md:16).
@@ -34,7 +34,7 @@ returns `"mergeable":"MERGEABLE"`, `"mergeStateStatus":"CLEAN"`, with the single
    runs `pnpm run selected`, which is `tsx runner/selected.mts` (package.json:16). An Edge window
    with its own profile opens.
 2. Sign in once inside that window, never your everyday profile (runner/README.md:11, :20).
-3. Prepare one low-stakes real posting: click "Prepare in Edge"
+3. Prepare one low-stakes real posting: click "Apply"
    (src/components/SubmitSelection.tsx:140), review the green-highlighted form, click Submit
    yourself (runner/README.md:15). Run `pnpm exec tsx scripts/test-selected.mts` first: it
    intercepts browser requests in an isolated profile and sends no real application

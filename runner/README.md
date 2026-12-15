@@ -65,7 +65,7 @@ Test with `./node_modules/.bin/tsx scripts/test-selected.mts` (or `pnpm exec tsx
 Either way, **use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
 
 1. Open a job's Application Assistant. JobPilot has already chosen the CV (Learning Experience, Instructional Design or Teacher, from the posting itself) and shows why. Review your answers and the required checks.
-2. Click **Prepare in Edge**. The runner opens the employer form in a new tab, attaches the CV (a PDF tailored to the job, or your stored original), fills your details, and advances multi-step forms.
+2. Click **Apply**. The runner opens the employer form in a new tab, attaches the CV (a PDF tailored to the job, or your stored original), fills your details, and advances multi-step forms.
 3. When the form is complete and every check has passed, the runner **highlights the final Submit button in green, brings the window to the front and stops**. It never clicks that button. You review the form and click Submit yourself.
 4. JobPilot detects the employer's confirmation message and only then moves the job to **Applied** and sets a follow-up. If you close the form instead, nothing was sent, nothing is locked, and you can prepare it again. The runner waits for you for the configured human wait — 30 minutes by default — and the receipt states that wait, so the duration it reports is the one that actually elapsed.
 

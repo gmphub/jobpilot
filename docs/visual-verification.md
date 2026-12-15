@@ -29,7 +29,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
 | --- | --- | --- | --- | --- |
 | 2026-12-15 | Auto-draft no longer drafts over a short owner letter — PR #205, PR #213 (`3f3a43b`, `f5e0d5e`) | A two-browser auto-draft round trip: sign in in two browsers; let a scan auto-draft the letter in one; in the other browser edit that letter; confirm the edit survives and no later auto-draft clobbers it. | PENDING | Needs the live app with Firebase sync in two browsers; no browser session reachable from the agent side. |
-| 2026-12-15 | Supervised single-job application — PR #203, PR #217 (`19b6c50`, `23178a3`) | One low-stakes "Prepare in Edge" application on the Lennar posting. Exact steps below. | PENDING | Needs the owner's own Edge window and a live LinkedIn session; the agent must not submit. |
+| 2026-12-15 | Supervised single-job application — PR #203, PR #217 (`19b6c50`, `23178a3`) | One low-stakes "Apply" application on a live posting. Exact steps below. | PENDING | Needs the owner's own Edge window and a live LinkedIn session; the agent must not submit. |
 | 2026-12-15 | LinkedIn alert importer made visible — PR #219, PR #220 (`36c72bf`, `2839709`) | LinkedIn visible in the real app: dashboard, feed source filter, Automations, Settings. Exact steps below. | PENDING | Parser still unverified against real alert emails (see `docs/linkedin-alerts.md`); the UI surfaces are new. |
 | 2026-12-15 | Runner attaches to the Edge window the owner signed into — this PR | One-window flow: `runner/jobpilot-apply.command` opens Edge on port 9222 (or attaches when one is already listening); the Google sign-in is accepted there; the runner attaches and reuses that window; an employer form opens as a tab in the same window. Exact steps below. | PENDING | The real Edge Google sign-in is the owner's step. The attach path itself was verified end to end against a headless Chromium with `--remote-debugging-port=9333` and a temp profile: the runner attached, reused the JobPilot tab, and left the browser open. |
 
@@ -47,13 +47,13 @@ Done = somebody opened the running app and **saw** the expected behavior with th
    Must be seen: your edit is still there, character for character; no generated letter replaced it; the job
    no longer shows as "needs draft".
 
-### PR #203 / #217 · one low-stakes "Prepare in Edge" application on the Lennar posting
+### PR #203 / #217 · one low-stakes "Apply" application on a live posting
 
 1. From the repo root run `runner/start-runner.command` (or the equivalent runner start) and, in the runner
    window, sign in once.
 2. Must be seen: **"Submission runner connected"**.
 3. In the app, open the job **https://www.linkedin.com/jobs/view/4494426757** (Lennar) and click
-   **Prepare in Edge**.
+   **Apply**.
 4. Read the review page the runner opens. Confirm the tailored CV picked from the posting, the cover letter
    and the prefilled fields look right **before** anything is sent.
 5. Click **Submit yourself** — the final submission is a human click in the runner window, never automatic.
@@ -88,7 +88,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 3. The same double-click already started the runner attached to that window.
    Must be seen in the terminal: **"Attached to your browser window on port 9222"** and
    **"Submission runner connected"**, with no second Edge window.
-4. Open a job's Application Assistant and click **Prepare in Edge**.
+4. Open a job's Application Assistant and click **Apply**.
    Must be seen: the employer form opens as a **new tab in the same window** (no other window appears),
    the form is filled, and the runner stops at Submit.
 5. Close nothing: after the run, that Edge window must still be open with your Google session intact.
