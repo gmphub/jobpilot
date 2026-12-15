@@ -111,6 +111,10 @@ jobs:
       - name: Ensure the token-expiry label exists
         if: always()
         continue-on-error: true
+        env:
+          # Without GH_TOKEN even `gh label create --force` fails with exit code 4; the step
+          # was silently erroring (hidden by continue-on-error) on every single scan run.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh label create "token-expiry" --description "LinkedIn Gmail token health" --force
 
       - name: Publish scheduled feed via PR
