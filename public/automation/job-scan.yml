@@ -1,56 +1,263 @@
-name: Job scan
+# Published copy of .github/workflows/job-scan.yml (the live workflow; the app serves it for download).
+# GitHub executes the repository file, not this one — if they ever differ, the repo file wins.
+# Keep it byte-identical to .github/workflows/job-scan.yml (apart from these 4 comment lines):
+#   { head -4 public/automation/job-scan.yml; tail -n +5 .github/workflows/job-scan.yml; } > public/automation/job-scan.yml
 
 on:
   schedule:
-    # Every six hours, UTC. Adjust to your own rhythm.
-    - cron: '15 */6 * * *'
+    # Every hour, UTC. Adjust to your own rhythm.
+    - cron: '15 * * * *'
   workflow_dispatch:
     inputs:
       min_score:
         description: Minimum match score
         required: false
-        default: '40'
+        default: '30'
+        type: string
 
 permissions:
-  contents: read
+  contents: write # pushes the automation/scheduled-feed branch
+  pull-requests: write # opens + auto-merges the seed PRs that update the feed
+  issues: write
+
+concurrency:
+  group: job-scan-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   scan:
+    name: Scan job sources
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+          run_install: false
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Scan public job APIs
-        run: node public/automation/scan.mjs --min-score ${{ github.event.inputs.min_score || '40' }} --out data
+        id: scan
+        env:
+          # Optional — LinkedIn job-alert emails via Gmail (read-only). Leave the
+          # secrets unset to skip. See docs/linkedin-alerts.md.
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          # Passed through the env, never interpolated into the shell, so a typo or an
+          # injectable input value cannot turn min_score into NaN and empty the feed.
+          MIN_SCORE: ${{ github.event.inputs.min_score || '40' }}
+        run: |
+          node public/automation/scan.mjs --out data
+          echo "jobs_count=$(jq '.jobs | length' data/jobs.json)" >> "$GITHUB_OUTPUT"
 
-      - name: Publish digest to the run summary
-        run: cat data/digest.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Load the snapshot the last digest used
+        continue-on-error: true
+        run: |
+          # The exact feed the previous digest diffed against is committed by the feed PR
+          # (public/automation/last-digest-jobs.json). Diffing against git history instead
+          # made windows overlap (~40 min) and re-announced the same jobs two days running.
+          mkdir -p data
+          if git cat-file -e HEAD:public/automation/last-digest-jobs.json 2>/dev/null; then
+            git show HEAD:public/automation/last-digest-jobs.json > data/previous-jobs.json
+            echo "previous digest snapshot loaded from HEAD"
+          else
+            echo "no previous digest snapshot yet; the first digest will list current top matches"
+          fi
+          # last-digest.json carries the UTC day a digest last went out. Without restoring it
+          # the once-a-day gate is dead in CI and every hourly run after the digest hour sends
+          # the same digest again.
+          if git cat-file -e HEAD:public/automation/last-digest.json 2>/dev/null; then
+            git show HEAD:public/automation/last-digest.json > data/last-digest.json
+            echo "last-digest date restored: $(cat data/last-digest.json | tr -d '\n')"
+          else
+            echo "no last-digest.json yet; today's run will be the first digest"
+          fi
 
-      - name: Upload the machine-readable feed
-        uses: actions/upload-artifact@v4
+      # Notify runs BEFORE the publish step on purpose: it writes data/last-digest.json and
+      # data/last-digest-jobs.json, and the publish step commits them. The other order left
+      # them unwritten at commit time, so no snapshot ever reached the next run and every
+      # hourly run re-announced the same digest.
+      - name: Notify (daily new-jobs digest + LinkedIn token health)
+        id: notify
+        # always(): a failed scan must still produce the digest / token alert.
+        # No continue-on-error: a silently broken notifier (it writes GITHUB_OUTPUT only on
+        # success) must fail the step, which the trailing failure issue then reports.
+        if: always()
+        env:
+          # All optional. Telegram and/or ntfy; see docs/notifications.md.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NOTIFY_MIN_SCORE: ${{ vars.NOTIFY_MIN_SCORE }}
+          DIGEST_HOUR_UTC: ${{ vars.DIGEST_HOUR_UTC }}
+          GMAIL_TOKEN_MINTED_ON: ${{ vars.GMAIL_TOKEN_MINTED_ON }}
+        run: |
+          FORCE=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then FORCE="--force"; fi
+          PREV=""
+          if [ -f data/previous-jobs.json ]; then PREV="--previous data/previous-jobs.json"; fi
+          node public/automation/notify.mjs --current data/jobs.json $PREV --out data $FORCE
+
+      - name: Ensure the token-expiry label exists
+        if: always()
+        continue-on-error: true
+        env:
+          # Without GH_TOKEN even `gh label create --force` fails with exit code 4; the step
+          # was silently erroring (hidden by continue-on-error) on every single scan run.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh label create "token-expiry" --description "LinkedIn Gmail token health" --force
+
+      - name: Publish scheduled feed via PR
+        id: publish
+        # always(): a failed scan must still commit the digest snapshot, otherwise the next
+        # run diffs against a stale snapshot and re-announces the same jobs.
+        if: always()
+        continue-on-error: true
+        env:
+          # PAT needed so the bot's push triggers CI (GITHUB_TOKEN-triggered events don't).
+          GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
+        run: |
+          cp data/jobs.json /tmp/jobs.json.new
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B automation/scheduled-feed origin/main
+          mkdir -p public/automation
+          cp /tmp/jobs.json.new public/automation/jobs.json
+          # Commit the exact snapshot the last digest diffed against, so tomorrow's digest
+          # diffs against it instead of git history (no overlapping windows).
+          [ -f data/last-digest-jobs.json ] && cp data/last-digest-jobs.json public/automation/last-digest-jobs.json || true
+          [ -f data/last-digest.json ] && cp data/last-digest.json public/automation/last-digest.json || true
+          # Nothing to publish only when the feed AND the digest snapshot are both unchanged. A
+          # digest-only day (no new jobs) must still commit its snapshot, otherwise the next
+          # day diffs against a stale one and re-announces the same roles.
+          git add public/automation/jobs.json
+          [ -f public/automation/last-digest-jobs.json ] && git add public/automation/last-digest-jobs.json || true
+          [ -f public/automation/last-digest.json ] && git add public/automation/last-digest.json || true
+          if git diff --cached --quiet; then
+            echo "feed and digest snapshot unchanged; nothing to publish"
+            exit 0
+          fi
+          git commit -m "chore(data): scheduled feed snapshot $(date -u +'%Y-%m-%dT%H:%MZ')"
+          git push --force origin automation/scheduled-feed
+          PR_URL=$(gh pr list --head automation/scheduled-feed --state open --json url --jq '.[0].url')
+          if [ -z "$PR_URL" ]; then
+            PR_URL=$(gh pr create --base main --head automation/scheduled-feed \
+              --title "chore(data): scheduled feed snapshot" \
+              --body "Automated feed snapshot from the scheduled scan (run ${{ github.run_id }}). Merges itself once quality gates pass.")
+          fi
+          # Auto-merge needs branch protection rules configured for the base branch;
+          # without them gh exits with "Protected branch rules not configured".
+          # Fall back to a direct merge, and never fail the scheduled run over this.
+          if ! gh pr merge "$PR_URL" --auto --squash --delete-branch; then
+            echo "auto-merge unavailable; trying a direct squash merge"
+            gh pr merge "$PR_URL" --squash --delete-branch || echo "::warning::PR left open for manual merge: $PR_URL"
+          fi
+          echo "feed_pr=$PR_URL" >> $GITHUB_OUTPUT
+
+      - name: Publish digest to run summary
+        if: always()
+        run: |
+          if [ -f data/digest.md ]; then
+            cat data/digest.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No digest generated" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Open or close the LinkedIn token issue
+        # token_level is always emitted ('' when health is unknown), so the guard below only
+        # skips on a crash; the level itself decides below.
+        continue-on-error: true
+        uses: actions/github-script@v7
+        env:
+          TOKEN_LEVEL: ${{ steps.notify.outputs.token_level }}
+        with:
+          script: |
+            const fs = require('fs');
+            const level = process.env.TOKEN_LEVEL;
+            const { owner, repo } = context.repo;
+            const open = await github.rest.issues.listForRepo({ owner, repo, state: 'open', labels: 'token-expiry', per_page: 5 });
+            if (level === 'warn' || level === 'expired') {
+              if (open.data.length) return; // already tracked; do not spam
+              const alert = JSON.parse(fs.readFileSync('data/alert.json', 'utf8'));
+              await github.rest.issues.create({
+                owner, repo,
+                title: level === 'expired' ? '[Token] LinkedIn Gmail token expired — re-mint' : '[Token] LinkedIn Gmail token expires soon — re-mint',
+                body: `${alert.message}\n\nThis issue closes itself once a later scan sees a healthy token.`,
+                labels: ['token-expiry', 'automation']
+              });
+            } else if (level === 'ok') {
+              for (const issue of open.data) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: 'Token is healthy again; closing.' });
+                await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed' });
+              }
+            }
+
+      - name: Upload machine-readable feed
+        uses: actions/upload-artifact@v7
         with:
           name: jobpilot-jobs
           path: |
             data/jobs.json
             data/digest.md
+            data/notify.md
           retention-days: 30
+          compression-level: 6
 
-      # Optional: email the digest with SMTP secrets
-      # - name: Email digest
-      #   uses: dawidd6/action-send-mail@v3
-      #   with:
-      #     server_address: ${{ secrets.SMTP_HOST }}
-      #     server_port: 587
-      #     username: ${{ secrets.SMTP_USER }}
-      #     password: ${{ secrets.SMTP_PASSWORD }}
-      #     subject: JobPilot digest
-      #     to: ${{ secrets.DIGEST_EMAIL }}
-      #     from: JobPilot
-      #     html_body: file://data/digest.md
+      - name: Check email configuration
+        id: emailconfig
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+        run: |
+          # The send-mail step needs the username too: a password alone used to fail the step
+          # (and open a failure issue) every day.
+          if [ -n "$SMTP_PASSWORD" ] && [ -n "$SMTP_USER" ]; then echo "configured=true" >> "$GITHUB_OUTPUT"; else echo "configured=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Compute digest subject
+        id: subj
+        if: steps.emailconfig.outputs.configured == 'true' && steps.notify.outputs.digest_due == 'true'
+        run: echo "subject=JobPilot digest $(date +'%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+
+      # Sends only when SMTP_PASSWORD + SMTP_USER are configured (e.g. a Gmail app password).
+      # Set SMTP_USER to the sending mailbox and DIGEST_EMAIL to the recipient (defaults to SMTP_USER).
+      - name: Email digest
+        if: steps.emailconfig.outputs.configured == 'true' && steps.notify.outputs.digest_due == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          require_tls: true
+          username: ${{ secrets.SMTP_USER }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: ${{ steps.subj.outputs.subject }}
+          to: ${{ secrets.DIGEST_EMAIL || secrets.SMTP_USER }}
+          from: 'JobPilot <${{ secrets.SMTP_USER }}>'
+          html_body: file://data/notify.md
+          convert_markdown: true
+
+      - name: Notify on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '[Job scan] Scheduled scan failed',
+              body: `The scheduled job scan (run ${context.runId}) failed. Check the workflow run for details.`,
+              labels: ['automation', 'job-scan', 'failure']
+            })

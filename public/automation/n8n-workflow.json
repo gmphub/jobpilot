@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## GMP JobPilot — scheduled scan\n\nFetches Remotive, Jobicy and Arbeitnow every 6 hours, keeps Learning Experience Design / Instructional Design roles, scores them against a keyword profile and emails one digest.\n\n**Setup**\n1. Connect a Gmail account to the Gmail node (or swap it for Outlook / SMTP).\n2. Set the `DIGEST_EMAIL` environment variable in n8n.\n3. Adjust the score floor in the Filter node (default 40).\n4. Activate the workflow.\n\nThe score here is a lightweight keyword score. For the full explainable score, import `data/jobs.json` into JobPilot.",
+        "content": "## GMP JobPilot — scheduled scan\n\nFetches Remotive, Jobicy and Arbeitnow every hour, keeps Learning Experience Design / Instructional Design roles, scores them against a keyword profile and emails one digest.\n\n**Setup**\n1. Connect a Gmail account to the Gmail node (or swap it for Outlook / SMTP).\n2. Set the `DIGEST_EMAIL` environment variable in n8n.\n3. Adjust the score floor in the Filter node (default 40).\n4. Activate the workflow.\n\nThe score here is a lightweight keyword score. For the full explainable score, import `data/jobs.json` into JobPilot.",
         "height": 420,
         "width": 360,
         "color": 4
@@ -20,13 +20,13 @@
           "interval": [
             {
               "field": "hours",
-              "hoursInterval": 6
+              "hoursInterval": 1
             }
           ]
         }
       },
       "id": "trigger-1",
-      "name": "Every 6 hours",
+      "name": "Every hour",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [-160, 200]
@@ -135,7 +135,7 @@
     }
   ],
   "connections": {
-    "Every 6 hours": {
+    "Every hour": {
       "main": [
         [
           {

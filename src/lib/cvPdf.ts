@@ -8,6 +8,14 @@ export interface CvPdfOptions {
   summaryOverride?: string;
   /** Output filename, e.g. "Gian_Mario_Pintus_LXD_EN.pdf" */
   filename: string;
+  /** Skills / tools override, normally ordered so the ones a posting names come first. */
+  skillsOverride?: string[];
+  toolsOverride?: string[];
+  /**
+   * 'ats' (default): one column, 10.5 pt text, plain standard headings, linear reading order. Applicant
+   * tracking systems parse this reliably. 'designed': the two-column layout for human readers.
+   */
+  layout?: 'ats' | 'designed';
 }
 
 const PAGE_W = 595.28; // A4 width, pt
@@ -174,7 +182,105 @@ function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: js
   return { doc, bottom: Math.max(mainY, sy) };
 }
 
+/**
+ * ATS-safe layout. Everything is drawn top to bottom in reading order, in a single column, in plain
+ * Helvetica at body size 10.5 pt, with ordinary headings (no letter-spacing, no sidebar, no icons,
+ * no tables, no text boxes). Parsers that read by position or by content stream get the same order.
+ */
+function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
+  const p = profile;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  doc.setProperties({ title: options.filename.replace(/\.pdf$/i, ''), author: p.name, subject: p.headline });
+  const X = 50;
+  const W = PAGE_W - X * 2;
+  const TOP = 54;
+  const BOTTOM = PAGE_H - 54;
+  const BODY = 10.5;
+  const LEAD = 14;
+  let y = TOP;
+
+  const ensure = (height: number) => {
+    if (y + height > BOTTOM) {
+      doc.addPage();
+      y = TOP;
+    }
+  };
+  const lines = (value: string, size: number, style: 'normal' | 'bold', indent = 0, color = INK) => {
+    doc.setFont('helvetica', style);
+    doc.setFontSize(size);
+    doc.setTextColor(color);
+    return doc.splitTextToSize(pdfSafe(value), W - indent) as string[];
+  };
+  const paragraph = (value: string, size = BODY, style: 'normal' | 'bold' = 'normal', gapAfter = 0, color = INK) => {
+    if (!value.trim()) return;
+    for (const line of lines(value, size, style, 0, color)) {
+      ensure(LEAD);
+      doc.text(line, X, y);
+      y += size === BODY ? LEAD : size * 1.3;
+    }
+    y += gapAfter;
+  };
+  const bullet = (value: string) => {
+    const wrapped = lines(value, BODY, 'normal', 14);
+    wrapped.forEach((line, index) => {
+      ensure(LEAD);
+      if (index === 0) doc.text('-', X + 2, y);
+      doc.text(line, X + 14, y);
+      y += LEAD;
+    });
+  };
+  const heading = (title: string) => {
+    ensure(40);
+    y += 8;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11.5);
+    doc.setTextColor(INK);
+    doc.text(title, X, y);
+    doc.setDrawColor(INK);
+    doc.setLineWidth(0.8);
+    doc.line(X, y + 4, X + W, y + 4);
+    y += 19;
+  };
+
+  // Header: name, headline, one contact line, one links line.
+  paragraph(p.name, 18, 'bold', 0);
+  paragraph(p.headline, 11, 'normal', 2, MUTED);
+  paragraph([p.location, p.email, p.phone].filter((value) => value && value.trim()).join(' | '), BODY, 'normal', 0);
+  const links = [p.linkedin, ...(p.portfolio ? p.portfolio.split('·').map((item) => item.trim()) : [])].filter(Boolean).join(' | ');
+  if (links) paragraph(links, BODY, 'normal', 0);
+
+  heading('SUMMARY');
+  paragraph(options.summaryOverride ?? p.summary, BODY, 'normal', 2);
+
+  const skills = options.skillsOverride ?? p.skills;
+  const tools = options.toolsOverride ?? p.tools;
+  heading('SKILLS');
+  if (skills.length) paragraph(`Skills: ${skills.join(', ')}`, BODY, 'normal', 3);
+  if (tools.length) paragraph(`Tools: ${tools.join(', ')}`, BODY, 'normal', 3);
+  if (p.languages.length) paragraph(`Languages: ${p.languages.map((language) => `${language.name} (${language.level})`).join(', ')}`, BODY, 'normal', 2);
+
+  heading('EXPERIENCE');
+  for (const exp of p.experiences) {
+    paragraph(exp.role, 11, 'bold', 0);
+    paragraph([exp.organisation, exp.location, exp.period].filter((value) => value && value.trim()).join(' | '), BODY, 'normal', 2, MUTED);
+    for (const text of options.bulletsByExperience?.get(exp.id) ?? exp.bullets) bullet(text);
+    y += 6;
+  }
+
+  heading('EDUCATION');
+  for (const edu of p.education) {
+    paragraph(edu.degree, BODY, 'bold', 0);
+    paragraph([edu.institution, edu.period].filter((value) => value && value.trim()).join(' | '), BODY, 'normal', 4, MUTED);
+  }
+  if (p.certifications.length) {
+    heading('CERTIFICATIONS');
+    for (const certification of p.certifications) bullet(certification);
+  }
+  return doc;
+}
+
 export function buildCvPdf(profile: Profile, options: CvPdfOptions): jsPDF {
+  if (options.layout !== 'designed') return renderAtsCv(profile, options);
   const steps = [1, 0.94, 0.88, 0.82, 0.76, 0.7];
   let result = renderCv(profile, options, 1);
   for (const k of steps) {

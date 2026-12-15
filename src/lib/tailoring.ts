@@ -6,9 +6,29 @@ import { normalize, unique } from './text';
 export interface TailorResult {
   summary: string;
   bullets: TailoredBullet[];
+  /** The CV's own skills and tools, with the ones the posting names first. Nothing is added. */
+  skills: string[];
+  tools: string[];
   matched: string[];
   missing: string[];
   emphasis: { label: string; hits: number }[];
+}
+
+/** Items the posting mentions come first; the rest keep their original order. Never adds or drops an item. */
+export function orderByPosting(items: string[], postingText: string): string[] {
+  const haystack = normalize(postingText);
+  const hit = (item: string) => normalize(item).length > 1 && haystack.includes(normalize(item));
+  return [...items.filter(hit), ...items.filter((item) => !hit(item))];
+}
+
+/** "Learning experience design" reads as prose in lower case; "Figma", "LMS" and "AI-assisted learning" must keep their case. */
+function phrase(label: string): string {
+  return /^[A-Z]{2,}/.test(label) || !label.includes(' ') ? label : label[0].toLowerCase() + label.slice(1);
+}
+
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
 function bulletHits(text: string, terms: string[]): string[] {
@@ -64,20 +84,31 @@ export function tailorCV(job: Job, profile: Profile): TailorResult {
   const earliest = startYears.length ? Math.min(...startYears) : undefined;
   const years = earliest ? new Date().getFullYear() - earliest : undefined;
 
-  const topStrengths = (matched.length ? matched : profileCompetencies(profile)).slice(0, 3);
-  const strengthText =
-    topStrengths.length > 1
-      ? `${topStrengths.slice(0, -1).join(', ')} and ${topStrengths[topStrengths.length - 1]}`
-      : topStrengths[0] ?? 'learning experience design';
+  const headline = profile.headline?.trim() || 'Learning professional';
+  const skills = orderByPosting(profile.skills, jdText);
+  const tools = orderByPosting(profile.tools, jdText);
+  // Everything below comes from the CV itself or from the posting's own title. Nothing is invented,
+  // so the same logic is correct for the Learning Experience, Instructional Design and Teacher CVs.
+  // Prefer short, unambiguous skill names so "A, B and C" never hides an "and" inside an item.
+  const simpleSkills = skills.filter((skill) => !/ and /i.test(skill));
+  const positioning = (simpleSkills.length >= 2 ? simpleSkills : skills).slice(0, 3);
+  const sentences: string[] = [
+    `${headline}${years && years >= 2 ? ` with ${years} years of experience` : ''}${positioning.length ? ` in ${joinList(positioning)}` : ''}.`
+  ];
+  const named = matched
+    .filter((label) => !positioning.some((skill) => normalize(skill).includes(normalize(label))))
+    .filter((label) => !tools.some((tool) => normalize(tool) === normalize(label)))
+    .slice(0, 4);
+  if (named.length) sentences.push(`Also relevant to the ${job.title} role: ${joinList(named.map(phrase))}.`);
+  const namedTools = tools.filter((tool) => normalize(jdText).includes(normalize(tool))).slice(0, 4);
+  if (namedTools.length) sentences.push(`Tools used: ${joinList(namedTools)}.`);
+  if (profile.languages.length) sentences.push(`Working languages: ${profile.languages.slice(0, 4).map((language) => `${language.name} (${language.level})`).join(', ')}.`);
+  const location = profile.location?.trim();
+  if (location) sentences.push(/remote/i.test(location) ? `Location: ${location}.` : `Based in ${location}${profile.remoteOnly ? '; available for remote work' : ''}.`);
+  let summary = sentences.join(' ');
+  if (summary.length > 700) summary = sentences.slice(0, 3).join(' ');
 
-  const summary = [
-    `${job.title} candidate with ${years ? `${years} years` : 'two decades'} of practice in learning experience design, information design and teaching.`,
-    `The role's emphasis on ${strengthText.toLowerCase()} maps directly to work I have already done end to end: designing learner journeys, building reusable content systems, and removing friction from onboarding.`,
-    `I work in Italian, Portuguese and English, design in Figma and Adobe XD, and use AI-assisted workflows to keep production and iteration fast.`,
-    `I am applying from Italy for a fully remote, worldwide team.`
-  ].join(' ');
-
-  return { summary, bullets, matched, missing, emphasis };
+  return { summary, bullets, skills, tools, matched, missing, emphasis };
 }
 
 export function gapAdvice(missing: string[]): string[] {

@@ -4,9 +4,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync as readText } from 'node:fs';
 import { connectDesk, submitSelected } from '../runner/selected.mts';
 import { randomUUID } from 'node:crypto';
 import { posting } from '../src/lib/posting';
+
+// The existing scenarios below exercise the opt-in automatic mode. Supervised mode (the default) is tested at the end.
+process.env.JOBPILOT_AUTO_SUBMIT = '1';
 
 const home = 'https://gmphub.github.io/jobpilot/apply/test';
 const url = 'https://www.linkedin.com/jobs/view/123456/';
@@ -209,6 +213,66 @@ try {
   assert.equal(cancelled.result, 'blocked');
   assert.match(cancelled.message, /Posting changed or interview detected/);
   assert.equal(directSends, 3);
+
+  // ---- Supervised mode (the default): fill, stop, and let the OWNER click the final button ----------
+  const sup = (extra = {}) => ({ preparation: 8000, confirmation: 1800, autoSubmit: false, humanWait: 12000, ...extra });
+  const pdf = async () => Buffer.from('%PDF-1.4 fixture').toString('base64');
+  const readyReceipt = (directory: string, id: string) => {
+    try {
+      return JSON.parse(readText(join(directory, id + '.json'), 'utf8'));
+    } catch {
+      return undefined;
+    }
+  };
+  const waitReady = async (directory: string, id: string) => {
+    const end = Date.now() + 8000;
+    while (Date.now() < end) {
+      if (readyReceipt(directory, id)?.result === 'ready') return;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    throw new Error('runner never reported ready');
+  };
+  const before = directSends;
+
+  // 1) It stops at the button without clicking, then records the owner's own click as confirmed.
+  const supDir = mkdtempSync(join(dir, 'supervised-'));
+  const humanPage = await ctx.newPage();
+  const humanReq = { ...req, id: randomUUID(), url: direct[0] };
+  const running = submitSelected(humanPage, humanReq, supDir, async () => true, sup(), pdf);
+  await waitReady(supDir, humanReq.id);
+  assert.equal(directSends, before, 'supervised mode must not click Submit');
+  assert.ok(!readdirSync(supDir).some((name) => name.endsWith('.attempt')), 'no attempt lock before the owner clicks');
+  assert.match(await humanPage.getByRole('button', { name: 'Submit application' }).evaluate((el) => (el as HTMLElement).style.outline), /solid/, 'final button is highlighted');
+  await humanPage.getByRole('button', { name: 'Submit application' }).click(); // the owner
+  const confirmedByHuman = await running;
+  assert.equal(confirmedByHuman.result, 'confirmed', confirmedByHuman.message);
+  assert.equal(directSends, before + 1, 'exactly the owner click was sent');
+  assert.ok(readdirSync(supDir).some((name) => name.endsWith('.attempt')), 'lock is recorded once a submission happened');
+  await humanPage.close();
+
+  // 2) Closing the form before submitting sends nothing and leaves no lock, so it can be prepared again.
+  const cancelDir = mkdtempSync(join(dir, 'supervised-'));
+  const cancelPage = await ctx.newPage();
+  const cancelReq = { ...req, id: randomUUID(), url: direct[1] };
+  const cancelRun = submitSelected(cancelPage, cancelReq, cancelDir, async () => true, sup(), pdf);
+  await waitReady(cancelDir, cancelReq.id);
+  await cancelPage.close();
+  const closed = await cancelRun;
+  assert.equal(closed.result, 'blocked');
+  assert.match(closed.message, /closed before you submitted/);
+  assert.equal(directSends, before + 1, 'closing the form sent nothing');
+  assert.ok(!readdirSync(cancelDir).some((name) => name.endsWith('.attempt')), 'no lock after a cancelled preparation');
+
+  // 3) Never submitted within the wait: blocked, nothing sent, no lock.
+  const idleDir = mkdtempSync(join(dir, 'supervised-'));
+  const idlePage = await ctx.newPage();
+  const idle = await submitSelected(idlePage, { ...req, id: randomUUID(), url: direct[2] }, idleDir, async () => true, sup({ humanWait: 1500 }), pdf);
+  assert.equal(idle.result, 'blocked');
+  assert.match(idle.message, /not submitted/);
+  assert.equal(directSends, before + 1);
+  assert.ok(!readdirSync(idleDir).some((name) => name.endsWith('.attempt')));
+  await idlePage.close();
+  console.log('Supervised mode: stops at the final button, records only the owner click, cancels cleanly.');
   assert.deepEqual(unexpected, []);
   console.log('No implicit send, duplicate, retry or false Applied status. All traffic intercepted.');
 } finally {

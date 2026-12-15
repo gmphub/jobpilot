@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { useStore } from '../store/useStore';
+import { auditPdfBytes, type AtsAudit } from '../lib/atsAudit';
+import { chooseCvCategory } from '../lib/cvChoice';
+import { buildTailoredCv, canTailorPdf } from '../lib/tailoredCv';
+import { downloadBlob } from '../lib/export';
+import type { CVAsset, Job } from '../types';
+import { toast } from './Toast';
+
+const ICON = { pass: '✓', warn: '!', fail: '✕' } as const;
+const COLOR = { pass: '#15803d', warn: '#b45309', fail: '#b91c1c' } as const;
+
+/**
+ * Shows which CV the posting points to and why, audits the real PDF for what an ATS can read,
+ * and offers the tailored one-column PDF where it is safe to generate.
+ */
+export function AtsPanel({ job, cv }: { job?: Job; cv?: CVAsset }) {
+  const cvs = useStore((state) => state.cvs);
+  const updateCv = useStore((state) => state.updateCv);
+  const [audit, setAudit] = useState<AtsAudit | undefined>();
+  const [busy, setBusy] = useState(false);
+  const choice = job ? chooseCvCategory(job) : undefined;
+  const posting = job ? `${job.title}\n${job.description}` : undefined;
+  const tailorable = !!cv && canTailorPdf(cv, cvs);
+
+  async function check() {
+    if (!cv) return;
+    setBusy(true);
+    try {
+      const { downloadCv } = await import('../lib/cvStorage');
+      const { blob } = await downloadCv(cv);
+      if (!blob) {
+        toast('This CV has no stored PDF on this device. Re-upload it or connect the CV folder.');
+        return;
+      }
+      setAudit(await auditPdfBytes(await blob.arrayBuffer(), posting));
+    } catch {
+      toast('Could not read this PDF.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function downloadTailored() {
+    if (!job || !cv) return;
+    const built = buildTailoredCv(job, cv);
+    downloadBlob(built.fileName, new Blob([built.bytes as BlobPart], { type: 'application/pdf' }));
+    void auditPdfBytes(built.bytes, posting).then(setAudit);
+  }
+
+  return (
+    <div className="card card-pad mt-16">
+      <div className="mono mb-16">ATS check</div>
+      {choice && (
+        <p className="small">
+          <strong>Best CV for this posting:</strong> {choice.reason}
+        </p>
+      )}
+      <div className="row mt-16">
+        <button className="btn btn-ghost btn-sm" disabled={!cv || busy} onClick={() => void check()}>
+          {busy ? 'Checking…' : 'Check the PDF an ATS will read'}
+        </button>
+        {job && tailorable && (
+          <button className="btn btn-ghost btn-sm" onClick={downloadTailored}>
+            Download tailored ATS PDF
+          </button>
+        )}
+      </div>
+      {cv && !tailorable && (
+        <label className="row small mt-16" style={{ gap: 8, cursor: 'pointer' }}>
+          <input type="checkbox" checked={cv.profileConfirmed === true} onChange={(event) => updateCv(cv.id, { profileConfirmed: event.target.checked })} />
+          <span>
+            This CV&apos;s structured profile matches its PDF. <span className="hint">Until confirmed, applications send its real PDF; a tailored one would reuse your master content.</span>
+          </span>
+        </label>
+      )}
+      {audit && (
+        <div className="mt-16" role="status">
+          <p className="small">
+            <strong>{audit.verdict === 'ready' ? 'Ready for ATS parsing' : audit.verdict === 'review' ? 'Review before sending' : 'Likely to be mis-parsed'}</strong> · {audit.score}/100
+          </p>
+          <ul className="small" style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}>
+            {audit.checks.map((check) => (
+              <li key={check.key} style={{ marginBottom: 6 }}>
+                <span style={{ color: COLOR[check.status], fontWeight: 700, marginRight: 6 }}>{ICON[check.status]}</span>
+                <strong>{check.label}.</strong> {check.detail}
+              </li>
+            ))}
+          </ul>
+          {audit.coverage && (
+            <p className="small mt-8">
+              <strong>Posting keywords found in this CV:</strong> {audit.coverage.matched.length} of {audit.coverage.matched.length + audit.coverage.missing.length}
+              {audit.coverage.missing.length ? `. Missing: ${audit.coverage.missing.join(', ')}. Add one only where it is true.` : '.'}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
