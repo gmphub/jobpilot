@@ -19,6 +19,7 @@ export function ApplicationAssistant() {
   const cvs = useStore((state) => state.cvs);
   const rules = useStore((state) => state.applicationRules);
   const applicationAssetConfig = useStore((state) => state.applicationAssetConfig);
+  const settings = useStore((state) => state.settings);
   const drafts = useStore((state) => state.applicationDrafts);
   const createDraft = useStore((state) => state.createApplicationDraft);
   const updateDraft = useStore((state) => state.updateApplicationDraft);
@@ -30,24 +31,24 @@ export function ApplicationAssistant() {
   const timelineMarked = useRef<string | null>(null);
   useEffect(() => {
     if (!job || draft) return;
-    createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs));
+    createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs, settings));
     if (timelineMarked.current !== job.id && !job.timeline.some((event) => event.label === 'Application draft prepared')) {
       timelineMarked.current = job.id;
       updateJob(job.id, { timeline: [...job.timeline, timelineEvent(`draft:${job.id}`, 'Application draft prepared')] });
     }
-  }, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, createDraft, updateJob]);
+  }, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, settings, createDraft, updateJob]);
 
   // Self-heal drafts created before CV hydration: if the draft points at a CV
   // that does not exist yet (cold start raced the workspace sync) and the user
   // has not touched the draft, re-point it with the same selection logic.
   useEffect(() => {
     if (!job || !draft) return;
-    const fresh = prepareApplicationDraft(job, profile, cvs, rules, draft, applicationAssetConfig, jobs);
+    const fresh = prepareApplicationDraft(job, profile, cvs, rules, draft, applicationAssetConfig, jobs, settings);
     if (!shouldRepointDraftCv(draft, cvs, fresh.cvAssetId)) return;
     updateDraft(draft.id, { cvAssetId: fresh.cvAssetId });
-  }, [job, draft, cvs, profile, rules, applicationAssetConfig, jobs, updateDraft]);
+  }, [job, draft, cvs, profile, rules, applicationAssetConfig, jobs, settings, updateDraft]);
 
-  const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs)) : undefined, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs]);
+  const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs, settings)) : undefined, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, settings]);
 
   if (!job || !currentDraft) return <div className="page"><p className="hint">This job is no longer available.</p><Link className="btn btn-ghost mt-16" to="/feed"><ArrowLeft size={14} /> Back to feed</Link></div>;
   const locked = !!currentDraft.sendAttempt && currentDraft.sendAttempt.status !== 'blocked';

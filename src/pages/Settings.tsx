@@ -99,6 +99,60 @@ export function Settings() {
           <section className="card card-pad">
             <div className="section-head">
               <span className="section-num">02</span>
+              <h2 className="section-title">Standing answers</h2>
+              <span className="section-rule" />
+            </div>
+            <p className="hint mb-16">
+              Answer once; JobPilot will skip these prompts during application preparation for remote-scoped jobs.
+            </p>
+            <div className="field">
+              <label>Location eligibility for remote scope</label>
+              <select
+                className="input"
+                value={settings.standingAnswers?.locationEligibility ?? 'pass'}
+                onChange={(event) => updateSettings({
+                  standingAnswers: { ...(settings.standingAnswers ?? { locationEligibility: 'pass', workAuthorisation: 'no', sponsorshipRequired: true }), locationEligibility: event.target.value as 'pass' | 'needs-input' | 'blocker' }
+                })}
+              >
+                <option value="pass">Pass (eligible worldwide / region / unknown remote)</option>
+                <option value="needs-input">Ask me per job</option>
+                <option value="blocker">Blocker (country / onsite only)</option>
+              </select>
+              <p className="hint mt-8">When set to Pass, worldwide/region/unknown-remote jobs pass the location check automatically.</p>
+            </div>
+            <div className="field mt-16">
+              <label>Work authorisation</label>
+              <select
+                className="input"
+                value={settings.standingAnswers?.workAuthorisation ?? 'no'}
+                onChange={(event) => updateSettings({
+                  standingAnswers: { ...(settings.standingAnswers ?? { locationEligibility: 'pass', workAuthorisation: 'no', sponsorshipRequired: true }), workAuthorisation: event.target.value as 'yes' | 'no' }
+                })}
+              >
+                <option value="yes">Yes — I am authorised to work without sponsorship</option>
+                <option value="no">No — I need sponsorship (Italy-based)</option>
+              </select>
+              <p className="hint mt-8">When set to No, the work authorisation check passes with a note that sponsorship is required.</p>
+            </div>
+            <div className="field mt-16">
+              <label>Sponsorship required</label>
+              <select
+                className="input"
+                value={settings.standingAnswers?.sponsorshipRequired ? 'yes' : 'no'}
+                onChange={(event) => updateSettings({
+                  standingAnswers: { ...(settings.standingAnswers ?? { locationEligibility: 'pass', workAuthorisation: 'no', sponsorshipRequired: true }), sponsorshipRequired: event.target.value === 'yes' }
+                })}
+              >
+                <option value="yes">Yes — employer must sponsor</option>
+                <option value="no">No — I have independent authorisation</option>
+              </select>
+              <p className="hint mt-8">Shown in the work authorisation check detail when authorisation is set to No.</p>
+            </div>
+          </section>
+
+          <section className="card card-pad">
+            <div className="section-head">
+              <span className="section-num">03</span>
               <h2 className="section-title">Sources</h2>
               <span className="section-rule" />
             </div>
@@ -210,7 +264,7 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
 
           <section className="card card-pad">
             <div className="section-head">
-              <span className="section-num">03</span>
+              <span className="section-num">04</span>
               <h2 className="section-title">Source directory</h2>
               <span className="section-rule" />
             </div>
@@ -259,7 +313,7 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
 
           <section className="card card-pad">
             <div className="section-head">
-              <span className="section-num">04</span>
+              <span className="section-num">05</span>
               <h2 className="section-title">Appearance</h2>
               <span className="section-rule" />
             </div>
