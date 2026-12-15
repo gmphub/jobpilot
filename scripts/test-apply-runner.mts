@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
+import { attachToBrowser, cdpEndpoint, cdpPort, launchArgs, launchCommand, portIsOpen, profileDir } from '../runner/launcher.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
@@ -203,4 +204,51 @@ assert.equal(mergedRegistry['a.com'].note, 'account x', 'note survives later run
 assert.equal(mergedRegistry['a.com'].lastResult, 'confirmed');
 assert.equal(registry['a.com'].lastResult, 'filled', 'registry input is not mutated');
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry, human-wait message, LinkedIn saved-resume pick.');
+// The launcher that opens the one window the owner signs into (runner/start-browser.command).
+// Every value is driven by the environment, so the defaults are asserted by unsetting it.
+const launcherKeys = [
+  'JOBPILOT_CDP_ENDPOINT',
+  'JOBPILOT_CDP_PORT',
+  'JOBPILOT_PROFILE',
+  'JOBPILOT_BROWSER_PATH',
+  'JOBPILOT_BROWSER_CHANNEL'
+] as const;
+const launcherEnv = { ...process.env };
+for (const key of launcherKeys) delete process.env[key];
+delete process.env.JOBPILOT_CDP_PORT;
+delete process.env.JOBPILOT_PROFILE;
+delete process.env.JOBPILOT_BROWSER_PATH;
+delete process.env.JOBPILOT_BROWSER_CHANNEL;
+assert.equal(cdpPort(), 9222, 'the debugging port defaults to 9222');
+assert.equal(cdpEndpoint(), 'http://127.0.0.1:9222');
+assert.match(profileDir(), /\.cache\/jobpilot-playwright$/, 'the launcher opens the runner profile');
+assert.deepEqual(launchArgs().slice(-1), ['https://gmphub.github.io/jobpilot/'], 'the window opens on JobPilot');
+assert.equal(
+  launchArgs()[0],
+  '--remote-debugging-port=9222',
+  'an ordinary window becomes attachable through the debugging port'
+);
+assert.equal(launchArgs()[1], `--user-data-dir=${profileDir()}`);
+process.env.JOBPILOT_CDP_PORT = 'not-a-number';
+assert.equal(cdpPort(), 9222, 'a nonsense port falls back instead of NaN');
+process.env.JOBPILOT_CDP_PORT = '9333';
+assert.equal(cdpEndpoint(), 'http://127.0.0.1:9333', 'JOBPILOT_CDP_PORT moves the port');
+assert.equal(launchArgs()[0], '--remote-debugging-port=9333', 'JOBPILOT_CDP_PORT opens the launcher port too');
+delete process.env.JOBPILOT_CDP_PORT;
+process.env.JOBPILOT_CDP_ENDPOINT = 'http://127.0.0.1:9444/';
+assert.equal(cdpEndpoint(), 'http://127.0.0.1:9444', 'an explicit endpoint wins and a trailing slash is dropped');
+assert.equal(cdpPort(), 9444, 'the endpoint names the port the runner reports');
+assert.equal(launchArgs()[0], '--remote-debugging-port=9444', 'the endpoint opens the launcher on the same port');
+process.env.JOBPILOT_PROFILE = '/tmp/jobpilot-laucher-profile';
+assert.equal(profileDir(), '/tmp/jobpilot-laucher-profile');
+process.env.JOBPILOT_BROWSER_PATH = '/tmp/not-a-real-browser';
+assert.equal(launchCommand(), '/tmp/not-a-real-browser ' + launchArgs().join(' '), 'the dry run prints the real command');
+assert.equal(await portIsOpen(1), false, 'a closed port is reported closed, so the runner falls back');
+assert.equal(await attachToBrowser('http://127.0.0.1:1'), undefined, 'no browser: the caller launches its own');
+for (const key of launcherKeys) {
+  const value = launcherEnv[key];
+  if (value === undefined) delete process.env[key];
+  else process.env[key] = value;
+}
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry, human-wait message, LinkedIn saved-resume pick, launcher endpoint/profile/command.');
