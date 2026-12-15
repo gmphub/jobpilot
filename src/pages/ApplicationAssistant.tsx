@@ -1,5 +1,4 @@
 // Application Assistant - One Apply button implementation
-// TypeScript: ensure unique function names to avoid duplicate implementation errors
 import { SubmitSelection } from '../components/SubmitSelection';
 import { useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft, Check, ExternalLink, FileDown, ShieldCheck } from 'lucide-react';
@@ -50,11 +49,6 @@ export function ApplicationAssistant() {
   const locked = !!currentDraft.sendAttempt && currentDraft.sendAttempt.status !== 'blocked';
   const activeJob = job;
   const activeDraft = currentDraft;
-
-  function saveAnswers(answers: ApplicationAnswer[]) {
-    const nextState = answers.every((answer) => !answer.requiresApproval || answer.approved) && activeDraft.checks.every((item) => item.status === 'pass' || !item.required) && activeDraft.blockers.length === 0 ? 'ready-for-approval' : 'needs-user-input';
-    updateDraft(activeDraft.id, { answers, state: nextState });
-  }
 
   function updateCheck(check: ApplicationCheck, status: ApplicationCheck['status']) {
     const checks = activeDraft.checks.map((item) => item.key === check.key ? { ...item, status } : item);
