@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
 import { attachToBrowser, cdpEndpoint, cdpPort, launchArgs, launchCommand, portIsOpen, profileDir } from '../runner/launcher.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
@@ -251,4 +253,57 @@ for (const key of launcherKeys) {
   else process.env[key] = value;
 }
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry, human-wait message, LinkedIn saved-resume pick, launcher endpoint/profile/command.');
+// The one-click launcher (runner/jobpilot-apply.command): with JOBPILOT_LAUNCHER_DRY_RUN=1 it
+// prints the command it would run WITHOUT opening Edge, for both paths — nothing listening (it
+// would open the sign-in window first) and something listening (it would just attach).
+const freeTestPort = () =>
+  new Promise<number>((done) => {
+    const server = createServer();
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as { port: number };
+      server.close(() => done(port));
+    });
+  });
+const dryRunLauncher = async (env: Record<string, string>) => {
+  const childEnv = { ...process.env, ...env };
+  delete childEnv.JOBPILOT_CDP_ENDPOINT; // the port under test is named by JOBPILOT_CDP_PORT alone
+  return spawnSync('bash', ['runner/jobpilot-apply.command'], { encoding: 'utf8', env: childEnv });
+};
+// The Edge preflight is skipped by naming another channel; the dry run opens no browser either way.
+const dryRunBase = { JOBPILOT_LAUNCHER_DRY_RUN: '1', JOBPILOT_BROWSER_CHANNEL: 'chromium' };
+
+// Path 1: nothing is listening, so the launcher would open the sign-in window first, then attach.
+const closedPort = await freeTestPort();
+const dryClosed = await dryRunLauncher({ ...dryRunBase, JOBPILOT_CDP_PORT: String(closedPort) });
+assert.equal(dryClosed.status, 0, dryClosed.stderr);
+assert.match(dryClosed.stdout, /would start the runner with: .*runner\/selected\.mts/, 'the runner command is printed');
+assert.match(
+  dryClosed.stdout,
+  new RegExp(`no browser on port ${closedPort}: it would open the JobPilot window first`),
+  'the closed-port path says the window would be opened first: ' + dryClosed.stdout
+);
+assert.match(dryClosed.stdout, /would open the browser with: .*--remote-debugging-port=/, 'the browser command is printed too');
+assert.ok(
+  dryClosed.stdout.includes(`--remote-debugging-port=${closedPort}`),
+  'the browser command carries the port under test'
+);
+
+// Path 2: something is already listening, so the launcher would attach straight away.
+const openPort = await freeTestPort();
+const listener = createServer();
+await new Promise<void>((done) => listener.listen(openPort, '127.0.0.1', done));
+try {
+  const dryOpen = await dryRunLauncher({ ...dryRunBase, JOBPILOT_CDP_PORT: String(openPort) });
+  assert.equal(dryOpen.status, 0, dryOpen.stderr);
+  assert.match(dryOpen.stdout, /would start the runner with: .*runner\/selected\.mts/, 'the runner command is printed');
+  assert.match(
+    dryOpen.stdout,
+    new RegExp(`a browser is already listening on port ${openPort}: the runner would attach to it`),
+    'the listening path says the runner would attach: ' + dryOpen.stdout
+  );
+} finally {
+  await new Promise<void>((done) => listener.close(() => done()));
+}
+console.log('One-click launcher dry runs: both paths print the chosen command and open nothing.');
+
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry, human-wait message, LinkedIn saved-resume pick, launcher endpoint/profile/command, one-click launcher dry runs.');
