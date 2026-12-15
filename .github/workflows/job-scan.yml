@@ -57,6 +57,18 @@ jobs:
           node public/automation/scan.mjs --min-score ${{ github.event.inputs.min_score || '40' }} --out data
           echo "jobs_count=$(jq '. | length' data/jobs.json)" >> $GITHUB_OUTPUT
 
+      - name: Load the feed from ~24h ago (for "new since yesterday")
+        continue-on-error: true
+        run: |
+          git fetch --quiet --shallow-since="36 hours ago" origin main || true
+          PREV_SHA=$(git rev-list -1 --before="24 hours ago" origin/main -- public/automation/jobs.json 2>/dev/null || true)
+          if [ -n "$PREV_SHA" ]; then
+            git show "$PREV_SHA:public/automation/jobs.json" > data/previous-jobs.json
+            echo "previous snapshot: $PREV_SHA"
+          else
+            echo "no snapshot older than 24h available; the first digest will list current top matches"
+          fi
+
       - name: Publish scheduled feed via PR
         id: publish
         env:
@@ -101,40 +113,51 @@ jobs:
             echo "No digest generated" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Push digest to ntfy.sh
+      - name: Notify (daily new-jobs digest + LinkedIn token health)
+        id: notify
         continue-on-error: true
-        run: |
-          if [ -z "$NTFY_TOPIC" ]; then
-            echo "NTFY_TOPIC not set; skipping ntfy notification"
-            exit 0
-          fi
-          python3 - <<'PY'
-          import json, os, urllib.request
-          with open('data/jobs.json') as f:
-              payload = json.load(f)
-          jobs = payload.get('jobs', [])
-          lines = [f"{len(jobs)} roles on the radar ({payload.get('generatedAt','')[:10]})"]
-          for job in jobs[:8]:
-              lines.append(f"• {job.get('score','?')} · {job.get('title','?')[:60]} — {job.get('company','?')[:40]}")
-          body = "\n".join(lines)[:1500]
-          req = urllib.request.Request(
-              "https://ntfy.sh/" + os.environ['NTFY_TOPIC'],
-              data=body.encode(),
-              method='POST',
-              headers={
-                  'Title': 'JobPilot digest',
-                  'Priority': 'default',
-                  'Tags': 'briefcase',
-                  'Content-Type': 'text/plain; charset=utf-8',
-                  'Click': 'https://gmphub.github.io/jobpilot/',
-              },
-          )
-          resp = urllib.request.urlopen(req, timeout=20)
-          print('ntfy status:', resp.status)
-          PY
         env:
+          # All optional. Telegram and/or ntfy; see docs/notifications.md.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NOTIFY_MIN_SCORE: ${{ vars.NOTIFY_MIN_SCORE }}
+          DIGEST_HOUR_UTC: ${{ vars.DIGEST_HOUR_UTC }}
+          GMAIL_TOKEN_MINTED_ON: ${{ vars.GMAIL_TOKEN_MINTED_ON }}
+        run: |
+          FORCE=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then FORCE="--force"; fi
+          PREV=""
+          if [ -f data/previous-jobs.json ]; then PREV="--previous data/previous-jobs.json"; fi
+          node public/automation/notify.mjs --current data/jobs.json $PREV --out data $FORCE
 
+      - name: Open or close the LinkedIn token issue
+        if: steps.notify.outputs.token_level != ''
+        continue-on-error: true
+        uses: actions/github-script@v7
+        env:
+          TOKEN_LEVEL: ${{ steps.notify.outputs.token_level }}
+        with:
+          script: |
+            const fs = require('fs');
+            const level = process.env.TOKEN_LEVEL;
+            const { owner, repo } = context.repo;
+            const open = await github.rest.issues.listForRepo({ owner, repo, state: 'open', labels: 'token-expiry', per_page: 5 });
+            if (level === 'warn' || level === 'expired') {
+              if (open.data.length) return; // already tracked; do not spam
+              const alert = JSON.parse(fs.readFileSync('data/alert.json', 'utf8'));
+              await github.rest.issues.create({
+                owner, repo,
+                title: level === 'expired' ? '[Token] LinkedIn Gmail token expired — re-mint' : '[Token] LinkedIn Gmail token expires soon — re-mint',
+                body: `${alert.message}\n\nThis issue closes itself once a later scan sees a healthy token.`,
+                labels: ['token-expiry', 'automation']
+              });
+            } else if (level === 'ok') {
+              for (const issue of open.data) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: 'Token is healthy again; closing.' });
+                await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed' });
+              }
+            }
 
       - name: Upload machine-readable feed
         uses: actions/upload-artifact@v7
@@ -143,6 +166,7 @@ jobs:
           path: |
             data/jobs.json
             data/digest.md
+            data/notify.md
           retention-days: 30
           compression-level: 6
 
@@ -155,13 +179,13 @@ jobs:
 
       - name: Compute digest subject
         id: subj
-        if: steps.emailconfig.outputs.configured == 'true'
+        if: steps.emailconfig.outputs.configured == 'true' && steps.notify.outputs.digest_due == 'true'
         run: echo "subject=JobPilot digest $(date +'%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
 
       # Sends only when SMTP_PASSWORD + SMTP_USER are configured (e.g. a Gmail app password).
       # Set SMTP_USER to the sending mailbox and DIGEST_EMAIL to the recipient (defaults to SMTP_USER).
       - name: Email digest
-        if: steps.emailconfig.outputs.configured == 'true'
+        if: steps.emailconfig.outputs.configured == 'true' && steps.notify.outputs.digest_due == 'true'
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
@@ -172,7 +196,7 @@ jobs:
           subject: ${{ steps.subj.outputs.subject }}
           to: ${{ secrets.DIGEST_EMAIL || secrets.SMTP_USER }}
           from: 'JobPilot <${{ secrets.SMTP_USER }}>'
-          html_body: file://data/digest.md
+          html_body: file://data/notify.md
           convert_markdown: true
 
       - name: Notify on failure
