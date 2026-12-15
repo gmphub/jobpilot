@@ -67,8 +67,19 @@ export function Feed() {
     setActiveId(null);
   };
 
+  // Only sources that actually label a job offer: the scan task names (one of
+  // them, "Scheduled feed", is a fetch task and matches no job) would render a
+  // filter option that always returns an empty list. The feed's published
+  // sources stay in the list so a source the hourly action reported but that
+  // has no listing right now can still be selected and watched.
   const sources = useMemo(
-    () => [...new Set([...jobs.map((job) => job.source), ...(lastScan?.sources.map((item) => item.name) ?? [])])].sort(),
+    () =>
+      [
+        ...new Set([
+          ...jobs.map((job) => job.source),
+          ...(lastScan?.scheduledFeed?.sources.map((item) => item.name) ?? [])
+        ])
+      ].sort(),
     [jobs, lastScan]
   );
 

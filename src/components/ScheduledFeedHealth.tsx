@@ -19,6 +19,25 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
   const stale = ageHours !== null && ageHours > STALE_HOURS;
   const linkedIn = feed.sources.find((source) => source.name === 'LinkedIn alert');
   const tokenExpired = linkedIn?.status === 'error';
+  // Jobs of this source that reached the app, from the scan report's per-source
+  // rows. Kept separate from what the feed reported: LinkedIn parses listings
+  // out of alert emails and only some of them survive into the published feed.
+  const inAppBySource = new Map<string, number>();
+  for (const row of report?.sources ?? []) {
+    // Reports written before per-source rows existed carry no count: treat that
+    // as unknown rather than as zero.
+    if (typeof row.visibleCount !== 'number') continue;
+    inAppBySource.set(row.name, (inAppBySource.get(row.name) ?? 0) + row.visibleCount);
+  }
+
+  /** What the source reported for the run, plus the app count when it differs. */
+  const listingCount = (source: { name: string; count?: number; entries?: number }) => {
+    const reported = source.count ?? source.entries;
+    const inApp = inAppBySource.get(source.name);
+    if (reported === undefined) return inApp === undefined ? '—' : `${inApp} in app`;
+    if (inApp === undefined || inApp === reported) return String(reported);
+    return `${reported} parsed · ${inApp} in app`;
+  };
 
   return (
     <div className="mt-16">
@@ -31,7 +50,9 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
           <tr>
             <th>Source</th>
             <th>Status</th>
-            <th className="right">Listings</th>
+            <th className="right" title="Listings the source reported for this run; where a source parsed more than reached the app, both counts show.">
+              Listings
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -45,11 +66,15 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
                   {source.status === 'ok' ? 'ok' : 'expired'}
                 </span>
               </td>
-              <td className="right">{source.count ?? source.entries ?? '—'}</td>
+              <td className="right">{listingCount(source)}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      <p className="hint mt-8">
+        Counts are what each source reported for the run, not what the app holds: a source that parsed more
+        listings than reached the app shows both numbers (parsed · in app).
+      </p>
       {tokenExpired && (
         <p className="hint mt-8" style={{ color: 'var(--danger, #e5484d)' }}>
           <strong>LinkedIn alerts token expired.</strong> The Gmail refresh token dies every 7 days while the Google app is in Testing.

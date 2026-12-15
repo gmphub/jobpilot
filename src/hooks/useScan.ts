@@ -4,7 +4,84 @@ import { dedupeJobs, filterRelevant, getScheduledFeedHealth, scanSources } from 
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import { AUTO_DRAFT_LABEL, hasUserCoverLetter, planAutoDrafts } from '../lib/autoDraft';
-import type { ScanReport } from '../types';
+import type { Job, ScanReport } from '../types';
+
+/** A scan task as returned by scanSources (shape duplicated so the hook stays decoupled). */
+type ScanTaskResult = { name: string; jobs: Job[]; status: 'ok' | 'error'; message?: string };
+
+/** Per-source health the hourly feed publishes alongside its snapshot. */
+type FeedSourceHealth = { name: string; status: 'ok' | 'error'; count?: number; emails?: number; entries?: number; message?: string };
+
+/** One row of the "Sources" table — a real job source, never a scan task name. */
+export type ScanSourceRow = { name: string; status: 'ok' | 'error'; count: number; visibleCount: number; message?: string };
+
+/**
+ * Per-source rows for a scan report.
+ *
+ * A scan task is not a source. The hourly feed arrives as one task named
+ * "Scheduled feed", but every listing it carries keeps its real source label
+ * ("LinkedIn alert", "Jobicy" — see lib/sources.ts), so counting a task's jobs
+ * against the task name reported zero of them. Rows are keyed by the real
+ * `job.source`, the same label the feed filter and the job rows use, so LinkedIn
+ * gets its own row with the listings that actually reached the app.
+ *
+ * `feedSources` is the feed's own published report for the run: it supplies rows
+ * for sources that published nothing this time (an expired LinkedIn token keeps
+ * its row, flagged) and the count the feed claims for a source — LinkedIn parses
+ * 17 alert listings while 9 survive into the feed.
+ */
+export function buildScanSourceRows(results: ScanTaskResult[], retained: Job[], feedSources: FeedSourceHealth[] = []): ScanSourceRow[] {
+  const rows = new Map<string, ScanSourceRow>();
+  const add = (row: Omit<ScanSourceRow, 'visibleCount'>) => {
+    const existing = rows.get(row.name);
+    if (existing) {
+      existing.count += row.count;
+      if (row.status === 'error' && existing.status !== 'error') {
+        existing.status = 'error';
+        existing.message ??= row.message;
+      }
+      return;
+    }
+    rows.set(row.name, { ...row, visibleCount: 0 });
+  };
+
+  const visibleBySource = new Map<string, number>();
+  for (const job of retained) {
+    const name = job.source || 'Scheduled feed';
+    visibleBySource.set(name, (visibleBySource.get(name) ?? 0) + 1);
+  }
+
+  for (const result of results) {
+    // A source that returned nothing still earns a row so its status stays visible.
+    if (result.jobs.length === 0) {
+      add({ name: result.name, status: result.status, count: 0, message: result.message });
+      continue;
+    }
+    const fetchedBySource = new Map<string, number>();
+    for (const job of result.jobs) {
+      const name = job.source || result.name;
+      fetchedBySource.set(name, (fetchedBySource.get(name) ?? 0) + 1);
+    }
+    for (const [name, count] of fetchedBySource) add({ name, status: 'ok', count });
+  }
+
+  for (const source of feedSources) {
+    const reported = source.count ?? source.entries;
+    const existing = rows.get(source.name);
+    if (!existing) {
+      add({ name: source.name, status: source.status, count: reported ?? 0, message: source.message });
+      continue;
+    }
+    // The feed's report is the authority for what that source produced in the
+    // hourly run; the app scan only sees the listings that survived into it.
+    if (reported !== undefined && reported > existing.count) existing.count = reported;
+  }
+
+  // "In app" is a property of the source, not of the task that fetched it: two
+  // tasks can deliver the same source, but the store holds each job once.
+  for (const row of rows.values()) row.visibleCount = visibleBySource.get(row.name) ?? 0;
+  return [...rows.values()];
+}
 
 let scanning = false;
 
@@ -72,20 +149,20 @@ export function useScan() {
       const retained = useStore.getState().jobs.filter(
         (job) => job.active !== false && isItalyEligibleRemote(job) && !isExcludedByProfile(job, currentProfile) && !isExcludedByFeedback(job, currentFeedback) && !isPipelineJob(job) && job.status !== 'dismissed' && job.status !== 'rejected'
       );
+      // The feed's own per-source report for the run. Only trusted when the feed
+      // read itself succeeded — a failed read leaves the previous snapshot's
+      // report behind, and the task-level error row already covers that.
+      const feedHealth = getScheduledFeedHealth();
+      const feedResult = results.find((result) => result.name === 'Scheduled feed');
+      const feedSources = feedResult?.status === 'ok' ? feedHealth?.sources ?? [] : [];
       const report: ScanReport = {
         startedAt,
         finishedAt: new Date().toISOString(),
         fetched: results.reduce((sum, result) => sum + result.jobs.length, 0),
         added,
         updated,
-        sources: results.map((result) => ({
-          name: result.name,
-          status: result.status,
-          count: result.jobs.length,
-          visibleCount: retained.filter((job) => job.source === result.name).length,
-          message: result.message
-        })),
-        scheduledFeed: getScheduledFeedHealth()
+        sources: buildScanSourceRows(results, retained, feedSources),
+        scheduledFeed: feedHealth
       };
       recordScan(report);
       if (!silent) {

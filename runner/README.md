@@ -8,7 +8,15 @@ The runner uses its own persistent Chrome/Edge profile directory, which may cont
 
 ## Apply to one selected job (supervised, the default)
 
-Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command` (macOS/Linux), or run `pnpm run selected`. An Edge window opens with its own saved logins. **Use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
+Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command` (macOS/Linux). **pnpm is no longer required**: each launcher runs the TypeScript entry point with the `tsx` binary from `node_modules`, falls back to `npx --no-install tsx`, and only then to `pnpm run selected`. The same run from a terminal:
+
+```bash
+./node_modules/.bin/tsx runner/selected.mts   # or: npx --no-install tsx runner/selected.mts
+```
+
+Before starting, the launcher checks for Node, `node_modules` and Edge and prints one actionable message if something is missing; it never fails with a stack trace. Set `JOBPILOT_LAUNCHER_DRY_RUN=1` to print the command it would use without opening the browser.
+
+An Edge window opens with its own saved logins. **Use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
 
 1. Open a job's Application Assistant. JobPilot has already chosen the CV (Learning Experience, Instructional Design or Teacher, from the posting itself) and shows why. Review your answers and the required checks.
 2. Click **Prepare in Edge**. The runner opens the employer form in a new tab, attaches the CV (a PDF tailored to the job, or your stored original), fills your details, and advances multi-step forms.
@@ -25,12 +33,12 @@ Supported forms: LinkedIn Easy Apply, Lever, Greenhouse, Ashby. Login walls, int
 
 The previous behaviour, where the runner also clicks Submit once the form is complete, is still available but off. Start the runner with `JOBPILOT_AUTO_SUBMIT=1` to enable it. The Apply button then reads **Select & submit** and there is no final review.
 
-Test with `pnpm exec tsx scripts/test-selected.mts`. Browser requests are intercepted in an isolated profile. No real application is sent.
+Test with `./node_modules/.bin/tsx scripts/test-selected.mts` (or `pnpm exec tsx scripts/test-selected.mts` if pnpm is installed). Browser requests are intercepted in an isolated profile. No real application is sent.
 
 ## Requirements
 
-- Node 20+ and the repo dependencies (`pnpm install` at the repo root).
-- Google Chrome installed (default `--channel chrome`), or Microsoft Edge (`--channel msedge`).
+- Node 20+ and the repo dependencies installed at the repo root with `npm install` (pnpm is no longer required).
+- Microsoft Edge installed: the runner opens Edge for its saved logins, and the launchers check for it before starting. If you want another browser instead, install it and set `JOBPILOT_BROWSER_CHANNEL` (for example `chrome`).
 - To use Playwright's own browser instead: `npx playwright install chromium`, then `--channel chromium`.
 
 ## Usage
