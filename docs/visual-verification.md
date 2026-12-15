@@ -31,6 +31,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 | 2026-12-15 | Auto-draft no longer drafts over a short owner letter — PR #205, PR #213 (`3f3a43b`, `f5e0d5e`) | A two-browser auto-draft round trip: sign in in two browsers; let a scan auto-draft the letter in one; in the other browser edit that letter; confirm the edit survives and no later auto-draft clobbers it. | PENDING | Needs the live app with Firebase sync in two browsers; no browser session reachable from the agent side. |
 | 2026-12-15 | Supervised single-job application — PR #203, PR #217 (`19b6c50`, `23178a3`) | One low-stakes "Prepare in Edge" application on the Lennar posting. Exact steps below. | PENDING | Needs the owner's own Edge window and a live LinkedIn session; the agent must not submit. |
 | 2026-12-15 | LinkedIn alert importer made visible — PR #219, PR #220 (`36c72bf`, `2839709`) | LinkedIn visible in the real app: dashboard, feed source filter, Automations, Settings. Exact steps below. | PENDING | Parser still unverified against real alert emails (see `docs/linkedin-alerts.md`); the UI surfaces are new. |
+| 2026-12-15 | Runner attaches to the Edge window the owner signed into — this PR | One-window flow: `runner/start-browser.command` opens Edge on port 9222; the Google sign-in is accepted there; `runner/start-runner.command` attaches and reuses that window; an employer form opens as a tab in the same window. Exact steps below. | PENDING | The real Edge Google sign-in is the owner's step. The attach path itself was verified end to end against a headless Chromium with `--remote-debugging-port=9333` and a temp profile: the runner attached, reused the JobPilot tab, and left the browser open. |
 
 ### PR #205 / #213 · two-browser auto-draft round trip
 
@@ -73,6 +74,22 @@ Done = somebody opened the running app and **saw** the expected behavior with th
    `docs/linkedin-alerts.md`.
 6. If any of the above shows counts of 0, check `docs/linkedin-alerts.md` before calling it broken — the
    importer only runs when the three Gmail secrets are set and the refresh token is still alive.
+
+### This PR · the runner attaches to the window the owner signed into
+
+1. From the repo root double-click `runner/start-browser.command`.
+   Must be seen: one line — **"Sign in to Google in this window, then run the JobPilot runner."** — and an
+   Edge window on the JobPilot page.
+2. In that window, sign in to Google.
+   Must be seen: the sign-in is **accepted**. (Before this change the runner's own launch opened a window
+   Google refused with "This browser or app may not be secure".)
+3. Leave that window open and double-click `runner/start-runner.command`.
+   Must be seen in the terminal: **"Attached to your browser window on port 9222"** and
+   **"Submission runner connected"**, with no second Edge window.
+4. Open a job's Application Assistant and click **Prepare in Edge**.
+   Must be seen: the employer form opens as a **new tab in the same window** (no other window appears),
+   the form is filled, and the runner stops at Submit.
+5. Close nothing: after the run, that Edge window must still be open with your Google session intact.
 
 ## Done (moved out of the way on purpose)
 
