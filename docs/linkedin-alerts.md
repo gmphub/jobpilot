@@ -1,7 +1,8 @@
 # LinkedIn job alerts → JobPilot feed
 
 The hourly scan (`public/automation/scan.mjs`) can also read LinkedIn **job-alert emails** from a Gmail
-mailbox and add those jobs to the same scored feed the app already reads. Issue #183 tracks the OAuth setup.
+mailbox and add those jobs to the same scored feed the app already reads. Issue #183 completed the OAuth setup;
+the app is deliberately left in *Testing*, so the 7-day refresh-token clock below applies.
 
 What is kept: title, company, location, canonical `https://www.linkedin.com/jobs/view/<id>` link.
 What is never stored or published: email bodies, senders, recipients. (The feed branch is public.)
@@ -35,7 +36,7 @@ The alert email has no job description, so scoring leans on title/company/locati
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `GMAIL_ALERT_QUERY` | `(label:linkedin-jobs OR from:linkedin.com) newer_than:3d` | Gmail search used to find alert emails |
+| `GMAIL_ALERT_QUERY` | `(label:linkedin-jobs OR from:linkedin.com) newer_than:3d` | Gmail search used to find alert emails — **local runs only**; the workflows do not forward it |
 | `GMAIL_ALERT_DAYS` | `3` | Lookback when the default query is used (max 30) |
 
 A Gmail filter that labels alerts `linkedin-jobs` is optional; the `from:linkedin.com` fallback finds them anyway,

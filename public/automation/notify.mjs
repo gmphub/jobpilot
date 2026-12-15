@@ -4,11 +4,14 @@
  *   node public/automation/notify.mjs --current data/jobs.json [--previous prev.json]
  *        [--out data] [--force] [--dry-run]
  *
- * 1. Daily digest: ONLY jobs that are new since the previous snapshot (normally the
- *    published feed from ~24h ago) and at or above NOTIFY_MIN_SCORE (default 60). Sends once a
- *    day at DIGEST_HOUR_UTC (default 07) unless --force. Nothing new = nothing sent.
+ * 1. Daily digest: ONLY jobs that are new since the exact snapshot the previous digest used
+ *    (public/automation/last-digest-jobs.json, passed as --previous) and at or above
+ *    NOTIFY_MIN_SCORE (default 60). Sends once a day at/after DIGEST_HOUR_UTC (default 07),
+ *    tracked by data/last-digest.json so a late-scheduled run still sends exactly once;
+ *    --force always sends. Nothing new = nothing sent.
  * 2. LinkedIn Gmail token health: warns 2 days before the 7-day "Testing" refresh token
- *    expires (needs GMAIL_TOKEN_MINTED_ON=YYYY-MM-DD) and alerts when Google rejects it.
+ *    expires (needs GMAIL_TOKEN_MINTED_ON=YYYY-MM-DD), alerts when Google rejects it
+ *    (invalid_grant), and reports any other LinkedIn importer source error.
  *
  * Channels (all optional, silently skipped when unset):
  *   Telegram  TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID
@@ -29,8 +32,13 @@ const WARN_WHEN_DAYS_LEFT = 2;
 const TELEGRAM_LIMIT = 3800; // API limit is 4096; leave headroom
 const MAX_JOBS_IN_DIGEST = 10;
 
-const norm = (value = '') => String(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const roleKey = (job) => `${norm(job.company)}|${norm(job.title)}`;
+const norm = (value = '') => String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** Roles with no company/title must not collapse to the same key ('|') and hide each other. */
+const roleKey = (job) => {
+  const company = norm(job.company);
+  const title = norm(job.title);
+  return company && title ? `${company}|${title}` : job.id ? `id:${job.id}` : null;
+};
 const scoreOf = (job) => (typeof job.score === 'number' ? job.score : Number(job.score?.total ?? 0));
 
 // ---------------------------------------------------------------------------
@@ -39,10 +47,15 @@ const scoreOf = (job) => (typeof job.score === 'number' ? job.score : Number(job
 
 /** Jobs in `current` that are absent from `previous` (by id or same company+title) and score >= minScore. */
 export function newJobsSince(current = [], previous = [], minScore = 60) {
-  const seenIds = new Set(previous.map((job) => job.id));
-  const seenRoles = new Set(previous.map(roleKey));
+  const seenIds = new Set();
+  const seenRoles = new Set();
+  for (const job of previous) {
+    if (job.id) seenIds.add(job.id);
+    const key = roleKey(job);
+    if (key) seenRoles.add(key);
+  }
   return current
-    .filter((job) => scoreOf(job) >= minScore && !seenIds.has(job.id) && !seenRoles.has(roleKey(job)))
+    .filter((job) => scoreOf(job) >= minScore && (!job.id || !seenIds.has(job.id)) && !seenRoles.has(roleKey(job)))
     .sort((a, b) => scoreOf(b) - scoreOf(a));
 }
 
@@ -80,9 +93,21 @@ export function eligibleForDigest(job) {
 // Scheduling
 // ---------------------------------------------------------------------------
 
-/** True when the daily digest is due: the configured UTC hour, or a forced/manual run. */
-export function digestDue(now = new Date(), hourUtc = 7, force = false) {
-  return force || now.getUTCHours() === hourUtc;
+/**
+ * True when the daily digest is due: at/after the configured UTC hour on a day that has not
+ * had a digest yet, or a forced/manual run. `lastDigestDate` (YYYY-MM-DD of the last sent
+ * digest) is persisted in the repo so a late GH-scheduled run still sends exactly once.
+ */
+export function digestDue(now = new Date(), hourUtc = 7, force = false, lastDigestDate = null) {
+  if (force) return true;
+  if (now.getUTCHours() < hourUtc) return false;
+  return lastDigestDate !== now.toISOString().slice(0, 10);
+}
+
+/** DIGEST_HOUR_UTC must be a real UTC hour; anything else falls back to 07. */
+export function digestHourUtc(env = process.env) {
+  const parsed = Number(env.DIGEST_HOUR_UTC);
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 23 ? parsed : 7;
 }
 
 // ---------------------------------------------------------------------------
@@ -101,6 +126,10 @@ export function tokenHealth({ mintedOn, now = new Date(), linkedInStatus } = {})
   if (linkedInStatus === 'token-expired') {
     return { level: 'expired', daysLeft: 0, message: `LinkedIn Gmail token was rejected by Google (invalid_grant) — LinkedIn jobs have stopped importing. ${reminter}` };
   }
+  if (linkedInStatus === 'error') {
+    // Gmail API failures, quota errors, a broken parser: the importer is dead without invalid_grant.
+    return { level: 'error', daysLeft: 0, message: 'LinkedIn importer is failing (the feed reports a source error). Check the job-scan log for the Gmail error.' };
+  }
   if (linkedInStatus === 'not-configured' || !mintedOn) {
     return { level: 'unknown', message: 'LinkedIn Gmail token age unknown (set GMAIL_TOKEN_MINTED_ON to get expiry reminders).' };
   }
@@ -109,7 +138,12 @@ export function tokenHealth({ mintedOn, now = new Date(), linkedInStatus } = {})
   const expiresAt = minted + TOKEN_LIFETIME_DAYS * MS_PER_DAY;
   const daysLeft = Math.ceil((expiresAt - now.getTime()) / MS_PER_DAY);
   const expiresOn = new Date(expiresAt).toISOString().slice(0, 10);
-  if (daysLeft <= 0) return { level: 'expired', daysLeft: 0, expiresOn, message: `LinkedIn Gmail token expired on ${expiresOn}. ${reminter}` };
+  if (daysLeft <= 0 && linkedInStatus !== 'ok') return { level: 'expired', daysLeft: 0, expiresOn, message: `LinkedIn Gmail token expired on ${expiresOn}. ${reminter}` };
+  if (daysLeft <= 0) {
+    // Live evidence beats the calendar: a healthy token past the 7-day Testing-mode expectation
+    // means the app is in Production (no 7-day clock), so do not warn forever.
+    return { level: 'ok', daysLeft: 0, expiresOn, message: `LinkedIn Gmail token OK (date past the 7-day Testing-mode expectation — ${expiresOn} — but Google accepts it).` };
+  }
   if (daysLeft <= WARN_WHEN_DAYS_LEFT) {
     return { level: 'warn', daysLeft, expiresOn, message: `LinkedIn Gmail token expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (${expiresOn}). ${reminter}` };
   }
@@ -139,7 +173,7 @@ export function formatDigest(jobs, { minScore = 60, firstRun = false, now = new 
   shown.forEach((job, index) => {
     const where = job.location ? ` (${clip(job.location, 40)})` : '';
     lines.push(`${index + 1}. ${scoreOf(job)} · ${clip(job.title, 70)} — ${clip(job.company, 40)}${where}${job.source ? ` [${job.source}]` : ''}`);
-    lines.push(`   ${job.url}`);
+    lines.push(`   ${job.url ? job.url : '(no direct link)'}`);
   });
   if (jobs.length > shown.length) lines.push('', `+${jobs.length - shown.length} more in the app`);
   lines.push('', `Open JobPilot: ${SITE_URL}`);
@@ -186,6 +220,17 @@ export function channelsFromEnv(env = process.env) {
   };
 }
 
+/** A half-configured channel (one of two secrets set) is otherwise skipped without a trace. */
+export function channelWarnings(env = process.env) {
+  const warnings = [];
+  if (env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_CHAT_ID) warnings.push('TELEGRAM_BOT_TOKEN is set but TELEGRAM_CHAT_ID is not — Telegram messages will not be sent.');
+  if (!env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) warnings.push('TELEGRAM_CHAT_ID is set but TELEGRAM_BOT_TOKEN is not — Telegram messages will not be sent.');
+  if (env.SMTP_PASSWORD && !env.SMTP_USER) warnings.push('SMTP_PASSWORD is set but SMTP_USER is not — the email digest step will fail.');
+  if (env.DIGEST_EMAIL && !env.SMTP_PASSWORD) warnings.push('DIGEST_EMAIL is set but no SMTP credentials are — the email digest step will not send.');
+  if (env.SMTP_USER && !env.SMTP_PASSWORD) warnings.push('SMTP_USER is set but SMTP_PASSWORD is not — the email digest step will not send.');
+  return warnings;
+}
+
 async function broadcast(channels, { title, text, priority, tags }, fetchImpl, log) {
   const sent = [];
   for (const [name, send] of [
@@ -207,36 +252,55 @@ async function broadcast(channels, { title, text, priority, tags }, fetchImpl, l
 // Orchestration
 // ---------------------------------------------------------------------------
 
-export async function runNotify({ current, previous, env = process.env, now = new Date(), force = false, dryRun = false, fetchImpl = fetch, log = console.log }) {
+export async function runNotify({ current, previous, previousUnreadable = false, lastDigestDate = null, env = process.env, now = new Date(), force = false, dryRun = false, fetchImpl = fetch, log = console.log }) {
   const minScore = Number(env.NOTIFY_MIN_SCORE) > 0 ? Number(env.NOTIFY_MIN_SCORE) : 60;
-  const hourUtc = Number.isInteger(Number(env.DIGEST_HOUR_UTC)) && env.DIGEST_HOUR_UTC !== '' && env.DIGEST_HOUR_UTC != null ? Number(env.DIGEST_HOUR_UTC) : 7;
+  const hourUtc = digestHourUtc(env);
   const channels = channelsFromEnv(env);
-  const due = digestDue(now, hourUtc, force);
-  const result = { due, sent: [], newCount: 0, digestText: '', alert: null, markdown: '', health: null };
+  for (const warning of channelWarnings(env)) log(warning);
+  const due = digestDue(now, hourUtc, force, lastDigestDate);
+  const result = { due, sent: [], newCount: 0, digestText: '', alert: null, markdown: '', health: null, date: now.toISOString().slice(0, 10) };
 
   const health = tokenHealth({ mintedOn: env.GMAIL_TOKEN_MINTED_ON, now, linkedInStatus: linkedInStatusFromFeed(current) });
   result.health = health;
-  if (health.level === 'warn' || health.level === 'expired') result.alert = health;
+  if (health.level === 'warn' || health.level === 'expired' || health.level === 'error') result.alert = health;
 
-  if (!due) return result; // digest and alerts both go out once a day, never hourly
+  if (!due) {
+    log(`Digest not due yet today (UTC hour gate / already sent on ${lastDigestDate ?? 'never'}).`);
+    return result;
+  }
 
-  const firstRun = !previous;
-  const jobs = newJobsSince((current?.jobs ?? []).filter(eligibleForDigest), previous?.jobs ?? [], minScore);
-  result.newCount = jobs.length;
-  if (jobs.length) {
-    result.digestText = formatDigest(jobs, { minScore, firstRun, now });
-    result.markdown = digestMarkdown(jobs, { minScore, firstRun, now });
-    if (dryRun) log(`[dry-run] digest:\n${result.digestText}`);
-    else result.sent.push(...(await broadcast(channels, { title: 'JobPilot digest', text: result.digestText, priority: 'default', tags: 'briefcase' }, fetchImpl, log)));
+  if (previousUnreadable) {
+    // A truncated or corrupt snapshot must not be mistaken for "first run": announcing the top
+    // matches again would be a false alarm, so skip the digest entirely.
+    log('Previous snapshot exists but could not be parsed — skipping the digest rather than re-announcing current matches.');
   } else {
-    log('No new jobs above the threshold; no digest sent.');
+    // An EMPTY snapshot that actually exists is not a first run: it usually means every source
+    // was down while the feed still committed, and diffing against it re-announces the whole
+    // feed. A missing snapshot (null/undefined) is a true first run and still sends.
+    const previousJobs = previous?.jobs;
+    const previousExists = previous !== null && previous !== undefined;
+    if (previousExists && (!Array.isArray(previousJobs) || previousJobs.length === 0)) {
+      log('Previous digest snapshot is empty — skipping the digest rather than re-announcing the current matches.');
+    } else {
+    const firstRun = !previous;
+    const jobs = newJobsSince((current?.jobs ?? []).filter(eligibleForDigest), previous?.jobs ?? [], minScore);
+    result.newCount = jobs.length;
+    if (jobs.length) {
+      result.digestText = formatDigest(jobs, { minScore, firstRun, now });
+      result.markdown = digestMarkdown(jobs, { minScore, firstRun, now });
+      if (dryRun) log(`[dry-run] digest:\n${result.digestText}`);
+      else result.sent.push(...(await broadcast(channels, { title: 'JobPilot digest', text: result.digestText, priority: 'default', tags: 'briefcase' }, fetchImpl, log)));
+    } else {
+      log('No new jobs above the threshold; no digest sent.');
+    }
+    }
   }
 
   if (result.alert) {
-    const urgent = result.alert.level === 'expired';
+    const urgent = result.alert.level === 'expired' || result.alert.level === 'error';
     if (dryRun) log(`[dry-run] alert (${result.alert.level}): ${result.alert.message}`);
     else {
-      result.sent.push(...(await broadcast(channels, { title: urgent ? 'JobPilot: LinkedIn token expired' : 'JobPilot: LinkedIn token expiring', text: result.alert.message, priority: urgent ? 'high' : 'default', tags: urgent ? 'warning' : 'hourglass' }, fetchImpl, log)).map((name) => `${name}:alert`));
+      result.sent.push(...(await broadcast(channels, { title: urgent ? 'JobPilot: LinkedIn source problem' : 'JobPilot: LinkedIn token expiring', text: result.alert.message, priority: urgent ? 'high' : 'default', tags: urgent ? 'warning' : 'hourglass' }, fetchImpl, log)).map((name) => `${name}:alert`));
     }
   }
   return result;
@@ -246,11 +310,13 @@ export async function runNotify({ current, previous, env = process.env, now = ne
 // CLI
 // ---------------------------------------------------------------------------
 
-const readJson = (file) => {
+/** null when absent or unparseable; { data, unreadable } distinguishes the two cases. */
+const readJsonState = (file) => {
   try {
-    return file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+    if (!file || !fs.existsSync(file)) return { data: null, unreadable: false };
+    return { data: JSON.parse(fs.readFileSync(file, 'utf8')), unreadable: false };
   } catch {
-    return null;
+    return { data: null, unreadable: true };
   }
 };
 
@@ -258,15 +324,26 @@ async function cli() {
   const args = process.argv.slice(2);
   const value = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
   const out = value('--out') ?? 'data';
+  const currentFile = value('--current') ?? path.join(out, 'jobs.json');
+  const previousState = readJsonState(value('--previous'));
+  const lastDigest = readJsonState(path.join(out, 'last-digest.json')).data;
   const result = await runNotify({
-    current: readJson(value('--current') ?? path.join(out, 'jobs.json')),
-    previous: readJson(value('--previous')),
+    current: readJsonState(currentFile).data,
+    previous: previousState.data,
+    previousUnreadable: previousState.unreadable,
+    lastDigestDate: typeof lastDigest?.date === 'string' ? lastDigest.date : null,
     force: args.includes('--force'),
     dryRun: args.includes('--dry-run')
   });
   fs.mkdirSync(out, { recursive: true });
   if (result.markdown) fs.writeFileSync(path.join(out, 'notify.md'), result.markdown);
   if (result.alert) fs.writeFileSync(path.join(out, 'alert.json'), JSON.stringify(result.alert, null, 2));
+  if (result.due && !args.includes('--dry-run')) {
+    // Persist the day and the exact snapshot this digest was computed against, so tomorrow's
+    // digest diffs against this one instead of git history (no overlap, no duplicate blasts).
+    fs.writeFileSync(path.join(out, 'last-digest.json'), `${JSON.stringify({ date: result.date, at: new Date().toISOString() }, null, 2)}\n`);
+    fs.copyFileSync(currentFile, path.join(out, 'last-digest-jobs.json'));
+  }
   console.log(`Digest due: ${result.due}; new jobs: ${result.newCount}; sent via: ${result.sent.join(', ') || 'none'}; token health: ${result.alert?.level ?? 'ok/unknown'}.`);
   if (process.env.GITHUB_OUTPUT) {
     fs.appendFileSync(process.env.GITHUB_OUTPUT, `digest_due=${result.due && result.newCount > 0}\ntoken_level=${result.health?.level ?? 'unknown'}\n`);

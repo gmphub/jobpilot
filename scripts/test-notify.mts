@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 // @ts-expect-error — plain ESM script without type declarations.
 import * as n from '../public/automation/notify.mjs';
-import { readFileSync } from 'node:fs';
 import { isItalyEligibleRemote } from '../src/lib/scoring.ts';
 
 const job = (id: string, score: number, over: Record<string, unknown> = {}) => ({
@@ -34,32 +33,48 @@ assert.equal(n.eligibleForDigest(job('w', 80, { remoteScope: 'worldwide', locati
 assert.equal(n.eligibleForDigest(job('c', 80, { remoteScope: 'country', location: 'Germany', description: 'x', remoteEvidence: '' })), false);
 
 const asApp = (j: any) => ({ remoteScope: 'unknown', location: '', description: '', remoteEvidence: '', ...j });
-const live = JSON.parse(readFileSync(new URL('../public/automation/jobs.json', import.meta.url), 'utf8')).jobs as any[];
+// Inline fixtures only: a live-feed dependency once reddened CI whenever the feed briefly
+// contained no LinkedIn entries (e.g. during a token-expiry week).
 const fixtures = [
-  ...live,
   li('Austin, TX'), li('Remote, Europe'), li('Milan, Italy'), li('Worldwide'), li('Remote, United States only'),
   job('x1', 80, { remoteScope: 'region', location: 'EMEA', description: 'Remote across EMEA', remoteEvidence: 'EMEA' }),
   job('x2', 80, { remoteScope: 'region', location: 'APAC', description: 'Remote across APAC', remoteEvidence: '' }),
   job('x3', 80, { remoteScope: 'unknown', location: 'Berlin', description: 'Office based', remoteEvidence: '' }),
-  job('x4', 80, { remoteScope: 'unknown', location: 'Anywhere', description: 'Remote, US only', remoteEvidence: '' })
+  job('x4', 80, { remoteScope: 'unknown', location: 'Anywhere', description: 'Remote, US only', remoteEvidence: '' }),
+  job('x5', 80, { remoteScope: 'worldwide', location: 'Anywhere', description: 'Fully distributed.', remoteEvidence: '' }),
+  job('x6', 80, { remoteScope: 'region', location: 'Remote, EU', description: 'European team', remoteEvidence: 'EU' })
 ];
 let digestOnly = 0;
 for (const j of fixtures) {
   if (n.eligibleForDigest(j) && !isItalyEligibleRemote(asApp(j))) digestOnly += 1;
 }
 assert.equal(digestOnly, 0, 'digest eligibility must be a subset of the app rule (no job the app hides may be announced)');
-assert.ok(live.some((j) => j.source === 'LinkedIn alert' && !n.eligibleForDigest(j)), 'live feed: some LinkedIn alert jobs are correctly held back');
+assert.ok(fixtures.some((j) => n.eligibleForDigest(j)), 'some fixtures pass the gate');
+assert.ok(fixtures.some((j) => !n.eligibleForDigest(j)), 'some fixtures are held back');
 
 // the digest itself applies it
-const gated = await n.runNotify({ current: { jobs: [li('Austin, TX', { id: 'a', score: 90 }), li('Remote, Europe', { id: 'b', score: 80 })] }, previous: { jobs: [] }, env: { NTFY_TOPIC: 't' }, force: true, fetchImpl: async () => ({ ok: true, status: 200 }), log: () => {} });
+const gated = await n.runNotify({ current: { jobs: [li('Austin, TX', { id: 'a', score: 90 }), li('Remote, Europe', { id: 'b', score: 80 })] }, previous: null, env: { NTFY_TOPIC: 't' }, force: true, fetchImpl: async () => ({ ok: true, status: 200 }), log: () => {} });
 assert.equal(gated.newCount, 1);
 assert.match(gated.digestText, /Remote, Europe/);
 assert.doesNotMatch(gated.digestText, /Austin/);
 
+// An existing but EMPTY snapshot is not a first run: it usually means every source was down
+// while the feed still committed, and diffing against it would re-announce the whole feed.
+const emptyPrev = await n.runNotify({ current: { jobs: [li('Remote, Europe', { id: 'b', score: 80 })] }, previous: { jobs: [] }, env: { NTFY_TOPIC: 't' }, force: true, fetchImpl: async () => ({ ok: true, status: 200 }), log: () => {} });
+assert.equal(emptyPrev.newCount, 0, 'an empty previous snapshot re-announces nothing');
+assert.equal(emptyPrev.digestText, '');
+
 // --- schedule ------------------------------------------------------------
-assert.equal(n.digestDue(new Date('2026-12-15T07:20:00Z'), 7, false), true);
-assert.equal(n.digestDue(new Date('2026-12-15T08:20:00Z'), 7, false), false);
+assert.equal(n.digestDue(new Date('2026-12-15T07:20:00Z'), 7, false), true, 'the configured hour is due');
+assert.equal(n.digestDue(new Date('2026-12-15T06:20:00Z'), 7, false), false, 'before the hour: not due');
+assert.equal(n.digestDue(new Date('2026-12-15T08:20:00Z'), 7, false), true, 'a run delayed by GitHub still sends (>= the hour, no digest today yet)');
+assert.equal(n.digestDue(new Date('2026-12-15T08:20:00Z'), 7, false, '2026-12-15'), false, 'a delayed run does not send twice on the same day');
+assert.equal(n.digestDue(new Date('2026-12-16T08:20:00Z'), 7, false, '2026-12-15'), true, 'the next day is a new digest');
 assert.equal(n.digestDue(new Date('2026-12-15T13:00:00Z'), 7, true), true, '--force overrides');
+assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '9' }), 9);
+assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '07:00' }), 7, 'a malformed hour falls back to 07 instead of disabling the digest');
+assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '25' }), 7);
+assert.equal(n.digestHourUtc({}), 7);
 
 // --- token health --------------------------------------------------------
 const at = (d: string) => new Date(`${d}T12:00:00Z`);
@@ -78,6 +93,10 @@ assert.equal(n.tokenHealth({ now: at('2026-12-15') }).level, 'unknown', 'no mint
 assert.equal(n.tokenHealth({ mintedOn: 'garbage', now: at('2026-12-15') }).level, 'unknown');
 assert.equal(n.tokenHealth({ mintedOn: '2026-12-14', now: at('2026-12-15'), linkedInStatus: 'token-expired' }).level, 'expired', 'Google rejection beats the calendar');
 assert.equal(n.tokenHealth({ linkedInStatus: 'not-configured', now: at('2026-12-15') }).level, 'unknown');
+assert.equal(n.tokenHealth({ mintedOn: '2026-12-14', now: at('2026-12-25'), linkedInStatus: 'ok' }).level, 'ok', 'past the 7-day expectation but Google still accepts it (app is in Production)');
+assert.equal(n.tokenHealth({ mintedOn: '2026-12-01', now: at('2026-12-15'), linkedInStatus: 'ok' }).level, 'ok');
+assert.equal(n.tokenHealth({ mintedOn: '2026-12-01', now: at('2026-12-15') }).level, 'expired', 'no live evidence: the calendar still rules');
+assert.equal(n.tokenHealth({ now: at('2026-12-15'), linkedInStatus: 'error' }).level, 'error', 'importer failures are surfaced');
 
 // --- LinkedIn state from the published feed health -------------------------
 assert.equal(n.linkedInStatusFromFeed({ sources: [{ name: 'LinkedIn alert', status: 'ok' }] }), 'ok');
@@ -96,6 +115,9 @@ assert.match(text, /\+15 more in the app/);
 assert.match(n.formatDigest([job('a', 80)], { firstRun: true }), /first digest/);
 assert.match(n.formatDigest([job('a', 80)]), /1 new match \(/);
 assert.match(n.digestMarkdown([job('a', 80)]), /<https:\/\/example\.test\/a>/);
+assert.match(n.formatDigest([{ ...job('a', 80), url: undefined }]), /no direct link/, 'a job without a URL never renders undefined');
+// Id-less or company-less jobs must not collapse into one "|" role key and hide each other
+assert.equal(n.newJobsSince([{ ...job('n1', 80), company: undefined }, { ...job('n2', 80), title: undefined }], [], 60).length, 2);
 
 // --- channels + orchestration (mocked network) -----------------------------
 const calls: { url: string; init: any }[] = [];
@@ -104,8 +126,8 @@ const quiet = () => {};
 const env = { TELEGRAM_BOT_TOKEN: 'SECRETTOKEN', TELEGRAM_CHAT_ID: '42', NTFY_TOPIC: 'topic-xyz', GMAIL_TOKEN_MINTED_ON: '2026-12-14' };
 const feed = { jobs: [job('new1', 85), job('low', 10)], sources: [{ name: 'LinkedIn alert', status: 'ok' }] };
 
-// Not the digest hour: nothing is sent, but the alert state is still reported
-let r = await n.runNotify({ current: feed, previous: { jobs: [] }, env, now: new Date('2026-12-19T12:00:00Z'), fetchImpl: ok, log: quiet });
+// Digest already sent today: nothing is sent again, but the alert state is still reported
+let r = await n.runNotify({ current: feed, previous: { jobs: [] }, lastDigestDate: '2026-12-19', env, now: new Date('2026-12-19T12:00:00Z'), fetchImpl: ok, log: quiet });
 assert.equal(r.due, false);
 assert.equal(calls.length, 0, 'no hourly noise');
 assert.equal(r.alert.level, 'warn');
@@ -114,8 +136,10 @@ assert.equal(r.alert.level, 'warn');
 const unconfigured = await n.runNotify({ current: { jobs: [job('z', 80)], sources: [{ name: 'Jobicy', status: 'ok' }] }, previous: { jobs: [] }, env, now: new Date('2026-12-19T12:00:00Z'), fetchImpl: ok, log: quiet });
 assert.equal(unconfigured.alert, null, 'no importer, no token reminders');
 
-// Digest hour with new jobs: both channels, alert added
-r = await n.runNotify({ current: feed, previous: { jobs: [] }, env, now: new Date('2026-12-19T07:10:00Z'), fetchImpl: ok, log: quiet });
+// Digest hour with new jobs: both channels, alert added (previous holds real jobs, so the
+// new-vs-previous diff finds the one job that is genuinely new)
+calls.length = 0;
+r = await n.runNotify({ current: feed, previous: { jobs: [job('old', 50)] }, env, now: new Date('2026-12-19T07:10:00Z'), fetchImpl: ok, log: quiet });
 assert.deepEqual(r.sent.sort(), ['ntfy', 'ntfy:alert', 'telegram', 'telegram:alert']);
 assert.equal(r.newCount, 1);
 const tg = calls.filter((c) => c.url.startsWith('https://api.telegram.org/botSECRETTOKEN/sendMessage'));
@@ -157,5 +181,22 @@ const expiredFeed = { jobs: [], sources: [{ name: 'LinkedIn alert', status: 'err
 r = await n.runNotify({ current: expiredFeed, previous: { jobs: [] }, env: { NTFY_TOPIC: 't' }, force: true, fetchImpl: ok, log: quiet });
 assert.equal(r.alert.level, 'expired');
 assert.equal(calls[0].init.headers.Priority, 'high');
+
+// An unreadable previous snapshot must not become a "first digest" re-announcement
+calls.length = 0;
+r = await n.runNotify({ current: feed, previous: null, previousUnreadable: true, env: { NTFY_TOPIC: 't' }, force: true, fetchImpl: ok, log: quiet });
+assert.equal(r.newCount, 0);
+assert.equal(calls.length, 0, 'a truncated snapshot skips the digest instead of re-announcing');
+
+// Half-configured channels are warned about instead of failing silently
+const warnLogs: string[] = [];
+await n.runNotify({ current: feed, previous: null, env: { TELEGRAM_BOT_TOKEN: 'x' }, force: true, fetchImpl: ok, dryRun: true, log: (m: string) => warnLogs.push(m) });
+assert.ok(warnLogs.some((m) => /TELEGRAM_CHAT_ID is not/.test(m)));
+
+// A daily digest already sent today is not repeated, even when the run is delayed
+calls.length = 0;
+r = await n.runNotify({ current: feed, previous: { jobs: [] }, lastDigestDate: new Date().toISOString().slice(0, 10), env: { NTFY_TOPIC: 't' }, force: false, fetchImpl: ok, log: quiet });
+assert.equal(r.due, false);
+assert.equal(calls.length, 0);
 
 console.log('notify checks passed');
