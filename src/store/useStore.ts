@@ -7,6 +7,7 @@ import { isExcludedByFeedback, rescoreJobs, scoreJob, titleSignalsForFeedback } 
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
+import { isAutoDraftEvent, isEmptyCoverLetter, letterWinner, withAutoDraftAt, withLetterBookkeeping } from '../lib/autoDraft';
 
 const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
 
@@ -220,7 +221,9 @@ function withoutStarterJobs(value: unknown): Job[] {
 
 /** Return the newest evidence for user-managed job state, never source freshness. */
 export function jobChangedAt(job: Pick<Job, 'userStateUpdatedAt' | 'timeline'>): string {
-  return [job.userStateUpdatedAt, ...(job.timeline ?? []).map((event) => event.date)]
+  // Auto-drafted timeline entries are machine bookkeeping, not a mutation by the owner: counting
+  // them would let a stale device's replay outrank real user state in the cross-browser merge.
+  return [job.userStateUpdatedAt, ...(job.timeline ?? []).filter((event) => !isAutoDraftEvent(event)).map((event) => event.date)]
     .filter(Boolean)
     .sort()
     .at(-1) ?? '';
@@ -235,7 +238,7 @@ function withUserJobMutation(job: Job, at: string, patch: Partial<Job> = {}): Jo
   return { ...job, ...patch, userStateUpdatedAt: at };
 }
 
-function mergeJobState(local: Job, remote: Job): Job {
+export function mergeJobState(local: Job, remote: Job): Job {
   const source = (remote.fetchedAt ?? '') >= (local.fetchedAt ?? '') ? remote : local;
   const user = jobChangedAt(remote) >= jobChangedAt(local) ? remote : local;
   const merged = { ...local };
@@ -250,9 +253,17 @@ function mergeJobState(local: Job, remote: Job): Job {
   for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt'] as const) {
     merged[field] = user[field] as never;
   }
+  // The cover letter is decided by who wrote it, not by the user-mutation clock: a letter the
+  // owner wrote or edited in any browser always beats an auto-generated one, even when a stale
+  // device pushes the draft back with a newer stamp; an empty slot can still be filled by the
+  // other side's draft. The auto-draft stamp is bookkeeping, so it travels with the letter it
+  // belongs to instead of being round-tripped through the user-state fields above.
+  const letter = letterWinner(local, remote, user);
+  merged.coverLetter = letter.coverLetter;
+  merged.coverLetterTone = letter.coverLetterTone ?? user.coverLetterTone ?? local.coverLetterTone;
   const timeline = new Map([...(local.timeline ?? []), ...(remote.timeline ?? [])].map((event) => [event.id, event]));
   merged.timeline = [...timeline.values()].sort((a, b) => a.date.localeCompare(b.date));
-  return merged;
+  return withLetterBookkeeping(merged, letter);
 }
 
 /** Convert the versioned Zustand payload into the current persisted shape. */
@@ -363,7 +374,7 @@ interface StoreActions {
   markJobApplied: (id: string, options?: { applicationUrl?: string; at?: string }) => void;
   removeJob: (id: string) => void;
   saveTailored: (id: string, summary: string, bullets: TailoredBullet[]) => void;
-  saveCoverLetter: (id: string, letter: string, timelineLabel?: string) => void;
+  saveCoverLetter: (id: string, letter: string, timelineLabel?: string, autoDraft?: boolean) => void;
   upsertCv: (cv: CVAsset) => void;
   updateCv: (id: string, patch: Partial<CVAsset>) => void;
   removeCv: (id: string) => void;
@@ -604,19 +615,21 @@ export const useStore = create<Store>()(
           )
         })),
 
-      saveCoverLetter: (id, letter, timelineLabel = 'Cover letter drafted') =>
+      saveCoverLetter: (id, letter, timelineLabel = 'Cover letter drafted', autoDraft = false) =>
         set((state) => ({
-          jobs: state.jobs.map((job) =>
-            job.id === id
-              ? withUserJobMutation(job, new Date().toISOString(), {
-                  coverLetter: letter,
-                  timeline: [
-                    ...job.timeline,
-                    { id: `${Date.now()}-c`, date: new Date().toISOString(), label: timelineLabel }
-                  ]
-                })
-              : job
-          )
+          jobs: state.jobs.map((job) => {
+            if (job.id !== id) return job;
+            // An auto-draft only ever fills an empty slot; it never overwrites the owner's text.
+            if (autoDraft && !isEmptyCoverLetter(job.coverLetter)) return job;
+            const at = new Date().toISOString();
+            const event = { id: `${Date.now()}-c`, date: at, label: timelineLabel };
+            // A machine draft is bookkeeping, not a user mutation: it stamps autoDraftAt and
+            // never userStateUpdatedAt, so the merge clock cannot let a replayed stale draft
+            // outrank a letter the owner wrote in another browser.
+            return autoDraft
+              ? { ...withAutoDraftAt(job, at), coverLetter: letter, timeline: [...job.timeline, event] }
+              : withUserJobMutation(job, at, { coverLetter: letter, timeline: [...job.timeline, event] });
+          })
         })),
 
       upsertCv: (cv) => set((state) => ({ cvs: [...state.cvs.filter((item) => item.id !== cv.id), withCurrentCv(cv)] })),
