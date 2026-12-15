@@ -30,7 +30,7 @@ application runner. Dates are UTC days; one entry per phase, not per commit (see
 - Scheduled GitHub Action scan, digest and ntfy notification; relay research and Cloudflare Worker relay.
 - Firebase Google sign-in + Firestore sync as the single cross-browser backend; backup/import hardening.
 - Application assistant contract: rules, CV/cover-letter assets, checks, blockers, approval gate.
-- More sources, per-source errors; decision to keep the 6-hourly Action instead of a paid relay host.
+- More sources, per-source errors; decision to keep the scheduled Action (then 6-hourly) instead of a paid relay host.
 
 ## 2026-12-10 · CV storage and CV Studio
 

@@ -6,7 +6,7 @@ All options below are free (no credit card or card-with-no-charges), unless mark
 
 ## Recommended first: keep doing this (¥0, nothing to migrate)
 **Pre-fetch Himalayas inside the scheduled Action and commit it into the same `automation/jobs.json` feed.**
-The Action runs every hour on GitHub's runners and already fetches Remotive/Jobicy/Arbeitnow/WWR/etc. server-side. Adding a Himalayas step (same parsing logic, `q=` + `worldwide=true`) makes LXD jobs arrive every hour with **zero relay at all** and no hosting decision. Downside: 6-hour freshness and no on-demand fetch from the browser relay button. This is the pragmatic default — and it consumes no Himalayas budget concerns because requests are infrequent and paced.
+The Action runs every hour on GitHub's runners and already fetches Remotive/Jobicy/Arbeitnow/WWR/etc. server-side. Adding a Himalayas step (same parsing logic, `q=` + `worldwide=true`) makes LXD jobs arrive every hour with **zero relay at all** and no hosting decision. Downside: hourly freshness and no on-demand fetch from the browser relay button. This is the pragmatic default — and it consumes no Himalayas budget concerns because requests are infrequent and paced.
 
 ## Option 1 — Deno Deploy (recommended if you want a live relay back)
 - Free tier: 1M requests/month, 100k... (≈100k/day effective), no card.
