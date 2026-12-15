@@ -4,7 +4,10 @@
 - Runs after every hourly scan but sends **once a day** (default 07 UTC; `DIGEST_HOUR_UTC`).
   The hour gate is ">= the hour, and not already sent today", so a run GitHub delays past the hour still sends exactly once. Expect it around 07:15 UTC (cron is `15 * * * *`).
 - Lists only jobs that are **new versus the exact snapshot the previous digest used** (`public/automation/last-digest-jobs.json`, committed with the feed) and score at least `NOTIFY_MIN_SCORE` (default 60).
-  Nothing new = nothing sent. A manual "Run workflow" always sends (`--force`).
+  Nothing new = nothing sent. Only a **manual** "Run workflow" with `force_digest=true`
+  (the input's default) forces the digest (`--force`); a scheduled run — which carries no
+  inputs at all — and the heartbeat's dispatch (`-f force_digest=false`, see §4) never do,
+  so an already-sent daily digest is never re-sent.
 - Applies an Italy-eligibility gate that is never looser than the app's own rule (enforced by `scripts/test-notify.mts`).
   LinkedIn alert jobs have no description, so they only count when their location says worldwide / Europe / Italy **and** the remote check passes.
 - Channels (any, all optional): **Telegram**, **ntfy**, and an SMTP email (the email only carries the daily digest).
@@ -60,14 +63,18 @@ cron alone no longer guarantees a fresh feed.
 - A **5-minute heartbeat** (`*/5 * * * *`, plus `workflow_dispatch` so you can test it now)
   checks `public/automation/jobs.json` on `main`: if `generatedAt` is within the last
   **55 minutes** it exits ("feed fresh, nothing to do"); otherwise it dispatches the
-  **Job scan** workflow (`gh workflow run "Job scan" --ref main`).
+  **Job scan** workflow (`gh workflow run "Job scan" --ref main -f force_digest=false`).
 - An unreadable, unparseable, missing or future-dated feed counts as **stale**, so a broken
   feed is never silent; a failed dispatch fails the heartbeat run so the breakage is visible.
 - It skips while a Job scan run is already in progress or queued: the scan's own concurrency
   uses `cancel-in-progress: true`, so dispatching into a running scan would cancel it every
   5 minutes and the feed would never finish updating.
-- A **manual** "Run workflow" on the Job scan still forces the digest (`--force`), exactly
-  as before — the heartbeat never suppresses it.
+- A **manual** "Run workflow" on the Job scan still forces the digest (`--force`) by
+  default — its `force_digest` input defaults to `true`, exactly as before. The heartbeat
+  guards itself with `-f force_digest=false`: `gh workflow run` makes every dispatch look
+  like `workflow_dispatch` to the scan, so without that flag a heartbeat dispatch after
+  the day's first digest would re-send it every ~55 minutes. Scheduled runs have no
+  inputs and never force either.
 
 ## Note on `docs/patches/workflows-notify-and-autodraft.patch`
 That patch was the temporary CI wiring (it needed a token with the `workflow` scope).
