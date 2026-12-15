@@ -26,7 +26,17 @@ async function confirmation(page: Page, company: string) {
   );
 }
 
-async function identityMatches(scope: Locator, request: Selection, linkedIn: boolean) {
+/**
+ * The resume attached to the form. It is the CV JobPilot asked for, except on LinkedIn when the
+ * resume saved there is named differently and a substitute was picked instead (see chooseSavedResume).
+ */
+async function identityMatches(
+  scope: Locator,
+  request: Selection,
+  linkedIn: boolean,
+  attached?: string
+) {
+  const files = attached ? [request.file, attached] : [request.file];
   const text = await scope.innerText();
   const values = await scope
     .locator('input:visible:not([type=password]), textarea:visible')
@@ -37,7 +47,7 @@ async function identityMatches(scope: Locator, request: Selection, linkedIn: boo
       /review your application/i.test(text) &&
       lines.includes(norm(request.name)) &&
       lines.includes(norm(request.email)) &&
-      lines.includes(norm(request.file))
+      files.some((file) => lines.includes(norm(file)))
     );
   }
   const normalized = values.map(norm);
@@ -48,7 +58,89 @@ async function identityMatches(scope: Locator, request: Selection, linkedIn: boo
   const uploads = await scope
     .locator('input[type=file]')
     .evaluateAll((els) => els.flatMap((el) => Array.from((el as HTMLInputElement).files ?? [], (f) => f.name)));
-  return nameOk && normalized.includes(norm(request.email)) && uploads.includes(request.file);
+  return nameOk && normalized.includes(norm(request.email)) && files.some((file) => uploads.includes(file));
+}
+
+/**
+ * The owner-facing wait description. The wait is configurable, so the receipt states the wait that
+ * actually applies instead of a constant: whole minutes, rounded, never "0 minutes".
+ */
+export function waitMessage(wait: number): string {
+  const minutes = Math.max(1, Math.round(wait / 60_000));
+  return `Prepared, but not submitted within ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}. Nothing was sent.`;
+}
+
+// LinkedIn's saved resumes are keyed by file name. Comparison ignores case, spaces and underscores,
+// which is all that ever differs between the CV's stored name and the resume saved on LinkedIn.
+const resumeFile = /\.(?:pdf|docx?|rtf|txt|odt|pages)\b/i;
+const resumeKey = (name: string) => name.toLowerCase().replace(/[\s_]+/g, '');
+const stemKey = (name: string) => resumeKey(name.replace(/\.[^./]+$/, ''));
+
+/** One visible radio on LinkedIn's "upload resume" step that names a saved resume. */
+export type SavedResume = { index: number; name: string };
+
+/**
+ * How a resume is attached on LinkedIn's "upload resume" step. The resume saved under the CV's exact
+ * name always wins; a substitute is only considered when nothing is saved under that name, and it is
+ * always a resume already saved on LinkedIn — a new file is never uploaded there.
+ */
+export type ResumeChoice =
+  | { kind: 'exact' }
+  | { kind: 'substitute'; resume: SavedResume; why: string }
+  | { kind: 'blocked'; message: string };
+
+export function chooseSavedResume(want: string, saved: SavedResume[]): ResumeChoice {
+  if (saved.some((resume) => resume.name === want)) return { kind: 'exact' };
+  const named = saved.filter(
+    (resume) => resumeKey(resume.name) === resumeKey(want) || stemKey(resume.name) === stemKey(want)
+  );
+  if (named.length === 1)
+    return {
+      kind: 'substitute',
+      resume: named[0],
+      why: 'the name matches ignoring case, spaces and underscores'
+    };
+  // A single saved resume is the only unambiguous choice left. Several are not: guessing which one
+  // the owner meant would attach the wrong CV, so the run stops and says what to do.
+  if (saved.length === 1)
+    return { kind: 'substitute', resume: saved[0], why: 'the only resume saved on LinkedIn' };
+  return { kind: 'blocked', message: resumeBlockedMessage(want, saved) };
+}
+
+function resumeBlockedMessage(want: string, saved: SavedResume[]): string {
+  const advice =
+    'JobPilot never uploads a new file to LinkedIn: rename the CV in JobPilot to match a resume already saved on LinkedIn, or save this resume on LinkedIn, then prepare again. Nothing sent.';
+  return saved.length
+    ? `No saved resume on LinkedIn is named "${want}" and ${saved.length} are available (${saved
+        .map((resume) => `"${resume.name}"`)
+        .join(', ')}), so there is no safe choice. ${advice}`
+    : `No saved resume on LinkedIn is named "${want}" and none is available to choose from. ${advice}`;
+}
+
+/** The saved-resume radios of the step currently open, in document order. */
+async function savedResumes(scope: Locator): Promise<SavedResume[]> {
+  const radios = scope.getByRole('radio');
+  if (!(await radios.count())) return [];
+  return radios.evaluateAll(
+    (els, pattern) =>
+      els.flatMap((el, index) => {
+        const input = el as HTMLInputElement;
+        const name =
+          (input.getAttribute('aria-label') || '').trim() ||
+          (input.getAttribute('aria-labelledby') || '')
+            .split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent || '')
+            .join(' ')
+            .trim() ||
+          Array.from(input.labels || [], (label) => (label.textContent || '').trim())
+            .join(' ')
+            .trim() ||
+          input.closest('label')?.textContent?.trim() ||
+          (input.textContent || '').trim();
+        return el.getClientRects().length && new RegExp(pattern, 'i').test(name) ? [{ index, name }] : [];
+      }),
+    resumeFile.source
+  );
 }
 
 function receiptFor(s: Selection, result: Receipt['result'], message: string): Receipt {
@@ -116,6 +208,11 @@ export async function submitSelected(
     let opened = false;
     let filled = false;
     let attemptedUpload = false;
+    // The resume actually attached to the form, when a differently named saved LinkedIn resume was
+    // picked instead of the CV's own name.
+    let attached: string | undefined;
+    let resumeStep = '';
+    let resumeStepSince = 0;
     const sameJob = () => posting(page.url())?.key === target.key;
     while (!page.isClosed() && Date.now() < deadline) {
       await page.waitForTimeout(500);
@@ -217,10 +314,38 @@ export async function submitSelected(
           ) {
             if (formText.includes('upload resume')) {
               const cv = scope.getByRole('radio', { name: s.file, exact: true });
-              if ((await cv.count()) !== 1) continue;
-              if (!(await cv.isChecked())) {
-                await cv.check({ timeout: 3000 });
-                continue;
+              if ((await cv.count()) === 1) {
+                if (!(await cv.isChecked())) {
+                  await cv.check({ timeout: 3000 });
+                  continue;
+                }
+              } else {
+                // Nothing is saved under the CV's exact name. That used to spin here until the
+                // preparation deadline, so the posting was left un-applied and the receipt blamed
+                // the form. Pick a safe substitute from the resumes already saved on LinkedIn, or
+                // stop and say what has to change.
+                const choice = chooseSavedResume(s.file, await savedResumes(scope));
+                if (choice.kind === 'blocked') {
+                  // A dialog that has not rendered its saved resumes yet is not a failure. Give the
+                  // list a moment to settle before reporting the owner-facing outcome.
+                  const now = Date.now();
+                  if (key !== resumeStep) {
+                    resumeStep = key;
+                    resumeStepSince = now;
+                  } else if (now - resumeStepSince >= 3000) return blocked(choice.message);
+                  continue;
+                }
+                if (choice.kind === 'substitute') {
+                  const radio = scope.getByRole('radio').nth(choice.resume.index);
+                  attached = choice.resume.name;
+                  if (!(await radio.isChecked())) {
+                    console.log(
+                      `LinkedIn saved resume: no "${s.file}" saved there. Picked "${choice.resume.name}" — ${choice.why}.`
+                    );
+                    await radio.check({ timeout: 3000 });
+                    continue;
+                  }
+                }
               }
             }
             if ((await clickNext(page, 'generic')) === 'next') {
@@ -234,7 +359,7 @@ export async function submitSelected(
       if (
         !(await submit.isEnabled()) ||
         (await scope.locator(':invalid:visible,[aria-invalid=true]:visible').count()) ||
-        !(await identityMatches(scope, s, linkedIn))
+        !(await identityMatches(scope, s, linkedIn, attached))
       )
         continue;
       const button = await submit.elementHandle({ timeout: 1500 });
@@ -254,14 +379,24 @@ export async function submitSelected(
         !sameJob() ||
         (await atInterview(page)) ||
         (await confirmation(page, s.company)) ||
-        !(await identityMatches(scope, s, linkedIn)) ||
+        !(await identityMatches(scope, s, linkedIn, attached)) ||
         (await submit.count()) !== 1 ||
         !(await button.isEnabled()) ||
         !finalLabel.test((await button.innerText()).trim())
       )
         return blocked('Selection or page changed. Nothing sent.');
       if (!autoSubmit)
-        return await handOver(page, button, s, directory, lock, submit, uncertain, limits.humanWait ?? 1_800_000);
+        return await handOver(
+          page,
+          button,
+          s,
+          directory,
+          lock,
+          submit,
+          uncertain,
+          limits.humanWait ?? 1_800_000,
+          attached ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".` : undefined
+        );
       try {
         writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
       } catch {
@@ -306,11 +441,17 @@ async function handOver(
   lock: string,
   submit: Locator,
   uncertain: Receipt,
-  humanWait: number
+  humanWait: number,
+  note?: string
 ): Promise<Receipt> {
   saveReceipt(
     directory,
-    receiptFor(s, 'ready', 'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.')
+    receiptFor(
+      s,
+      'ready',
+      'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
+        (note ? ' ' + note : '')
+    )
   );
   await button
     .evaluate((el) => {
@@ -386,7 +527,7 @@ async function handOver(
       return uncertain;
     }
   }
-  return receiptFor(s, 'blocked', 'Prepared, but not submitted within 30 minutes. Nothing was sent.');
+  return receiptFor(s, 'blocked', waitMessage(humanWait));
 }
 
 function saveReceipt(directory: string, receipt: Receipt) {

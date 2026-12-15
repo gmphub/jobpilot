@@ -8,14 +8,24 @@ The runner uses its own persistent Chrome/Edge profile directory, which may cont
 
 ## Apply to one selected job (supervised, the default)
 
-Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command` (macOS/Linux), or run `pnpm run selected`. An Edge window opens with its own saved logins. **Use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
+Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command` (macOS/Linux). **pnpm is no longer required**: each launcher runs the TypeScript entry point with the `tsx` binary from `node_modules`, falls back to `npx --no-install tsx`, and only then to `pnpm run selected`. The same run from a terminal:
+
+```bash
+./node_modules/.bin/tsx runner/selected.mts   # or: npx --no-install tsx runner/selected.mts
+```
+
+Before starting, the launcher checks for Node, `node_modules` and Edge and prints one actionable message if something is missing; it never fails with a stack trace. Set `JOBPILOT_LAUNCHER_DRY_RUN=1` to print the command it would use without opening the browser.
+
+An Edge window opens with its own saved logins. **Use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
 
 1. Open a job's Application Assistant. JobPilot has already chosen the CV (Learning Experience, Instructional Design or Teacher, from the posting itself) and shows why. Review your answers and the required checks.
 2. Click **Prepare in Edge**. The runner opens the employer form in a new tab, attaches the CV (a PDF tailored to the job, or your stored original), fills your details, and advances multi-step forms.
 3. When the form is complete and every check has passed, the runner **highlights the final Submit button in green, brings the window to the front and stops**. It never clicks that button. You review the form and click Submit yourself.
-4. JobPilot detects the employer's confirmation message and only then moves the job to **Applied** and sets a follow-up. If you close the form instead, nothing was sent, nothing is locked, and you can prepare it again. The runner waits up to 30 minutes.
+4. JobPilot detects the employer's confirmation message and only then moves the job to **Applied** and sets a follow-up. If you close the form instead, nothing was sent, nothing is locked, and you can prepare it again. The runner waits for you for the configured human wait — 30 minutes by default — and the receipt states that wait, so the duration it reports is the one that actually elapsed.
 
 Supported forms: LinkedIn Easy Apply, Lever, Greenhouse, Ashby. Login walls, interview questions it cannot answer, or an ambiguous control stop the run with nothing sent.
+
+**LinkedIn saved resumes.** On LinkedIn's resume step JobPilot attaches a resume already saved in your LinkedIn account and never uploads a new file there. It picks the resume saved under the CV's own file name. If nothing is saved under that name, it picks a resume whose name matches ignoring case, spaces and underscores — or, when there is exactly one saved resume, that one — and logs the resume it picked and why. With several differently named resumes and no match it stops right there and tells you to rename the CV in JobPilot to match a resume already saved on LinkedIn, or to save that resume on LinkedIn, instead of waiting out the preparation deadline.
 
 **Edge Workspaces.** Edge's Workspaces feature cannot be opened or controlled by automation, and the runner needs its own browser profile anyway (never your everyday one). The runner window is that dedicated profile: it keeps the sign-ins for the sites you apply through. To keep it organised, pin it as its own Edge window; do not point the runner at your normal profile.
 
@@ -23,12 +33,12 @@ Supported forms: LinkedIn Easy Apply, Lever, Greenhouse, Ashby. Login walls, int
 
 The previous behaviour, where the runner also clicks Submit once the form is complete, is still available but off. Start the runner with `JOBPILOT_AUTO_SUBMIT=1` to enable it. The Apply button then reads **Select & submit** and there is no final review.
 
-Test with `pnpm exec tsx scripts/test-selected.mts`. Browser requests are intercepted in an isolated profile. No real application is sent.
+Test with `./node_modules/.bin/tsx scripts/test-selected.mts` (or `pnpm exec tsx scripts/test-selected.mts` if pnpm is installed). Browser requests are intercepted in an isolated profile. No real application is sent.
 
 ## Requirements
 
-- Node 20+ and the repo dependencies (`pnpm install` at the repo root).
-- Google Chrome installed (default `--channel chrome`), or Microsoft Edge (`--channel msedge`).
+- Node 20+ and the repo dependencies installed at the repo root with `npm install` (pnpm is no longer required).
+- Microsoft Edge installed: the runner opens Edge for its saved logins, and the launchers check for it before starting. If you want another browser instead, install it and set `JOBPILOT_BROWSER_CHANNEL` (for example `chrome`).
 - To use Playwright's own browser instead: `npx playwright install chromium`, then `--channel chromium`.
 
 ## Usage
@@ -114,7 +124,7 @@ Export a fresh JobPilot backup immediately before the run. Restore replaces work
 
 Watch the terminal for the current stage and Next clicks. A trusted click comes from browser input outside the runner's marked action. A runner click uses Playwright pointer input. A scripted click comes from page code. These labels describe input events and do not prove who performed them or that the site accepted them.
 
-The runner waits for a stable change in the route, headings, step number or field layout. If nothing changes within six seconds it prints the visible invalid-field count and leaves that step for manual review. Check the browser for validation messages. Interview detection is heuristic and pauses subsequent fills and advancement on recognized interview pages. Resume manually after the interview. Supervision ends after 30 minutes or when the window closes. A new process is required to pick up code changes. No progress event marks a job submitted.
+The runner waits for a stable change in the route, headings, step number or field layout. If nothing changes within six seconds it prints the visible invalid-field count and leaves that step for manual review. Check the browser for validation messages. Interview detection is heuristic and pauses subsequent fills and advancement on recognized interview pages. Resume manually after the interview. Supervision ends after the configured human wait (30 minutes by default) or when the window closes. A new process is required to pick up code changes. No progress event marks a job submitted.
 
 While supervising, the terminal reports changes to Next availability (enabled, disabled, absent or ambiguous) and the count of visible invalid controls. This count covers native validation and aria-invalid. A site may show additional errors in custom text. The runner stops at a visible final submission control, including a disabled one.
 
