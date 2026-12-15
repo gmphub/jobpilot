@@ -1,0 +1,81 @@
+# Visual verification register
+
+This is the single list of user-visible changes that have **passed every automated gate and still owe a
+real-app check**. It exists because "pending owner verification" kept living only in PR descriptions and
+project-board comments, so nobody could tell a check that was still owed from one that was done.
+
+The rule behind it: `AGENTS.md` (Verificação visual é obrigatória, 2026-12-11) and
+`skills/visual-verify/SKILL.md` — a change is not done because code compiles, tests pass or CI is green.
+Done = somebody opened the running app and **saw** the expected behavior with their own eyes.
+
+## The rule
+
+- **Who verifies.** The owner, in their own browsers at the live app (https://gmphub.github.io/jobpilot/)
+  or the runner desktop, for anything needing sign-in, Firebase, or a real job posting. An agent verifies
+  everything it can reach itself and records what it saw. When a check needs the owner's browser, the agent
+  hands over the exact steps below and the item stays **PENDING**.
+- **When an item may move to DONE.** Only after the person named in the Status column performed every step
+  in "What must be seen", at the deployed bundle (hard-refresh first — stale service workers are the #1
+  false negative), and wrote the date plus what they actually saw in Notes. "Should work" is not a result;
+  neither is a green CI run.
+- **CI, tests and typecheck are prerequisites, never proof.** An item may not be marked DONE on their
+  strength alone.
+- **Adding an item.** Every PR that changes something the user can see gets a row the day it merges, with
+  the exact steps. Marking a row DONE is a documentation change like any other: state the date, the verifier
+  and the evidence.
+
+## Register
+
+| Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-12-15 | Auto-draft no longer drafts over a short owner letter — PR #205, PR #213 (`3f3a43b`, `f5e0d5e`) | A two-browser auto-draft round trip: sign in in two browsers; let a scan auto-draft the letter in one; in the other browser edit that letter; confirm the edit survives and no later auto-draft clobbers it. | PENDING | Needs the live app with Firebase sync in two browsers; no browser session reachable from the agent side. |
+| 2026-12-15 | Supervised single-job application — PR #203, PR #217 (`19b6c50`, `23178a3`) | One low-stakes "Prepare in Edge" application on the Lennar posting. Exact steps below. | PENDING | Needs the owner's own Edge window and a live LinkedIn session; the agent must not submit. |
+| 2026-12-15 | LinkedIn alert importer made visible — PR #219, PR #220 (`36c72bf`, `2839709`) | LinkedIn visible in the real app: dashboard, feed source filter, Automations, Settings. Exact steps below. | PENDING | Parser still unverified against real alert emails (see `docs/linkedin-alerts.md`); the UI surfaces are new. |
+
+### PR #205 / #213 · two-browser auto-draft round trip
+
+1. In browser A and browser B (different browsers or profiles — storage is isolated), open
+   https://gmphub.github.io/jobpilot/, hard-refresh, and sign in with the same Google account.
+2. In browser A, run **Scan now** so the scan auto-drafts a cover letter for a job with an empty letter
+   slot, and confirm the draft appears on that job.
+3. In browser B, open the **same** job and confirm the drafted letter has arrived through sync.
+4. In browser B, **edit** that letter — write a few words of your own, short or long, and save.
+5. In browser A, run **Scan now** again several times (a day boundary matters: drafts are capped per UTC
+   day, so re-check the next day if nothing is drafted today) and let any auto-draft run pass.
+6. Return to browser B and open the same job.
+   Must be seen: your edit is still there, character for character; no generated letter replaced it; the job
+   no longer shows as "needs draft".
+
+### PR #203 / #217 · one low-stakes "Prepare in Edge" application on the Lennar posting
+
+1. From the repo root run `runner/start-runner.command` (or the equivalent runner start) and, in the runner
+   window, sign in once.
+2. Must be seen: **"Submission runner connected"**.
+3. In the app, open the job **https://www.linkedin.com/jobs/view/4494426757** (Lennar) and click
+   **Prepare in Edge**.
+4. Read the review page the runner opens. Confirm the tailored CV picked from the posting, the cover letter
+   and the prefilled fields look right **before** anything is sent.
+5. Click **Submit yourself** — the final submission is a human click in the runner window, never automatic.
+6. Must be seen: the app shows **"Applied"** only **after** the employer's own confirmation appears — not on
+   the click.
+7. Close the runner tab. Must be seen: the run cancels cleanly, with no stuck "running" state and no further
+   action attempted.
+
+### PR #219 / #220 · LinkedIn visible in the real app
+
+1. Hard-refresh the live app (installed PWA: close and reopen it) so the new bundle is active.
+2. **Dashboard → Sources table**: must be seen: a **"LinkedIn alert"** row with fetched and in-app counts.
+3. **Feed → source filter**: must be seen: **LinkedIn** is listed as a source, and there is **no dead
+   "Scheduled feed"** option in the filter.
+4. **Automations**: must be seen: the **LinkedIn job alerts** card with the token state (e.g. token
+   valid / expiring / missing — whatever the app shows) and no error state.
+5. **Settings**: must be seen: the **LinkedIn alerts** block, matching the documented setup in
+   `docs/linkedin-alerts.md`.
+6. If any of the above shows counts of 0, check `docs/linkedin-alerts.md` before calling it broken — the
+   importer only runs when the three Gmail secrets are set and the refresh token is still alive.
+
+## Done (moved out of the way on purpose)
+
+Items move to DONE by editing their row in place — the Status column carries the date and the verifier, and
+the Notes column carries what was actually seen. Anything verified long enough ago that the deployed bundle
+has changed since is not evidence for the current build: re-verify instead of reusing an old DONE.
