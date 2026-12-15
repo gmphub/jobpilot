@@ -10,8 +10,9 @@ import { buildFillScript } from '../src/lib/atsAutofill';
 import { fieldsFromProfile } from './input.mts';
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
+import { attachToBrowser, JOBPILOT_HOME } from './launcher.mts';
 
-const home = 'https://gmphub.github.io/jobpilot/';
+const home = JOBPILOT_HOME;
 const uuid = /^[a-f0-9-]{36}$/;
 const norm = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
 const finalLabel = /^(submit application|submit my application|send application|finish application)$/i;
@@ -614,8 +615,42 @@ export async function connectDesk(desk: Page, directory: string) {
   }, process.env.JOBPILOT_AUTO_SUBMIT !== '1');
 }
 
-async function start() {
+/**
+ * The bridge lines are identical whichever window is used. `mine` is false when the window belongs to
+ * the owner, so the sign-in prompt never tells them to sign in somewhere they are not.
+ */
+async function announce(desk: Page, mine: boolean) {
+  console.log('Desktop bridge:', await desk.evaluate(() => typeof window.jobPilotSend === 'function'));
+  await desk.bringToFront();
+  const login = desk.getByText('Continue with Google', { exact: true });
+  const connected = desk.getByText('Submission runner connected', { exact: true });
+  await login.or(connected).first().waitFor({ timeout: 15000 }).catch(() => {});
+  if (await connected.isVisible()) console.log('Submission runner connected');
+  if (await login.isVisible()) console.log(mine ? 'Sign in to JobPilot in the runner window.' : 'Sign in to JobPilot in this window.');
+}
+
+/**
+ * Attach to the window the owner signed into, and fall back to launching the runner's own Edge
+ * window when no browser is listening on the debugging port. The attached browser is never closed
+ * here: the process simply ends, which leaves the owner's window exactly as it was.
+ */
+export async function start() {
   const profile = resolve(process.env.JOBPILOT_PROFILE || join(homedir(), '.cache/jobpilot-playwright'));
+  const attached = await attachToBrowser();
+  if (attached) {
+    const { desk, port, reused } = attached;
+    await connectDesk(desk, join(profile, 'jobpilot-receipts'));
+    await desk.goto(home, { waitUntil: 'domcontentloaded' });
+    await announce(desk, false);
+    await desk.bringToFront();
+    console.log(
+      `Attached to your browser window on port ${port}${
+        reused ? '. Employer forms open as new tabs in this window.' : ' and opened the JobPilot tab in it.'
+      }`
+    );
+    console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
+    return;
+  }
   const context = await chromium.launchPersistentContext(profile, {
     channel: 'msedge',
     headless: false,
@@ -624,14 +659,7 @@ async function start() {
   const desk = await context.newPage();
   await connectDesk(desk, join(profile, 'jobpilot-receipts'));
   await desk.goto(home, { waitUntil: 'domcontentloaded' });
-  console.log('Desktop bridge:', await desk.evaluate(() => typeof window.jobPilotSend === 'function'));
-  await desk.bringToFront();
-  const login = desk.getByText('Continue with Google', { exact: true });
-  const connected = desk.getByText('Submission runner connected', { exact: true });
-  await login.or(connected).first().waitFor({ timeout: 15000 }).catch(() => {});
-  if (await connected.isVisible()) console.log('Submission runner connected');
-  if (await login.isVisible())
-    console.log('Sign in to JobPilot in the runner window.');
+  await announce(desk, true);
   for (const blank of context.pages()) if (blank !== desk && blank.url() === 'about:blank') await blank.close();
   await desk.bringToFront();
   console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
