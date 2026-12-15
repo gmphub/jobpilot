@@ -69,6 +69,8 @@ application runner. Dates are UTC days; one entry per phase, not per commit (see
   test with a negative control now fails CI if the ownership rule breaks.
 - CI and docs (#206, #215, #218, #221): CV-choice/ATS/tailored tests wired into the quality gate, gitignore
   hygiene, and a register of the visual checks still owed (`docs/visual-verification.md`).
+- Scan reliability (#227, later the same day): GitHub silently skips the hourly schedule on a quiet repo, so a
+  5-minute heartbeat dispatches the scan whenever the published feed is older than 55 minutes.
 - Visibility (#219, #220, #226): LinkedIn gets its own source row and importer surfaces in Automations/Settings;
   a job the app hides says why.
 - Runner (#223, #224, #225): Apply-page copy matches the supervised click, the launcher no longer needs pnpm,
