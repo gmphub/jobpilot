@@ -21,7 +21,8 @@ export type Receipt = {
   draftId: string;
   url: string;
   at: string;
-  result: 'confirmed' | 'uncertain' | 'blocked';
+  /** 'ready' is progress, not an outcome: the form is filled and waiting for the owner's own final click. */
+  result: 'confirmed' | 'uncertain' | 'blocked' | 'ready';
   message: string;
 };
 
@@ -52,6 +53,8 @@ export function selectionBlock(job: Job, draft: ApplicationDraft, cv: CVAsset | 
 declare global {
   interface Window {
     jobPilotFile?: (id: string) => Promise<string | undefined>;
+    /** True when the runner stops before the final Submit button and leaves that click to the owner. */
+    jobPilotSupervised?: boolean;
     jobPilotSend?: (selection: Selection) => Promise<Receipt>;
     jobPilotReceipt?: (id: string) => Promise<Receipt | null>;
   }

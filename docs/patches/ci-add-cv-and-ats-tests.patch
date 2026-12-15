@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/quality-gates.yml b/.github/workflows/quality-gates.yml
+index d91e46e..32280ab 100644
+--- a/.github/workflows/quality-gates.yml
++++ b/.github/workflows/quality-gates.yml
+@@ -55,7 +55,7 @@ jobs:
+         run: pnpm exec tsx scripts/test-linkedin-alerts.mts
+ 
+       - name: Run ATS autofill tests
+-        run: pnpm exec tsx scripts/test-ats-autofill.mts && pnpm exec tsx scripts/test-scorer-parity.mts && pnpm exec tsx scripts/test-draft-repair.mts && pnpm exec tsx scripts/test-apply-runner.mts
++        run: pnpm exec tsx scripts/test-ats-autofill.mts && pnpm exec tsx scripts/test-scorer-parity.mts && pnpm exec tsx scripts/test-draft-repair.mts && pnpm exec tsx scripts/test-apply-runner.mts && pnpm exec tsx scripts/test-cv-choice.mts && pnpm exec tsx scripts/test-ats-audit.mts && pnpm exec tsx scripts/test-tailored-cv.mts
+ 
+       - name: Build production bundle
+         run: pnpm build

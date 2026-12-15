@@ -4,6 +4,7 @@ import { Check, Copy, FileDown, FolderOpen, RefreshCw, Star, Trash2, Upload, Wan
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
 import { copyText, downloadText } from '../lib/export';
+import { AtsPanel } from '../components/AtsPanel';
 import { connectCvFolder, disconnectCvFolder, downloadCvAsset, getConnectedFolderName, isCvFolderSupported, listCvPdfs, readCvPdf } from '../lib/cvFolder';
 import { toast } from '../components/Toast';
 import { extractPdfText } from '../lib/pdf';
@@ -724,6 +725,7 @@ export function CVStudio() {
                     </button>
                   </div>
                 </div>
+                <AtsPanel job={job} cv={selectedCv} />
               </aside>
             </div>
           )}
