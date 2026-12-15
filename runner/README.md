@@ -6,6 +6,50 @@ filled/missing report and **stops before Submit**. You review the form and submi
 
 The runner uses its own persistent Chrome/Edge profile directory, which may contain browser-managed credentials and session cookies. In supervised mode you click Submit yourself. In interactive mode, `--allow-submit` offers a typed `submit` command that clicks it after review.
 
+## One window: sign in, then run (the default)
+
+You work in **one** window, and one double-click is the whole flow: `runner/jobpilot-apply.command`
+(macOS/Linux) or `runner/jobpilot-apply.cmd` (Windows).
+
+- No browser listening on the debugging port (9222 by default)? The launcher opens Edge with that
+  port on the runner's profile directory (`~/.cache/jobpilot-playwright`) and the JobPilot tab — the
+  window to sign in to — and then starts the runner attached to it.
+- A browser already listening (you opened it earlier, or the login autostart below brought it up)?
+  The runner attaches to it straight away.
+
+Either way the launcher prints one line naming the mode:
+
+```
+JobPilot runner: attached to your Edge window on port 9222.
+```
+
+and if no attachable window could be opened it says `started its own window` and falls back exactly
+as before. Sign in to Google **in that window**. The runner **attaches to it** over CDP instead of
+launching a browser of its own: it reuses the JobPilot tab you already have open and opens every
+employer form as a new tab in the same window. Google accepts the sign-in because the window was
+never automation-controlled at launch, and a second run never fails on a locked profile.
+
+The window is yours: the runner never closes it. Only the tabs it opened itself are closed, and only
+a confirmed application is closed automatically.
+
+`JOBPILOT_LAUNCHER_DRY_RUN=1` prints the command the launcher would run — the runner command, and the
+browser command too when it would open the window first — without opening anything, for both paths.
+
+### Two files: open the window, then run the runner
+
+`runner/start-browser.command` (or `.cmd`) opens the window and prints the sign-in line;
+`runner/start-runner.command` (or `.cmd`) then checks the port first: listening → the runner attaches
+to it; not listening → it offers to open that window, and a "no" (or `JOBPILOT_LAUNCHER_NO_PROMPT=1`)
+falls through to its own window. Use this pair when you want the window to stay up on its own before
+you start the runner.
+
+### Fallback: the runner launches its own window
+
+With no browser listening on the port — `JOBPILOT_CDP_ENDPOINT` unset and nothing on 9222 — the runner
+falls back to `chromium.launchPersistentContext` with channel `msedge`, exactly as before. Set
+`JOBPILOT_CDP_ENDPOINT=http://host:port` to attach to a browser started elsewhere, and
+`JOBPILOT_CDP_PORT` to change the port the launcher opens (default 9222).
+
 ## Apply to one selected job (supervised, the default)
 
 Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command` (macOS/Linux). **pnpm is no longer required**: each launcher runs the TypeScript entry point with the `tsx` binary from `node_modules`, falls back to `npx --no-install tsx`, and only then to `pnpm run selected`. The same run from a terminal:
@@ -16,7 +60,9 @@ Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command
 
 Before starting, the launcher checks for Node, `node_modules` and Edge and prints one actionable message if something is missing; it never fails with a stack trace. Set `JOBPILOT_LAUNCHER_DRY_RUN=1` to print the command it would use without opening the browser.
 
-An Edge window opens with its own saved logins. **Use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
+Test with `./node_modules/.bin/tsx scripts/test-selected.mts` (or `pnpm exec tsx scripts/test-selected.mts` if pnpm is installed). Browser requests are intercepted in an isolated profile, and the last section of the test starts a real browser on a temporary debugging port and drives it over CDP. No real application is sent, and your own Edge window and profile are never touched.
+
+Either way, **use JobPilot inside that window.** Sign in once; the window marked **Submission runner connected** is the bridge.
 
 1. Open a job's Application Assistant. JobPilot has already chosen the CV (Learning Experience, Instructional Design or Teacher, from the posting itself) and shows why. Review your answers and the required checks.
 2. Click **Prepare in Edge**. The runner opens the employer form in a new tab, attaches the CV (a PDF tailored to the job, or your stored original), fills your details, and advances multi-step forms.
@@ -33,13 +79,25 @@ Supported forms: LinkedIn Easy Apply, Lever, Greenhouse, Ashby. Login walls, int
 
 The previous behaviour, where the runner also clicks Submit once the form is complete, is still available but off. Start the runner with `JOBPILOT_AUTO_SUBMIT=1` to enable it. The Apply button then reads **Select & submit** and there is no final review.
 
-Test with `./node_modules/.bin/tsx scripts/test-selected.mts` (or `pnpm exec tsx scripts/test-selected.mts` if pnpm is installed). Browser requests are intercepted in an isolated profile. No real application is sent.
+## Optional: start the runner at login (opt-in, macOS)
+
+Off by default: nothing starts at login until you run `runner/install-autostart.command` once. It
+copies a LaunchAgent (`runner/com.jobpilot.runner.plist`, with this checkout's paths substituted in)
+to `~/Library/LaunchAgents` and loads it with `launchctl`. The agent runs the SAME one-click
+launcher (`runner/jobpilot-apply.command`) in CDP-attach mode, so Edge comes up at login with the
+debugging port and the runner attaches to it. The runner's output goes to
+`~/Library/Logs/com.jobpilot.runner.log`.
+
+Closing the runner's window ends the runner, and the agent brings the window back (launchd throttles
+restarts). To stop everything, run `runner/uninstall-autostart.command` — it only unloads the agent;
+it never closes a window or deletes a profile.
 
 ## Requirements
 
 - Node 20+ and the repo dependencies installed at the repo root with `npm install` (pnpm is no longer required).
 - Microsoft Edge installed: the runner opens Edge for its saved logins, and the launchers check for it before starting. If you want another browser instead, install it and set `JOBPILOT_BROWSER_CHANNEL` (for example `chrome`).
 - To use Playwright's own browser instead: `npx playwright install chromium`, then `--channel chromium`.
+- For the one-window flow: a free local port (9222 by default) for the browser's remote debugging. Nothing is exposed off this machine: the debugging port only listens on `127.0.0.1`.
 
 ## Usage
 
@@ -114,7 +172,17 @@ repeat. Type `s` + Enter to close the browser.
 - `runner/sites.mts` — local per-site registry (no credentials).
 - `runner/draft.mts` / `runner/confirm.mts` / `runner/outcome.mts` — draft lookup, approved-answer selection, cover letter, confirmation detection and write-back.
 - `runner/profile.example.json` / `runner/answers.example.json` — example override files.
-- `scripts/test-apply-runner.mts` — unit checks for the helpers.
+- `runner/launcher.mts` — the one-window launcher: endpoint and port resolution, the command the
+  launcher runs, and `attachToBrowser` (attach over CDP, reuse the open JobPilot tab, otherwise open one).
+- `runner/jobpilot-apply.command` / `runner/jobpilot-apply.cmd` — the one-click launcher: opens the
+  sign-in window when none is listening, then attaches the runner to it, and prints the mode in one line.
+- `runner/start-browser.command` / `runner/start-browser.cmd` — open that window and print the one sign-in line.
+- `runner/com.jobpilot.runner.plist` / `runner/install-autostart.command` /
+  `runner/uninstall-autostart.command` — the opt-in login autostart (macOS), off by default.
+- `scripts/test-apply-runner.mts` — unit checks for the helpers, including the launcher values.
+- `scripts/test-selected.mts` — the full runner behaviour in an isolated profile, plus the attached
+  (CDP) scenario: a browser started with a debugging port, the runner attaching to it, the form filled
+  and stopped before Submit, and the window left open.
 
 ## Safe backup restore
 
@@ -131,4 +199,7 @@ While supervising, the terminal reports changes to Next availability (enabled, d
 ### Review navigation
 A single enabled Review button can advance to the final page. Its visible and accessible labels must agree and it cannot be a form submission control. An open application dialog limits navigation to that dialog. LinkedIn job results require a dialog so pagination cannot be mistaken for an application step. A visible submission control or final review heading stops auto-advance. A review page does not confirm submission.
 
-Sign in directly in the separate runner browser. Reuse the same channel and profile directory after closing that window. Never copy cookies from your personal profile or put passwords or one-time codes in answer files.
+Sign in directly in the window the runner uses — the one `jobpilot-apply.command` (or
+`start-browser.command`) opened when you use the default flow, or the runner's own window in the
+fallback. Reuse the same channel and profile directory after closing that window. Never copy cookies
+from your personal profile or put passwords or one-time codes in answer files.

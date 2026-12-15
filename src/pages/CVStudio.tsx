@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Copy, FileDown, FolderOpen, RefreshCw, Star, Trash2, Upload, Wand2 } from 'lucide-react';
+import { Check, Copy, FileDown, FolderOpen, RefreshCw, ShieldCheck, Star, Trash2, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
 import { copyText, downloadText } from '../lib/export';
@@ -33,6 +33,7 @@ export function CVStudio() {
   const [draft, setDraft] = useState<Profile>(profile);
   const [dirty, setDirty] = useState(false);
   const [saveFromCv, setSaveFromCv] = useState<string | null>(null); // CV id to save PDF from
+  const [auditCvId, setAuditCvId] = useState<string | null>(null); // CV id the ATS panel is open for
   const [folderName, setFolderName] = useState<string | null>(null);
   const [folderBusy, setFolderBusy] = useState(false);
   const folderSupported = isCvFolderSupported();
@@ -47,6 +48,9 @@ export function CVStudio() {
   const selectedCv = cvs.find((cv) => cv.id === selectedCvId);
   const tailoringProfile = selectedCv?.profile ?? profile;
   const result = useMemo(() => (job ? tailorCV(job, tailoringProfile) : undefined), [job, tailoringProfile]);
+  // The ATS auditor belongs to a CV, not to a job: the library opens it for any CV with no
+  // role selected, so it is mounted with the library rather than inside the job-scoped panel.
+  const auditCv = cvs.find((cv) => cv.id === auditCvId);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -357,12 +361,22 @@ export function CVStudio() {
                     <div className="row wrap" style={{marginTop:10}}>
                       <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
                       {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
+                      {!isBuiltinMaster && (
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setAuditCvId((current) => (current === cv.id ? null : cv.id))}
+                          title="Check the PDF an ATS will read — needs no job open"
+                        >
+                          <ShieldCheck size={12} /> {auditCvId === cv.id ? 'Close audit' : 'Audit CV'}
+                        </button>
+                      )}
                     </div>
                   </div>;
                 })}
               </div>
               <button className="btn btn-ghost btn-sm" onClick={() => document.getElementById('cv-upload')?.click()}><Upload size={13} /> Upload another CV</button>
             </div>
+            {auditCv ? <AtsPanel cv={auditCv} /> : null}
             <div className="card card-pad">
               <div className="section-head">
                 <span className="section-num">01</span>

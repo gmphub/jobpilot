@@ -5,8 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync as readText } from 'node:fs';
-import { connectDesk, submitSelected } from '../runner/selected.mts';
+import { connectDesk, submitSelected, start } from '../runner/selected.mts';
+import { attachToBrowser } from '../runner/launcher.mts';
 import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { posting } from '../src/lib/posting';
 
 // The existing scenarios below exercise the opt-in automatic mode. Supervised mode (the default) is tested at the end.
@@ -418,6 +421,156 @@ try {
   );
   assert.deepEqual(unexpected, []);
   console.log('No implicit send, duplicate, retry or false Applied status. All traffic intercepted.');
+
+  // ---- Attached mode (CDP): the runner drives the window the owner signed into -------------------
+  // A browser started with a debugging port stands in for the window start-browser.command opens.
+  // The owner's real Edge and the real profile are never touched: this browser has its own profile
+  // directory and this process is the only one talking to it.
+  const freePort = () =>
+    new Promise<number>((done) => {
+      const server = createServer();
+      server.listen(0, '127.0.0.1', () => {
+        const { port } = server.address() as { port: number };
+        server.close(() => done(port));
+      });
+    });
+  const attachPort = await freePort();
+  const attachEndpoint = `http://127.0.0.1:${attachPort}`;
+  const attachProfile = mkdtempSync(join(tmpdir(), 'attach-browser-'));
+  const ownerWindow = spawn(
+    chromium.executablePath(),
+    [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      `--remote-debugging-port=${attachPort}`,
+      `--user-data-dir=${attachProfile}`,
+      '--no-first-run',
+      'about:blank'
+    ],
+    { stdio: 'ignore' }
+  );
+  const receiptsDir = mkdtempSync(join(tmpdir(), 'attach-receipts-'));
+  const previousEndpoint = process.env.JOBPILOT_CDP_ENDPOINT;
+  const previousProfile = process.env.JOBPILOT_PROFILE;
+  const previousAutoSubmit = process.env.JOBPILOT_AUTO_SUBMIT;
+  try {
+    let attached: Awaited<ReturnType<typeof attachToBrowser>> | undefined;
+    for (let attempt = 0; attempt < 60 && !attached; attempt += 1) {
+      attached = await attachToBrowser(attachEndpoint);
+      if (!attached) await new Promise((done) => setTimeout(done, 250));
+    }
+    assert.ok(attached, 'a browser with a debugging port is attached instead of launched');
+    assert.equal(attached.reused, false, 'no JobPilot tab was open, so the runner opens one');
+
+    // The desk page is served by the same fixture bundle the runner uses in its own window.
+    const deskContext = attached.context;
+    let attachRequests = 0;
+    let attachSends = 0;
+    await deskContext.route('**/*', (route) => {
+      attachRequests += 1;
+      const dest = route.request().url();
+      if (dest === 'https://gmphub.github.io/jobpilot/')
+        return route.fulfill({ contentType: 'text/html', body: '<body><script type="module" src="/fixture.js"></script></body>' });
+      if (dest === 'https://gmphub.github.io/fixture.js')
+        return route.fulfill({ contentType: 'application/javascript', body: bundle.code });
+      if (dest === direct[0])
+        return route.fulfill({
+          contentType: 'text/html',
+          body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
+        <form><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
+        <button type="submit">Submit application</button></form>
+        <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/attach-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
+        });
+      if (new URL(dest).pathname === '/attach-send' && route.request().method() === 'POST') {
+        attachSends += 1;
+        return route.fulfill({ body: 'ok' });
+      }
+      return route.abort();
+    });
+
+    // The launcher's window opens straight onto JobPilot; the one blank tab it starts from is closed,
+    // so what is left is exactly the window the owner works in.
+    for (const stray of deskContext.pages()) if (stray !== attached.desk) await stray.close();
+
+    // The owner already has the JobPilot tab open in that window, so the runner must reuse it.
+    await attached.desk.goto('https://gmphub.github.io/jobpilot/', { waitUntil: 'domcontentloaded' });
+
+    // The runner starts in attached mode: the desk tab is the one it found in that browser.
+    process.env.JOBPILOT_CDP_ENDPOINT = attachEndpoint;
+    process.env.JOBPILOT_PROFILE = receiptsDir;
+    process.env.JOBPILOT_AUTO_SUBMIT = ''; // supervised: it must stop at the final button
+    const lines: string[] = [];
+    const log = console.log;
+    console.log = (...args: unknown[]) => void lines.push(args.map(String).join(' '));
+    let started: Error | undefined;
+    try {
+      await start();
+    } catch (error) {
+      started = error as Error;
+    } finally {
+      console.log = log;
+    }
+    assert.equal(started, undefined, started?.message);
+    assert.ok(
+      lines.some((line) => /Attached to your browser window on port/.test(line)),
+      'the runner reports that it attached: ' + lines.join(' | ')
+    );
+    assert.ok(
+      lines.some((line) => /Employer forms open as new tabs in this window\./.test(line)),
+      'the JobPilot tab already open is reused, not replaced: ' + lines.join(' | ')
+    );
+    assert.ok(lines.some((line) => /^JobPilot runner ready\./.test(line)), 'the attached runner reaches the ready line');
+    assert.ok(attachRequests > 0, 'the attached window really served the desk page');
+    const ownerTabs = attached.browser.contexts().flatMap((open) => open.pages());
+    assert.equal(ownerTabs.length, 1, 'attached mode opens no window of its own');
+    assert.equal(ownerTabs[0].url(), 'https://gmphub.github.io/jobpilot/', 'the JobPilot tab it found is the desk page');
+
+    // An employer form is opened as a new tab in the SAME browser, exactly as the desk bridge does.
+    const form = await deskContext.newPage();
+    assert.ok(
+      attached.browser.contexts().flatMap((open) => open.pages()).includes(form),
+      'the form is a tab of the attached browser, not of a window of its own'
+    );
+    const attachDir = mkdtempSync(join(receiptsDir, 'attach-'));
+    const attachReq = { ...req, id: randomUUID(), url: direct[0] };
+    const attachRun = submitSelected(
+      form,
+      attachReq,
+      attachDir,
+      async () => true,
+      { preparation: 9000, confirmation: 950, autoSubmit: false, humanWait: 1500 },
+      pdf
+    );
+    await waitReady(attachDir, attachReq.id);
+    const prepared = await attachRun;
+    assert.equal(prepared.result, 'blocked', prepared.message);
+    assert.match(prepared.message, /not submitted/, 'attached mode fills the form and stops before Submit');
+    assert.equal(attachSends, 0, 'no click on the final button');
+    assert.ok(
+      !readdirSync(attachDir).some((name) => name.endsWith('.attempt')),
+      'no attempt is locked before the owner clicks'
+    );
+    await form.close();
+
+    // The owner's window survives: a fresh CDP session still finds it, so the runner never closed it.
+    assert.ok(attached.browser.isConnected(), 'the attached browser is still connected');
+    const reopened = await attachToBrowser(attachEndpoint);
+    assert.ok(reopened, 'the window the owner signed into is still open and attachable');
+    assert.equal(reopened.context.pages().length, 1, 'only the desk tab is left in it');
+    await attached.browser.close();
+  } finally {
+    if (previousAutoSubmit === undefined) delete process.env.JOBPILOT_AUTO_SUBMIT;
+    else process.env.JOBPILOT_AUTO_SUBMIT = previousAutoSubmit;
+    if (previousEndpoint === undefined) delete process.env.JOBPILOT_CDP_ENDPOINT;
+    else process.env.JOBPILOT_CDP_ENDPOINT = previousEndpoint;
+    if (previousProfile === undefined) delete process.env.JOBPILOT_PROFILE;
+    else process.env.JOBPILOT_PROFILE = previousProfile;
+    ownerWindow.kill('SIGKILL');
+    rmSync(attachProfile, { recursive: true, force: true });
+    rmSync(receiptsDir, { recursive: true, force: true });
+  }
+  console.log('Attached mode: one window, forms as new tabs, stops at Submit, and the window stays open.');
 } finally {
   await browser.close();
   rmSync(dir, { recursive: true, force: true });

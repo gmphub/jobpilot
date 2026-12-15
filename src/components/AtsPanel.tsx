@@ -13,6 +13,10 @@ const COLOR = { pass: '#15803d', warn: '#b45309', fail: '#b91c1c' } as const;
 /**
  * Shows which CV the posting points to and why, audits the real PDF for what an ATS can read,
  * and offers the tailored one-column PDF where it is safe to generate.
+ *
+ * A job is optional: with one, the audit also checks the posting's keywords. Without one the
+ * mechanical checks still run and the panel says coverage was not checked — it never shows 0%
+ * as if a CV had failed.
  */
 export function AtsPanel({ job, cv }: { job?: Job; cv?: CVAsset }) {
   const cvs = useStore((state) => state.cvs);
@@ -28,9 +32,15 @@ export function AtsPanel({ job, cv }: { job?: Job; cv?: CVAsset }) {
     setBusy(true);
     try {
       const { downloadCv } = await import('../lib/cvStorage');
-      const { blob } = await downloadCv(cv);
+      const { blob, reason } = await downloadCv(cv);
       if (!blob) {
-        toast('This CV has no stored PDF on this device. Re-upload it or connect the CV folder.');
+        toast(
+          reason === 'folder-unavailable'
+            ? 'This CV lives in the CV folder, which is not connected on this device. Reconnect the folder (or grant it read access) to audit it.'
+            : reason === 'cloud-unavailable'
+              ? 'The cloud copy of this CV could not be downloaded. Sign in and try again.'
+              : 'This CV has no stored PDF on this device. Re-upload it and it will sync to every browser.'
+        );
         return;
       }
       setAudit(await auditPdfBytes(await blob.arrayBuffer(), posting));
@@ -51,6 +61,12 @@ export function AtsPanel({ job, cv }: { job?: Job; cv?: CVAsset }) {
   return (
     <div className="card card-pad mt-16">
       <div className="mono mb-16">ATS check</div>
+      {cv ? <p className="hint mb-8">{cv.label}</p> : null}
+      {!job && (
+        <p className="hint mb-8">
+          No posting to compare — keyword coverage is not checked. Open a role to check this CV against its wording.
+        </p>
+      )}
       {choice && (
         <p className="small">
           <strong>Best CV for this posting:</strong> {choice.reason}
@@ -87,10 +103,15 @@ export function AtsPanel({ job, cv }: { job?: Job; cv?: CVAsset }) {
               </li>
             ))}
           </ul>
-          {audit.coverage && (
+          {audit.coverage ? (
             <p className="small mt-8">
               <strong>Posting keywords found in this CV:</strong> {audit.coverage.matched.length} of {audit.coverage.matched.length + audit.coverage.missing.length}
               {audit.coverage.missing.length ? `. Missing: ${audit.coverage.missing.join(', ')}. Add one only where it is true.` : '.'}
+            </p>
+          ) : (
+            <p className="small mt-8 hint">
+              <strong>Posting keywords:</strong> not checked — no posting is open to compare against. The checks above
+              still ran on the real PDF.
             </p>
           )}
         </div>
