@@ -1,0 +1,79 @@
+name: Scan heartbeat
+
+# GitHub silently skips scheduled runs on a quiet repo (measured 2026-12-15 on this repo:
+# 5 scheduled runs in 66 h, worst gap 21 h 36 m), so the hourly `15 * * * *` "Job scan"
+# cron alone no longer guarantees a fresh feed. This heartbeat fires every 5 minutes and
+# dispatches the scan only when the published feed is older than 55 minutes. The repo is
+# public, so Actions minutes are free. See docs/notifications.md ("Scan heartbeat").
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch: # lets you test the heartbeat (and force a scan) right now
+
+permissions:
+  actions: write # dispatches the "Job scan" workflow
+  contents: read
+
+concurrency:
+  group: job-scan-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  heartbeat:
+    name: Check feed freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check whether the feed is fresh
+        id: fresh
+        env:
+          # Raw file on main; the scan publishes it there via its feed PR. Public repo,
+          # so no token is needed. A curl or parse failure leaves the output unset,
+          # which reads as stale below — a broken feed is never silent.
+          FEED_URL: https://raw.githubusercontent.com/${{ github.repository }}/main/public/automation/jobs.json
+        run: |
+          curl -fsS --max-time 30 "$FEED_URL" -o /tmp/jobs.json || true
+          node - <<'EOF'
+          const fs = require('fs');
+          let fresh = 'false';
+          let reason;
+          try {
+            const feed = JSON.parse(fs.readFileSync('/tmp/jobs.json', 'utf8'));
+            const generated = new Date(feed.generatedAt);
+            if (Number.isNaN(generated.getTime())) throw new Error('invalid generatedAt');
+            const ageMin = (Date.now() - generated.getTime()) / 60000;
+            // A future timestamp means the feed file is broken in some way; dispatch
+            // rather than trust it and stay silent.
+            fresh = ageMin >= 0 && ageMin <= 55 ? 'true' : 'false';
+            reason = `feed generatedAt ${ageMin.toFixed(1)} min ago`;
+          } catch (e) {
+            reason = `feed unreadable or invalid (${e.message}); treating as stale`;
+          }
+          console.log(reason);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `fresh=${fresh}\n`);
+          EOF
+
+      - name: Dispatch the scan when the feed is stale
+        # A custom if also runs after a failed freshness step (empty output != 'true'),
+        # so a crashed check still dispatches instead of going silent.
+        if: steps.fresh.outputs.fresh != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The scan's own concurrency group uses cancel-in-progress: true, so dispatching
+          # while a scan run is in flight would cancel it every 5 minutes and the feed
+          # would never finish updating. Never dispatch into a running or queued scan.
+          BUSY=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow job-scan.yml \
+            --status in_progress --json databaseId --jq 'length')
+          QUEUED=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow job-scan.yml \
+            --status queued --json databaseId --jq 'length')
+          if [ "$BUSY" != "0" ] || [ "$QUEUED" != "0" ]; then
+            echo "a Job scan run is already in progress/queued; nothing to do"
+            exit 0
+          fi
+          if ! gh workflow run "Job scan" --repo "$GITHUB_REPOSITORY" --ref main; then
+            echo "::error::failed to dispatch the Job scan workflow"
+            exit 1
+          fi
+          echo "feed was stale; dispatched the Job scan workflow"
