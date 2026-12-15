@@ -352,9 +352,6 @@ function Preview({ job, onDismiss, onNotRelevant, onApply }: { job: Job; onDismi
           Open workspace
         </Link>
         <NotRelevantMenu onSelect={onNotRelevant} />
-        <button className="btn btn-ghost btn-sm" onClick={onDismiss}>
-          Dismiss
-        </button>
       </div>
     </div>
   );

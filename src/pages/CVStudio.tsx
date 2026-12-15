@@ -301,14 +301,6 @@ export function CVStudio() {
           >
             <FileDown size={14} /> Save original PDF
           </button>
-          {(() => {
-            const chosen = preferredOriginalCv();
-            return chosen && hasOriginalBytes(chosen) ? (
-              <button className="btn btn-ghost" onClick={() => downloadOriginalCv(chosen)}>
-                <FileDown size={14} /> Download original
-              </button>
-            ) : null;
-          })()}
           <button className="btn" onClick={saveMaster} disabled={!dirty}>
             <Check size={14} /> Save master
           </button>

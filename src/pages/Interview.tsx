@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Copy, Download, FileDown } from 'lucide-react';
+import { Copy, FileDown } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { buildQuestionBank, buildStarStories, interviewScriptMarkdown, QUESTIONS_TO_ASK } from '../lib/interview';
-import { copyText, downloadText, escapeHtml, savePdf } from '../lib/export';
+import { copyText, escapeHtml, savePdf } from '../lib/export';
 import { toast } from '../components/Toast';
 import type { StarStory } from '../types';
 
@@ -79,9 +79,6 @@ export function Interview() {
         <div className="head-actions">
           <button className="btn btn-ghost" onClick={() => copyText(script).then(() => toast('Script copied'))} disabled={!job}>
             <Copy size={14} /> Copy script
-          </button>
-          <button className="btn btn-ghost" onClick={() => downloadText('interview-script.md', script, 'text/markdown')} disabled={!job}>
-            <Download size={14} /> Markdown
           </button>
           <button className="btn" onClick={saveScriptPdf} disabled={!job}>
             <FileDown size={14} /> Save PDF

@@ -245,9 +245,6 @@ export function Layout() {
                     </div>
                   )}
                   <div className="notification-actions">
-                    <button className="btn btn-ghost btn-sm" onClick={() => { setNotificationsOpen(false); void run(); }} disabled={busy}>
-                      {busy ? 'Scanning…' : 'Scan now'}
-                    </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => { setNotificationsOpen(false); navigate('/settings'); }}>
                       Source directory
                     </button>

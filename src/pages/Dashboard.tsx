@@ -273,14 +273,7 @@ export function Dashboard() {
                 boards are covered through the import flow and the scheduled workflow.
               </p>
             )}
-            <div className="row mt-16">
-              <button className="btn btn-ghost btn-sm" onClick={() => run()} disabled={busy}>
-                Scan now
-              </button>
-              <Link className="btn btn-ghost btn-sm" to="/automation">
-                Set up monitoring
-              </Link>
-            </div>
+            
           </div>
         </section>
       </div>
