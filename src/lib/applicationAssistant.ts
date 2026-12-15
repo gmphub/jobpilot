@@ -66,13 +66,19 @@ const RULE_CV_CATEGORY: Record<string, CVCategory> = {
   'language-ability': 'language-ability'
 };
 
-/** The uploaded CV that stands in for the built-in master placeholder. */
+/**
+ * The uploaded CV that stands in for the built-in master placeholder.
+ *
+ * Only a CV the owner flagged as master, made the default for LXD, or categorised as Learning Experience
+ * counts. There is deliberately no "first active CV" fallback: when the library holds no master at all the
+ * placeholder id stays unresolved and configuration validation reports it, instead of silently pointing
+ * every rule at an arbitrary CV.
+ */
 export function masterCvAsset(cvs: CVAsset[]): CVAsset | undefined {
   const active = cvs.filter((cv) => cv.active);
   return active.find((cv) => cv.isMaster)
     ?? active.find((cv) => cv.defaultForCategories.includes('lxd'))
-    ?? active.find((cv) => cv.category === 'lxd')
-    ?? active[0];
+    ?? active.find((cv) => cv.category === 'lxd');
 }
 
 /**
