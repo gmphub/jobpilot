@@ -24,3 +24,5 @@ description: Mandatory rule — a fix is not done until it is verified working i
 - Stale bundles are the #1 false-negative. Always verify which bundle the page runs (check the network tab / asset hash) after a deploy.
 - If verification is impossible from the agent side (e.g. requires the user's own browser), hand the user an exact 3-step check and state plainly that verification is pending — never imply success.
 - Applies on top of `cross-browser-app-audit` and `it-compiles ≠ it-works`: code review, tests and CI are prerequisites, never proof.
+
+Every check that is still owed is registered in `docs/visual-verification.md` (Date | Change | What must be seen | Status | Notes). Add a row the day a user-visible change merges; a row moves to DONE only with the date, the verifier, and what was actually seen — this file is the rule, that register is the ledger.
