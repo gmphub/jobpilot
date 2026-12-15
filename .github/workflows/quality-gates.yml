@@ -46,7 +46,7 @@ jobs:
         run: pnpm exec tsx scripts/test-logic.mts
 
       - name: Run relevance and persistence tests
-        run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts && pnpm exec tsx scripts/test-sync-tombstones.mts && pnpm exec tsx scripts/test-auto-draft.mts && pnpm exec tsx scripts/test-notify.mts
+        run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts && pnpm exec tsx scripts/test-sync-tombstones.mts && pnpm exec tsx scripts/test-auto-draft.mts && pnpm exec tsx scripts/test-cross-browser-autodraft.mts && pnpm exec tsx scripts/test-notify.mts
 
       - name: Run CV worker tests
         run: pnpm exec tsx scripts/test-cv-worker.mts

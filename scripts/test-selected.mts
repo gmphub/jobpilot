@@ -65,7 +65,30 @@ try {
   const raceUrl = 'https://jobs.lever.co/fixture/race/apply';
   let directSends = 0;
   let raceSends = 0;
+  let resumeSends = 0;
   const unexpected: string[] = [];
+  // LinkedIn "upload resume" steps: the resumes already saved on LinkedIn, named. Each scenario is
+  // its own posting, so an attempt lock is never shared between them.
+  const linkedinResume = (radios: string[]) => `<title>Learning Designer | Fixture Labs</title><h1>Learning Designer</h1><p>Fixture Labs</p>
+      <button onclick="this.hidden=true; document.querySelector('dialog').showModal()">Easy Apply</button>
+      <dialog aria-label="Apply to Fixture Labs">Apply to Fixture Labs<p>1/2 pages</p><p>Upload resume</p>${radios
+        .map((name) => `<label><input type="radio" name="resume" value="${name}"> ${name}</label>`)
+        .join('')}<button type="button" id="review" disabled>Review</button></dialog>
+      <script>
+      const d=document.querySelector('dialog');
+      d.querySelectorAll('input[type="radio"]').forEach(r=>r.addEventListener('change',()=>{document.getElementById('review').disabled=false}));
+      document.getElementById('review').onclick=()=>{
+        const picked=[...d.querySelectorAll('input[type="radio"]')].find(r=>r.checked).value;
+        d.innerHTML='Apply to Fixture Labs<p>Review your application</p><p>Test Person</p><p>person@fixture.invalid</p><p>'+picked+'</p><button>Submit application</button>';
+        d.querySelector('button').onclick=()=>{fetch('/linkedin-resume-send',{method:'POST'}).then(()=>d.innerHTML='Application submitted')};
+      };
+      </script>`;
+  const resumeSteps: { url: string; saved: string[] }[] = [
+    { url: 'https://www.linkedin.com/jobs/view/2101/', saved: ['Sample.pdf'] },
+    { url: 'https://www.linkedin.com/jobs/view/2102/', saved: ['sample .pdf', 'Other CV.pdf'] },
+    { url: 'https://www.linkedin.com/jobs/view/2103/', saved: ['Gian Mario Pintus CV.pdf'] },
+    { url: 'https://www.linkedin.com/jobs/view/2104/', saved: ['Gian Mario Pintus CV.pdf', 'Other CV.pdf'] }
+  ];
   await ctx.route('**/*', (route) => {
     const dest = route.request().url();
     if (dest === home)
@@ -102,6 +125,12 @@ try {
       <button type="submit">Submit application</button></form>
       <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/direct-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
       });
+    const resume = resumeSteps.find((step) => step.url === dest);
+    if (resume) return route.fulfill({ contentType: 'text/html', body: linkedinResume(resume.saved) });
+    if (new URL(dest).pathname === '/linkedin-resume-send' && route.request().method() === 'POST') {
+      resumeSends++;
+      return route.fulfill({ body: 'ok' });
+    }
     if (dest === raceUrl)
       return route.fulfill({
         contentType: 'text/html',
@@ -315,6 +344,78 @@ try {
   assert.equal(raceSends, 1, 'no duplicate send while an attempt is recorded');
   await racePage.close();
   console.log('Supervised mode: stops at the final button, records only the owner click, cancels cleanly.');
+
+  // ---- LinkedIn "upload resume": the saved resume is picked, never uploaded ----------------------
+  const resumeRun = async (step: { url: string; saved: string[] }) => {
+    const page = await ctx.newPage();
+    page.on('pageerror', (err) => console.error(err.message));
+    const lines: string[] = [];
+    const logged = console.log;
+    console.log = (...args: unknown[]) => void lines.push(args.map(String).join(' '));
+    try {
+      return {
+        receipt: await submitSelected(
+          page,
+          { ...req, id: randomUUID(), url: step.url },
+          mkdtempSync(join(dir, 'resume-')),
+          async () => true,
+          { preparation: 30000, confirmation: 950 },
+          pdf
+        ),
+        lines
+      };
+    } finally {
+      console.log = logged;
+      await page.close().catch(() => {});
+    }
+  };
+  const sentBefore = resumeSends;
+
+  // 1) A resume saved under the CV's exact name is picked exactly as before, with no substitution.
+  const exact = await resumeRun(resumeSteps[0]);
+  assert.equal(exact.receipt.result, 'confirmed', exact.receipt.message);
+  assert.equal(resumeSends, sentBefore + 1, 'the exact saved resume lets the application finish');
+  assert.deepEqual(
+    exact.lines.filter((line) => /saved resume/i.test(line)),
+    [],
+    'an exact match is never reported as a substitution'
+  );
+
+  // 2) A name that differs only in case, spaces and underscores is picked instead of stalling.
+  const normalised = await resumeRun(resumeSteps[1]);
+  assert.equal(normalised.receipt.result, 'confirmed', normalised.receipt.message);
+  assert.equal(resumeSends, sentBefore + 2, 'the normalised name lets the application finish');
+  assert.ok(
+    normalised.lines.some(
+      (line) => /Picked "sample \.pdf"/.test(line) && /case, spaces and underscores/.test(line)
+    ),
+    'the chosen resume and the reason are logged: ' + normalised.lines.join(' | ')
+  );
+
+  // 3) A single saved resume under an unrelated name is picked, and logged as such.
+  const onlyOne = await resumeRun(resumeSteps[2]);
+  assert.equal(onlyOne.receipt.result, 'confirmed', onlyOne.receipt.message);
+  assert.equal(resumeSends, sentBefore + 3, 'the only saved resume lets the application finish');
+  assert.ok(
+    onlyOne.lines.some((line) => /Picked "Gian Mario Pintus CV\.pdf"/.test(line) && /only resume/.test(line)),
+    'the chosen resume and the reason are logged: ' + onlyOne.lines.join(' | ')
+  );
+
+  // 4) Several differently named resumes and no match: the run stops with what to change, instead of
+  //    waiting out the preparation deadline and blaming the form.
+  const started = Date.now();
+  const blockedStep = await resumeRun(resumeSteps[3]);
+  assert.equal(blockedStep.receipt.result, 'blocked', blockedStep.receipt.message);
+  assert.match(blockedStep.receipt.message, /No saved resume on LinkedIn is named "Sample\.pdf"/);
+  assert.match(blockedStep.receipt.message, /rename the CV in JobPilot/i);
+  assert.match(blockedStep.receipt.message, /save this resume on LinkedIn/i);
+  assert.match(blockedStep.receipt.message, /nothing sent/i);
+  assert.ok(Date.now() - started < 15000, 'a step that can never advance is reported, not waited out');
+  assert.equal(resumeSends, sentBefore + 3, 'nothing is sent when no resume can be chosen');
+  console.log(
+    'LinkedIn resume step: exact name, normalised name, single saved resume, and a clear stop. ' +
+      normalised.lines.concat(onlyOne.lines).join(' | ')
+  );
   assert.deepEqual(unexpected, []);
   console.log('No implicit send, duplicate, retry or false Applied status. All traffic intercepted.');
 } finally {

@@ -8,6 +8,7 @@ import { toast } from '../components/Toast';
 import { tailorCV } from '../lib/tailoring';
 import { NotRelevantMenu } from '../components/NotRelevantMenu';
 import { reasonLabel } from '../lib/notRelevant';
+import { eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
 import type { JobStatus, NotRelevantReason } from '../types';
 import { daysAgo, stripHtml } from '../lib/text';
 import { competencyLevel } from '../components/JobRow';
@@ -46,6 +47,8 @@ export function JobDetail() {
     if (job.remoteScope === 'onsite') return 'On-site or hybrid — incompatible with a fully remote search.';
     return 'Remote status unclear — verify with the employer before investing time.';
   }, [job]);
+
+  const eligibility = useMemo(() => (job ? italyRemoteEligibility(job) : null), [job]);
 
   if (!job) {
     return (
@@ -295,6 +298,9 @@ export function JobDetail() {
 
           <div className="card card-pad mt-16">
             <div className="mono mb-16">Remote eligibility</div>
+            {eligibility && !eligibility.eligible ? (
+              <p className="small mb-16">Not eligible for remote work in Europe: {eligibilityExplanation(eligibility.reason)}</p>
+            ) : null}
             <p className="small mb-16">{scopeNote}</p>
             <p className="hint" style={{ fontStyle: 'italic' }}>
               “{stripHtml(job.remoteEvidence)}”

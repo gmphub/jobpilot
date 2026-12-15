@@ -9,6 +9,7 @@ import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from 
 import { confirmationEvidence, detectConfirmation } from '../runner/confirm.mts';
 import { applyOutcomeToBackup } from '../runner/outcome.mts';
 import { toIsoDate } from '../runner/widgets.mts';
+import { chooseSavedResume, waitMessage } from '../runner/selected.mts';
 import type { ApplicationDraft, CVAsset } from '../src/types';
 
 const cvs = [
@@ -143,6 +144,56 @@ assert.equal(looksLikeLoginWall('Create an account to apply'), true);
 assert.equal(looksLikeLoginWall('Sign in and upload your resume'), false, 'a real form is not a wall');
 assert.equal(looksLikeLoginWall('Learning Architect application'), false);
 
+// The human-wait receipt states the wait that actually applies, never a constant (#209).
+assert.equal(
+  waitMessage(1_800_000),
+  'Prepared, but not submitted within 30 minutes. Nothing was sent.',
+  'the default wait reads as before'
+);
+assert.equal(waitMessage(600_000), 'Prepared, but not submitted within 10 minutes. Nothing was sent.');
+assert.equal(
+  waitMessage(7_200_000),
+  'Prepared, but not submitted within 120 minutes. Nothing was sent.',
+  'a two-hour wait is not stated as 30 minutes'
+);
+assert.equal(waitMessage(90_000), 'Prepared, but not submitted within 2 minutes. Nothing was sent.', 'rounded, not truncated');
+assert.equal(
+  waitMessage(1500),
+  'Prepared, but not submitted within 1 minute. Nothing was sent.',
+  'a sub-minute wait is never stated as 0'
+);
+assert.equal(waitMessage(0), 'Prepared, but not submitted within 1 minute. Nothing was sent.');
+
+// The LinkedIn saved-resume pick (#210): the exact name first, then a normalised name, then a single
+// saved resume. Anything else stops the run, and no file is ever uploaded to LinkedIn.
+assert.deepEqual(
+  chooseSavedResume('Sample.pdf', [
+    { index: 0, name: 'Sample.pdf' },
+    { index: 1, name: 'Other CV.pdf' }
+  ]),
+  { kind: 'exact' },
+  'a resume saved under the exact name is used unchanged'
+);
+const normalised = chooseSavedResume('Sample_CV.pdf', [
+  { index: 0, name: 'sample cv.pdf' },
+  { index: 1, name: 'Other CV.pdf' }
+]);
+assert.equal(normalised.kind, 'substitute', 'case, spaces and underscores are ignored');
+assert.equal('resume' in normalised ? normalised.resume.index : -1, 0, 'the normalised name is preferred');
+assert.equal('why' in normalised ? normalised.resume.name : '', 'sample cv.pdf');
+const onlyOne = chooseSavedResume('Sample.pdf', [{ index: 0, name: 'Gian Mario Pintus CV.pdf' }]);
+assert.equal(onlyOne.kind, 'substitute', 'a single saved resume is the only unambiguous choice');
+assert.equal('why' in onlyOne ? onlyOne.why : '', 'the only resume saved on LinkedIn');
+const ambiguous = chooseSavedResume('Sample.pdf', [
+  { index: 0, name: 'Gian Mario Pintus CV.pdf' },
+  { index: 1, name: 'Other CV.pdf' }
+]);
+assert.equal(ambiguous.kind, 'blocked', 'several differently named resumes are never guessed between');
+assert.match('message' in ambiguous ? ambiguous.message : '', /named "Sample\.pdf"/);
+assert.match('message' in ambiguous ? ambiguous.message : '', /rename the CV in JobPilot/);
+assert.match('message' in ambiguous ? ambiguous.message : '', /save this resume on LinkedIn/);
+assert.equal(chooseSavedResume('Sample.pdf', []).kind, 'blocked', 'no saved resume at all also stops the run');
+
 assert.equal(hostOf('https://job-boards.greenhouse.io/codepath/jobs/1'), 'job-boards.greenhouse.io');
 assert.equal(hostOf('nonsense'), 'nonsense');
 const registry = upsertSiteEntry({}, { host: 'a.com', url: 'https://a.com', lastResult: 'filled', note: 'account x' });
@@ -152,4 +203,4 @@ assert.equal(mergedRegistry['a.com'].note, 'account x', 'note survives later run
 assert.equal(mergedRegistry['a.com'].lastResult, 'confirmed');
 assert.equal(registry['a.com'].lastResult, 'filled', 'registry input is not mutated');
 
-console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry.');
+console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry, human-wait message, LinkedIn saved-resume pick.');
