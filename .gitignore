@@ -7,3 +7,15 @@ tsconfig.tsbuildinfo
 .env.*
 !.env.example
 data/
+
+# Scratch and generated temp files: two-part suffixes (`*.tmp.*`) cover
+# one-off patcher/scratch scripts such as gen-ats.tmp.mts, which can carry
+# real personal data and must never be committable; `*.tmp` covers plain
+# temp files. Editor and merge leftovers (`*.bak`, `*.orig`, `*~`) and the
+# Wrangler local state dir (`.wrangler/`) are never source.
+*.tmp.*
+*.tmp
+*.bak
+*.orig
+*~
+.wrangler/
