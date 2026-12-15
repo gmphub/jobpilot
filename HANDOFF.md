@@ -1,6 +1,6 @@
 # GMP JobPilot — Co-master Agent Handoff
 
-**Updated:** 2026-12-13
+**Updated:** 2026-12-15
 **Repository:** `https://github.com/gmphub/jobpilot`
 **Live app:** https://gmphub.github.io/jobpilot/
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
@@ -368,3 +368,65 @@ The owner requested automatic sending after explicit job selection. Only a trust
 
 ### 2026-12-15 · Visual-verification register · docs/visual-verification.md
 Pending real-app checks are no longer scattered across PR descriptions and board comments. The register lists every user-visible merge that still owes an owner check, with the exact steps: the two-browser auto-draft round trip (#205/#213), one low-stakes "Prepare in Edge" application on the Lennar posting (#203/#217), and LinkedIn visible in dashboard/feed/Automations/Settings (#219/#220). The rule sits at the top of the file and is enforced by `skills/visual-verify/SKILL.md`: CI, tests and typecheck are prerequisites, never proof, and nothing moves to DONE without a date, a verifier, and what was actually seen. Work the top table before merging further visible changes.
+
+### 2026-12-15 · The 20-PR merge day: apply flow, digest, auto-draft guards, visibility, runner
+
+Twenty PRs merged to `main` today. Every merge commit below was verified present on `origin/main` (`git cat-file -e`, ancestor check) before this section was written. Grouped by theme:
+
+**Apply flow**
+
+- #203 (`19b6c50`) — CV chosen from the posting itself, ATS-safe tailored PDF, supervised final click: the runner fills and reviews, the owner clicks Submit, and the job moves to Applied only on the employer's confirmation. The merge plan and the two limits (master-CV-only tailoring, LinkedIn keeps its saved resume) are in `docs/pr-203-merge-plan.md`.
+- #217 (`23178a3`) — two #203 follow-ups: the master-CV guard no longer treats any active CV as the master (a library without a master sends the real unchanged PDF instead of a mislabelled tailored one), and closing the runner right after the final click is now reported `uncertain` with a reserved attempt, so it cannot become a duplicate application.
+
+**Notifications**
+
+- #204 (`a628b8d`) — the digest sends once a day against a stable snapshot instead of re-announcing the current feed, and the workflow survives step failures.
+- #216 (`a4a9629`) — the token-expiry label step gets its `GH_TOKEN`; it was failing without one.
+
+**Auto-draft**
+
+- #205 (`3f3a43b`) — a machine draft can no longer overwrite a cover letter the owner wrote; drafts are capped per UTC day.
+- #213 (`f5e0d5e`) — a short owner letter is no longer drafted over: a letter now counts as empty only when blank, or under 20 characters and an exact stub greeting, so a deliberate short letter survives.
+- #222 (`f984d2c`) — runtime cross-browser proof (`scripts/test-cross-browser-autodraft.mts`): two independent store instances over one shared workspace, five merge scenarios, plus a negative control that patches the ownership rule out and requires scenario D to fail. A broken merge path now fails CI instead of waiting for the owner's manual two-browser check.
+
+**CI / docs**
+
+- #206 (`41c8be6`) — CV-choice, ATS-audit and tailored-CV tests wired into the quality gate.
+- #215 (`4eb9085`) — gitignore temp/bak patterns; keeps the PR #203 merge plan.
+- #218 (`4f01516`) — `.gitignore` ignores `node_modules` as a name, not just a directory.
+- #221 (`ed7a2a2`) — `docs/visual-verification.md`: the register of visual checks still owed (see Pending below).
+
+**Visibility**
+
+- #219 (`36c72bf`) — LinkedIn gets its own source row in the dashboard; the feed source filter stops offering the dead "Scheduled feed" option.
+- #220 (`2839709`) — the LinkedIn alert importer is visible in Automations and Settings.
+- #226 (`dc0babd`) — a job the app hides now says why.
+
+**Runner**
+
+- #223 (`94a6f5f`) — Apply-page copy matches the supervised final click.
+- #224 (`7b0baf1`) — the launcher no longer needs pnpm: it runs `tsx` from `node_modules`, falls back to `npx --no-install`, and checks for Node, `node_modules` and Edge before starting.
+- #225 (`f078e7d`) — the human-wait timeout message is derived from the actual wait, and the runner stops stalling on LinkedIn resume-name matching.
+
+**Housekeeping**
+
+- #198 (`954bee4`) and #199 (`685829e`) — dependabot production and development dependency bumps.
+- #214 (`c0e8ba5`) — scheduled feed snapshot (the hourly scan also auto-merged #200 and #202 this morning).
+
+**Pending — not merged, not done**
+
+- Owner visual checks, all PENDING in `docs/visual-verification.md`, with the exact steps there:
+  - the two-browser auto-draft round trip (#205/#213);
+  - one low-stakes "Prepare in Edge" run on the Lennar posting (#203/#217);
+  - LinkedIn visible in dashboard, feed source filter, Automations and Settings (#219/#220) — until the parser is verified against real alert emails.
+- In flight as of this handoff — none merged, and no open PR as of writing:
+  - the Apply-page declutter PR;
+  - the runner's one-click CDP attach;
+  - the #211 ATS-auditor fix (issue #211 open: the audit is gated behind a selected job and is blind to folder-synced CVs).
+
+**Operational facts for a successor**
+
+- The digest runs hourly at :15 UTC (cron `15 * * * *`, `.github/workflows/job-scan.yml`) and sends at most once a day. The once-a-day gate is the committed `public/automation/last-digest.json`: restored into `data/` at run start, written by `notify.mjs`, re-committed by the publish step. A manual "Run workflow" always sends (`--force`).
+- The Gmail importer token is a 7-day Testing-mode refresh token, minted 2026-12-14 (`GMAIL_TOKEN_MINTED_ON=2026-12-14`), so it expires 2026-12-21. The hourly scan watches token age and, from 2 days before expiry, raises the `token-expiry` issue and warns through the digest channels; `invalid_grant` flips it to expired. Re-mint per `docs/linkedin-alerts.md`, then update the variable.
+- The runner needs its own throwaway browser profile at `~/.cache/jobpilot-playwright` (the default `--profile-dir`, `runner/README.md`); never point it at the owner's everyday profile.
+- The local machine has no pnpm. #224 made the runner launchers work without it; for local gates use the `node_modules/.bin` binaries or `npx`, or install pnpm first.
