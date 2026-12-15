@@ -258,6 +258,130 @@ export function ApplicationAssistant() {
     if (btn) btn.click();
   }
 
+  const { id = '' } = useParams();
+  const job = useStore((state) => state.jobs.find((item) => item.id === id));
+  const jobs = useStore((state) => state.jobs);
+  const profile = useStore((state) => state.profile);
+  const cvs = useStore((state) => state.cvs);
+  const rules = useStore((state) => state.applicationRules);
+  const applicationAssetConfig = useStore((state) => state.applicationAssetConfig);
+  const drafts = useStore((state) => state.applicationDrafts);
+  const createDraft = useStore((state) => state.createApplicationDraft);
+  const updateDraft = useStore((state) => state.updateApplicationDraft);
+  const markJobApplied = useStore((state) => state.markJobApplied);
+  const updateJob = useStore((state) => state.updateJob);
+  const draft = job ? drafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+  const selectedCv = cvs.find((cv) => cv.id === draft?.cvAssetId);
+
+  const timelineMarked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!job || draft) return;
+    createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs));
+    if (timelineMarked.current !== job.id && !job.timeline.some((event) => event.label === 'Application draft prepared')) {
+      timelineMarked.current = job.id;
+      updateJob(job.id, { timeline: [...job.timeline, timelineEvent(`draft:${job.id}`, 'Application draft prepared')] });
+    }
+  }, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, createDraft, updateJob]);
+
+  useEffect(() => {
+    if (!job || !draft) return;
+    const fresh = prepareApplicationDraft(job, profile, cvs, rules, draft, applicationAssetConfig, jobs);
+    if (!shouldRepointDraftCv(draft, cvs, fresh.cvAssetId)) return;
+    updateDraft(draft.id, { cvAssetId: fresh.cvAssetId });
+  }, [job, draft, cvs, profile, rules, applicationAssetConfig, jobs, updateDraft]);
+
+  const currentDraft = useMemo(() => job ? (draft ?? prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs)) : undefined, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs]);
+
+  if (!job || !currentDraft) return <div className="page"><p className="hint">This job is no longer available.</p><Link className="btn btn-ghost mt-16" to="/feed"><ArrowLeft size={14} /> Back to feed</Link></div>;
+  const locked = !!currentDraft.sendAttempt && currentDraft.sendAttempt.status !== 'blocked';
+  const activeJob = job;
+  const activeDraft = currentDraft;
+
+  function updateCheck(check: { key: string; status: string }, status: string) {
+    const checks = activeDraft.checks.map((item) => item.key === check.key ? { ...item, status } : item);
+    const blockers = checks.filter((item) => item.status === 'blocker').map((item) => item.detail);
+    const answers = activeDraft.answers;
+    const nextState = answers.every((answer) => !answer.requiresApproval || answer.approved) && checks.every((item) => item.status === 'pass' || !item.required) && blockers.length === 0 ? 'ready-for-approval' : 'needs-user-input';
+    updateDraft(activeDraft.id, { checks, blockers, state: nextState });
+  }
+
+  function downloadSelectedCv() {
+    if (!selectedCv?.localDataUrl) {
+      toast('The selected CV original is not available in this browser');
+      return;
+    }
+    downloadDataUrl(selectedCv.fileName ?? selectedCv.label, selectedCv.localDataUrl);
+    toast('Original CV downloaded for the ATS upload');
+  }
+
+  function recordSelfSubmission() {
+    markJobApplied(activeJob.id, { applicationUrl: activeJob.url });
+    const sent = markSubmissionSent(activeDraft);
+    if (sent !== activeDraft) updateDraft(sent.id, { state: sent.state, evidence: sent.evidence });
+  }
+
+  function answerOutcome(outcome: 'confirmed' | 'uncertain') {
+    const base = markSubmissionSent(activeDraft);
+    const next = markSubmissionOutcome(base, outcome, activeJob.url);
+    if (next === base) {
+      toast('This application already has a recorded outcome');
+      return;
+    }
+    updateDraft(next.id, { state: next.state, evidence: next.evidence });
+    updateJob(activeJob.id, { timeline: [...activeJob.timeline, timelineEvent(`submission-${outcome}`, outcome === 'confirmed' ? 'Submission confirmation seen by the owner' : 'Submission uncertain: no confirmation seen')] });
+    toast(outcome === 'confirmed' ? 'Application recorded and confirmed' : 'Application recorded · no confirmation · never retried automatically');
+  }
+
+  function openPreview() {
+    if (!activeJob.url) return;
+    if (activeDraft.blockers.length) {
+      toast('ATS preparation is blocked until the application configuration is corrected.');
+      return;
+    }
+    updateDraft(activeDraft.id, { state: 'prepared', evidence: [...activeDraft.evidence, { id: `browser:${Date.now()}`, kind: 'browser', label: 'ATS form opened for manual preparation', value: activeJob.url, source: 'browser', confidence: 'medium', capturedAt: new Date().toISOString() }] });
+    updateJob(activeJob.id, { timeline: [...activeJob.timeline, timelineEvent('browser-open', 'ATS form opened for manual preparation', activeJob.url)] });
+    window.open(activeJob.url, '_blank', 'noopener,noreferrer');
+    toast('ATS form opened. No submission was made.');
+  }
+
+  function approve() {
+    if (!draftReady(activeDraft)) return;
+    updateDraft(activeDraft.id, { state: 'approved', evidence: [...activeDraft.evidence, { id: `approval:${Date.now()}`, kind: 'decision', label: 'User approved this application draft', source: 'user-entered', confidence: 'high', capturedAt: new Date().toISOString() }] });
+    updateJob(activeJob.id, { timeline: [...activeJob.timeline, timelineEvent('draft-approved', 'Application preparation approved')] });
+    toast('Draft approved — Apply will open the form in Edge.');
+  }
+
+  function markUploadDone(uploadId: string) {
+    const next = markUploadUploaded(activeDraft, uploadId);
+    if (next === activeDraft) return;
+    updateDraft(next.id, { uploads: next.uploads, evidence: next.evidence });
+    updateJob(activeJob.id, { timeline: [...activeJob.timeline, timelineEvent('upload', 'Upload marked complete')] });
+    toast('Upload recorded');
+  }
+
+  function recordSelfSubmission() {
+    markJobApplied(activeJob.id, { applicationUrl: activeJob.url });
+    const sent = markSubmissionSent(activeDraft);
+    if (sent !== activeDraft) updateDraft(sent.id, { state: sent.state, evidence: sent.evidence });
+  }
+
+  function answerOutcome(outcome: 'confirmed' | 'uncertain') {
+    const base = markSubmissionSent(activeDraft);
+    const next = markSubmissionOutcome(base, outcome, activeJob.url);
+    if (next === base) {
+      toast('This application already has a recorded outcome');
+      return;
+    }
+    updateDraft(next.id, { state: next.state, evidence: next.evidence });
+    updateJob(activeJob.id, { timeline: [...activeJob.timeline, timelineEvent(`submission-${outcome}`, outcome === 'confirmed' ? 'Submission confirmation seen by the owner' : 'Submission uncertain: no confirmation seen')] });
+    toast(outcome === 'confirmed' ? 'Application recorded and confirmed' : 'Application recorded · no confirmation · never retried automatically');
+  }
+
+  async function triggerSend() {
+    const btn = document.querySelector('[data-jobpilot-send]') as HTMLButtonElement;
+    if (btn) btn.click();
+  }
+
   return <div className="page">
     <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="mono row" style={{ gap: 6, marginBottom: 20 }}><ArrowLeft size={12} /> Back to job</Link>
     <header className="page-head"><div><div className="eyebrow">Application Assistant</div><h1 className="page-title">Review before <em>anything is sent.</em></h1><p className="page-lede">You approve this application, not a blanket automation policy.</p></div></header>
