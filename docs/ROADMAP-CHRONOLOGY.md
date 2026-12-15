@@ -59,6 +59,26 @@ application runner. Dates are UTC days; one entry per phase, not per commit (see
   injects the autofill program, attaches the CV, reports filled/missing and stops before Submit.
 - Verified end-to-end on a real Greenhouse form (headless); unit checks wired into quality gates.
 
+## 2026-12-15 · Supervised apply flow, daily digest, auto-draft guards, visibility, runner
+
+- Apply flow (#203, #217): CV chosen from the posting, ATS-safe tailored PDF behind a real master-CV requirement,
+  supervised final click; the job moves to Applied only on the employer's confirmation.
+- Notifications (#204, #216): the digest sends once a day against a stable snapshot, the workflow survives step
+  failures, and the token-expiry label step gets its GH_TOKEN.
+- Auto-draft (#205, #213, #222): machine drafts never overwrite owner letters, any length; a runtime two-browser
+  test with a negative control now fails CI if the ownership rule breaks.
+- CI and docs (#206, #215, #218, #221): CV-choice/ATS/tailored tests wired into the quality gate, gitignore
+  hygiene, and a register of the visual checks still owed (`docs/visual-verification.md`).
+- Scan reliability (#227, later the same day): GitHub silently skips the hourly schedule on a quiet repo, so a
+  5-minute heartbeat dispatches the scan whenever the published feed is older than 55 minutes.
+- Visibility (#219, #220, #226): LinkedIn gets its own source row and importer surfaces in Automations/Settings;
+  a job the app hides says why.
+- Runner (#223, #224, #225): Apply-page copy matches the supervised click, the launcher no longer needs pnpm,
+  and the human-wait message and LinkedIn resume matching are fixed.
+- Housekeeping (#198/#199, #214): dependabot bumps and scheduled feed snapshots.
+- The 12-13/12-14 work (runner audit fixes, the sync handoff, the LinkedIn importer and the first digest, #197)
+  is recorded in `HANDOFF.md`; this chronology previously stopped at 12-12.
+
 ## What remains (tracked on the project board)
 
 - Browser/accessibility/print/PWA smoke coverage (#8, and #9 until it exists).
