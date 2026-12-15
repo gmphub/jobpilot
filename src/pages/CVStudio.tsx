@@ -275,7 +275,7 @@ export function CVStudio() {
         </div>
         <div className="head-actions">
           <button className="btn btn-ghost" onClick={() => copyText(cvText()).then(() => toast('CV copied'))}>
-            <Copy size={14} /> Copy
+            <Copy size={14} /> Copy master text
           </button>
           {cvs.length > 1 ? (
             <select className="select" value={saveFromCv ?? ''} onChange={(event) => setSaveFromCv(event.target.value || null)} title="Select CV to save">
@@ -297,14 +297,6 @@ export function CVStudio() {
           >
             <FileDown size={14} /> Save original PDF
           </button>
-          {(() => {
-            const chosen = preferredOriginalCv();
-            return chosen && hasOriginalBytes(chosen) ? (
-              <button className="btn btn-ghost" onClick={() => downloadOriginalCv(chosen)}>
-                <FileDown size={14} /> Download original
-              </button>
-            ) : null;
-          })()}
           <button className="btn" onClick={saveMaster} disabled={!dirty}>
             <Check size={14} /> Save master
           </button>
@@ -346,7 +338,6 @@ export function CVStudio() {
               <input id="cv-upload" className="hidden" type="file" accept=".pdf,.doc,.docx,.txt" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadCv(file); event.currentTarget.value = ''; }} />
               <div className="stack-sm mb-16">
                 {cvs.map((cv) => {
-                  const hasBytes = cv.localDataUrl || cv.storageUrl || cv.source === 'folder';
                   const isBuiltinMaster = cv.id === 'cv-master-default';
                   const badge = cv.source === 'folder' ? (
                     <span className="tag tag-tiny" style={{marginRight:4}}>folder</span>
@@ -365,7 +356,6 @@ export function CVStudio() {
                     </div>
                     <div className="row wrap" style={{marginTop:10}}>
                       <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
-                      {hasBytes && <button className="btn btn-ghost btn-sm" onClick={() => downloadOriginalCv(cv)}><FileDown size={12} /> Original</button>}
                       {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" onClick={() => setMaster(cv.id)}>Make master</button>}
                     </div>
                   </div>;
@@ -564,7 +554,7 @@ export function CVStudio() {
               <p className="hint">
                 Your profile syncs through Firebase. Keep a private backup from Settings before changing devices.
               </p>
-              <button className="btn btn-ghost btn-sm mt-16" onClick={() => downloadText('gmp-master-cv.txt', cvText())}>
+              <button className="btn btn-ghost btn-sm mt-16" onClick={() => downloadText('gmp-cv-text.txt', cvText())}>
                 <FileDown size={13} /> Download CV text
               </button>
             </div>
@@ -637,9 +627,6 @@ export function CVStudio() {
                     </>
                   ) : null}
                 </div>
-                <button className="btn mt-24" onClick={generate}>
-                  <Wand2 size={14} /> Generate tailored draft
-                </button>
               </div>
               <div className="card card-pad">
                 <div className="mono mb-16">How the tailoring works</div>
@@ -715,13 +702,7 @@ export function CVStudio() {
                   </div>
                   <div className="row mt-16">
                     <button className="btn btn-ghost btn-sm" onClick={() => copyText(cvText()).then(() => toast('Tailored CV copied'))}>
-                      <Copy size={12} /> Copy
-                    </button>
-                    <button className="btn btn-ghost btn-sm" onClick={() => {
-                      if (selectedCv && (selectedCv.localDataUrl || selectedCv.storageUrl || selectedCv.source === 'folder')) void downloadOriginalCv(selectedCv);
-                      else toast('No original PDF on this device — re-upload the CV once and it will sync to every browser');
-                    }}>
-                      <FileDown size={12} /> Save original PDF
+                      <Copy size={12} /> Copy tailored text
                     </button>
                   </div>
                 </div>
