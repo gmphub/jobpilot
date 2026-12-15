@@ -1,4 +1,5 @@
 import type { CVAsset } from '../types';
+import { readCvPdf } from './cvFolder';
 import { CV_WORKER_URL, cvAuthHeaders, fetchCvBinary } from './cvCloud';
 
 /**
@@ -7,6 +8,10 @@ import { CV_WORKER_URL, cvAuthHeaders, fetchCvBinary } from './cvCloud';
  * The Worker verifies the caller's Firebase ID token and keeps every object
  * under `cvs/{uid}/{fileName}`, so a CV uploaded in one browser is downloadable
  * in another with its original bytes and original name.
+ *
+ * `downloadCv` is the read side for every caller: it resolves whichever copy
+ * exists, including a folder-synced CV, whose bytes are read from the user's own
+ * disk instead of the cloud.
  */
 
 export async function uploadCv(cv: CVAsset, localDataUrl: string, fileName: string): Promise<string> {
@@ -30,21 +35,60 @@ export async function uploadCv(cv: CVAsset, localDataUrl: string, fileName: stri
   return payload.url;
 }
 
-export async function downloadCv(cv: CVAsset): Promise<{ ok: boolean; blob?: Blob }> {
-  if (!cv.localDataUrl && !cv.storageUrl) return { ok: false };
+/**
+ * Which copy of the original bytes a CV's library entry can reach, in the order
+ * `downloadCv` tries them.
+ *
+ * A folder-synced CV holds neither an in-browser data URL nor a cloud URL — the
+ * connected folder is its only source — so 'none' means the bytes genuinely are
+ * not reachable from this device, and the caller must say so instead of guessing.
+ */
+export type CvBytesSource = 'local' | 'cloud' | 'folder' | 'none';
+
+export function cvBytesSource(cv: CVAsset): CvBytesSource {
+  if (cv.localDataUrl) return 'local';
+  if (cv.storageUrl) return 'cloud';
+  if (cv.source === 'folder' && cv.fileName) return 'folder';
+  return 'none';
+}
+
+/**
+ * The bytes plus where they came from. `reason` is only set when `ok` is false,
+ * so a caller can tell the owner what to do instead of "not available".
+ */
+export interface CvDownload {
+  ok: boolean;
+  blob?: Blob;
+  source?: CvBytesSource;
+  reason?: 'cloud-unavailable' | 'folder-unavailable' | 'no-bytes';
+}
+
+export async function downloadCv(cv: CVAsset): Promise<CvDownload> {
+  const source = cvBytesSource(cv);
   // If we have localDataUrl, return it directly
-  if (cv.localDataUrl) return { ok: true, blob: dataUrlToBlob(cv.localDataUrl) };
+  if (source === 'local') return { ok: true, source, blob: dataUrlToBlob(cv.localDataUrl!) };
   // Otherwise fetch from cloud storage
-  if (cv.storageUrl) {
+  if (source === 'cloud') {
     try {
-      const response = await fetchCvBinary(cv.storageUrl);
-      if (!response.ok) return { ok: false };
-      return { ok: true, blob: await response.blob() };
+      const response = await fetchCvBinary(cv.storageUrl!);
+      if (!response.ok) return { ok: false, source, reason: 'cloud-unavailable' };
+      return { ok: true, source, blob: await response.blob() };
     } catch {
-      return { ok: false };
+      return { ok: false, source, reason: 'cloud-unavailable' };
     }
   }
-  return { ok: false };
+  // A folder CV lives on disk: read it straight from the connected folder, never
+  // through cloud storage, which never received a copy.
+  if (source === 'folder') {
+    try {
+      const file = await readCvPdf(cv.fileName!);
+      return { ok: true, source, blob: file };
+    } catch {
+      // Not connected, permission declined, or the file left the folder.
+      return { ok: false, source, reason: 'folder-unavailable' };
+    }
+  }
+  return { ok: false, source, reason: 'no-bytes' };
 }
 
 export async function deleteCvStorage(cv: CVAsset): Promise<void> {
