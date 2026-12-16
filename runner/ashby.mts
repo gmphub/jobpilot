@@ -42,9 +42,12 @@ export async function fillAshbyForm(
       const labelled = e.getAttribute('aria-label') || e.getAttribute('placeholder') || '';
       const ids = (e.getAttribute('aria-labelledby') || '').split(/\\s+/).filter(Boolean);
       const byId = ids.map((id) => document.getElementById(id)?.textContent || '').join(' ');
-      const label = e.labels ? Array.from(e.labels).map((x) => x.textContent || '').join(' ') : '';
-      const parent = e.closest('[data-testid], [class*="field"], [class*="Field"]')?.textContent || '';
-      return { type: e.type || e.tagName.toLowerCase(), name: e.name || '', id: e.id || '', text: [labelled, byId, label, parent].join(' ').replace(/\\s+/g, ' ').trim() };
+      const optionLabel = e.labels ? Array.from(e.labels).map((x) => x.textContent || '').join(' ') : '';
+      const group = e.closest('fieldset, [role="group"], [data-testid*="question"], [class*="Field-module"], [class*="field-container"]');
+      const legend = group?.querySelector('legend, [data-testid*="question-title"], [class*="question-title"]')?.textContent || '';
+      const parent = group?.textContent || '';
+      const text = [labelled, byId, legend, parent].join(' ').replace(/\\s+/g, ' ').trim();
+      return { type: e.type || e.tagName.toLowerCase(), name: e.name || '', id: e.id || '', text, optionText: optionLabel.replace(/\\s+/g, ' ').trim() };
     });
     const q = meta.text || meta.name || meta.id;
     const qn = norm(q);
@@ -75,11 +78,13 @@ export async function fillAshbyForm(
         const role = await control.getAttribute('role');
         if (type === 'checkbox' || type === 'radio') {
           const answer = norm(value);
-          const optionText = norm(meta.text);
-          if (optionText === answer || optionText.endsWith(` ${answer}`)) {
+          const optionText = norm(meta.optionText);
+          // Match the option label, never the whole fieldset text. Matching the fieldset
+          // made every radio look like the same answer and could check multiple options.
+          if (optionText && (optionText === answer || optionText.endsWith(` ${answer}`))) {
             if (!(await control.isChecked())) await control.check();
             result.filled.push(q);
-          } else result.warnings.push(`Answer did not exactly identify an option for ${q}`);
+          }
         } else if (role === 'combobox') {
           await control.click();
           const options = page.getByRole('option', { name: value, exact: true });

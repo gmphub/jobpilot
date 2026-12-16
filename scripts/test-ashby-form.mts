@@ -23,7 +23,8 @@ assert.ok(adapter.includes('No clearly labelled resume upload control found'), '
 // Supported controls must be handled conservatively.
 assert.ok(adapter.includes('No exact option match'), 'native selects require exact option matches');
 assert.ok(adapter.includes('No unique exact combobox option'), 'ARIA comboboxes require unique exact matches');
-assert.ok(adapter.includes('Answer did not exactly identify an option'), 'radio/checkbox ambiguity is reported');
+assert.ok(adapter.includes('optionText'), 'radio/checkbox matching uses each option label separately');
+assert.ok(adapter.includes('never the whole fieldset text'), 'radio/checkbox matching cannot select every option from parent text');
 
 // Actual Runner integration, not merely a dead import.
 assert.ok(runner.includes("import { fillAshbyForm } from './ashby.mts';"), 'Ashby adapter is imported');

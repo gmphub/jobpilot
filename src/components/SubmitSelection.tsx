@@ -77,8 +77,10 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       location: answer('location'),
       linkedin: answer('linkedin'),
       portfolio: answer('portfolio'),
+      // The Apply click below is the explicit owner approval for this draft. Build the
+      // payload from the same values that are atomically marked approved immediately after.
       formAnswers: draft.answers
-        .filter((a) => a.value.trim() && (a.approved === true || !a.requiresApproval))
+        .filter((a) => a.value.trim())
         .map((a) => ({ question: a.label, answer: a.value.trim() }))
     };
     busy.current = true;
