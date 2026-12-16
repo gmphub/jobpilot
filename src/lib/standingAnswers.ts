@@ -8,7 +8,8 @@ export const DEFAULT_STANDING_ANSWERS: StandingAnswers = {
   locationEligibility: 'pass',
   workAuthorisation: 'no',
   sponsorshipRequired: true,
-  salaryNotStated: 'proceed'
+  salaryNotStated: 'proceed',
+  availability: 'immediate'
 };
 
 export function standingAnswersOf(settings: Pick<Settings, 'standingAnswers'>): StandingAnswers {
@@ -17,7 +18,8 @@ export function standingAnswersOf(settings: Pick<Settings, 'standingAnswers'>): 
     locationEligibility: saved?.locationEligibility === 'blocker' ? 'blocker' : saved?.locationEligibility === 'ask' || saved?.locationEligibility === 'needs-input' ? 'ask' : 'pass',
     workAuthorisation: saved?.workAuthorisation === 'yes' || saved?.workAuthorisation === 'ask' ? saved.workAuthorisation : 'no',
     sponsorshipRequired: saved?.sponsorshipRequired === false ? false : true,
-    salaryNotStated: saved?.salaryNotStated === 'ask' ? 'ask' : 'proceed'
+    salaryNotStated: saved?.salaryNotStated === 'ask' ? 'ask' : 'proceed',
+    availability: saved?.availability === 'ask' ? 'ask' : 'immediate'
   };
 }
 

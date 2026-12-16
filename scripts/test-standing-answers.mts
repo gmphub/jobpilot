@@ -68,12 +68,20 @@ const checkOf = (draft: ApplicationDraft, key: ApplicationCheck['key']): Applica
 
 assert.deepEqual(standingAnswersOf({ standingAnswers: undefined }), DEFAULT_STANDING_ANSWERS, 'legacy settings without standingAnswers normalize to the documented defaults');
 assert.deepEqual(standingAnswersOf({}), DEFAULT_STANDING_ANSWERS, 'settings without the field normalize the same way as undefined');
-assert.deepEqual(DEFAULT_STANDING_ANSWERS, { locationEligibility: 'pass', workAuthorisation: 'no', sponsorshipRequired: true, salaryNotStated: 'proceed' }, 'the shipped defaults are the owner\'s own decisions');
+assert.deepEqual(DEFAULT_STANDING_ANSWERS, { locationEligibility: 'pass', workAuthorisation: 'no', sponsorshipRequired: true, salaryNotStated: 'proceed', availability: 'immediate' }, 'the shipped defaults are the owner\'s own decisions');
 assert.deepEqual(
-  standingAnswersOf({ standingAnswers: { locationEligibility: 'ask', workAuthorisation: 'yes', sponsorshipRequired: false, salaryNotStated: 'ask' } }),
-  { locationEligibility: 'ask', workAuthorisation: 'yes', sponsorshipRequired: false, salaryNotStated: 'ask' },
+  standingAnswersOf({ standingAnswers: { locationEligibility: 'ask', workAuthorisation: 'yes', sponsorshipRequired: false, salaryNotStated: 'ask', availability: 'ask' } }),
+  { locationEligibility: 'ask', workAuthorisation: 'yes', sponsorshipRequired: false, salaryNotStated: 'ask', availability: 'ask' },
   'a fully valid saved object passes through unchanged'
 );
+// Full availability: the availability check is resolved by the standing answer, and asking brings it back.
+const availabilityRules = [{ ...DEFAULT_APPLICATION_RULES[0], id: 'availability-rule', match: { titleAny: ['learning experience designer'] }, requiredChecks: ['availability'] as ApplicationCheck['key'][] }];
+const withAvailability = (availability: 'immediate' | 'ask'): ApplicationCheck =>
+  prepareApplicationDraft(job(), profile, cvs, availabilityRules, undefined, DEFAULT_APPLICATION_ASSET_CONFIG, [], { ...standing, availability })
+    .checks.find((item) => item.key === 'availability')!;
+assert.equal(withAvailability('immediate').status, 'pass', 'full availability resolves the availability check');
+assert.match(withAvailability('immediate').detail, /available to start immediately/, 'the resolved check explains the standing answer');
+assert.equal(withAvailability('ask').status, 'needs-user-input', 'asking brings the availability question back');
 assert.deepEqual(
   standingAnswersOf({ standingAnswers: { locationEligibility: 'bogus', workAuthorisation: 7, sponsorshipRequired: 'x', salaryNotStated: null } as never }),
   DEFAULT_STANDING_ANSWERS,
@@ -81,7 +89,7 @@ assert.deepEqual(
 );
 assert.deepEqual(
   standingAnswersOf({ standingAnswers: { locationEligibility: 'pass' } as unknown as StandingAnswers }),
-  { locationEligibility: 'pass', workAuthorisation: 'no', sponsorshipRequired: true, salaryNotStated: 'proceed' },
+  { locationEligibility: 'pass', workAuthorisation: 'no', sponsorshipRequired: true, salaryNotStated: 'proceed', availability: 'immediate' },
   'a partial legacy standingAnswers object is coerced field by field, never thrown on'
 );
 assert.equal(standingAnswersOf({ standingAnswers: { locationEligibility: 'needs-input', workAuthorisation: 'ask', sponsorshipRequired: true } }).locationEligibility, 'ask', "the pre-rework spelling 'needs-input' normalizes to 'ask'");
