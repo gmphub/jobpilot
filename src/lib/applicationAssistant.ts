@@ -277,7 +277,9 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
         'location',
         'Location eligibility',
         limited ? 'blocker' : open && !resolvedByOwner ? 'needs-user-input' : 'pass',
-        job.remoteScope === 'worldwide'
+        standing?.locationEligibility === 'blocker'
+          ? 'Your saved location setting blocks application preparation. Update Standing answers in Settings to change it.'
+          : job.remoteScope === 'worldwide'
           ? 'Worldwide remote scope is compatible with the current search.'
           : resolvedByOwner
             ? `Remote-scoped posting; your standing answer is that these are eligible. ${job.remoteEvidence}`.trim()
