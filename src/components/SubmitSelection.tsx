@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { selectionBlock, type Selection } from '../lib/selectedSubmission';
 import { posting } from '../lib/posting';
-import { timelineEvent } from '../lib/applicationAssistant';
 import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName, toBase64 } from '../lib/tailoredCv';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
@@ -50,9 +49,8 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     };
     busy.current = true;
     try {
-      // One click is the approval. It is recorded, not skipped: answers approved, state, evidence and timeline.
+      // One click is the approval. It is recorded, not skipped: answers approved, state and an evidence record on the draft.
       const approvedAt = new Date().toISOString();
-      useStore.getState().updateJob(job.id, { timeline: [...job.timeline, timelineEvent(`draft-approved:${request.id}`, 'Application approved by clicking Apply')] });
       useStore.getState().updateApplicationDraft(draft.id, {
         state: 'approved',
         answers: draft.answers.map((a) => ({ ...a, approved: true })),
