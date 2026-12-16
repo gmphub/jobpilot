@@ -28,6 +28,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-12-16 | Application-specific employer answers — this PR | Save exact answers for a fixture or owner-approved role, reload and verify persistence; in the dedicated runner verify matching answers are filled and review occurs before submission. | PENDING | Do not submit a live application without explicit authorization. Lever support only; unmatched questions remain for review. |
 | 2026-12-16 | Explicit manual job import — this PR | Import a deliberate override for an older relevance exclusion; verify it opens, survives reload and preserves other jobs and feedback. | PENDING | Use a safe fixture or an explicitly approved live job; never submit without authorization. |
 | 2026-12-16 | Firestore sync size recovery — this PR | Confirm the signed-in workspace reaches Synced, survives reload and retains notes, drafts and saved jobs. | PENDING | Prior SYNC ERROR reported workspace too large; a local export was saved before changes. |
 | 2026-12-16 | One-button Apply and standing answers — PR #236 | In the runner window, inspect a suitable job, confirm standing answers and the displayed runner mode, and verify Apply opens the form and stops before submission in supervised mode. Do not submit without explicit authorization. | PENDING | Requires live signed-in runner and owner-authorized interaction; automated tests do not establish live behavior. |

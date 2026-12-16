@@ -178,3 +178,10 @@ assert.equal(lean[0].coverLetter, 'owner letter');
 assert.deepEqual(lean[0].timeline, preservedJob.timeline);
 assert.deepEqual(lean[1].score, largeScore);
 assert.equal(preservedJob.score, largeScore, 'sync projection must not mutate local data');
+
+// Explicit employer answers are user data and survive backup and an older cloud draft.
+const answered = { ...draft, formAnswers: [{ id: 'answer:1', question: 'Work location?', answer: 'Europe' }], updatedAt: later };
+useStore.setState({ applicationDrafts: { [draft.id]: answered } });
+useStore.getState().mergeRemoteState({ applicationDrafts: { [draft.id]: { ...draft, updatedAt: earlier } } });
+assert.deepEqual(useStore.getState().applicationDrafts[draft.id].formAnswers, answered.formAnswers);
+assert.deepEqual(buildBackupPayload({ sync: true }).applicationDrafts[draft.id].formAnswers, answered.formAnswers);

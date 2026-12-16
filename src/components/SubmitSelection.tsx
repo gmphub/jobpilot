@@ -48,7 +48,8 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       phone: answer('phone'),
       location: answer('location'),
       linkedin: answer('linkedin'),
-      portfolio: answer('portfolio')
+      portfolio: answer('portfolio'),
+      formAnswers: draft.formAnswers ?? []
     };
     busy.current = true;
     try {

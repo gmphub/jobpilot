@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { posting } from '../src/lib/posting';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
+import { fillExplicitLeverAnswers } from './explicitAnswers.mts';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fieldsFromProfile } from './input.mts';
 import { clickNext } from './apply.mts';
@@ -242,6 +243,24 @@ export async function submitSelected(
       }
       const formText = norm(await scope.innerText());
       if (linkedIn && !formText.includes('apply to ' + norm(s.company))) continue;
+      // A Lever posting commonly has a separate /apply page. Follow only a unique
+      // same-posting employer link after checking the title and employer above.
+      if (target.site === 'lever' && !/\/apply\/?$/.test(new URL(page.url()).pathname) &&
+          !(await scope.locator('input[type=email]:visible').count())) {
+        const links = await scope.getByRole('link', { name: /^apply for this job$/i }).all();
+        const candidates = new Set<string>();
+        for (const link of links) {
+          if (!(await link.isVisible())) continue;
+          const href = await link.getAttribute('href');
+          if (!href) continue;
+          const destination = new URL(href, page.url());
+          if (destination.origin === new URL(s.url).origin && /\/apply\/?$/.test(destination.pathname) && posting(destination.href)?.key === target.key) candidates.add(destination.href);
+        }
+        if (candidates.size === 1 && await stillSelected()) {
+          await page.goto([...candidates][0], { waitUntil: 'domcontentloaded', timeout: 45000 });
+        }
+        continue;
+      }
       if (
         (await scope.locator('iframe[title*="challenge" i]:visible, [data-sitekey]:visible').count()) &&
         !(await scope
@@ -301,6 +320,9 @@ export async function submitSelected(
             }
           }
         }
+      }
+      if (target.site === 'lever' && s.formAnswers?.length) {
+        await fillExplicitLeverAnswers(scope, s.formAnswers);
       }
       const submit = scope.getByRole('button', { name: finalLabel }).filter({ visible: true });
       const count = await submit.count();

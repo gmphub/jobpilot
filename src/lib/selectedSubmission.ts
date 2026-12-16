@@ -16,6 +16,7 @@ export interface Selection {
   location?: string;
   linkedin?: string;
   portfolio?: string;
+  formAnswers?: { question: string; answer: string }[];
 }
 
 export type Receipt = {

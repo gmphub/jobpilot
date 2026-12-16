@@ -6,6 +6,8 @@
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
 
+> **2026-12-16 — employer answers:** This branch adds per-application question/answer entries and exact-match Lever filling, plus safe navigation from a Lever listing to its application. No sensitive values are hardcoded. Tests use intercepted fixtures. Live runner verification and the explicitly authorized Superside submission remain pending; do not retry an uncertain submission.
+
 > **2026-12-16 — manual import:** Explicit import of an excluded Superside role vanished; this change preserves earlier relevance feedback while allowing an explicit later import and preventing the import from re-filtering unrelated jobs. The selected runner now receives the approved profile location, LinkedIn and portfolio alongside existing contact fields; intercepted form tests passed. Automated and emulator tests passed; visual live verification pending. Superside has a prepared form and requires attachment / explicit owner answers.
 
 > **2026-12-16 — sync size recovery:** Edge reported workspace too large. A local backup was exported; the cloud holds additional jobs, so none were deleted. The sync projection omits only recalculable scores for jobs explicitly excluded by feedback. Confirm live sync and reload before closing the board item.

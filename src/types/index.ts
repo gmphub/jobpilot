@@ -193,6 +193,8 @@ export interface ApplicationDraft {
   cvAssetId?: string;
   selectedCoverLetterId?: string;
   coverLetter?: string;
+  /** Explicit answers scoped to this application, matched to exact employer questions. */
+  formAnswers?: { id: string; question: string; answer: string }[];
   answers: ApplicationAnswer[];
   checks: ApplicationCheck[];
   decision: ApplicationDecision;

@@ -59,7 +59,7 @@ try {
   let clicks = 0,
     confirm = true;
   const direct = [
-    'https://jobs.lever.co/fixture/abc/apply',
+    'https://jobs.lever.co/fixture/abc',
     'https://job-boards.greenhouse.io/fixture/jobs/123',
     'https://jobs.ashbyhq.com/fixture/abc/application'
   ];
@@ -120,11 +120,13 @@ try {
       clicks++;
       return route.fulfill({ body: 'ok' });
     }
-    if (direct.includes(dest))
+    if (dest === direct[0]) return route.fulfill({ contentType: 'text/html', body: '<h1>Learning Designer</h1><p>Fixture Labs</p><a href="/fixture/abc/apply">Apply for this job</a><a href="/fixture/abc/apply">Apply for this job</a>' });
+    if (direct.includes(dest) || dest === direct[0] + '/apply')
       return route.fulfill({
         contentType: 'text/html',
         body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
       <form><label>Full name<input name="name" required></label><input type="email" required><label>Current location<input name="location" required></label><label>LinkedIn URL<input name="linkedin" required></label><label>Portfolio URL<input name="portfolio" required></label><input type="file" name="resume" required>
+      ${dest.includes('lever.co') ? '<div><div class="application-label"><div class="text">Work location?</div></div><div class="application-field"><label><input type="radio" name="work" value="Europe" required>Europe</label><label><input type="radio" name="work" value="US" required>US</label></div></div>' : ''}
       <button type="submit">Submit application</button></form>
       <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/direct-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
       });
@@ -208,7 +210,8 @@ try {
     name: 'Test Person',
     email: 'person@fixture.invalid',
     phone: '',
-    location: 'Sennori, Italy', linkedin: 'https://linkedin.com/in/fixture', portfolio: 'https://example.org/portfolio'
+    location: 'Sennori, Italy', linkedin: 'https://linkedin.com/in/fixture', portfolio: 'https://example.org/portfolio',
+    formAnswers: [{ question: 'Work location?', answer: 'Europe' }]
   };
   const page = await ctx.newPage();
   const run = (directory: string) =>
