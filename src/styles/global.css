@@ -152,6 +152,16 @@ ol {
   letter-spacing: -0.02em;
 }
 
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  display: inline-block;
+  margin-right: 6px;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+
 .brand-mark .dot {
   width: 7px;
   height: 7px;
