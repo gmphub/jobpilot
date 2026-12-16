@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T02:55:35.301Z",
-  "count": 52,
+  "generatedAt": "2026-12-16T08:10:43.731Z",
+  "count": 51,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -16,7 +16,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 10
+      "count": 9
     },
     {
       "name": "We Work Remotely",
@@ -45,7 +45,7 @@
       "description": "CodePath is the largest educator of college computer science students in the country. We have trained 50,000+ students from 1,000+ universities, and our alumni work at more than 4,000 companies. Our partners include Amazon, Google, and Microsoft. After nearly a decade training technical talent, we just launched Claude Corps, a $150M initiative with Anthropic, building one of the most ambitious AI workforce programs in the world.\n\n Role Details \n\n Location: Remote, United States \n Role type: Full-time \n Reporting to: Chief Product Officer \n Total compensation: $185,000 to $265,000\n\n About the role \n\n Learning is CodePath's intelligence. Our Learning team decides what effective learning looks like and proves it, and our Delivery team runs it at scale. You design how learning works here and prove every program follows the design.\n\n Today our best programs depend on a few exceptional people. Quality varies by instructor, we do not yet assess every learner at entry and exit, and we cannot yet show which skills raise a graduate's earnings. A first version of the skills framework exists. Your first year leans toward AI programs, and your framework has to work across AI models, because our partners use different ones.\n\n This is a builder seat. You will build the first versions of assessments and learning experiences yourself, test them with learners, and hand the ones that work to engineering for production. We want you to chart a path beyond CodePath's own programs, to a standard that other organizations adopt and certify against.\n\n We want you to chart the path beyond the classrooms we run: millions of learners taught by faculty and partners we train, in classrooms we never enter, at the same quality.\n\n What you'll do \n\n \n• Take the AI skills framework from first version to assessments running with a live cohort in your first 90 days\n\n• Extend the framework to technical, career, and durable skills, with proficiency levels and an assessment for every skill\n\n• Build the personalized learning model that speeds mastery by skipping what each person already knows and putting the most critical skill gaps first\n\n• Design the next programs end to end with our Product and Delivery teams, starting with new partner programs and AI fluency courses for majors beyond computer science\n\n• Prototype AI-native learning experiences that go beyond chatbots, test them with learners, and write the specs engineering builds from: assessments, a record of each learner's skills, and personalization rules\n\n• Set how we select, train, observe, and certify instructors, including partner faculty who teach CodePath courses on their own campuses, so a partner runs a program from your design without CodePath staff in the room\n\n• Write the dosage model for our AI fellowship: what each component contributes, the minimum effective dose, and the evidence\n\n• Decide what we launch, rebuild, and retire, with owners and dates\n\n• Raise completion, job placement, and graduate earnings while enrollment grows\n\n \n Who you are \n\n You validate by building. You may call yourself a product engineer, a learning engineer, or a founder. You have owned a product or program and its numbers, and you can show what changed because you were there. If you did not come up through education technology or academia, tell us what we would get instead. We hire for top 1% proficiency, not years of experience.\n\n Required \n\n \n• You started or ran a product or program that changed what people can do, and owned its outcome numbers for tens of thousands of people or more, in more than one kind of environment. At least one was a fast, product-led organization that held itself to evidence\n\n• You built a product that measured people in new ways and adapted to each person from their own data. People reached the goal in less time, and you can show the behavior change\n\n• You designed a skills framework and assessments that predicted real performance, someone else can verify the prediction, and teams you did no",
       "remoteScope": "worldwide",
       "remoteEvidence": "work from anywhere",
-      "score": 90,
+      "score": 89,
       "verdict": "Strong fit — worth tailoring today",
       "matchedKeywords": [
         "Learning experience design",
@@ -1069,31 +1069,6 @@
         "AI-assisted learning",
         "learning",
         "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "jobicy:168154",
-      "source": "Jobicy",
-      "title": "Director, Revenue Enablement",
-      "company": "Tailscale",
-      "location": "Canada",
-      "url": "https://jobicy.com/jobs/168154-director-revenue-enablement-3",
-      "postedAt": "2026-12-09T08:01:24+00:00",
-      "tags": [
-        "Sales",
-        "Full-Time"
-      ],
-      "description": "Thank you for considering Tailscale . If this job description resonates with you, please apply. Frequently cited statistics show that people who identify with historically marginalized groups are likely to apply to jobs only if they meet 100% of the qualifications. We encourage you to help us break that statistic! \n\n About Tailscale \n\n Tailscale is making safe connection effortless by delivering software that makes it easy to securely interconnect people and their devices, no matter where they are. From hobbyists to multinational corporations, teams of every size use Tailscale each day to protect their networks, share access to internal tools, and more. We're building a future for the Internet that's easy, sensible, and safe, like it used to be. Founded in 2019 and fully distributed, we're backed by Accel, CRV, Insight, Heavybit, and Uncork Capital.\n\n About the Role\n\n We're looking for a Director of Revenue Enablement to lead and scale our enablement function as Tailscale enters its next phase of growth. You'll own the strategy, team, and systems that help our revenue organization ramp faster, develop deep technical and commercial expertise, and consistently deliver exceptional customer experiences.\n\n This is an opportunity to build a world-class enablement function at a high-growth, product-led company. You'll partner closely with Sales, Customer Engineering, Customer Success, Product, Marketing, and Revenue Operations to ensure our customer-facing teams have the knowledge, skills, and tools to effectively engage technical buyers, communicate the value of Tailscale's platform, and drive meaningful customer outcomes.\n\n We're looking for someone who thinks beyond traditional training programs. As AI transforms how teams learn, engage customers, and work, you'll define the next generation of enablement at Tailscale, building scalable, AI-powered systems that accelerate productivity, deepen technical expertise, and keep pace with our rapidly evolving product and GTM motions.\n\n The ideal candidate combines strategic leadership, strong commercial instincts, technical aptitude, and a builder's mentality. You've successfully scaled enablement in a high-growth environment, understand what great customer-facing execution looks like across both sales and technical roles, and are energized by rethinking how enablement operates.\n\n Key Responsibilities\n\n Build and Lead Revenue Enablement \n\n \n• Define and execute a multi-quarter enablement strategy aligned with Tailscale's revenue priorities and growth objectives.\n\n• Build, lead, and develop a high-performing enablement team, establishing scalable processes, clear priorities, and accountability.\n\n• Serve as a strategic advisor to revenue leadership, identifying capability gaps and connecting enablement investments to measurable business outcomes.\n\n• Build scalable enablement systems that support rapid headcount growth, increasing product complexity, and the evolving needs of our customer-facing organization.\n\n \n Accelerate Onboarding and Continuous Development \n\n \n• Own role-based onboarding and ongoing development across Sales, Sales Development, Customer Engineering, Customer Success, and other revenue-facing teams.\n\n• Build scalable learning paths, competency frameworks, and certifications that accelerate ramp time and drive continuous skill development.\n\n• Partner with frontline managers to establish coaching frameworks and reinforce learning through everyday workflows.\n\n \n Drive Sales and Technical Excellence \n\n \n• Develop programs that strengthen sales execution, including discovery, value selling, competitive positioning, negotiation, and account development.\n\n• Partner with technical leaders to build enablement programs covering product architecture, technical discovery, solution design, demonstrations, and proof-of-concept execution.\n\n• Establish role-specific proficiency standards, playbooks, and certifications that improve commercial and technical effectiveness across the custome",
-      "remoteScope": "onsite",
-      "remoteEvidence": "In person",
-      "score": 64,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Facilitation",
-        "Onboarding",
-        "customer"
       ],
       "missingKeywords": []
     },
