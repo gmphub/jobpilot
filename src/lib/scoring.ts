@@ -64,6 +64,10 @@ export type EligibilityReason =
 const COUNTRY_LIMIT_PATTERN = /(us only|usa only|united states only|u\.s\. only|canada only|uk only|united kingdom only|india only|australia only|residents of the united states|must be located in|based in the (us|usa|united states|canada|india|australia|uk|united kingdom)|remote in (the )?(us|usa|united states|canada|india|australia|uk|united kingdom)|remote\s*[([-]\s*(us|usa|u\.s\.|united states)\b|(us|usa|u\.s\.)\s*[-)]?\s*remote\b)/i;
 const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
+// A posting located in a non-European country is not reachable from Italy, even when it only says
+// "Remote": a bare "USA" location is as decisive as "US only". Explicit worldwide/Europe wording wins.
+const NON_EUROPE_COUNTRY_LOCATION = /\b(usa|u\.s\.a?\.?|united states|canada|india|australia|united kingdom|uk)\b/i;
+const WORLDWIDE_HINT = /worldwide|anywhere in the world|work from anywhere|global|international/i;
 
 function countryLimitReason(matched: string): EligibilityReason {
   if (/us\b|usa|u\.s\.|united states/.test(matched)) return 'country-limited: US only';
@@ -92,6 +96,11 @@ export function italyRemoteEligibility(
   const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${job.remoteEvidence}`);
   const countryLimit = COUNTRY_LIMIT_PATTERN.exec(text);
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
+
+  // Located outside Europe and nothing says it is open worldwide or to Europe: not for you.
+  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && NON_EUROPE_COUNTRY_LOCATION.test(normalize(job.location ?? ''))) {
+    return { eligible: false, reason: countryLimitReason(normalize(job.location ?? '')) };
+  }
 
   if (job.remoteScope === 'region') {
     return EUROPE_HINT.test(text)

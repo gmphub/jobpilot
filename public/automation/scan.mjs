@@ -205,6 +205,15 @@ function detectScope(text, location = '') {
     return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
   }
 
+  // Located outside Europe with no worldwide/Europe wording: country-limited, even for a bare "USA".
+  if (
+    !/\b(europe|european|emea|eu)\b/.test(haystack) &&
+    !/\b(worldwide|global|international)\b/.test(haystack) &&
+    /\b(usa|u\.s\.a?\.?|united states|canada|india|australia|united kingdom|uk)\b/.test(location.toLowerCase())
+  ) {
+    return { scope: 'country', evidence: `Location outside Europe: ${location}.` };
+  }
+
   if (/\bremote\b/.test(haystack)) {
     return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
   }
