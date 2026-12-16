@@ -1,10 +1,14 @@
 # GMP JobPilot — Co-master Agent Handoff
 
-**Updated:** 2026-12-15
+**Updated:** 2026-12-16
 **Repository:** `https://github.com/gmphub/jobpilot`
 **Live app:** https://gmphub.github.io/jobpilot/
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
+
+> **2026-12-16 — sync size recovery:** Edge reported workspace too large. A local backup was exported; the cloud holds additional jobs, so none were deleted. The sync projection omits only recalculable scores for jobs explicitly excluded by feedback. Confirm live sync and reload before closing the board item.
+
+> **2026-12-16 — PR #236:** Reconciled standing-answer implementations, retained legacy location restrictions, showed the actual runner mode, and added standing-answer tests to CI. Live supervised Apply verification is pending in `docs/visual-verification.md`; never submit without explicit authorization. Rise remains deferred.
 
 > **2026-12-09 handoff — external review + platform work (Inkling, OpenCode session):**
 > PRs #38, #44–#55 merged (PRs #39–#46 are Dependabot). Summary:
@@ -367,7 +371,7 @@ An authenticated six-page Easy Apply test stalled after Work experience because 
 The owner requested automatic sending after explicit job selection. Only a trusted Select & submit click in the dedicated runner desk grants it. No previously saved or prepared job is selected. Rise stays deferred. Test against intercepted browser fixtures only. The new test exercises actual Application Assistant and Pipeline components, durable reservation, receipt handling, duplicate blocking, reload and unknown outcomes. Supported hosts still require a matching form and reliable confirmation. No live application was sent for development.
 
 ### 2026-12-15 · Visual-verification register · docs/visual-verification.md
-Pending real-app checks are no longer scattered across PR descriptions and board comments. The register lists every user-visible merge that still owes an owner check, with the exact steps: the two-browser auto-draft round trip (#205/#213), one low-stakes "Prepare in Edge" application on the Lennar posting (#203/#217), and LinkedIn visible in dashboard/feed/Automations/Settings (#219/#220). The rule sits at the top of the file and is enforced by `skills/visual-verify/SKILL.md`: CI, tests and typecheck are prerequisites, never proof, and nothing moves to DONE without a date, a verifier, and what was actually seen. Work the top table before merging further visible changes.
+Pending real-app checks are no longer scattered across PR descriptions and board comments. The register lists every user-visible merge that still owes an owner check, with the exact steps: the two-browser auto-draft round trip (#205/#213), one low-stakes "Apply" application on the Lennar posting (#203/#217), and LinkedIn visible in dashboard/feed/Automations/Settings (#219/#220). The rule sits at the top of the file and is enforced by `skills/visual-verify/SKILL.md`: CI, tests and typecheck are prerequisites, never proof, and nothing moves to DONE without a date, a verifier, and what was actually seen. Work the top table before merging further visible changes.
 
 ### 2026-12-15 · The 20-PR merge day: apply flow, digest, auto-draft guards, visibility, runner
 
@@ -418,7 +422,7 @@ Twenty PRs merged to `main` today. Every merge commit below was verified present
 
 - Owner visual checks, all PENDING in `docs/visual-verification.md`, with the exact steps there:
   - the two-browser auto-draft round trip (#205/#213);
-  - one low-stakes "Prepare in Edge" run on the Lennar posting (#203/#217);
+  - one low-stakes "Apply" run on the Lennar posting (#203/#217);
   - LinkedIn visible in dashboard, feed source filter, Automations and Settings (#219/#220) — until the parser is verified against real alert emails.
 - In flight as of this handoff — none merged, and no open PR as of writing:
   - the Apply-page declutter PR;

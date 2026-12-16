@@ -170,7 +170,7 @@ async function saveWorkspace(user: User): Promise<void> {
     const remote = snapshot.exists() ? validateRemoteState(snapshot.data()) : undefined;
     if (snapshot.exists() && !remote) throw new Error('Firebase workspace has an unsupported or malformed version');
     const merged = mergeSyncPayload(local, remote);
-    const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? []) };
+    const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? [], (merged.irrelevantFeedback ?? []).map((item) => item.jobId)) };
     if (remote && comparableWorkspace(lean) === comparableWorkspace(remote)) return;
     if (new TextEncoder().encode(JSON.stringify(lean)).byteLength > 900 * 1024) {
       throw new Error('Firebase workspace is too large to sync; remove large notes or CV text before retrying');

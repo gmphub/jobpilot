@@ -193,7 +193,8 @@ const defaultSettings: Settings = {
   standingAnswers: {
     locationEligibility: 'pass',
     workAuthorisation: 'no',
-    sponsorshipRequired: true
+    sponsorshipRequired: true,
+    salaryNotStated: 'proceed'
   }
 };
 
