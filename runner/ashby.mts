@@ -46,17 +46,22 @@ export async function fillAshbyForm(
       const group = e.closest('fieldset, [role="group"], [data-testid*="question"], [class*="Field-module"], [class*="field-container"]');
       const legend = group?.querySelector('legend, [data-testid*="question-title"], [class*="question-title"]')?.textContent || '';
       const parent = group?.textContent || '';
-      const text = [labelled, byId, legend, parent].join(' ').replace(/\\s+/g, ' ').trim();
+      // Native Ashby fields often expose their question only through an associated <label>.
+      // Keep that label in the question text, with name/id as reliable fallbacks.
+      const text = [labelled, byId, optionLabel, legend, parent, e.name, e.id]
+        .filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim();
       return { type: e.type || e.tagName.toLowerCase(), name: e.name || '', id: e.id || '', text, optionText: optionLabel.replace(/\\s+/g, ' ').trim() };
     });
-    const q = meta.text || meta.name || meta.id;
+    // Some ATS forms (and our Ashby fixture) render an email input without an associated
+    // label, name or id. Preserve its semantic type so the identity mapper still fills it.
+    const q = meta.text || meta.name || meta.id || meta.type;
     const qn = norm(q);
     if (!qn || /resume|curriculum vitae|cv upload|cover letter/.test(qn)) continue;
     let value: string | undefined;
-    if (/email/.test(qn)) value = identity.email;
-    else if (/preferred name|legal first and last name|full name|your name/.test(qn)) value = identity.name;
-    else if (/phone number|mobile|telephone/.test(qn)) value = identity.phone;
-    else if (/linkedin profile/.test(qn)) value = identity.linkedin;
+    if (meta.type === 'email' || /email address|email/.test(qn)) value = identity.email;
+    else if (/preferred name|legal first and last name|full name|your name|^name$/.test(qn)) value = identity.name;
+    else if (meta.type === 'tel' || /phone number|mobile|telephone/.test(qn)) value = identity.phone;
+    else if (/linkedin/.test(qn)) value = identity.linkedin;
     else if (/portfolio|personal website/.test(qn)) value = identity.portfolio;
     else if (/^location$|current location|where.*located/.test(qn)) value = identity.location;
     value ??= explicitAnswer(q, answers);
