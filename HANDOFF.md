@@ -1,10 +1,12 @@
 # GMP JobPilot — Co-master Agent Handoff
 
-**Updated:** 2026-12-15
+**Updated:** 2026-12-16
 **Repository:** `https://github.com/gmphub/jobpilot`
 **Live app:** https://gmphub.github.io/jobpilot/
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
+
+> **2026-12-16 — PR #236:** Reconciled standing-answer implementations, retained legacy location restrictions, showed the actual runner mode, and added standing-answer tests to CI. Live supervised Apply verification is pending in `docs/visual-verification.md`; never submit without explicit authorization. Rise remains deferred.
 
 > **2026-12-09 handoff — external review + platform work (Inkling, OpenCode session):**
 > PRs #38, #44–#55 merged (PRs #39–#46 are Dependabot). Summary:
