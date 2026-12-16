@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { useStore } from '../src/store/useStore.ts';
-import { buildBackupPayload } from '../src/lib/backup.ts';
+import { buildBackupPayload, leanJobsForSync } from '../src/lib/backup.ts';
 import type { Job } from '../src/types/index.ts';
 
 const job = (overrides: Partial<Job> = {}): Job => ({
@@ -166,3 +166,15 @@ useStore.getState().mergeRemoteState({
 assert.equal(useStore.getState().cvs[0].fileName, 'latest.pdf');
 assert.equal(useStore.getState().applicationDrafts[draft.id].state, 'submission-uncertain');
 console.log('sync merge checks passed');
+
+// Excluded source scores are expendable computed data, while user content must survive.
+const largeScore = { total: 70, components: [{ reason: 'x'.repeat(2000) }] };
+const preservedJob = { id: 'excluded', description: 'source text', score: largeScore, notes: 'owner note', coverLetter: 'owner letter', timeline: [{ id: 'event' }] };
+const untouchedJob = { ...preservedJob, id: 'active' };
+const lean = leanJobsForSync([preservedJob, untouchedJob], ['excluded']);
+assert.equal(lean[0].score, undefined);
+assert.equal(lean[0].notes, 'owner note');
+assert.equal(lean[0].coverLetter, 'owner letter');
+assert.deepEqual(lean[0].timeline, preservedJob.timeline);
+assert.deepEqual(lean[1].score, largeScore);
+assert.equal(preservedJob.score, largeScore, 'sync projection must not mutate local data');
