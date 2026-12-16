@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T08:10:43.731Z",
-  "count": 51,
+  "generatedAt": "2026-12-16T14:15:43.890Z",
+  "count": 50,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -16,7 +16,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 9
+      "count": 8
     },
     {
       "name": "We Work Remotely",
@@ -1073,6 +1073,46 @@
       "missingKeywords": []
     },
     {
+      "id": "jobicy:169290",
+      "source": "Jobicy",
+      "title": "Instructional Designer, Learning & Development",
+      "company": "Vonage",
+      "location": "Poland",
+      "url": "https://jobicy.com/jobs/169290-instructional-designer-learning-development",
+      "postedAt": "2026-12-16T09:36:25+00:00",
+      "tags": [
+        "Education & E-learning",
+        "Full-Time"
+      ],
+      "description": "Join Vonage and help us innovate cloud communications for businesses worldwide! \n\n Why this role matters:\n\n Organization Excellence partners with business leaders to transform culture and build thriving teams. We assess capability requirements, identify gaps, and develop learning solutions for individuals, teams, and the wider organization. As an Instructional Designer, you’ll support learning and development initiatives across diverse functions and help Vonage employees build their capabilities and reach their potential.\n\n Your key responsibilities:\n\n \n• Partner with subject matter experts across functions to understand business objectives, identify capability gaps, and establish learning objectives\n\n• Design, develop, and deliver engaging learning experiences that address identified needs and support business priorities\n\n• Create courses and learning solutions using a range of instructional methods, including individual and group training, demonstrations, meetings, and workshops\n\n• Facilitate learning as an instructor, designer, business partner, and internal consultant\n\n• Manage projects through the full design lifecycle, from needs analysis through design and development\n\n• Oversee off-the-shelf e-learning courses; recommend learning paths, identify compliance courses, and coordinate with the LMS Administrator on course imports and communications\n\n• Evaluate learning through feedback, surveys, and completion reports; update materials and programs based on results\n\n• Monitor and test online courses and materials in the LMS, and support administrators in investigating course design and delivery issues\n\n• Keep up with emerging instructional technologies and recommend ways to improve the learning experience\n\n• Support organization development projects, remote new-hire orientation, and creative or presentation-material needs for the CHRO and HR leadership team.\n\n \n What you’ll bring:\n\n Required:\n\n \n• 3-4 years of experience in Learning & Development, Organizational Effectiveness, or a related field\n\n• 3-4 years of experience in e-learning design and development, graphic design, or related work, including developing e-learning content in Articulate or a similar tool\n\n• Working knowledge of a learning management system, ideally Degreed\n\n• Knowledge of human behavior, adult learning theory, and factors that influence effective learning outcomes\n\n• Experience analyzing training needs, developing training plans, and translating learning needs into effective learning solutions\n\n• Strong English communication, facilitation, and presentation skills\n\n• Experience with video and image editing, plus rapid e-learning tools such as Articulate, Camtasia, or Captivate.\n\n \n Experience we consider a plus:\n\n \n• Experience designing and delivering learning across classroom, in-person, virtual, and web-based formats\n\n• Experience providing learning and development thought leadership to clients, managers, and other stakeholders\n\n• Strong creative thinking and attention to detail.\n\n \n How you’ll benefit:\n\n \n• Medical insurance through Allianz\n\n• Life insurance through Uniqa\n\n• Glasses reimbursement\n\n• MyBenefit cafeteria\n\n• Discretionary Time Off and Volunteer Time.\n\n \n Additional benefits and perks will be shared and discussed with you by the recruiter during the interview process.\n\n #LI-KF1\n\n There’s no perfect candidate. You don't need all the preferred qualifications to make a valuable impact on our team. Our employees and customers come from diverse backgrounds, so if you're passionate about what you could achieve at Vonage, we'd love to hear from you.\n\n To learn how we process your personal data during the recruitment process, please refer to our Privacy Notice . \n\n Who we are: \n\n Vonage is a global cloud communications leader. And your talent will further help brands - such as Airbnb, Viber, WhatsApp, and Snapchat - accelerate their digital transformation through our fully programmable-based unified communications, contact center solutions, a",
+      "remoteScope": "onsite",
+      "remoteEvidence": "In person",
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Learning experience design",
+        "Adult learning",
+        "Bloom taxonomy",
+        "Curriculum design",
+        "Adobe Captivate",
+        "Camtasia",
+        "LMS",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "Facilitation",
+        "learning",
+        "design",
+        "instructional",
+        "designer",
+        "training",
+        "articulate"
+      ],
+      "missingKeywords": [
+        "Needs analysis"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/product-ux-ui-design-expert-ai-training-evaluation",
       "source": "Himalayas",
       "title": "Product & UX/UI Design Expert — AI Training & Evaluation",
@@ -1130,70 +1170,6 @@
         "design"
       ],
       "missingKeywords": []
-    },
-    {
-      "id": "jobicy:168185",
-      "source": "Jobicy",
-      "title": "Global Sales Enablement Specialist",
-      "company": "Docplanner",
-      "location": "Spain",
-      "url": "https://jobicy.com/jobs/168185-global-sales-enablement-specialist",
-      "postedAt": "2026-12-09T11:24:58+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "Company Description \n\n At Docplanner Group, we’re on a mission to help people live longer, healthier lives. As the world’s largest healthcare platform, each month, we connect 24 million patients with 280k doctors across 13 countries (through brands like ZnanyLekarz, Doctoralia, MioDottore, DoktorTakvimi, and jameda). Our marketplaces, SaaS and AI tools simplify daily tasks and help doctors, clinics and hospitals work more efficiently, so they can focus on what really matters: caring for their patients.\n\n Learn more about our products here: pro.doctoralia.es \n\n Why join us? \n\n 📊 Real impact – We help doctors help patients. Your work truly makes a difference.\n\n 📈 At scale, yet agile – 3,000+ employees, but still fast, flexible, and hands-on.\n\n ✨ Shape the future, sustain growth – Make a difference now and build for long-term success.\n\n Job Description \n\n We are looking for a Global Sales Enablement Specialist to join our Global Sales team. In this role, you will help build the global sales training that every market uses, including onboarding and training in DPLearn and own the call quality method so every market measures calls the same way.\n\n The goal: new reps sell sooner, and existing reps improve on the skills where their calls are weak. Programs and onboarding come first, conversation intelligence second. The role has no direct reports. It works through the Local Sales Enablement Specialists, who report functionally to the Global Sales Enablement department.\n\n How will you make an impact? \n\n Sales Learning & Development \n\n \n• \n New joiner onboarding. Builds global onboarding paths per business line in DPLearn, once and in English. Markets adapt them locally. Role play runs as AI scenarios in DPLearn.\n\n• \n Training for existing teams. Reads the Harmony trends across markets and builds global training on sales methodology, objection handling and the call criteria that score low.\n\n• \n DPLearn. All material lives in DPLearn: course structure, AI tutor context, and the completion and quiz data that comes back.\n\n• \n Local rollout. Supports each market while it adapts the material. Checks that the local version is built, that courses are completed, and that every new material is rolled out.\n\n \n Call quality (QA) \n\n \n• \n Scorecard design. Designs the scorecards: what is scored, the weights and the win rate method, per market and business line.\n\n• \n Findings review. Reviews the findings projects the markets run, and every global scorecard adapted in a country.\n\n• \n Harmony adoption. Drives the use of Harmony in every market. Syncs with the Global Sales Project Manager to check that new platform features are built for what sales enablement needs.\n\n• \n Harmony in the CRM. Defines where Harmony insights are needed in Salesforce, in fields and in team leaders' dashboards, and builds the Harmony projects and insights that feed them. The Global Sales Project Manager delivers the integration.\n\n• \n Team and calendar changes. Applies in Harmony the team and calendar changes that Local Sales Enablement reports, from HiBob teams and DP Meet calendars.\n\n \n Decision rights \n\n \n• \n Global course structure and content: the Specialist decides.\n\n• \n Local changes to courses and scorecards, inside the governance rules: the Specialist approves.\n\n• \n Priority of bugs and requests raised to the Global Sales Project Manager: the Specialist decides.\n\n• \n The governance rules: the hiring manager decides.\n\n• \n What is scored, the weights and the win rate method: the Specialist proposes, the hiring manager approves.\n\n• \n New global scorecards: the Specialist proposes, the hiring manager approves.\n\n• \n Harmony operations in each market (findings requests and scorecard translation): the Local Sales Enablement Specialist.\n\n \n In the operating rhythm \n\n \n• \n Country working calls, every two weeks , with each market's enablement contact. Takes them over from the hiring manager.\n\n• \n Enablement gathering, monthly: presents deliveries and priorities with the hiri",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "global team",
-      "score": 63,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "Assessment design",
-        "AI-assisted learning",
-        "Learning analytics",
-        "Localisation",
-        "Onboarding",
-        "local",
-        "training",
-        "onboarding"
-      ],
-      "missingKeywords": [
-        "Project management"
-      ]
-    },
-    {
-      "id": "jobicy:168191",
-      "source": "Jobicy",
-      "title": "Sales Enablement Manager - Mexico",
-      "company": "JumpCloud",
-      "location": "Mexico",
-      "url": "https://jobicy.com/jobs/168191-sales-enablement-manager-mexico",
-      "postedAt": "2026-12-09T11:26:12+00:00",
-      "tags": [
-        "Sales",
-        "Full-Time"
-      ],
-      "description": "All roles at JumpCloud ® are Remote unless otherwise specified in the Job Description. \n\n About JumpCloud®\n\n JumpCloud® is the AI-powered unified IT management platform designed to secure the modern workforce. By consolidating identity, device, and access management, JumpCloud provides intelligent, secure IT that scales from human users to autonomous AI agents. We help organizations around the globe eliminate complexity and turn AI risk into an optimized advantage, ensuring the right people and agents have secure access to the right resources at all times.\n\n JumpCloud is Intelligent, Secure IT. \n\n Role Overview\n\n The Sales Enablement Manager will play a pivotal role in transforming JumpCloud’s revenue organization from episodic training to continuous, real-world deal acceleration. Reporting to the Sales Enablement leadership team, you will independently own and scale core enablement programs across our North America and Mexico Go-To-Market (GTM) teams.\n\n In this high-autonomy builder role, you will establish repeatable enablement processes, diagnose seller performance gaps, and drive commercial execution across pipeline generation, product release readiness, and partner execution. You will partner directly with frontline sales leaders to facilitate live deal clinics, reinforce field execution, and embed generative AI workflows into everyday seller habits.\n\n Key Responsibilities & Critical Subtasks\n\n \n• \n Program Architecture & Process Definition \n\n• \n Design and scale modular, practical B2B SaaS enablement programs, playbooks, role-play simulations, and live deal application exercises rooted in adult learning methodologies.\n\n• \n Define and document repeatable enablement processes and operational frameworks that increase team bandwidth and ensure consistent execution across North America and Mexico.\n\n• \n Commercial, Product, & Partner Enablement \n\n• \n Drive field readiness across key revenue motions, including pipeline generation, commercial execution, partner enablement, and product release readiness.\n\n• \n Partner closely with Product Marketing, Channel/Partner teams, and RevOps to translate product launches and GTM priorities into actionable seller playbooks and talk tracks.\n\n• \n High-Impact Facilitation & Deal Clinics \n\n• \n Confidently facilitate interactive workshops, skill-building sessions, and live deal clinics tailored to quota-carrying sellers across North America and Mexico.\n\n• \n Build trusted relationships with frontline sales managers and establish practical coaching cadences so skills are actively reinforced on live deals.\n\n• \n Performance Consulting & Needs Assessment \n\n• \n Diagnose seller performance gaps using win/loss trends, CRM pipeline metrics, conversation intelligence insights, and discovery interviews with sales leaders and reps.\n\n• \n Measure enablement impact through project-driven milestones, seller adoption, and deal progression metrics.\n\n• \n AI Enablement & Workflow Automation \n\n• \n Pilot and operationalize generative AI tools (e.g., automated call summaries, account/deal prep, AI role-play coaching) to streamline seller workflows and accelerate enablement content creation.\n\n \n Functional Skills Needed\n\n \n• \n Proven experience building and owning internal B2B SaaS sales enablement programs from needs analysis through delivery and reinforcement.\n\n• \n Deep grounding in adult learning methodologies and instructional design, with a strong portfolio of past training decks, facilitator guides, or enablement playbooks.\n\n• \n Strong facilitation presence with the confidence to lead live workshops, executive stakeholder conversations, and deal clinics with quota-carrying sellers.\n\n• \n Analytical mindset with the ability to use CRM data, win/loss insights, and call intelligence to diagnose skill gaps and measure program impact.\n\n• \n Hands-on experience embedding generative AI tools into sales or enablement workflows.\n\n• \n High-autonomy, process-oriented self-starter who thrives in a fast-paced, deadline-driven e",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "remote first",
-      "score": 63,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "Instructional design",
-        "Adult learning",
-        "Assessment design",
-        "AI-assisted learning",
-        "Learning analytics",
-        "Stakeholder management",
-        "Facilitation",
-        "Customer education",
-        "access",
-        "training"
-      ],
-      "missingKeywords": [
-        "Needs analysis"
-      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/ai-training-python-coding-specialist",
