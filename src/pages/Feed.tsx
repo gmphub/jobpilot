@@ -49,6 +49,9 @@ export function Feed() {
     ) ?? [])
   );
   const [showClosed, setShowClosed] = useState(false);
+  // Off by default: country-limited postings (e.g. "Remote (USA)") are hidden like any other
+  // non-eligible remote. Turn this on to deliberately look at one anyway.
+  const [showLimited, setShowLimited] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -86,7 +89,10 @@ export function Feed() {
     const q = query.trim().toLowerCase();
     const list = jobs.filter((job) => {
       if (job.active === false) return false;
-      if (!isItalyEligibleRemote(job)) return false;
+      if (!isItalyEligibleRemote(job)) {
+        const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
+        if (!showLimited || !countryLimited) return false;
+      }
       if (isExcludedByProfile(job, profile)) return false;
       if (isExcludedByFeedback(job, irrelevantFeedback)) return false;
       if (isPipelineJob(job)) return false;
@@ -104,7 +110,7 @@ export function Feed() {
         ? (b.score?.total ?? 0) - (a.score?.total ?? 0)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
-  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, seniority, settings.includeUnknownRemote]);
+  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote]);
 
   const toggleSelect = (id: string) => {
     setSelected((current) => {
@@ -217,6 +223,9 @@ export function Feed() {
         </div>
         <button className={`chip ${showClosed ? 'on' : ''}`} onClick={() => setShowClosed((value) => !value)}>
           <SlidersHorizontal size={11} /> Show closed & dismissed
+        </button>
+        <button className={`chip ${showLimited ? 'on' : ''}`} onClick={() => setShowLimited((value) => !value)} title="Postings limited to a country outside Europe, e.g. Remote (USA)">
+          <SlidersHorizontal size={11} /> Show country-limited
         </button>
       </div>
 
