@@ -126,7 +126,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       ) : !attempt || attempt.status === 'blocked' ? (
         <>
           <p className="hint mt-8">
-            Apply opens the form in your Edge window, fills it and stops before Submit — you review and click Submit yourself.
+            {applyMessage}
           </p>
           {!connected && (
             <p className="small mt-8">
