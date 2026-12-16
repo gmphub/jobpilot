@@ -13,6 +13,9 @@ export interface Selection {
   name: string;
   email: string;
   phone: string;
+  location?: string;
+  linkedin?: string;
+  portfolio?: string;
 }
 
 export type Receipt = {

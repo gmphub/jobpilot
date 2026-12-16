@@ -153,16 +153,17 @@ export function titleSignalsForFeedback(title: string): string[] {
 }
 
 export function isExcludedByFeedback(
-  job: Pick<Job, 'id' | 'title' | 'company'>,
+  job: Pick<Job, 'id' | 'title' | 'company' | 'manualImportAt'>,
   feedback: RelevanceFeedback[]
 ): boolean {
   const company = normalize(job.company);
   const title = normalize(job.title);
   return feedback.some(
     (item) =>
-      item.jobId === job.id ||
+      (!job.manualImportAt || (item.createdAt ?? '') >= job.manualImportAt) &&
+      (item.jobId === job.id ||
       (normalize(item.company) === company && normalize(item.title) === title) ||
-      (item.titleSignals ?? []).some((signal) => includesPhrase(title, signal))
+      (item.titleSignals ?? []).some((signal) => includesPhrase(title, signal)))
   );
 }
 

@@ -386,6 +386,7 @@ function ImportJobModal({
       id,
       source: form.source || 'Manual import',
       externalId: id,
+      manualImportAt: new Date().toISOString(),
       title: form.title.trim(),
       company: form.company.trim() || 'Unknown company',
       location: form.location.trim() || 'Remote',
