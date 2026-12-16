@@ -27,6 +27,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 ## Register
 
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
+| 2026-12-16 | CV-library Audit CV auto-run — PR #248 | Hard-refresh the live app; open CV Studio; click Audit CV on each of the three CV cards. Must be seen: an immediate Auditing PDF… state, followed by the actual ATS score and parsing checks; no second click is needed. Use Run audit again to repeat. | PENDING | CI proves the trigger and parser fixture only; owner must confirm the deployed app and each production PDF. |
 | 2026-12-16 | CV cloud integrity and status | In CV Studio, confirm each existing CV's cloud status; run Verify cloud or Retry cloud upload; require byte-exact verification where a local source exists; sign in on a second browser and download the original PDF. | PENDING | Do not delete/re-upload existing CVs before this check. Cloud upload is not considered successful until read-back matches. |
 | --- | --- | --- | --- | --- |
 | 2026-12-16 | Explicit manual job import — this PR | Import a deliberate override for an older relevance exclusion; verify it opens, survives reload and preserves other jobs and feedback. | PENDING | Use a safe fixture or an explicitly approved live job; never submit without authorization. |

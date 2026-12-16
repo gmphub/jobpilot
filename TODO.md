@@ -80,3 +80,15 @@ Items 1–10 are implemented and verified with the typecheck, logic, relevance-f
 - [x] Show local-only/cloud-error/legacy-cloud states and provide per-CV retry/verify actions.
 - [x] Add byte-integrity regression tests to CI.
 - [ ] Owner verifies all existing CVs in CV Studio and confirms second-browser download.
+
+
+## 15. ATS audit button and application URL follow-through
+
+- [x] Make CV-library Audit CV open the ATS panel and automatically audit the selected PDF.
+- [x] Show an audit-in-progress state and allow an explicit rerun.
+- [x] Add a regression test for the automatic audit trigger to required CI.
+- [ ] Merge and deploy PR #248; owner confirms the score/checklist appears after clicking Audit CV in the live app.
+- [ ] Merge/reconcile PR #246 so the employer ATS URL, not the job-board source URL, is passed through the runner and preserved in Firebase sync.
+- [ ] Reconcile PR #242 and PR #243 together. Preserve PR #243's external-agent branch unchanged; validate exact per-application answers alongside approved standing answers.
+- [ ] Verify the three existing CVs against production R2 objects and download each original from a second browser. Do not create duplicates.
+- [ ] Complete supervised live runner verification on a safe test/owner-approved posting; stop before Submit.

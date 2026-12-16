@@ -1,6 +1,6 @@
 GMP JOBPILOT — SHARED AGENT RULES
-Version: 1.1
-Updated: 2026-12-13
+Version: 1.2
+Updated: 2026-12-16
 
 PURPOSE
 This repository is a local-first job-search workspace for the owner. Agents improve the same codebase sequentially or through isolated branches. The repository is the source of truth; do not exchange ZIP files for ordinary code handoffs.
@@ -149,6 +149,26 @@ A change is done only when:
 - No sensitive data or credentials are introduced.
 - The UI explains uncertainty and user responsibility clearly.
 - The agent leaves a concise handoff for the next agent.
+
+13. CURRENT IMPLEMENTATION NOTES — 2026-12-16
+
+- CV uploads are only marked cloud-verified after the authenticated R2 Worker accepts the upload, the same object is downloaded again, and the original PDF bytes match exactly. SHA-256 and verification time are stored as CV metadata. Firestore stores metadata/references, never PDF bytes.
+- CV storage labels remain distinct: cloud-verified (compared with a local original or trusted upload digest), cloud-available (legacy object reachable but without a trusted comparison source), local-only, and cloud-error. Never promote a legacy object to verified by hashing only the downloaded object.
+- CV-library Audit CV opens the ATS panel and automatically audits the selected CV's real PDF. The panel supports an explicit rerun. With no job open, mechanical PDF checks run but job-keyword coverage is not shown as zero.
+- Employer application URLs: Job.url remains the discovery/source listing; Job.applyUrl is the owner-supplied employer ATS destination and must survive Zustand and Firestore merges. The runner must receive applyUrl, not the discovery URL.
+- Application-specific form answers are separate from standing answers. Only exact, uniquely matched, explicitly saved answers may be filled; prefilled, ambiguous, voluntary demographic and unknown questions remain untouched. Supervised runner must stop before final Submit.
+- Never mark cloud verification, live browser verification, or a successful application from a local unit test or green CI alone.
+
+14. CURRENT QUALITY-GATE ADDITIONS — 2026-12-16
+
+Add these focused regressions to the relevant CI stage whenever the corresponding code changes:
+  pnpm exec tsx scripts/test-cv-integrity.mts
+  pnpm exec tsx scripts/test-ats-panel-trigger.mts
+  pnpm exec tsx scripts/test-application-target-url.mts
+  pnpm exec tsx scripts/test-explicit-form-answers.mts
+  pnpm exec tsx scripts/test-runner-form-answers.mts
+
+The canonical GitHub Actions workflow (.github/workflows/quality-gates.yml) is authoritative for the current full gate set.
 
 Runner workflow (PR #174, 2026-12-13)
 - Keep supervised Next attempts, observed page transitions, and confirmed submissions separate. Log progress in the terminal without form contents or URLs in the progress events.
