@@ -13,6 +13,8 @@ export interface Selection {
   name: string;
   email: string;
   phone: string;
+  /** Question label → answer for select/radio/free-text questions the runner may answer (see lib/formAnswers). */
+  answers?: Record<string, string>;
 }
 
 export type Receipt = {
