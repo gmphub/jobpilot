@@ -6,6 +6,7 @@ import { posting } from '../lib/posting';
 import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName, toBase64 } from '../lib/tailoredCv';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
+import { launchRunner } from '../lib/runnerLaunch';
 
 export function SubmitSelection({ job, draft, cv }: { job: Job; draft: ApplicationDraft; cv?: CVAsset }) {
   const jobs = useStore((s) => s.jobs);
@@ -131,19 +132,20 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           <p className="hint mt-8">
             {applyMessage}
           </p>
-          {!connected && (
-            <p className="small mt-8">
-              Not connected. Double-click <code>runner/jobpilot-apply.command</code> (macOS/Linux) or <code>runner/jobpilot-apply.cmd</code> (Windows), then use JobPilot in the Edge window it opens.
-            </p>
-          )}
+          {!connected && <p className="hint mt-8">The runner opens in your Edge window.</p>}
           {reason && <p className="hint mt-8">{reason}</p>}
           <button
             type="button"
             className="btn btn-primary mt-16"
             data-jobpilot-send={draft.id}
-            disabled={!connected || !!reason}
+            disabled={!!reason}
             onClick={(event) => {
-              if (event.isTrusted && window.top === window.self) void send();
+              if (!event.isTrusted || window.top !== window.self) return;
+              if (window.jobPilotSend) void send();
+              else {
+                launchRunner(job.id);
+                toast('Starting the runner…');
+              }
             }}
           >
             Apply
