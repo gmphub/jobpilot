@@ -64,4 +64,4 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run browser smoke tests
-        run: pnpm exec tsx scripts/test-smoke.mts && pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts && pnpm exec tsx scripts/test-settings-recovery.mts && pnpm exec tsx scripts/test-selected.mts
+        run: pnpm exec tsx scripts/test-smoke.mts && pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts && pnpm exec tsx scripts/test-settings-recovery.mts && pnpm exec tsx scripts/test-selected.mts && pnpm exec tsx scripts/test-runner-launch.mts
