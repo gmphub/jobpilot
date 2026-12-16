@@ -27,6 +27,12 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 ## Register
 
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
+| 2026-12-16 | Tailored CV approval | For a Learning Architect fixture, verify LXD selection; inspect tailored PDF; approve; assert exact approved filename/bytes reach runner. | PENDING | Pre-Apply approval workflow not complete. Never fabricate evidence or overwrite master. |
+| 2026-12-16 | PR #242/#243 — approved employer answers | Use intercepted Greenhouse/Lever fixtures; only explicitly approved unique answers fill; demographics/unknown questions stay blank; stop before Submit. | PENDING | Overlapping open PRs; preserve #243 external branch. No live application. |
+| 2026-12-16 | PR #246 — employer ATS URL | Save a direct employer URL separately from the source listing; reload and sync; confirm runner receives employer destination. | PENDING | Draft PR; not merged in checked snapshot. |
+| 2026-12-16 | PR #255 — Apply evidence display | Open Application Assistant for a job with location evidence; confirm HTML is stripped and no literal undefined values appear. | PENDING | CI passed; PR open. |
+| 2026-12-16 | PR #254 — per-CV PDF profile import | Import each CV separately; inspect roles, dates, bullets, education, skills, tools and languages; confirm only when every field matches the actual PDF. | PENDING | CI passed; PR open. Parser output requires owner review. |
+| 2026-12-16 | PR #248 — Audit CV auto-run | Hard-refresh deployed app; click Audit CV on each CV card; audit starts automatically, shows progress, then ATS result. | PENDING | CI passed; PR open in checked snapshot. |
 | 2026-12-16 | CV cloud integrity and status | In CV Studio, confirm each existing CV's cloud status; run Verify cloud or Retry cloud upload; require byte-exact verification where a local source exists; sign in on a second browser and download the original PDF. | PENDING | Do not delete/re-upload existing CVs before this check. Cloud upload is not considered successful until read-back matches. |
 | --- | --- | --- | --- | --- |
 | 2026-12-16 | Explicit manual job import — this PR | Import a deliberate override for an older relevance exclusion; verify it opens, survives reload and preserves other jobs and feedback. | PENDING | Use a safe fixture or an explicitly approved live job; never submit without authorization. |

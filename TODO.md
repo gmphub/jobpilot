@@ -80,3 +80,17 @@ Items 1–10 are implemented and verified with the typecheck, logic, relevance-f
 - [x] Show local-only/cloud-error/legacy-cloud states and provide per-CV retry/verify actions.
 - [x] Add byte-integrity regression tests to CI.
 - [ ] Owner verifies all existing CVs in CV Studio and confirms second-browser download.
+
+## 15. Current implementation and remaining work — 2026-12-16
+
+- [x] #245 merged: one-click Apply URL-scheme launch; owner-side macOS installer/live verification still pending.
+- [x] #244 merged: standing-answer regression coverage.
+- [x] #247 merged: new CV uploads require authenticated R2 read-back and byte-exact verification.
+- [ ] #248: Audit CV auto-runs on opening; CI passed, merge/deploy and live visual confirmation pending.
+- [ ] #254: parse each CV's own PDF (one- and two-column) into its own structured profile; CI passed, PR open, owner review required.
+- [ ] #255: clean HTML from Apply location evidence and remove literal undefined display; CI passed, PR open.
+- [ ] #246: preserve employer ATS destination separately from source listing and pass it to runner; draft/open, needs synchronization and validation.
+- [ ] #242/#243: reconcile approved Lever answers and runner form answers together. Preserve #243 external-agent branch; remove hardcoded demographic defaults; leave voluntary/unknown questions blank.
+- [ ] Build pre-Apply tailored-CV review: correct CV, truthful job comparison, separate ATS PDF, audit exact file, show differences/gaps, owner approval, exact approved bytes to runner.
+- [ ] Verify all three existing production R2 CV objects and second-browser downloads. Do not bulk re-upload or delete.
+- [ ] Owner verifies Audit CV, per-CV PDF import, Runner URL scheme and supervised stop-before-Submit flow.

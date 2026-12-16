@@ -159,3 +159,20 @@ Runner review regression: pnpm exec tsx scripts/test-runner-browser.mts && pnpm 
 Run pnpm exec tsx scripts/test-runner-browser.mts to verify same-URL dialog counters and unchanged-page validation.
 
 2026-12-14 — Start the selected-job desktop runner with pnpm run selected. Only Select & submit grants one job-specific authorization. Run pnpm exec tsx scripts/test-selected.mts with simulated employers. Keep the dedicated profile and receipts private.
+
+13. CURRENT IMPLEMENTATION AND OPEN-PR STATUS — 2026-12-16
+
+- Checked main snapshot: b054bb3afaf57af57a371503191996c3577a8f57; always fetch origin/main before code changes.
+- Merged: #245 (one-click jobpilot-runner:// launch), #244 (standing-answer regression coverage), #247 (R2 CV byte-integrity verification), #236 (standing-answer reconciliation/runner-mode visibility).
+- Open: #248 (Audit CV auto-run; CI passed), #254 (per-CV one/two-column PDF profile import; CI passed), #255 (Apply evidence HTML cleanup; CI passed), #246 (employer ATS applyUrl; draft), #242 (approved Lever answers), #243 (runner employer form answers).
+- #242/#243 overlap; reconcile together. Preserve #243 external-agent branch unchanged. No hardcoded personal/demographic defaults in public source; voluntary demographic and unknown answers remain blank unless owner explicitly supplies application-specific answers.
+- `src/lib/cvChoice.ts` recognises Learning Architect as LXD; use the LXD CV for Learning Architect. Keep Teacher and Instructional Design CVs distinct.
+- Tailoring uses only facts from the selected CV's own confirmed profile. Never invent skills, tools, qualifications, outcomes or eligibility answers. Create a separate ATS-safe PDF, audit it, obtain owner approval, then send those exact bytes. Never overwrite the original/master.
+- #254 PDF import is pending; owner must inspect and confirm each CV's imported profile.
+- Owner verification pending: all three production R2 PDFs and second-browser downloads; Audit CV auto-run; per-CV profile import; macOS Runner URL-scheme installation and supervised stop-before-Submit test.
+
+14. CV TAILORING AND APPLICATION APPROVAL CONTRACT — 2026-12-16
+
+For each job: classify and select the correct CV (Learning Architect -> LXD; Instructional Designer -> ID; language/classroom teaching -> Teacher); compare the selected CV's confirmed profile and actual PDF to the posting; separate matched evidence from genuine gaps; add keywords only when supported by real experience; generate a separate ATS-safe PDF; audit that exact file; present changes and gaps for approval; pass the exact approved filename and bytes to the runner. Never fabricate or silently regenerate after approval.
+
+The checked-in GitHub Actions workflow is authoritative for the complete quality-gate list. Relevant focused tests include CV choice/import, ATS audit, tailored CV, explicit form answers and runner form answers.

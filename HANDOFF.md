@@ -35,6 +35,45 @@
 > - **Sources**: Working Nomads, Jobspresso and Authentic Jobs removed from `src/lib/sources.ts`, defaults and persisted settings. Remote Leaf relay now reads the schema.org `JobPosting` JSON-LD of each matched job page (title, company, location, description, salary, posted date, employment type) instead of deriving the title from the URL slug, bounded to 36 pages per invocation (Workers subrequest limit) with the result cached 15 min.
 > - **Docs**: this handoff and `read.txt` updated with the current gate list, protected-main workflow and the visual-verification rule.
 
+## 2026-12-16 — Current repository state (GitHub review)
+
+**Snapshot checked:** `main` at `b054bb3afaf57af57a371503191996c3577a8f57`. Fetch `origin/main` before acting; this is a dated snapshot.
+
+### Merged and deployed
+- **#247 — CV cloud integrity**, merged as `a9a68b4`: new uploads require authenticated R2 upload, read-back and byte-exact comparison before `cloud-verified`. Legacy cloud-reachable is not proof of byte identity. Do not delete or bulk re-upload existing CVs.
+- **#245 — one-click runner launch:** Apply can launch the local Runner through `jobpilot-runner://`; owner-side macOS installer and supervised live test remain owner tasks.
+- **#244 — standing-answer regression coverage:** merged.
+- **#236 — standing-answer reconciliation and runner-mode visibility:** merged.
+- Latest checked main CI `49839999616` and Pages deployment `49839999384` passed for `b054bb3`.
+
+### Open PRs — not merged
+- **#248 — Audit CV auto-run** (`fix/audit-cv-button-runs-audit`, `3d25fd3`): opens the ATS panel and runs the actual PDF audit automatically. CI `49811530377` passed; PR remains open.
+- **#254 — per-CV PDF profile import** (`feat/cv-import`, `465ed95`): reads one- and two-column PDFs into separate structured profiles and offers owner-confirmed import. CI `49837039893` passed; PR remains open. Review parsed profile fields before confirming.
+- **#255 — Apply evidence HTML cleanup** (`fix/apply-panel-html-and-filename`, `81ad107`): sanitises location evidence and avoids literal `undefined`. CI `49850722102` passed; PR remains open.
+- **#246 — employer ATS destinations** (`fix/employer-application-url`, `f0c7c07`, draft): separates source listing `Job.url` from employer destination `Job.applyUrl`, preserves it through sync and passes it to the runner. Not merged; needs branch synchronization/conflict review.
+- **#242 — explicitly approved Lever answers** (`feat/lever-approved-answers`, `837baa6`) and **#243 — employer form answers** (`feat/runner-form-answers`, `809b8da`) are OPEN and non-mergeable against the moving main in this snapshot. They overlap in runner/Apply files and must be reconciled together. #243 belongs to an external agent: never reset, force-push, rewrite or overwrite that branch. Remove hardcoded personal/demographic defaults from public code; voluntary demographic and unknown questions stay blank unless the owner explicitly supplies an answer for that application. Verify required CI before merging.
+
+### CV selection and tailoring contract
+- `src/lib/cvChoice.ts` recognises **Learning Architect** as a strong LXD signal. LXD is the preferred CV for Learning Architect roles; Instructional Design and Teacher CVs are selected when the posting strongly indicates those categories. `scripts/test-cv-choice.mts` includes the CodePath Learning Architect regression.
+- `src/lib/tailoring.ts` and `src/lib/tailoredCv.ts` reorder existing skills/tools and prioritise evidence already in the selected structured profile. Never invent qualifications, tools, skills, achievements or eligibility answers.
+- Required product workflow: select the correct CV; compare its own confirmed profile and actual PDF with the job; show matched evidence and truthful gaps; generate a separate ATS-safe PDF; audit that exact PDF; show changes for owner approval; pass the exact approved filename and bytes to the runner. Never overwrite the master or silently regenerate different content after approval.
+- #254 is an important dependency for safe tailoring of Teacher and Instructional Design CVs because each PDF must have its own profile. Treat imports as proposals until the owner confirms the parsed data.
+
+### Owner-side verification still pending
+- Verify the three existing production R2 PDFs and download each in a second browser. “Cloud copy reachable; original bytes unavailable for comparison” is not byte-exact verification.
+- After #248 deploys, confirm Audit CV starts automatically for each card.
+- After #254 deploys, inspect each imported profile before confirming.
+- Confirm the Runner URL scheme is installed on macOS and test supervised mode only; stop before final Submit.
+- Never send a real application as a development test.
+
+### Next sequence
+1. Fetch latest main and inspect current PRs/checks.
+2. Reconcile #248 and #254 carefully; both touch `AtsPanel.tsx`/`CVStudio.tsx`.
+3. Review #255 and #246 on their own branches.
+4. Reconcile #242/#243 in an isolated integration branch, preserving #243's external-agent branch unchanged.
+5. Implement the pre-Apply tailored-CV review/approval workflow and ensure the exact approved PDF is sent.
+6. Mark visual checks DONE only with date, verifier and observed evidence.
+
 ## 1. Mission and product contract
 
 JobPilot is the owner's private job-search workspace. The target search is fully remote Learning Experience Design, Instructional Design, learning design, teaching-language, UX and related roles, operated from Italy/Europe. The app discovers, normalizes, scores and tracks jobs. Only the dedicated Select & submit action authorizes an automatic send for one posting. Never mass-apply.
