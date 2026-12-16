@@ -45,6 +45,10 @@ assert.notEqual(name, cvs[0].fileName);
 assert.match(tailoredFileName({ ...cvs[0], profile: { ...profile, name: 'José Ñandú' } }, { company: 'Société Générale' }), /^Jose_Nandu_LearningExperience_Soci/);
 assert.match(tailoredFileName(cvs[0], { company: '' }), /^Gian_Mario_Pintus_LearningExperience\.pdf$/);
 
+// A missing or unknown category (older sync, import) must never print "undefined"
+assert.match(tailoredFileName({ ...cvs[0], category: undefined as unknown as CVAsset['category'] }, { company: 'GitLab' }), /^Gian_Mario_Pintus_General_GitLab\.pdf$/);
+assert.doesNotMatch(tailoredFileName({ ...cvs[0], category: 'legacy' as never }, job), /undefined/);
+
 // Setting defaults to on, can be switched off
 assert.equal(attachTailoredEnabled({}), true);
 assert.equal(attachTailoredEnabled({ attachTailoredCv: false }), false);
