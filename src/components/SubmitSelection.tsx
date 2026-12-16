@@ -6,6 +6,7 @@ import { posting } from '../lib/posting';
 import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName, toBase64 } from '../lib/tailoredCv';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
+import { buildFormAnswers } from '../lib/formAnswers';
 
 export function SubmitSelection({ job, draft, cv }: { job: Job; draft: ApplicationDraft; cv?: CVAsset }) {
   const jobs = useStore((s) => s.jobs);
@@ -45,7 +46,8 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       file: sendName ?? cv.fileName,
       name: answer('name'),
       email: answer('email'),
-      phone: answer('phone')
+      phone: answer('phone'),
+      answers: buildFormAnswers(draft, settings)
     };
     busy.current = true;
     try {
