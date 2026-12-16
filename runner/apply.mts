@@ -166,8 +166,8 @@ async function fillFrames(page: import('playwright').Page, ats: string, fields: 
   return { frames: reports.length, filled, missing, cv: cvResult };
 }
 
-/** Ask select/radio questions; fill only the ones answered in the answers file. */
-async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string, profileDefaults?: ReturnType<typeof selectDefaultsFromProfile>) {
+/** Ask select/radio questions; fill only the ones answered in the answers file. Also used by the supervised selected-posting path. */
+export async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string, profileDefaults?: ReturnType<typeof selectDefaultsFromProfile>) {
   const reports: (ExtrasReport & { url: string })[] = [];
   for (const frame of page.frames()) {
     try {

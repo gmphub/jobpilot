@@ -7,8 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { posting } from '../src/lib/posting';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
 import { buildFillScript } from '../src/lib/atsAutofill';
-import { fieldsFromProfile } from './input.mts';
-import { clickNext } from './apply.mts';
+import { fieldsFromProfile, selectDefaultsFromProfile } from './input.mts';
+import { clickNext, fillExtras } from './apply.mts';
+import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
 import { attachToBrowser, JOBPILOT_HOME } from './launcher.mts';
 
@@ -156,6 +157,34 @@ function receiptFor(s: Selection, result: Receipt['result'], message: string): R
   };
 }
 
+/**
+ * Answer the employer form's select / radio / free-text questions (work
+ * authorisation, sponsorship, referral source, demographic surveys, plus every
+ * prepared draft answer) in every frame — including LinkedIn Easy Apply
+ * dialogs. Fill-only: it never clicks a submit control, so the supervised
+ * guarantee is unchanged. Returns what was answered and the labels that still
+ * need the owner, so the hand-over note can list them.
+ */
+async function answerFormQuestions(
+  page: Page,
+  answers: Record<string, string>,
+  profileDefaults: ReturnType<typeof selectDefaultsFromProfile>
+): Promise<{ filled: string[]; unanswered: string[] }> {
+  const extras = await fillExtras(page, answers, undefined, profileDefaults).catch(() => undefined);
+  const widgets = await fillWidgetsWithPlaywright(page, answers).catch(() => undefined);
+  const filled = [
+    ...(extras?.filled ?? []).map((item) => `[${item.type}] ${item.label} → ${item.value}`),
+    ...(widgets?.filled ?? []).map((item) => `[${item.kind}] ${item.label} → ${item.value}`)
+  ];
+  const unanswered = [
+    ...(extras?.unanswered ?? []).map((item) => item.label),
+    ...(widgets?.unanswered ?? []).map((item) => item.label)
+  ].filter((label, index, all) => all.indexOf(label) === index);
+  if (filled.length) console.log('Questions answered:', JSON.stringify(filled));
+  if (unanswered.length) console.log('Questions left for you:', unanswered.join(' | '));
+  return { filled, unanswered };
+}
+
 // Persist the uncertain state BEFORE the only irreversible click. Never replay a send.
 export async function submitSelected(
   page: Page,
@@ -214,6 +243,10 @@ export async function submitSelected(
     let attached: string | undefined;
     let resumeStep = '';
     let resumeStepSince = 0;
+    // Question defaults derived from the selection's identity (country/timezone stay
+    // empty here); the question answers themselves travel in the selection.
+    const profileDefaults = selectDefaultsFromProfile(fieldsFromProfile(s));
+    const needsOwner: string[] = [];
     const sameJob = () => posting(page.url())?.key === target.key;
     while (!page.isClosed() && Date.now() < deadline) {
       await page.waitForTimeout(500);
@@ -274,6 +307,8 @@ export async function submitSelected(
           fields.phone = phone.slice(3).trim();
         await page.evaluate(buildFillScript({ ats: target.site, fields, showBanner: false }));
         filled = true;
+        const pass = await answerFormQuestions(page, s.answers ?? {}, profileDefaults);
+        for (const label of pass.unanswered) if (!needsOwner.includes(label)) needsOwner.push(label);
         continue;
       }
       if (!attemptedUpload && getFile && (!linkedIn || formText.includes('upload resume'))) {
@@ -352,6 +387,8 @@ export async function submitSelected(
             if ((await clickNext(page, 'generic')) === 'next') {
               advanced.add(key);
               await waitForTransition(page, key);
+              const pass = await answerFormQuestions(page, s.answers ?? {}, profileDefaults);
+              for (const label of pass.unanswered) if (!needsOwner.includes(label)) needsOwner.push(label);
             }
           }
         }
@@ -386,7 +423,20 @@ export async function submitSelected(
         !finalLabel.test((await button.innerText()).trim())
       )
         return blocked('Selection or page changed. Nothing sent.');
-      if (!autoSubmit)
+      if (!autoSubmit) {
+        const note = [
+          attached
+            ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".`
+            : '',
+          needsOwner.length
+            ? `Needs your answers: ${needsOwner
+                .slice(0, 5)
+                .map((label) => `"${label}"`)
+                .join(', ')}${needsOwner.length > 5 ? ` and ${needsOwner.length - 5} more` : ''}.`
+            : ''
+        ]
+          .filter(Boolean)
+          .join(' ');
         return await handOver(
           page,
           button,
@@ -396,8 +446,9 @@ export async function submitSelected(
           submit,
           uncertain,
           limits.humanWait ?? 1_800_000,
-          attached ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".` : undefined
+          note || undefined
         );
+      }
       try {
         writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
       } catch {
