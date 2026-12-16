@@ -99,7 +99,7 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
     const merged = { ...current, ...source };
     const mergedRecord = merged as Record<string, unknown>;
     const userRecord = user as unknown as Record<string, unknown>;
-    for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
+    for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
       mergedRecord[field] = userRecord[field];
     }
     // The cover letter is decided by who wrote it, not by the fetch clock: a letter the owner

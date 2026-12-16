@@ -303,4 +303,26 @@ assert.equal(saved2[0].coverLetter, 'The letter the owner wrote locally today', 
 assert.equal(autoDraftedAt(saved2[0]), undefined, 'the fetch-newer side cannot graft its stamp onto the owner letter');
 assert.equal(coverLetterAuthor(saved2[0]), 'user', 'the saved owner letter still reads as the owner text');
 
+
+// The direct employer ATS destination is owner-managed state, not feed metadata.
+// A newer job-board refresh must not erase the saved Greenhouse URL on Firestore save.
+const atsSource = job('ats-target', 90, {
+  url: 'https://jobicy.com/jobs/168550-learning-architect',
+  applyUrl: 'https://job-boards.greenhouse.io/codepath/jobs/5322306007',
+  fetchedAt: '2026-12-16T10:00:00.000Z',
+  userStateUpdatedAt: '2026-12-16T10:00:00.000Z'
+});
+const newerBoardRefresh = job('ats-target', 90, {
+  url: 'https://jobicy.com/jobs/168550-learning-architect',
+  applyUrl: undefined,
+  fetchedAt: '2026-12-16T12:00:00.000Z',
+  userStateUpdatedAt: '2026-12-16T09:00:00.000Z'
+});
+const atsMerged = mergeJobs([atsSource], [newerBoardRefresh]);
+assert.equal(
+  atsMerged[0].applyUrl,
+  'https://job-boards.greenhouse.io/codepath/jobs/5322306007',
+  'Firestore merge preserves the owner-saved employer ATS destination'
+);
+
 console.log('auto-draft checks passed');
