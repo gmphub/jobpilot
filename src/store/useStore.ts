@@ -256,7 +256,7 @@ export function mergeJobState(local: Job, remote: Job): Job {
     if (field === 'description' && value === '') continue;
     merged[field] = value as never;
   }
-  for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
+  for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
     merged[field] = user[field] as never;
   }
   // The cover letter is decided by who wrote it, not by the user-mutation clock: a letter the
@@ -463,6 +463,7 @@ export const useStore = create<Store>()(
               selectedCvId: previous.selectedCvId,
               applicationDraftId: previous.applicationDraftId,
               applicationUrl: previous.applicationUrl,
+              applyUrl: previous.applyUrl,
               timeline: previous.timeline,
               contacts: previous.contacts,
               userStateUpdatedAt: previous.userStateUpdatedAt,

@@ -94,3 +94,10 @@ Items 1–10 are implemented and verified with the typecheck, logic, relevance-f
 - [ ] Build pre-Apply tailored-CV review: correct CV, truthful job comparison, separate ATS PDF, audit exact file, show differences/gaps, owner approval, exact approved bytes to runner.
 - [ ] Verify all three existing production R2 CV objects and second-browser downloads. Do not bulk re-upload or delete.
 - [ ] Owner verifies Audit CV, per-CV PDF import, Runner URL scheme and supervised stop-before-Submit flow.
+
+## Employer ATS destination integration
+- [x] Preserve source listing URL separately from owner-supplied employer ATS URL.
+- [x] Validate supported HTTPS LinkedIn/Lever/Greenhouse/Ashby destinations.
+- [x] Use employer URL for ATS detection, tailored PDF selection and runner navigation.
+- [x] Preserve owner URL through source refresh and cross-browser sync.
+- [ ] Owner verifies Jobicy → Greenhouse in production; runner stops before final Submit.

@@ -253,6 +253,8 @@ export interface Job {
   location: string;
   remoteScope: RemoteScope;
   remoteEvidence: string;
+  /** Owner-supplied employer ATS destination; url remains the original discovery/source URL. */
+  applyUrl?: string;
   url: string;
   description: string;
   tags: string[];

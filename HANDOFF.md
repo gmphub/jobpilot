@@ -74,6 +74,8 @@
 5. Implement the pre-Apply tailored-CV review/approval workflow and ensure the exact approved PDF is sent.
 6. Mark visual checks DONE only with date, verifier and observed evidence.
 
+> **2026-12-16 — employer ATS destination integration:** Job-board discovery URL remains `Job.url`; owner-supplied employer destination is `Job.applyUrl`. Apply validates, tailors and launches against the employer URL while preserving the original listing. Original PR #246 remains untouched; this integration branch reconciles its feature against current main. Automated URL, persistence and sync tests are required. Live Jobicy → Greenhouse verification remains PENDING; runner stops before final Submit.
+
 ## 1. Mission and product contract
 
 JobPilot is the owner's private job-search workspace. The target search is fully remote Learning Experience Design, Instructional Design, learning design, teaching-language, UX and related roles, operated from Italy/Europe. The app discovers, normalizes, scores and tracks jobs. Only the dedicated Select & submit action authorizes an automatic send for one posting. Never mass-apply.

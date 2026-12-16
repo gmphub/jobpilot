@@ -27,6 +27,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 ## Register
 
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
+| 2026-12-16 | Employer ATS URL — Jobicy → Greenhouse | Save direct Greenhouse URL in a Jobicy job; source URL remains unchanged; override survives reload/sync; runner opens Greenhouse and stops before Submit. | PENDING | Owner visual verification required. No real application submission. |
 | 2026-12-16 | Tailored CV approval | For a Learning Architect fixture, verify LXD selection; inspect tailored PDF; approve; assert exact approved filename/bytes reach runner. | PENDING | Pre-Apply approval workflow not complete. Never fabricate evidence or overwrite master. |
 | 2026-12-16 | PR #242/#243 — approved employer answers | Use intercepted Greenhouse/Lever fixtures; only explicitly approved unique answers fill; demographics/unknown questions stay blank; stop before Submit. | PENDING | Overlapping open PRs; preserve #243 external branch. No live application. |
 | 2026-12-16 | PR #246 — employer ATS URL | Save a direct employer URL separately from the source listing; reload and sync; confirm runner receives employer destination. | PENDING | Draft PR; not merged in checked snapshot. |
