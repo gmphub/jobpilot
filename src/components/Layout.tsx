@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
-import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
 
@@ -50,6 +50,22 @@ export function Layout() {
   }, [drafts]);
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
+  const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
+  // The same predicate the job feed applies, so the count in the header is exactly what you can open.
+  const available = useMemo(
+    () =>
+      jobs.filter(
+        (job) =>
+          job.active !== false &&
+          isItalyEligibleRemote(job) &&
+          !isExcludedByProfile(job, profile) &&
+          !isExcludedByFeedback(job, irrelevantFeedback) &&
+          !isPipelineJob(job) &&
+          job.status !== 'dismissed' &&
+          job.status !== 'rejected'
+      ).length,
+    [jobs, profile, irrelevantFeedback]
+  );
   const settings = useStore((state) => state.settings);
   const lastScan = useStore((state) => state.lastScan);
   const updateSettings = useStore((state) => state.updateSettings);
@@ -190,8 +206,13 @@ export function Layout() {
             JobPilot / <strong>{title}</strong>
           </div>
           <div className="topbar-actions">
-            <button className="btn btn-ghost btn-sm" onClick={() => void handleFirebaseAuth()} disabled={firebaseBusy} title="Use Firebase account sync">
-              {firebaseBusy ? 'Signing in…' : firebaseUser ? `Signed in${firebaseUser.email ? ` · ${firebaseUser.email}` : ''}` : 'Sign in to sync'}
+            <button className="btn btn-ghost btn-sm" onClick={() => void handleFirebaseAuth()} disabled={firebaseBusy} title={firebaseUser ? `Signed in${firebaseUser.email ? ` · ${firebaseUser.email}` : ''}` : 'Use Firebase account sync'}>
+              {firebaseBusy ? 'Signing in…' : firebaseUser ? (
+                <>
+                  <span className="live-dot" aria-hidden="true" />
+                  {available} job{available === 1 ? '' : 's'} available
+                </>
+              ) : 'Sign in to sync'}
             </button>
             {firebaseUser ? (
               <span className={`mono sync-status sync-status-${firebaseStatus.status}`} title={firebaseStatus.message ?? 'Firebase sync status'} aria-live="polite">

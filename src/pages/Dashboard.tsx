@@ -67,7 +67,7 @@ export function Dashboard() {
         <div className="stat">
           <div className="stat-value">{open.length}</div>
           <div className="stat-label">Open roles</div>
-          <div className="stat-note">{jobs.length - open.length} dismissed or closed</div>
+          <div className="stat-note">{jobs.length - open.length} not on the desk: dismissed, closed or in the pipeline</div>
         </div>
         <div className="stat">
           <div className="stat-value">{strong.length}</div>
