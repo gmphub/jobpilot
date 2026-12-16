@@ -451,7 +451,7 @@ export function CVStudio() {
               </div>
               <button className="btn btn-ghost btn-sm" onClick={() => document.getElementById('cv-upload')?.click()}><Upload size={13} /> Upload another CV</button>
             </div>
-            {auditCv ? <AtsPanel cv={auditCv} /> : null}
+            {auditCv ? <AtsPanel cv={auditCv} autoRun /> : null}
             <div className="card card-pad">
               <div className="section-head">
                 <span className="section-num">01</span>

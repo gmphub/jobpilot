@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store/useStore';
 import { auditPdfBytes, type AtsAudit } from '../lib/atsAudit';
 import { chooseCvCategory } from '../lib/cvChoice';
@@ -18,11 +18,12 @@ const COLOR = { pass: '#15803d', warn: '#b45309', fail: '#b91c1c' } as const;
  * mechanical checks still run and the panel says coverage was not checked — it never shows 0%
  * as if a CV had failed.
  */
-export function AtsPanel({ job, cv }: { job?: Job; cv?: CVAsset }) {
+export function AtsPanel({ job, cv, autoRun = false }: { job?: Job; cv?: CVAsset; autoRun?: boolean }) {
   const cvs = useStore((state) => state.cvs);
   const updateCv = useStore((state) => state.updateCv);
   const [audit, setAudit] = useState<AtsAudit | undefined>();
   const [busy, setBusy] = useState(false);
+  const autoRunStarted = useRef(false);
   const choice = job ? chooseCvCategory(job) : undefined;
   const posting = job ? `${job.title}\n${job.description}` : undefined;
   const tailorable = !!cv && canTailorPdf(cv, cvs);
@@ -51,6 +52,14 @@ export function AtsPanel({ job, cv }: { job?: Job; cv?: CVAsset }) {
     }
   }
 
+  useEffect(() => {
+    if (!autoRun || !cv || autoRunStarted.current) return;
+    autoRunStarted.current = true;
+    void check();
+    // Run once when this CV's library audit panel opens. Manual reruns remain available.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRun, cv?.id]);
+
   function downloadTailored() {
     if (!job || !cv) return;
     const built = buildTailoredCv(job, cv);
@@ -74,7 +83,7 @@ export function AtsPanel({ job, cv }: { job?: Job; cv?: CVAsset }) {
       )}
       <div className="row mt-16">
         <button className="btn btn-ghost btn-sm" disabled={!cv || busy} onClick={() => void check()}>
-          {busy ? 'Checking…' : 'Check the PDF an ATS will read'}
+          {busy ? 'Auditing PDF…' : autoRun && audit ? 'Run audit again' : 'Check the PDF an ATS will read'}
         </button>
         {job && tailorable && (
           <button className="btn btn-ghost btn-sm" onClick={downloadTailored}>
