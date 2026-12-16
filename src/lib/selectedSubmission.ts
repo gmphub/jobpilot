@@ -33,10 +33,17 @@ export function applicationTargetUrl(job: Pick<Job, 'url' | 'applyUrl'>): string
   return job.applyUrl?.trim() || job.url;
 }
 
-export function selectionBlock(job: Job, draft: ApplicationDraft, cv: CVAsset | undefined, jobs: Job[]) {
+export function selectionBlock(
+  job: Job,
+  draft: ApplicationDraft,
+  cv: CVAsset | undefined,
+  jobs: Job[],
+  options: { allowMissingDestination?: boolean } = {}
+) {
   const targetUrl = applicationTargetUrl(job);
   if (/\brise(?:\s*data\s*labs)?\b/i.test(job.company) || /risedatalabs/i.test(job.url)) return 'Rise is deferred.';
-  if (!posting(targetUrl)) return 'Add the employer’s direct application link below. Supported destinations: LinkedIn Easy Apply, Lever, Greenhouse or Ashby.';
+  if (!posting(targetUrl) && !options.allowMissingDestination)
+    return 'Add the employer’s direct application link below. Supported destinations: LinkedIn Easy Apply, Lever, Greenhouse or Ashby.';
   if (
     job.id !== draft.jobId ||
     !['new', 'saved', 'tailoring'].includes(job.status) ||

@@ -24,6 +24,16 @@ const cv = { id: 'cv:master', active: true, fileName: 'master.pdf', label: 'Mast
 
 assert.equal(applicationTargetUrl(sourceJob), sourceJob.url);
 assert.match(selectionBlock(sourceJob, draft, cv, []) ?? '', /employer.*direct application link/i);
+assert.equal(
+  selectionBlock(sourceJob, draft, cv, [], { allowMissingDestination: true }),
+  undefined,
+  'job-board listings with a valid draft and CV must offer a preparation action'
+);
+assert.match(
+  selectionBlock(sourceJob, draft, undefined, [], { allowMissingDestination: true }) ?? '',
+  /active.*résumé/i,
+  'a missing active CV must remain a genuine launch blocker'
+);
 const greenhouseJob = { ...sourceJob, applyUrl: 'https://job-boards.greenhouse.io/codepath/jobs/5322306007' };
 assert.equal(applicationTargetUrl(greenhouseJob), greenhouseJob.applyUrl);
 assert.equal(selectionBlock(greenhouseJob, draft, cv, []), undefined);
