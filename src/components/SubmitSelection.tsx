@@ -21,8 +21,9 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const supervised = window.jobPilotSupervised !== false;
   const targetUrl = applicationTargetUrl(job);
   const targetPosting = posting(targetUrl);
-  const needsEmployerUrl = !posting(job.url) && !posting(job.applyUrl ?? '');
-  const reason = selectionBlock(job, draft, cv, jobs);
+  const needsEmployerUrl = !targetPosting;
+  // Missing destination is a preparation task; it must not disable the preparation action.
+  const reason = selectionBlock(job, draft, cv, jobs, { allowMissingDestination: true });
   function saveEmployerUrl() {
     const value = applicationUrlInput.trim();
     if (!posting(value)) {
@@ -32,6 +33,16 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     updateJob(job.id, { applyUrl: value });
     setApplicationUrlError('');
     toast('Employer application link saved');
+  }
+  function openOriginalListing() {
+    try {
+      const source = new URL(job.url);
+      if (source.protocol !== 'https:' || source.username || source.password) throw new Error('unsafe');
+      window.open(source.href, '_blank', 'noopener,noreferrer');
+      toast('Original listing opened. Save the employer’s direct application URL here.');
+    } catch {
+      toast('The original listing URL is invalid.');
+    }
   }
   // A per-job ATS-safe PDF is sent for direct employer forms when the CV's content is trustworthy for it.
   // LinkedIn Easy Apply keeps using the resume already saved there until that path is verified.
@@ -164,18 +175,24 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       ) : !attempt || attempt.status === 'blocked' ? (
         <>
           <p className="hint mt-8">
-            {applyMessage}
+            {needsEmployerUrl
+              ? 'Open the original listing, find the employer’s application form and save its direct ATS URL above. The original listing stays unchanged.'
+              : applyMessage}
           </p>
-          {!connected && <p className="hint mt-8">The runner opens in your Edge window.</p>}
+          {!connected && !needsEmployerUrl && <p className="hint mt-8">The runner opens in your Edge window.</p>}
           {reason && <p className="hint mt-8">{reason}</p>}
           {!cv && <p className="hint mt-8">An active PDF CV is required before the runner can start.</p>}
           <button
             type="button"
             className="btn btn-primary mt-16"
             data-jobpilot-send={draft.id}
-            disabled={!!reason}
+            disabled={!!reason && !needsEmployerUrl}
             onClick={(event) => {
               if (!event.isTrusted || window.top !== window.self) return;
+              if (needsEmployerUrl) {
+                openOriginalListing();
+                return;
+              }
               if (window.jobPilotSend) void send();
               else {
                 launchRunner(job.id);
@@ -183,7 +200,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               }
             }}
           >
-            Apply
+            {needsEmployerUrl ? 'Find employer application link' : 'Apply'}
           </button>
         </>
       ) : null}
