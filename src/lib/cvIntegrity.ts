@@ -1,0 +1,25 @@
+/** Compare binary data without converting PDFs to text. */
+export function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
+  if (left.byteLength !== right.byteLength) return false;
+  let difference = 0;
+  for (let index = 0; index < left.byteLength; index += 1) {
+    difference |= left[index] ^ right[index];
+  }
+  return difference === 0;
+}
+
+/** Stable lowercase SHA-256 digest for CV integrity metadata. */
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await crypto.subtle.digest('SHA-256', copy.buffer as ArrayBuffer);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * A downloaded legacy object is only 'available' until it can be compared with
+ * a local original or a SHA-256 captured during a verified upload.
+ */
+export function cloudVerificationStatus(hasLocalOriginal: boolean, hasTrustedUploadHash: boolean): 'cloud-verified' | 'cloud-available' {
+  return hasLocalOriginal || hasTrustedUploadHash ? 'cloud-verified' : 'cloud-available';
+}

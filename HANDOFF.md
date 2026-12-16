@@ -6,6 +6,10 @@
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
 
+> **2026-12-16 — CV cloud integrity:** CV uploads now require R2 read-back and byte-for-byte comparison before a record is marked `cloud-verified`. CV records distinguish `cloud-verified`, `cloud-available` (legacy object with no local source/hash), `local-only`, and `cloud-error`; each eligible card offers Verify cloud / Retry cloud upload. SHA-256 metadata is stored with the CV record. Existing objects are not deleted or re-uploaded automatically. Live second-browser verification remains PENDING in `docs/visual-verification.md`.
+
+
+
 > **2026-12-16 — manual import:** Explicit import of an excluded Superside role vanished; this change preserves earlier relevance feedback while allowing an explicit later import and preventing the import from re-filtering unrelated jobs. The selected runner now receives the approved profile location, LinkedIn and portfolio alongside existing contact fields; intercepted form tests passed. Automated and emulator tests passed; visual live verification pending. Superside has a prepared form and requires attachment / explicit owner answers.
 
 > **2026-12-16 — sync size recovery:** Edge reported workspace too large. A local backup was exported; the cloud holds additional jobs, so none were deleted. The sync projection omits only recalculable scores for jobs explicitly excluded by feedback. Confirm live sync and reload before closing the board item.

@@ -49,7 +49,7 @@ jobs:
         run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts && pnpm exec tsx scripts/test-sync-tombstones.mts && pnpm exec tsx scripts/test-auto-draft.mts && pnpm exec tsx scripts/test-cross-browser-autodraft.mts && pnpm exec tsx scripts/test-notify.mts
 
       - name: Run CV worker tests
-        run: pnpm exec tsx scripts/test-cv-worker.mts
+        run: pnpm exec tsx scripts/test-cv-worker.mts && pnpm exec tsx scripts/test-cv-integrity.mts
 
       - name: Run LinkedIn alert importer tests
         run: pnpm exec tsx scripts/test-linkedin-alerts.mts

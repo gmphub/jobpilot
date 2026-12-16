@@ -36,6 +36,7 @@ export function CVStudio() {
   const [auditCvId, setAuditCvId] = useState<string | null>(null); // CV id the ATS panel is open for
   const [folderName, setFolderName] = useState<string | null>(null);
   const [folderBusy, setFolderBusy] = useState(false);
+  const [verifyingCvId, setVerifyingCvId] = useState<string | null>(null);
   const folderSupported = isCvFolderSupported();
 
   const jobId = params.get('job') ?? '';
@@ -85,22 +86,81 @@ export function CVStudio() {
   async function uploadCv(file: File) {
     const category = window.prompt('Category: lxd, instructional-design, teacher, language-ability or general', 'lxd') as CVCategory | null;
     if (!category) return;
+
     let extractedText = '';
-    try { extractedText = file.type === 'application/pdf' ? await extractPdfText(file) : await file.text(); } catch { toast('CV added, but text extraction was not available'); }
-    const localDataUrl = await new Promise<string>((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : ''); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
+    try {
+      extractedText = file.type === 'application/pdf' ? await extractPdfText(file) : await file.text();
+    } catch {
+      toast('CV text extraction was unavailable; the original file can still be stored.');
+    }
+
+    const localDataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+    if (!localDataUrl) {
+      toast('The selected file could not be read. No CV record was created.');
+      return;
+    }
+
     const now = new Date().toISOString();
     const cvId = `cv:${Date.now()}`;
-    // Try to upload to cloud storage so this CV syncs across browsers
-    let storageUrl = '';
+    let receipt: { url: string; sha256: string; verifiedAt: string } | undefined;
+    let storageError: string | undefined;
+
     try {
       const { uploadCv } = await import('../lib/cvStorage');
-      const cv: CVAsset = { id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now };
-      storageUrl = await uploadCv(cv, localDataUrl, file.name);
-    } catch {
-      toast('Cloud upload failed. The original is available only in this browser.');
+      const cv: CVAsset = {
+        id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type,
+        size: file.size, localDataUrl, extractedText, profile, active: true,
+        defaultForCategories: [category], createdAt: now, updatedAt: now
+      };
+      receipt = await uploadCv(cv, localDataUrl, file.name);
+    } catch (error) {
+      storageError = error instanceof Error ? error.message : 'Unknown cloud upload error';
     }
-    upsertCv({ id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size, localDataUrl, storageUrl: storageUrl || undefined, extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now });
-    toast(`${file.name} added to CV library${storageUrl ? ' — synced to cloud' : ''}`);
+
+    upsertCv({
+      id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type, size: file.size,
+      source: 'upload', localDataUrl,
+      storageUrl: receipt?.url, storageSha256: receipt?.sha256,
+      storageStatus: receipt ? 'cloud-verified' : 'local-only',
+      storageVerifiedAt: receipt?.verifiedAt, storageError,
+      extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now
+    });
+
+    toast(receipt
+      ? `${file.name} uploaded and byte-verified in cloud storage.`
+      : `${file.name} saved locally only. Cloud upload failed; use Retry cloud upload when ready.`);
+  }
+
+  async function verifyCvCloud(cv: CVAsset) {
+    setVerifyingCvId(cv.id);
+    try {
+      const { verifyCvStorage } = await import('../lib/cvStorage');
+      const result = await verifyCvStorage(cv);
+      updateCv(cv.id, {
+        storageUrl: result.url,
+        storageSha256: result.sha256,
+        storageStatus: result.status,
+        storageVerifiedAt: result.verifiedAt,
+        storageError: undefined
+      });
+      toast(result.status === 'cloud-verified'
+        ? `${cv.fileName ?? cv.label}: cloud copy verified byte-for-byte.`
+        : `${cv.fileName ?? cv.label}: cloud copy is reachable; original bytes are not available here for comparison.`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Cloud verification failed';
+      updateCv(cv.id, {
+        storageStatus: cv.storageUrl ? 'cloud-error' : 'local-only',
+        storageError: message
+      });
+      toast(`${cv.fileName ?? cv.label}: ${message}`);
+    } finally {
+      setVerifyingCvId(null);
+    }
   }
 
   function generate() {
@@ -350,13 +410,28 @@ export function CVStudio() {
                   ) : (
                     <span className="tag tag-tiny" style={{marginRight:4}}>master</span>
                   );
+                  const cloudLabel = cv.source === 'folder' ? 'Folder only'
+                    : cv.storageStatus === 'cloud-verified' ? 'Cloud verified'
+                    : cv.storageStatus === 'cloud-available' ? 'Cloud reachable · legacy'
+                    : cv.storageStatus === 'cloud-error' ? 'Cloud error'
+                    : cv.storageUrl ? 'Cloud not verified' : 'Local only';
                   return <div key={cv.id} className="card card-pad cv-item">
                     <div className="row-between wrap">
                       <span style={{minWidth:0, overflowWrap:'anywhere'}}>
                         <strong>{cv.label}</strong>{cv.isMaster && <Star size={12} fill="#b4470f" className="ml-4" />}
                         <br /><span className="hint">{badge}{cv.category} · {cv.fileName ?? 'profile data'}</span>
+                        <br /><span className="tag tag-tiny" title={cv.storageError ?? cloudLabel}>{cloudLabel}</span>
+                        {cv.storageError && <><br /><span className="hint" role="status">{cv.storageError}</span></>}
                       </span>
-                      {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) { removeCv(cv.id); void removeCvCloud(cv); } }}><Trash2 size={12} /></button>}
+                      <span className="row wrap">
+                        {!isBuiltinMaster && cv.source !== 'folder' && (cv.localDataUrl || cv.storageUrl) && (
+                          <button className="btn btn-ghost btn-sm" disabled={verifyingCvId === cv.id}
+                            onClick={() => void verifyCvCloud(cv)}>
+                            {verifyingCvId === cv.id ? 'Checking…' : cv.storageUrl ? 'Verify cloud' : 'Retry cloud upload'}
+                          </button>
+                        )}
+                        {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) { removeCv(cv.id); void removeCvCloud(cv); } }}><Trash2 size={12} /></button>}
+                      </span>
                     </div>
                     <div className="row wrap" style={{marginTop:10}}>
                       <label className="row small"><input type="checkbox" checked={cv.active} onChange={(event) => updateCv(cv.id, { active: event.target.checked })} /> Active</label>
