@@ -29,7 +29,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
 | --- | --- | --- | --- | --- |
 | 2026-12-15 | Auto-draft no longer drafts over a short owner letter — PR #205, PR #213 (`3f3a43b`, `f5e0d5e`) | A two-browser auto-draft round trip: sign in in two browsers; let a scan auto-draft the letter in one; in the other browser edit that letter; confirm the edit survives and no later auto-draft clobbers it. | PENDING | Needs the live app with Firebase sync in two browsers; no browser session reachable from the agent side. |
-| 2026-12-15 | Supervised single-job application — PR #203, PR #217 (`19b6c50`, `23178a3`) | One low-stakes "Apply" application on a live posting. Exact steps below. | PENDING | Needs the owner's own Edge window and a live LinkedIn session; the agent must not submit. |
+| 2026-12-15 | Supervised single-job application — PR #203, PR #217 (`19b6c50`, `23178a3`); flow reworked by PR #233, PR #237 (`dbbd988`, `76be8ad`) | One low-stakes "Apply" application on a live posting through the one-click Apply flow. Exact steps below. | PENDING | Needs the owner's own Edge window and a live LinkedIn session; the agent must not submit. |
 | 2026-12-15 | LinkedIn alert importer made visible — PR #219, PR #220 (`36c72bf`, `2839709`) | LinkedIn visible in the real app: dashboard, feed source filter, Automations, Settings. Exact steps below. | PENDING | Parser still unverified against real alert emails (see `docs/linkedin-alerts.md`); the UI surfaces are new. |
 | 2026-12-15 | Runner attaches to the Edge window the owner signed into — this PR | One-window flow: `runner/jobpilot-apply.command` opens Edge on port 9222 (or attaches when one is already listening); the Google sign-in is accepted there; the runner attaches and reuses that window; an employer form opens as a tab in the same window. Exact steps below. | PENDING | The real Edge Google sign-in is the owner's step. The attach path itself was verified end to end against a headless Chromium with `--remote-debugging-port=9333` and a temp profile: the runner attached, reused the JobPilot tab, and left the browser open. |
 
@@ -47,20 +47,25 @@ Done = somebody opened the running app and **saw** the expected behavior with th
    Must be seen: your edit is still there, character for character; no generated letter replaced it; the job
    no longer shows as "needs draft".
 
-### PR #203 / #217 · one low-stakes "Apply" application on a live posting
+### One-click Apply (PR #233 / #237, reworking PR #203 / #217) · one low-stakes "Apply" application on a live posting
 
-1. From the repo root run `runner/start-runner.command` (or the equivalent runner start) and, in the runner
-   window, sign in once.
-2. Must be seen: **"Submission runner connected"**.
-3. In the app, open the job **https://www.linkedin.com/jobs/view/4494426757** (Lennar) and click
-   **Apply**.
-4. Read the review page the runner opens. Confirm the tailored CV picked from the posting, the cover letter
-   and the prefilled fields look right **before** anything is sent.
-5. Click **Submit yourself** — the final submission is a human click in the runner window, never automatic.
-6. Must be seen: the app shows **"Applied"** only **after** the employer's own confirmation appears — not on
-   the click.
-7. Close the runner tab. Must be seen: the run cancels cleanly, with no stuck "running" state and no further
-   action attempted.
+1. Open https://gmphub.github.io/jobpilot/ and sign in (Google) in your normal browser. Hard-refresh
+   first — stale service workers are the #1 false negative.
+2. From the Feed, open a low-stakes job's **Application Assistant**.
+3. Must be seen: exactly **one Apply button** and **no Confirm buttons** anywhere on the page; and in
+   **Review answers and checks → Required checks**, the location and work-authorisation checks carry the
+   tag **"Resolved by your standing answer"** (the standing answers live in Settings → Standing answers).
+4. Click **Apply** once. Must be seen: the runner starts, Edge opens the employer form, the tailored CV
+   attaches, the fields fill, and the final **Submit** is highlighted — and JobPilot stops there: you
+   click Submit. The final submission is a human click on the employer site; the agent must never submit.
+   Two paths for "the runner starts": **today via the launcher** — if the button reports "Not connected",
+   double-click `runner/jobpilot-apply.command`, sign in to Google in the Edge window it opens, use the
+   JobPilot tab it opens there, and click **Apply** again — while **the in-app URL-scheme launch** (Apply
+   starting the runner itself) is landing as PR C: until it has merged and its installer has been run
+   once by the owner, do not expect Apply to start the runner on its own.
+5. After you have submitted on the employer site, record the outcome via the confirmation card
+   (**Confirmation seen** / **No confirmation**). Must be seen: the Pipeline shows the job as Applied —
+   recorded from your confirmation, not from the Apply click.
 
 ### PR #219 / #220 · LinkedIn visible in the real app
 
