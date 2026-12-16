@@ -6,6 +6,8 @@
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
 
+> **2026-12-16 — sync size recovery:** Edge reported workspace too large. A local backup was exported; the cloud holds additional jobs, so none were deleted. The sync projection omits only recalculable scores for jobs explicitly excluded by feedback. Confirm live sync and reload before closing the board item.
+
 > **2026-12-16 — PR #236:** Reconciled standing-answer implementations, retained legacy location restrictions, showed the actual runner mode, and added standing-answer tests to CI. Live supervised Apply verification is pending in `docs/visual-verification.md`; never submit without explicit authorization. Rise remains deferred.
 
 > **2026-12-09 handoff — external review + platform work (Inkling, OpenCode session):**
