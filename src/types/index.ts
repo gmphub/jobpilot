@@ -240,6 +240,8 @@ export interface Job {
   id: string;
   source: string;
   externalId: string;
+  /** Explicit re-import overrides older relevance feedback for this job only. */
+  manualImportAt?: string;
   title: string;
   company: string;
   companyLogo?: string;

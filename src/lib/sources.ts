@@ -669,6 +669,7 @@ export function dedupeJobs(jobs: Job[]): Job[] {
 export function filterRelevant(jobs: Job[]): Job[] {
   return jobs.filter(
     (job) =>
+      Boolean(job.manualImportAt) ||
       isRelevantTitle(job.title) ||
       job.tags.some((tag) => /instructional|learning design|e-learning|customer education|enablement|curriculum|training/i.test(tag)) ||
       /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b|\bcustomer education\b|\benablement\b|\bpartner enablement\b|\bcustomer education\b/i.test(job.description)

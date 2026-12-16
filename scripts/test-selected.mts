@@ -124,7 +124,7 @@ try {
       return route.fulfill({
         contentType: 'text/html',
         body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
-      <form><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
+      <form><label>Full name<input name="name" required></label><input type="email" required><label>Current location<input name="location" required></label><label>LinkedIn URL<input name="linkedin" required></label><label>Portfolio URL<input name="portfolio" required></label><input type="file" name="resume" required>
       <button type="submit">Submit application</button></form>
       <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/direct-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
       });
@@ -207,7 +207,8 @@ try {
     file: 'Sample.pdf',
     name: 'Test Person',
     email: 'person@fixture.invalid',
-    phone: ''
+    phone: '',
+    location: 'Sennori, Italy', linkedin: 'https://linkedin.com/in/fixture', portfolio: 'https://example.org/portfolio'
   };
   const page = await ctx.newPage();
   const run = (directory: string) =>

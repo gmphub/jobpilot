@@ -6,6 +6,8 @@
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
 
+> **2026-12-16 — manual import:** Explicit import of an excluded Superside role vanished; this change preserves earlier relevance feedback while allowing an explicit later import and preventing the import from re-filtering unrelated jobs. The selected runner now receives the approved profile location, LinkedIn and portfolio alongside existing contact fields; intercepted form tests passed. Automated and emulator tests passed; visual live verification pending. Superside has a prepared form and requires attachment / explicit owner answers.
+
 > **2026-12-16 — sync size recovery:** Edge reported workspace too large. A local backup was exported; the cloud holds additional jobs, so none were deleted. The sync projection omits only recalculable scores for jobs explicitly excluded by feedback. Confirm live sync and reload before closing the board item.
 
 > **2026-12-16 — PR #236:** Reconciled standing-answer implementations, retained legacy location restrictions, showed the actual runner mode, and added standing-answer tests to CI. Live supervised Apply verification is pending in `docs/visual-verification.md`; never submit without explicit authorization. Rise remains deferred.

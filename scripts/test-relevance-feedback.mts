@@ -90,3 +90,21 @@ assert.ok(
 );
 assert.deepEqual(titleSignalsForFeedback('Instructional Designer'), [], 'unrelated feedback must stay conservative');
 console.log('relevance feedback checks passed');
+
+// A deliberate manual re-import should survive older feedback without deleting it or
+// unblocking other jobs. A later dismissal must still take precedence across sync.
+const olderFeedback = [{ jobId: 'old', title: 'AI Enablement and Learning Specialist', company: 'Superside', titleSignals: ['enablement'], createdAt: '2026-01-01T00:00:00.000Z' }];
+const manual = { ...job, id: 'manual:override', source: 'Manual import', title: 'AI Enablement and Learning Specialist', company: 'Superside', description: 'Remote role', manualImportAt: '2026-02-01T00:00:00.000Z' };
+assert.equal(isExcludedByFeedback(manual, olderFeedback), false);
+assert.equal(isExcludedByFeedback({ ...manual, id: 'other', manualImportAt: undefined }, olderFeedback), true);
+assert.equal(isExcludedByFeedback(manual, [...olderFeedback, { ...olderFeedback[0], jobId: manual.id, createdAt: '2026-03-01T00:00:00.000Z' }]), true);
+useStore.setState({ jobs: [], irrelevantFeedback: olderFeedback, deletedJobIds: [] });
+useStore.getState().upsertJobs([manual]);
+assert.ok(useStore.getState().jobs.some((item) => item.id === manual.id), 'manual import remains in workspace');
+assert.equal(useStore.getState().irrelevantFeedback.length, 1, 'earlier feedback is preserved');
+useStore.getState().mergeRemoteState({ jobs: [manual], irrelevantFeedback: olderFeedback });
+assert.ok(useStore.getState().jobs.some((item) => item.id === manual.id), 'manual import survives cloud merge');
+const unrelated = { ...job, id: 'existing:unrelated', title: 'Unrelated title', description: 'Unrelated source text', tags: [] };
+useStore.setState({ jobs: [unrelated], irrelevantFeedback: olderFeedback, deletedJobIds: [] });
+useStore.getState().upsertJobs([manual]);
+assert.ok(useStore.getState().jobs.some((item) => item.id === unrelated.id), 'manual import does not refilter existing jobs');
