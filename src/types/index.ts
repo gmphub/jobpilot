@@ -295,6 +295,12 @@ export interface Settings {
   autoDraftMinScore?: number;
   /** Send a per-job tailored, ATS-safe PDF instead of the stored original, where the CV allows it. Default on. */
   attachTailoredCv?: boolean;
+  /** Standing answers to skip repeated prompts during application preparation. */
+  standingAnswers?: {
+    locationEligibility: 'pass' | 'needs-input' | 'blocker';
+    workAuthorisation: 'yes' | 'no';
+    sponsorshipRequired: boolean;
+  };
 }
 
 export interface StarStory {

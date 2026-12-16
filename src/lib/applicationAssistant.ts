@@ -14,7 +14,8 @@ import type {
   CVCategory,
   Job,
   Profile,
-  TimelineEvent
+  TimelineEvent,
+  Settings
 } from '../types';
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
@@ -263,12 +264,22 @@ export function findDuplicateApplication(job: Job, existingJobs: Job[] = []): Jo
   });
 }
 
-function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], duplicate?: Job): ApplicationCheck[] {
+function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], duplicate?: Job, settings?: Settings): ApplicationCheck[] {
   const required = new Set(requiredChecks);
   const checks: ApplicationCheck[] = [];
-  if (required.has('location')) checks.push(check('location', 'Location eligibility', job.remoteScope === 'country' || job.remoteScope === 'onsite' ? 'blocker' : job.remoteScope === 'region' || job.remoteScope === 'unknown' ? 'needs-user-input' : 'pass', job.remoteScope === 'worldwide' ? 'Worldwide remote scope is compatible with the current search.' : job.remoteEvidence));
+  if (required.has('location')) {
+    const standing = settings?.standingAnswers?.locationEligibility;
+    const locationStatus = standing === 'pass' ? 'pass' : job.remoteScope === 'country' || job.remoteScope === 'onsite' ? 'blocker' : job.remoteScope === 'region' || job.remoteScope === 'unknown' ? 'needs-user-input' : 'pass';
+    const locationDetail = standing === 'pass' ? 'Standing answer: location eligible for remote scope.' : job.remoteScope === 'worldwide' ? 'Worldwide remote scope is compatible with the current search.' : job.remoteEvidence;
+    checks.push(check('location', 'Location eligibility', locationStatus, locationDetail));
+  }
   if (required.has('salary')) checks.push(check('salary', 'Salary signal', job.salary ? 'pass' : 'needs-user-input', job.salary ?? 'No salary is stated; confirm whether to proceed.'));
-  if (required.has('workAuthorization')) checks.push(check('workAuthorization', 'Work authorisation', 'needs-user-input', 'User confirmation is required; JobPilot never infers authorisation from location.'));
+  if (required.has('workAuthorization')) {
+    const standing = settings?.standingAnswers?.workAuthorisation;
+    const authStatus = standing === 'no' ? 'pass' : 'needs-user-input';
+    const authDetail = standing === 'no' ? 'Standing answer: not authorised — sponsorship required.' : 'User confirmation is required; JobPilot never infers authorisation from location.';
+    checks.push(check('workAuthorization', 'Work authorisation', authStatus, authDetail));
+  }
   if (required.has('availability')) checks.push(check('availability', 'Availability', 'needs-user-input', 'Confirm notice period or availability before sending.'));
   if (required.has('duplicateApplication')) checks.push(check('duplicateApplication', 'Duplicate application', duplicate ? 'blocker' : 'pass', duplicate ? `A previous local application may match this role: ${duplicate.title} at ${duplicate.company}. Review the Pipeline before proceeding.` : 'No duplicate was detected during local draft preparation.'));
   return checks;
@@ -354,7 +365,7 @@ export function retryAllowed(draft: ApplicationDraft): boolean {
   return draft.state !== 'submission-uncertain';
 }
 
-export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }, existingJobs: Job[] = []): ApplicationDraft {
+export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }, existingJobs: Job[] = [], settings?: Settings): ApplicationDraft {
   const reconciled = reconcileApplicationAssets(config, cvs, rules);
   const effectiveConfig = reconciled.config;
   const effectiveRules = reconciled.rules;
@@ -371,7 +382,7 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
   const ats = detectATS(job.url);
   const selectedRule = effectiveRules.find((rule) => rule.id === decision.matchedRuleId);
   const duplicate = findDuplicateApplication(job, existingJobs);
-  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate);
+  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, settings);
   const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.status === 'blocker').map((item) => item.detail)];
   const warnings = [...decision.warnings, selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
   const answers = profileAnswers(selected.cv?.profile ?? profile);
