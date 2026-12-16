@@ -276,6 +276,21 @@ export interface Job {
 
 export type Tone = 'direct' | 'warm' | 'formal';
 
+/**
+ * Decisions the owner has already made, applied to every application so the Apply page never asks again.
+ * JobPilot still never invents an answer: these are the owner's own, editable in Settings.
+ */
+export interface StandingAnswers {
+  /** Remote-scoped postings (worldwide, region, unclear-but-remote) count as eligible. Country-limited or on-site never do. */
+  locationEligibility: 'pass' | 'ask';
+  /** Are you authorised to work in the employer's country? 'ask' brings the question back each time. */
+  workAuthorisation: 'yes' | 'no' | 'ask';
+  /** Will you need visa sponsorship? */
+  sponsorshipRequired: boolean;
+  /** A posting that states no salary is not a reason to stop. The employer form still asks about salary expectations. */
+  salaryNotStated: 'proceed' | 'ask';
+}
+
 export interface Settings {
   /** Last user preference mutation, used for cross-browser conflict resolution. */
   settingsUpdatedAt?: string;
@@ -295,6 +310,8 @@ export interface Settings {
   autoDraftMinScore?: number;
   /** Send a per-job tailored, ATS-safe PDF instead of the stored original, where the CV allows it. Default on. */
   attachTailoredCv?: boolean;
+  /** The owner's standing answers to the checks every application raises. Defaults to the owner's decisions. */
+  standingAnswers?: StandingAnswers;
 }
 
 export interface StarStory {

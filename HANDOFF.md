@@ -367,7 +367,7 @@ An authenticated six-page Easy Apply test stalled after Work experience because 
 The owner requested automatic sending after explicit job selection. Only a trusted Select & submit click in the dedicated runner desk grants it. No previously saved or prepared job is selected. Rise stays deferred. Test against intercepted browser fixtures only. The new test exercises actual Application Assistant and Pipeline components, durable reservation, receipt handling, duplicate blocking, reload and unknown outcomes. Supported hosts still require a matching form and reliable confirmation. No live application was sent for development.
 
 ### 2026-12-15 · Visual-verification register · docs/visual-verification.md
-Pending real-app checks are no longer scattered across PR descriptions and board comments. The register lists every user-visible merge that still owes an owner check, with the exact steps: the two-browser auto-draft round trip (#205/#213), one low-stakes "Prepare in Edge" application on the Lennar posting (#203/#217), and LinkedIn visible in dashboard/feed/Automations/Settings (#219/#220). The rule sits at the top of the file and is enforced by `skills/visual-verify/SKILL.md`: CI, tests and typecheck are prerequisites, never proof, and nothing moves to DONE without a date, a verifier, and what was actually seen. Work the top table before merging further visible changes.
+Pending real-app checks are no longer scattered across PR descriptions and board comments. The register lists every user-visible merge that still owes an owner check, with the exact steps: the two-browser auto-draft round trip (#205/#213), one low-stakes "Apply" application on the Lennar posting (#203/#217), and LinkedIn visible in dashboard/feed/Automations/Settings (#219/#220). The rule sits at the top of the file and is enforced by `skills/visual-verify/SKILL.md`: CI, tests and typecheck are prerequisites, never proof, and nothing moves to DONE without a date, a verifier, and what was actually seen. Work the top table before merging further visible changes.
 
 ### 2026-12-15 · The 20-PR merge day: apply flow, digest, auto-draft guards, visibility, runner
 
@@ -418,7 +418,7 @@ Twenty PRs merged to `main` today. Every merge commit below was verified present
 
 - Owner visual checks, all PENDING in `docs/visual-verification.md`, with the exact steps there:
   - the two-browser auto-draft round trip (#205/#213);
-  - one low-stakes "Prepare in Edge" run on the Lennar posting (#203/#217);
+  - one low-stakes "Apply" run on the Lennar posting (#203/#217);
   - LinkedIn visible in dashboard, feed source filter, Automations and Settings (#219/#220) — until the parser is verified against real alert emails.
 - In flight as of this handoff — none merged, and no open PR as of writing:
   - the Apply-page declutter PR;

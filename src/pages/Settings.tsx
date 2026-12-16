@@ -1,4 +1,5 @@
 import { AUTO_DRAFT_DEFAULT_MIN_SCORE } from '../lib/autoDraft';
+import { standingAnswersOf } from '../lib/standingAnswers';
 import { useRef, useState } from 'react';
 import { Download, RotateCcw, Upload } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
@@ -12,6 +13,7 @@ import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
 export function Settings() {
   const profile = useStore((state) => state.profile);
   const settings = useStore((state) => state.settings);
+  const standing = standingAnswersOf(settings);
   const jobs = useStore((state) => state.jobs);
   const preps = useStore((state) => state.preps);
   const lastScan = useStore((state) => state.lastScan);
@@ -162,6 +164,30 @@ export function Settings() {
               <span><strong>Send a tailored, ATS-safe CV</strong><br /><span className="hint">For direct employer forms, attach a one-column PDF tailored to the job (built from your master CV) instead of the stored original. CVs that are not confirmed to match their own structured content always send their real PDF.</span></span>
               <input type="checkbox" checked={settings.attachTailoredCv !== false} onChange={(event) => updateSettings({ attachTailoredCv: event.target.checked })} />
             </label>
+            <div id="standing" className="mt-16">
+              <strong>Standing answers</strong>
+              <p className="hint mt-8">Decided once, applied to every application. The Apply page never asks these again. JobPilot still never invents an answer for you.</p>
+              <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
+                <span>Remote-scoped postings are eligible<br /><span className="hint">Country-limited and on-site jobs are always blocked.</span></span>
+                <input type="checkbox" checked={standing.locationEligibility === 'pass'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, locationEligibility: event.target.checked ? 'pass' : 'ask' } })} />
+              </label>
+              <label className="row-between small mt-8">
+                <span>Authorised to work in the employer&apos;s country</span>
+                <select className="select" value={standing.workAuthorisation} onChange={(event) => updateSettings({ standingAnswers: { ...standing, workAuthorisation: event.target.value as 'yes' | 'no' | 'ask' } })}>
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                  <option value="ask">Ask me each time</option>
+                </select>
+              </label>
+              <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
+                <span>I need visa sponsorship</span>
+                <input type="checkbox" checked={standing.sponsorshipRequired} onChange={(event) => updateSettings({ standingAnswers: { ...standing, sponsorshipRequired: event.target.checked } })} />
+              </label>
+              <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
+                <span>Apply even when no salary is stated<br /><span className="hint">The employer form still asks about expectations and you review it before Submit.</span></span>
+                <input type="checkbox" checked={standing.salaryNotStated === 'proceed'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, salaryNotStated: event.target.checked ? 'proceed' : 'ask' } })} />
+              </label>
+            </div>
             <p className="hint mt-16">The feed refreshes every hour via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
             <ScheduledFeedHealth report={lastScan} />
             <div className="card card-pad mt-16">

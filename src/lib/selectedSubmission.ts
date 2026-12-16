@@ -40,7 +40,8 @@ export function selectionBlock(job: Job, draft: ApplicationDraft, cv: CVAsset | 
   if (!cv?.active || !cv.fileName || cv.id !== draft.cvAssetId) return 'Choose an active résumé with a file name.';
   if (
     !['approved', 'prepared', 'ready-for-approval'].includes(draft.state) ||
-    !draftReady({ ...draft, state: 'ready-for-approval' })
+    // Clicking Apply is the owner's approval of the answers; it is recorded in the draft when they click.
+    !draftReady({ ...draft, state: 'ready-for-approval', answers: draft.answers.map((a) => ({ ...a, approved: true })) })
   )
     return 'Confirm the answers and resolve all required checks first.';
   if (

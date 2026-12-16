@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { selectionBlock, type Selection } from '../lib/selectedSubmission';
 import { posting } from '../lib/posting';
+import { timelineEvent } from '../lib/applicationAssistant';
 import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName, toBase64 } from '../lib/tailoredCv';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
@@ -49,7 +50,13 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     };
     busy.current = true;
     try {
+      // One click is the approval. It is recorded, not skipped: answers approved, state, evidence and timeline.
+      const approvedAt = new Date().toISOString();
+      useStore.getState().updateJob(job.id, { timeline: [...job.timeline, timelineEvent(`draft-approved:${request.id}`, 'Application approved by clicking Apply')] });
       useStore.getState().updateApplicationDraft(draft.id, {
+        state: 'approved',
+        answers: draft.answers.map((a) => ({ ...a, approved: true })),
+        evidence: [...draft.evidence, { id: `approval:${request.id}`, kind: 'decision', label: 'Owner approved this application by clicking Apply', source: 'user-entered', confidence: 'high', capturedAt: approvedAt }],
         sendAttempt: {
           id: request.id,
           url: job.url,
@@ -125,7 +132,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           </p>
           {!connected && (
             <p className="small mt-8">
-              Not connected. Start the runner (<code>runner/start-runner.cmd</code>, or <code>pnpm run selected</code>) and open JobPilot in the window it opens.
+              Not connected. Double-click <code>runner/jobpilot-apply.command</code> (macOS/Linux) or <code>runner/jobpilot-apply.cmd</code> (Windows), then use JobPilot in the Edge window it opens.
             </p>
           )}
           {reason && <p className="hint mt-8">{reason}</p>}
