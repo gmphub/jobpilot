@@ -20,7 +20,8 @@ const bundle = await build({
       if (id === 'demo-account') return `
         import { initializeApp } from 'firebase/app';
         import { initializeFirestore, connectFirestoreEmulator } from 'firebase/firestore';
-        import { OWNER_UID } from './src/lib/access';
+        import { OWNER_UIDS } from './src/lib/access';
+        const OWNER_UID = OWNER_UIDS[0];
         export const firebaseAuth = { currentUser: { uid: OWNER_UID } };
         export class GoogleAuthProvider { setCustomParameters() {} }
         export function onAuthStateChanged(auth, fn) { fn(auth.currentUser); return () => {}; }
