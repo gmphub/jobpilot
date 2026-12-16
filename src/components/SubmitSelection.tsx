@@ -56,7 +56,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       id: crypto.randomUUID(),
       draftId: draft.id,
       jobId: job.id,
-      url: job.url,
+      url: targetUrl,
       company: job.company,
       title: job.title,
       file: sendName ?? cv.fileName,
@@ -77,7 +77,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         evidence: [...draft.evidence, { id: `approval:${request.id}`, kind: 'decision', label: 'Owner approved this application by clicking Apply', source: 'user-entered', confidence: 'high', capturedAt: approvedAt }],
         sendAttempt: {
           id: request.id,
-          url: job.url,
+          url: targetUrl,
           status: 'pending',
           message: applyMessage
         }
@@ -115,7 +115,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       className="card card-pad mt-16"
       aria-label="Selected application"
       data-pending-send={
-        attempt?.status === 'pending' && attempt.url === job.url && !reason && draft.cvAssetId === cv?.id
+        attempt?.status === 'pending' && attempt.url === targetUrl && !reason && draft.cvAssetId === cv?.id
           ? attempt.id
           : undefined
       }

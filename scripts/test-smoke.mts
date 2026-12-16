@@ -38,31 +38,44 @@ async function unusedPort(): Promise<number> {
 const PORT = await unusedPort();
 const BASE = `http://127.0.0.1:${PORT}/jobpilot/`;
 
-// Serve the already-built dist (run after `pnpm build`). Use an OS-assigned free port
-// so a stale preview process from another run cannot make this test fail before Chromium starts.
-const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], {
+// Serve the already-built dist (run after `pnpm build`). Spawn Vite directly (not through npx)
+// and wait for a real HTTP response before launching Chromium. A log line alone is not readiness.
+const viteCli = path.resolve(ROOT, 'node_modules/vite/bin/vite.js');
+const server = spawn(process.execPath, [
+  viteCli, 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort', '--bypass-lock'
+], {
   cwd: ROOT,
   stdio: 'pipe',
-  detached: true, // own process group so the whole npx→vite tree can be killed
+  detached: true,
 });
-const serverReady = new Promise<void>((resolve, reject) => {
-  const timer = setTimeout(() => reject(new Error('vite preview did not start in time')), 30_000);
-  const onData = (chunk: Buffer) => {
-    if (String(chunk).includes('localhost') || String(chunk).includes('127.0.0.1')) {
-      clearTimeout(timer);
-      resolve();
+let serverOutput = '';
+server.stdout.on('data', (chunk: Buffer) => { serverOutput += String(chunk); });
+server.stderr.on('data', (chunk: Buffer) => { serverOutput += String(chunk); });
+
+async function waitForHttpReady(): Promise<void> {
+  const deadline = Date.now() + 30_000;
+  let lastError = 'No HTTP response yet';
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) {
+      throw new Error(`vite preview exited early (${server.exitCode})\n${serverOutput}`);
     }
-  };
-  server.stdout.on('data', onData);
-  server.stderr.on('data', onData);
-  server.on('exit', (code) => reject(new Error(`vite preview exited early (${code})`)));
-});
+    try {
+      const response = await fetch(BASE, { signal: AbortSignal.timeout(1500) });
+      if (response.status === 200) return;
+      lastError = `HTTP ${response.status}`;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(`vite preview did not become HTTP-ready: ${lastError}\n${serverOutput}`);
+}
 
 const routes = ['/', '/feed', '/pipeline', '/cv', '/cover-letter', '/interview', '/automation', '/settings'];
 const pageErrors: string[] = [];
 
 try {
-  await serverReady;
+  await waitForHttpReady();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.on('pageerror', (err) => pageErrors.push(err.message));

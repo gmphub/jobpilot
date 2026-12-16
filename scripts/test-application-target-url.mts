@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { applicationTargetUrl, selectionBlock } from '../src/lib/selectedSubmission';
 import type { ApplicationDraft, CVAsset, Job } from '../src/types';
@@ -31,4 +32,14 @@ assert.match(selectionBlock(invalidOverride, draft, cv, []) ?? '', /employer.*di
 const alreadyApplied = { ...greenhouseJob, applicationUrl: greenhouseJob.applyUrl, status: 'applied' };
 assert.match(selectionBlock(alreadyApplied, draft, cv, []) ?? '', /Pipeline/i);
 assert.match(selectionBlock(greenhouseJob, draft, undefined, []) ?? '', /active.*résumé/i);
+
+const submitUi = readFileSync('src/components/SubmitSelection.tsx', 'utf8');
+assert.equal((submitUi.match(/url: targetUrl,/g) ?? []).length, 2,
+  'both runner request and persisted send attempt must use the resolved employer ATS URL');
+assert.match(submitUi, /attempt\.url === targetUrl/,
+  'pending-send guard must compare against the same employer ATS URL');
+assert.doesNotMatch(submitUi, /url: job\.url,/,
+  'the runner payload must not fall back to the original job-board source URL');
+
+
 console.log('Application target URL checks passed: Jobicy source preserved, Greenhouse accepted, applied-history guard and CV blocker retained.');
