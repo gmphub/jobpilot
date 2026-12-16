@@ -75,6 +75,28 @@ Supported forms: LinkedIn Easy Apply, Lever, Greenhouse, Ashby. Login walls, int
 
 **Edge Workspaces.** Edge's Workspaces feature cannot be opened or controlled by automation, and the runner needs its own browser profile anyway (never your everyday one). The runner window is that dedicated profile: it keeps the sign-ins for the sites you apply through. To keep it organised, pin it as its own Edge window; do not point the runner at your normal profile.
 
+### One click in the web app: install the runner app once (macOS)
+
+The Apply button works from any browser — the app does not need to be open in the runner's own
+window. Without the runner connected, clicking Apply hands `jobpilot-runner://apply?job=<id>` to
+the operating system. On macOS an app must claim that scheme first, and `runner/install-runner-app.command`
+creates it:
+
+```bash
+runner/install-runner-app.command        # install once
+runner/install-runner-app.command --uninstall   # remove it again
+```
+
+It creates `~/Applications/JobPilot Runner.app` — a tiny AppleScript applet that receives the URL and
+starts the local runner for that job (`runner/jobpilot-apply-url.mts`: attach to your Edge window,
+open the job's apply page, and make the one trusted Apply click; the rest is the ordinary supervised
+flow, including stopping before Submit). The runner's output goes to
+`~/.cache/jobpilot-playwright/runner-app.log` — read it when no window appears.
+
+Privacy: the scheme handler only launches the local runner in this checkout. It sends nothing
+anywhere; the URL never leaves this machine. Uninstalling removes the handler and the scheme is
+unclaimed again.
+
 ### Optional: automatic submission
 
 The previous behaviour, where the runner also clicks Submit once the form is complete, is still available but off. Start the runner with `JOBPILOT_AUTO_SUBMIT=1` to enable it. The Apply button then reads **Select & submit** and there is no final review.
@@ -177,6 +199,10 @@ repeat. Type `s` + Enter to close the browser.
 - `runner/jobpilot-apply.command` / `runner/jobpilot-apply.cmd` — the one-click launcher: opens the
   sign-in window when none is listening, then attaches the runner to it, and prints the mode in one line.
 - `runner/start-browser.command` / `runner/start-browser.cmd` — open that window and print the one sign-in line.
+- `runner/jobpilot-apply-url.mts` — the `jobpilot-runner://apply?job=<id>` entry point: attach, open
+  the apply page, one trusted Apply click, then the existing receipt flow.
+- `runner/install-runner-app.command` — the one-time macOS installer for `~/Applications/JobPilot Runner.app`,
+  the app that receives the scheme URL from the web app's Apply button (`--uninstall` removes it).
 - `runner/com.jobpilot.runner.plist` / `runner/install-autostart.command` /
   `runner/uninstall-autostart.command` — the opt-in login autostart (macOS), off by default.
 - `scripts/test-apply-runner.mts` — unit checks for the helpers, including the launcher values.
