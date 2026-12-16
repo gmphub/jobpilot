@@ -48,8 +48,20 @@ export function ApplicationAssistant() {
     if (!job || !draft) return;
     const fresh = prepareApplicationDraft(job, profile, cvs, rules, draft, applicationAssetConfig, jobs, standing);
     const patch: Partial<ApplicationDraft> = {};
-    if (shouldRepointDraftCv(draft, cvs, fresh.cvAssetId)) patch.cvAssetId = fresh.cvAssetId;
     const unsent = !draft.sendAttempt && OPEN_STATES.includes(draft.state);
+    const repairCv = unsent && shouldRepointDraftCv(draft, cvs, fresh.cvAssetId);
+    if (repairCv) {
+      // The old upload descriptor was generated from a CV that no longer exists in the
+      // hydrated library. Rebuild all machine-generated CV-dependent fields together;
+      // never mutate a draft with owner-entered or browser evidence.
+      patch.cvAssetId = fresh.cvAssetId;
+      patch.selectedReason = fresh.selectedReason;
+      patch.decision = fresh.decision;
+      patch.uploads = fresh.uploads;
+      patch.evidence = fresh.evidence;
+      patch.answers = fresh.answers;
+      patch.coverLetter = fresh.coverLetter;
+    }
     if (unsent && draft.ats !== fresh.ats) patch.ats = fresh.ats;
     if (unsent && (draft.state !== fresh.state || JSON.stringify(draft.checks) !== JSON.stringify(fresh.checks))) {
       patch.checks = fresh.checks;
