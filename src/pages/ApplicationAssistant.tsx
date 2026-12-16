@@ -50,6 +50,7 @@ export function ApplicationAssistant() {
     const patch: Partial<ApplicationDraft> = {};
     if (shouldRepointDraftCv(draft, cvs, fresh.cvAssetId)) patch.cvAssetId = fresh.cvAssetId;
     const unsent = !draft.sendAttempt && OPEN_STATES.includes(draft.state);
+    if (unsent && draft.ats !== fresh.ats) patch.ats = fresh.ats;
     if (unsent && (draft.state !== fresh.state || JSON.stringify(draft.checks) !== JSON.stringify(fresh.checks))) {
       patch.checks = fresh.checks;
       patch.blockers = fresh.blockers;
@@ -80,7 +81,7 @@ export function ApplicationAssistant() {
 
   function answerOutcome(outcome: 'confirmed' | 'uncertain') {
     const base = markSubmissionSent(activeDraft);
-    const next = markSubmissionOutcome(base, outcome, activeJob.url);
+    const next = markSubmissionOutcome(base, outcome, activeJob.applyUrl?.trim() || activeJob.url);
     if (next === base) {
       toast('This application already has a recorded outcome');
       return;

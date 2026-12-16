@@ -95,6 +95,20 @@ assert.ok(updated?.applicationUpdatedAt, 'application metadata changes must carr
 assert.ok((updated?.timeline.length ?? 0) > 0, 'application metadata changes must be visible in the timeline');
 
 useStore.getState().resetAll();
+const employerTarget = job({
+  id: 'jobicy:168550', source: 'Jobicy', externalId: '168550',
+  url: 'https://jobicy.com/jobs/168550-learning-architect',
+  applyUrl: 'https://job-boards.greenhouse.io/codepath/jobs/5322306007',
+  userStateUpdatedAt: '2026-12-16T10:00:00.000Z'
+});
+useStore.setState({ jobs: [employerTarget] });
+useStore.getState().mergeRemoteState({
+  jobs: [job({ ...employerTarget, applyUrl: undefined, fetchedAt: '2026-12-16T11:00:00.000Z', userStateUpdatedAt: '2026-12-16T09:00:00.000Z' })]
+});
+assert.equal(useStore.getState().jobs[0]?.applyUrl, 'https://job-boards.greenhouse.io/codepath/jobs/5322306007',
+  'owner-saved ATS URL survives a newer source refresh and stale browser snapshot');
+
+useStore.getState().resetAll();
 const liveJob = job({ id: 'jobicy:live-1', source: 'Jobicy', externalId: 'live-1' });
 const scheduledJob = job({ id: 'scheduled:jobicy-1', source: 'Jobicy', externalId: 'scheduled-1' });
 useStore.setState({ jobs: [liveJob, scheduledJob] });

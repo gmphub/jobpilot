@@ -16,6 +16,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { createServer } from 'node:net';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 async function unusedPort(): Promise<number> {
@@ -37,26 +38,27 @@ async function unusedPort(): Promise<number> {
 
 const PORT = await unusedPort();
 const BASE = `http://127.0.0.1:${PORT}/jobpilot/`;
+
+// Serve the already-built dist (run after `pnpm build`). Spawn Vite directly (not through npx)
+// and wait for a real HTTP response before launching Chromium. A log line alone is not readiness.
 const viteCli = path.resolve(ROOT, 'node_modules/vite/bin/vite.js');
 const server = spawn(process.execPath, [
   viteCli, 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort', '--bypass-lock'
 ], {
   cwd: ROOT,
   stdio: 'pipe',
-  detached: true
+  detached: true,
 });
 let serverOutput = '';
-let serverExitCode: number | null = null;
 server.stdout.on('data', (chunk: Buffer) => { serverOutput += String(chunk); });
 server.stderr.on('data', (chunk: Buffer) => { serverOutput += String(chunk); });
-server.on('exit', (code) => { serverExitCode = code; });
 
 async function waitForHttpReady(): Promise<void> {
   const deadline = Date.now() + 30_000;
   let lastError = 'No HTTP response yet';
   while (Date.now() < deadline) {
-    if (serverExitCode !== null) {
-      throw new Error(`vite preview exited early (${serverExitCode})\n${serverOutput}`);
+    if (server.exitCode !== null) {
+      throw new Error(`vite preview exited early (${server.exitCode})\n${serverOutput}`);
     }
     try {
       const response = await fetch(BASE, { signal: AbortSignal.timeout(1500) });
