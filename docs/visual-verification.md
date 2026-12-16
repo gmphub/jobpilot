@@ -26,7 +26,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 
 ## Register
 
-| Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
+| Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |\n| 2026-12-16 | Employer ATS URL override — Jobicy → Greenhouse | On a Jobicy job, save the employer's direct Greenhouse URL in the Apply card; confirm the original Jobicy source link remains unchanged, the ATS URL is accepted, the active CV is shown, and the runner opens the Greenhouse form. Stop before final Submit. | PENDING | Owner verification required on the published app. Do not submit a real application as a test. |
 | --- | --- | --- | --- | --- |
 | 2026-12-16 | Explicit manual job import — this PR | Import a deliberate override for an older relevance exclusion; verify it opens, survives reload and preserves other jobs and feedback. | PENDING | Use a safe fixture or an explicitly approved live job; never submit without authorization. |
 | 2026-12-16 | Firestore sync size recovery — this PR | Confirm the signed-in workspace reaches Synced, survives reload and retains notes, drafts and saved jobs. | PENDING | Prior SYNC ERROR reported workspace too large; a local export was saved before changes. |

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { applicationTargetUrl, selectionBlock } from '../src/lib/selectedSubmission';
+import type { ApplicationDraft, CVAsset, Job } from '../src/types';
+
+const sourceJob = {
+  id: 'jobicy:168550', source: 'Jobicy', externalId: '168550',
+  title: 'Learning Architect', company: 'CodePath', location: 'Remote',
+  remoteScope: 'worldwide', remoteEvidence: 'Remote listing',
+  url: 'https://jobicy.com/jobs/168550-learning-architect',
+  description: 'Learning Architect role', tags: [], fetchedAt: '2026-12-16T00:00:00.000Z',
+  status: 'saved', notes: '', research: '', timeline: [], contacts: []
+} as Job;
+const draft = {
+  id: 'application:jobicy:168550', jobId: sourceJob.id, cvAssetId: 'cv:master',
+  state: 'ready-for-approval', blockers: [],
+  answers: [
+    { id: 'name', label: 'Name', value: 'Test Candidate', requiresApproval: false },
+    { id: 'email', label: 'Email', value: 'candidate@example.test', requiresApproval: false }
+  ],
+  checks: [], evidence: []
+} as ApplicationDraft;
+const cv = { id: 'cv:master', active: true, fileName: 'master.pdf', label: 'Master CV' } as CVAsset;
+
+assert.equal(applicationTargetUrl(sourceJob), sourceJob.url);
+assert.match(selectionBlock(sourceJob, draft, cv, []) ?? '', /employer.*direct application link/i);
+const greenhouseJob = { ...sourceJob, applyUrl: 'https://job-boards.greenhouse.io/codepath/jobs/5322306007' };
+assert.equal(applicationTargetUrl(greenhouseJob), greenhouseJob.applyUrl);
+assert.equal(selectionBlock(greenhouseJob, draft, cv, []), undefined);
+const invalidOverride = { ...sourceJob, applyUrl: 'https://jobicy.com/jobs/168550-learning-architect' };
+assert.match(selectionBlock(invalidOverride, draft, cv, []) ?? '', /employer.*direct application link/i);
+const alreadyApplied = { ...greenhouseJob, applicationUrl: greenhouseJob.applyUrl, status: 'applied' };
+assert.match(selectionBlock(alreadyApplied, draft, cv, []) ?? '', /Pipeline/i);
+assert.match(selectionBlock(greenhouseJob, draft, undefined, []) ?? '', /active.*résumé/i);
+console.log('Application target URL checks passed: Jobicy source preserved, Greenhouse accepted, applied-history guard and CV blocker retained.');

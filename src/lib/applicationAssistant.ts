@@ -389,12 +389,12 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
     const now = new Date().toISOString();
     const answers = profileAnswers(profile);
     const decision: ApplicationDecision = { selectedCoverLetterId: config.defaults.coverLetterId, fallback: false, ruleScore: 0, reasons: ['Application configuration is invalid.'], warnings: configErrors };
-    return { id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats: detectATS(job.url), state: 'needs-user-input', selectedCoverLetterId: undefined, coverLetter: undefined, answers, checks: [], decision, uploads: [], evidence: evidenceForDraft(job, decision, answers, now), blockers: [...configErrors, 'ATS preparation is blocked until asset configuration is corrected.'], warnings: configErrors, selectedReason: 'Invalid application asset configuration.', createdAt: existing?.createdAt ?? now, updatedAt: now };
+    return { id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats: detectATS(job.applyUrl?.trim() || job.url), state: 'needs-user-input', selectedCoverLetterId: undefined, coverLetter: undefined, answers, checks: [], decision, uploads: [], evidence: evidenceForDraft(job, decision, answers, now), blockers: [...configErrors, 'ATS preparation is blocked until asset configuration is corrected.'], warnings: configErrors, selectedReason: 'Invalid application asset configuration.', createdAt: existing?.createdAt ?? now, updatedAt: now };
   }
   const decision = evaluateApplicationRules(job, effectiveRules);
   const selected = selectCV(job, cvs, decision.selectedCvId);
   const now = new Date().toISOString();
-  const ats = detectATS(job.url);
+  const ats = detectATS(job.applyUrl?.trim() || job.url);
   const selectedRule = effectiveRules.find((rule) => rule.id === decision.matchedRuleId);
   const duplicate = findDuplicateApplication(job, existingJobs);
   const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, standing);

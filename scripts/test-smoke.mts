@@ -15,13 +15,32 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { createServer } from 'node:net';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const PORT = 4187;
-const BASE = `http://localhost:${PORT}/jobpilot/`;
+async function unusedPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const address = probe.address();
+      if (!address || typeof address === 'string') {
+        probe.close();
+        reject(new Error('Could not allocate a local preview port'));
+        return;
+      }
+      const port = address.port;
+      probe.close((error) => error ? reject(error) : resolve(port));
+    });
+  });
+}
 
-// Serve the already-built dist (run after `pnpm build`).
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+const PORT = await unusedPort();
+const BASE = `http://127.0.0.1:${PORT}/jobpilot/`;
+
+// Serve the already-built dist (run after `pnpm build`). Use an OS-assigned free port
+// so a stale preview process from another run cannot make this test fail before Chromium starts.
+const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], {
   cwd: ROOT,
   stdio: 'pipe',
   detached: true, // own process group so the whole npx→vite tree can be killed
@@ -29,7 +48,7 @@ const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--stric
 const serverReady = new Promise<void>((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error('vite preview did not start in time')), 30_000);
   const onData = (chunk: Buffer) => {
-    if (String(chunk).includes('localhost')) {
+    if (String(chunk).includes('localhost') || String(chunk).includes('127.0.0.1')) {
       clearTimeout(timer);
       resolve();
     }

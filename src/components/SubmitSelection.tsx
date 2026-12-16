@@ -1,7 +1,7 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
-import { selectionBlock, type Selection } from '../lib/selectedSubmission';
+import { applicationTargetUrl, selectionBlock, type Selection } from '../lib/selectedSubmission';
 import { posting } from '../lib/posting';
 import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName, toBase64 } from '../lib/tailoredCv';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
@@ -12,14 +12,30 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const jobs = useStore((s) => s.jobs);
   const cvs = useStore((s) => s.cvs);
   const settings = useStore((s) => s.settings);
+  const updateJob = useStore((s) => s.updateJob);
+  const [applicationUrlInput, setApplicationUrlInput] = useState(job.applyUrl ?? '');
+  const [applicationUrlError, setApplicationUrlError] = useState('');
   const busy = useRef(false);
   const attempt = draft.sendAttempt;
   const connected = !!window.jobPilotSend;
   const supervised = window.jobPilotSupervised !== false;
+  const targetUrl = applicationTargetUrl(job);
+  const targetPosting = posting(targetUrl);
+  const needsEmployerUrl = !posting(job.url) && !posting(job.applyUrl ?? '');
   const reason = selectionBlock(job, draft, cv, jobs);
+  function saveEmployerUrl() {
+    const value = applicationUrlInput.trim();
+    if (!posting(value)) {
+      setApplicationUrlError('Enter a direct HTTPS LinkedIn, Lever, Greenhouse or Ashby application URL.');
+      return;
+    }
+    updateJob(job.id, { applyUrl: value });
+    setApplicationUrlError('');
+    toast('Employer application link saved');
+  }
   // A per-job ATS-safe PDF is sent for direct employer forms when the CV's content is trustworthy for it.
   // LinkedIn Easy Apply keeps using the resume already saved there until that path is verified.
-  const tailored = !!cv && attachTailoredEnabled(settings) && canTailorPdf(cv, cvs) && posting(job.url)?.site !== 'linkedin';
+  const tailored = !!cv && attachTailoredEnabled(settings) && canTailorPdf(cv, cvs) && targetPosting?.site !== 'linkedin';
   
   // Apply button message
   const applyMessage = supervised
@@ -109,8 +125,26 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         {job.title} · {job.company}
       </p>
       <p className="small mt-8">
-        <strong>CV:</strong> {cv?.label ?? cv?.fileName} · {sendName}
+        <strong>CV:</strong>{' '}
+        {cv ? `${cv.label ?? cv.fileName} · ${sendName}` : <>No active PDF selected. <Link className="link" to="/cv">Open CV Studio to upload or activate a CV.</Link></>}
       </p>
+      {(needsEmployerUrl || job.applyUrl) && (
+        <div className="mt-16">
+          <label className="field">
+            <span className="hint">Employer application URL</span>
+            <input className="input" type="url" value={applicationUrlInput}
+              onChange={(event) => { setApplicationUrlInput(event.target.value); setApplicationUrlError(''); }}
+              placeholder="https://job-boards.greenhouse.io/company/jobs/123"
+              aria-label="Employer application URL" />
+          </label>
+          <div className="row wrap mt-8">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={saveEmployerUrl}>Save employer link</button>
+            {job.applyUrl && <a className="btn btn-ghost btn-sm" href={job.applyUrl} target="_blank" rel="noreferrer">Open employer form</a>}
+          </div>
+          {applicationUrlError && <p className="hint mt-8" role="alert">{applicationUrlError}</p>}
+          <p className="hint mt-8">The original {job.source} listing stays unchanged. This separate link is used only for the application runner.</p>
+        </div>
+      )}
       <p className="hint mt-8">
         {draft.selectedReason}
         {tailored
@@ -134,6 +168,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           </p>
           {!connected && <p className="hint mt-8">The runner opens in your Edge window.</p>}
           {reason && <p className="hint mt-8">{reason}</p>}
+          {!cv && <p className="hint mt-8">An active PDF CV is required before the runner can start.</p>}
           <button
             type="button"
             className="btn btn-primary mt-16"
