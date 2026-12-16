@@ -187,6 +187,10 @@ export function Settings() {
                 <span>Apply even when no salary is stated<br /><span className="hint">The employer form still asks about expectations and you review it before Submit.</span></span>
                 <input type="checkbox" checked={standing.salaryNotStated === 'proceed'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, salaryNotStated: event.target.checked ? 'proceed' : 'ask' } })} />
               </label>
+              <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
+                <span>Available to start immediately<br /><span className="hint">Answers the availability/notice-period check and the form question with full availability.</span></span>
+                <input type="checkbox" checked={standing.availability !== 'ask'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, availability: event.target.checked ? 'immediate' : 'ask' } })} />
+              </label>
             </div>
             <p className="hint mt-16">The feed refreshes every hour via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
             <ScheduledFeedHealth report={lastScan} />

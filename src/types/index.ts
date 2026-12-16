@@ -296,6 +296,8 @@ export interface StandingAnswers {
   sponsorshipRequired: boolean;
   /** A posting that states no salary is not a reason to stop. The employer form still asks about salary expectations. */
   salaryNotStated?: 'proceed' | 'ask';
+  /** You are available to start immediately. 'ask' brings the availability question back each time. */
+  availability?: 'immediate' | 'ask';
 }
 
 export interface Settings {
