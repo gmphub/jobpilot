@@ -100,7 +100,7 @@ export function Settings() {
 
           <section className="card card-pad">
             <div className="section-head">
-              <span className="section-num">02</span>
+              <span className="section-num">03</span>
               <h2 className="section-title">Sources</h2>
               <span className="section-rule" />
             </div>
@@ -236,7 +236,7 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
 
           <section className="card card-pad">
             <div className="section-head">
-              <span className="section-num">03</span>
+              <span className="section-num">04</span>
               <h2 className="section-title">Source directory</h2>
               <span className="section-rule" />
             </div>
@@ -285,7 +285,7 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
 
           <section className="card card-pad">
             <div className="section-head">
-              <span className="section-num">04</span>
+              <span className="section-num">05</span>
               <h2 className="section-title">Appearance</h2>
               <span className="section-rule" />
             </div>

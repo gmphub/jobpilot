@@ -14,7 +14,7 @@ export const DEFAULT_STANDING_ANSWERS: StandingAnswers = {
 export function standingAnswersOf(settings: Pick<Settings, 'standingAnswers'>): StandingAnswers {
   const saved = settings.standingAnswers;
   return {
-    locationEligibility: saved?.locationEligibility === 'ask' ? 'ask' : 'pass',
+    locationEligibility: saved?.locationEligibility === 'blocker' ? 'blocker' : saved?.locationEligibility === 'ask' || saved?.locationEligibility === 'needs-input' ? 'ask' : 'pass',
     workAuthorisation: saved?.workAuthorisation === 'yes' || saved?.workAuthorisation === 'ask' ? saved.workAuthorisation : 'no',
     sponsorshipRequired: saved?.sponsorshipRequired === false ? false : true,
     salaryNotStated: saved?.salaryNotStated === 'ask' ? 'ask' : 'proceed'

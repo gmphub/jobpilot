@@ -15,7 +15,7 @@ import type {
   CVCategory,
   Job,
   Profile,
-  TimelineEvent
+  TimelineEvent,
 } from '../types';
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
@@ -269,7 +269,7 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
   const required = new Set(requiredChecks);
   const checks: ApplicationCheck[] = [];
   if (required.has('location')) {
-    const limited = job.remoteScope === 'country' || job.remoteScope === 'onsite';
+    const limited = job.remoteScope === 'country' || job.remoteScope === 'onsite' || standing?.locationEligibility === 'blocker';
     const open = job.remoteScope === 'region' || job.remoteScope === 'unknown';
     const resolvedByOwner = open && standing?.locationEligibility === 'pass';
     checks.push(

@@ -23,6 +23,12 @@ assert.deepEqual(DEFAULT_STANDING_ANSWERS, { locationEligibility: 'pass', workAu
 assert.deepEqual(standingAnswersOf({ standingAnswers: { locationEligibility: 'ask', workAuthorisation: 'yes', sponsorshipRequired: false, salaryNotStated: 'ask' } }), { locationEligibility: 'ask', workAuthorisation: 'yes', sponsorshipRequired: false, salaryNotStated: 'ask' });
 assert.deepEqual(standingAnswersOf({ standingAnswers: { locationEligibility: 'bogus', workAuthorisation: 7, sponsorshipRequired: 'x', salaryNotStated: null } as never }), DEFAULT_STANDING_ANSWERS, 'corrupt saved values fall back safely');
 
+for (const value of ['needs-input', 'blocker'] as const) {
+  const saved = standingAnswersOf({ standingAnswers: { locationEligibility: value, workAuthorisation: 'no', sponsorshipRequired: true } });
+  assert.notEqual(saved.locationEligibility, 'pass', `legacy ${value} must not silently become pass`);
+  assert.notEqual(status(draftFor(make({ remoteScope: 'region' }), saved), 'location'), 'pass');
+}
+
 const standing = DEFAULT_STANDING_ANSWERS;
 
 // Without standing answers the old behaviour is unchanged (nothing is decided for the owner)

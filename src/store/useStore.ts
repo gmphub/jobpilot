@@ -189,7 +189,13 @@ const defaultSettings: Settings = {
   theme: 'light',
   onboardingComplete: false,
   includeUnknownRemote: true,
-  notifyOnNewJobs: true
+  notifyOnNewJobs: true,
+  standingAnswers: {
+    locationEligibility: 'pass',
+    workAuthorisation: 'no',
+    sponsorshipRequired: true,
+    salaryNotStated: 'proceed'
+  }
 };
 
 export const defaultCv: CVAsset = {

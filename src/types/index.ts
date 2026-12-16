@@ -282,13 +282,13 @@ export type Tone = 'direct' | 'warm' | 'formal';
  */
 export interface StandingAnswers {
   /** Remote-scoped postings (worldwide, region, unclear-but-remote) count as eligible. Country-limited or on-site never do. */
-  locationEligibility: 'pass' | 'ask';
+  locationEligibility: 'pass' | 'ask' | 'needs-input' | 'blocker';
   /** Are you authorised to work in the employer's country? 'ask' brings the question back each time. */
   workAuthorisation: 'yes' | 'no' | 'ask';
   /** Will you need visa sponsorship? */
   sponsorshipRequired: boolean;
   /** A posting that states no salary is not a reason to stop. The employer form still asks about salary expectations. */
-  salaryNotStated: 'proceed' | 'ask';
+  salaryNotStated?: 'proceed' | 'ask';
 }
 
 export interface Settings {
