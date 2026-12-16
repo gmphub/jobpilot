@@ -73,6 +73,11 @@ export interface CVAsset {
   localDataUrl?: string;
   /** Cloud download URL for the CV binary (syncs across browsers). */
   storageUrl?: string;
+  /** Cloud copy state. 'cloud-verified' means byte-exactly checked against the source or stored SHA-256. */
+  storageStatus?: 'cloud-verified' | 'cloud-available' | 'local-only' | 'cloud-error';
+  storageVerifiedAt?: string;
+  storageSha256?: string;
+  storageError?: string;
   extractedText?: string;
   profile: Profile;
   /** The owner confirmed this CV's structured profile matches its PDF, so tailored PDFs may be generated from it. */

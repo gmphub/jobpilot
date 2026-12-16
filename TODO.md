@@ -71,3 +71,12 @@ Items 1–10 are implemented and verified with the typecheck, logic, relevance-f
 - [x] Project 4 write access confirmed. PR #176 and #116 are Done.
 - [ ] Verify the signed-in production app after browser access is granted. Do not use real applications for test writes.
 - [ ] Follow the approved cutover process for #44 only after the owner authorizes a maintenance window and exact ref changes.
+
+
+## 14. CV cloud integrity
+
+- [x] Require a successful R2 upload followed by byte-exact read-back before marking a new CV cloud-verified.
+- [x] Persist explicit cloud status, verification timestamp and SHA-256 metadata.
+- [x] Show local-only/cloud-error/legacy-cloud states and provide per-CV retry/verify actions.
+- [x] Add byte-integrity regression tests to CI.
+- [ ] Owner verifies all existing CVs in CV Studio and confirms second-browser download.
