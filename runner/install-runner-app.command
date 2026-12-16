@@ -84,10 +84,10 @@ if ! command -v node >/dev/null 2>&1; then
   done
 fi
 command -v node >/dev/null 2>&1 || fail "Node.js was not found. Install Node 20 or newer from https://nodejs.org and click Apply again."
-[ -x node_modules/.bin/tsx ] || fail "the dependencies are not installed. In a terminal: cd \$REPO && npm install, then click Apply again."
+[ -f "\$REPO/node_modules/tsx/dist/cli.mjs" ] || fail "TSX is missing. In a terminal: cd \$REPO && pnpm install --frozen-lockfile, then click Apply again."
 mkdir -p "\${LOG%/*}" 2>/dev/null || true
 printf '[%s] apply requested: %s\n' "\$(date '+%Y-%m-%dT%H:%M:%S')" "\$1" >>"\$LOG" 2>/dev/null || true
-nohup node_modules/.bin/tsx runner/jobpilot-apply-url.mts "\$1" >>"\$LOG" 2>&1 &
+nohup node "\$REPO/node_modules/tsx/dist/cli.mjs" "\$REPO/runner/jobpilot-apply-url.mts" "\$1" >>"\$LOG" 2>&1 &
 HELPER
 chmod +x "$HELPER" || fail "could not make $HELPER executable."
 
