@@ -83,6 +83,23 @@ export function CVStudio() {
     toast('Master CV saved and all scores refreshed');
   }
 
+  /** Reads a PDF's own content into a profile. Falls back to the base profile when nothing could be read. */
+  async function profileFromPdf(file: File, base: Profile): Promise<{ profile: Profile; note: string }> {
+    if (file.type !== 'application/pdf') return { profile: base, note: '' };
+    try {
+      const { importCvFromPdf, mergeImportedIntoProfile } = await import('../lib/cvImport');
+      const imported = await importCvFromPdf(await file.arrayBuffer());
+      if (!imported.profile.experiences.length) return { profile: base, note: '' };
+      const found = imported.profile;
+      return {
+        profile: mergeImportedIntoProfile(base, imported),
+        note: ` Read ${found.experiences.length} roles and ${found.skills.length} skills from the PDF; confirm the profile in the ATS panel to allow tailored PDFs.`
+      };
+    } catch {
+      return { profile: base, note: '' };
+    }
+  }
+
   async function uploadCv(file: File) {
     const category = window.prompt('Category: lxd, instructional-design, teacher, language-ability or general', 'lxd') as CVCategory | null;
     if (!category) return;
@@ -107,6 +124,7 @@ export function CVStudio() {
 
     const now = new Date().toISOString();
     const cvId = `cv:${Date.now()}`;
+    const read = await profileFromPdf(file, profile);
     let receipt: { url: string; sha256: string; verifiedAt: string } | undefined;
     let storageError: string | undefined;
 
@@ -114,7 +132,7 @@ export function CVStudio() {
       const { uploadCv } = await import('../lib/cvStorage');
       const cv: CVAsset = {
         id: cvId, label: file.name, category, fileName: file.name, mimeType: file.type,
-        size: file.size, localDataUrl, extractedText, profile, active: true,
+        size: file.size, localDataUrl, extractedText, profile: read.profile, active: true,
         defaultForCategories: [category], createdAt: now, updatedAt: now
       };
       receipt = await uploadCv(cv, localDataUrl, file.name);
@@ -128,12 +146,12 @@ export function CVStudio() {
       storageUrl: receipt?.url, storageSha256: receipt?.sha256,
       storageStatus: receipt ? 'cloud-verified' : 'local-only',
       storageVerifiedAt: receipt?.verifiedAt, storageError,
-      extractedText, profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now
+      extractedText, profile: read.profile, active: true, defaultForCategories: [category], createdAt: now, updatedAt: now
     });
 
-    toast(receipt
+    toast((receipt
       ? `${file.name} uploaded and byte-verified in cloud storage.`
-      : `${file.name} saved locally only. Cloud upload failed; use Retry cloud upload when ready.`);
+      : `${file.name} saved locally only. Cloud upload failed; use Retry cloud upload when ready.`) + read.note);
   }
 
   async function verifyCvCloud(cv: CVAsset) {
@@ -224,9 +242,13 @@ export function CVStudio() {
           continue;
         }
         let extractedText = '';
+        let entryProfile = useStore.getState().profile;
         try {
           const file = await readCvPdf(entry.name);
-          if (file.type === 'application/pdf') extractedText = await extractPdfText(file);
+          if (file.type === 'application/pdf') {
+            extractedText = await extractPdfText(file);
+            entryProfile = (await profileFromPdf(file, entryProfile)).profile;
+          }
         } catch {
           // text extraction is best-effort; the bytes are what matters
         }
@@ -239,7 +261,7 @@ export function CVStudio() {
           mimeType: 'application/pdf',
           size: entry.size,
           extractedText,
-          profile: useStore.getState().profile,
+          profile: entryProfile,
           source: 'folder',
           active: true,
           isMaster: false,
