@@ -295,7 +295,10 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
     const answered = !!standing && standing.workAuthorisation !== 'ask';
     checks.push(check('workAuthorization', 'Work authorisation', answered ? 'pass' : 'needs-user-input', answered ? authorisationDetail(standing) : 'User confirmation is required; JobPilot never infers authorisation from location.'));
   }
-  if (required.has('availability')) checks.push(check('availability', 'Availability', 'needs-user-input', 'Confirm notice period or availability before sending.'));
+  if (required.has('availability')) {
+    const available = standing?.availability !== 'ask';
+    checks.push(check('availability', 'Availability', available ? 'pass' : 'needs-user-input', available ? 'Your standing answer: available to start immediately.' : 'Confirm notice period or availability before sending.'));
+  }
   if (required.has('duplicateApplication')) checks.push(check('duplicateApplication', 'Duplicate application', duplicate ? 'blocker' : 'pass', duplicate ? `A previous local application may match this role: ${duplicate.title} at ${duplicate.company}. Review the Pipeline before proceeding.` : 'No duplicate was detected during local draft preparation.'));
   return checks;
 }
