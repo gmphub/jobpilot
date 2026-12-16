@@ -256,7 +256,7 @@ export function mergeJobState(local: Job, remote: Job): Job {
     if (field === 'description' && value === '') continue;
     merged[field] = value as never;
   }
-  for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt'] as const) {
+  for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
     merged[field] = user[field] as never;
   }
   // The cover letter is decided by who wrote it, not by the user-mutation clock: a letter the
@@ -474,9 +474,15 @@ export const useStore = create<Store>()(
             added += 1;
           }
         }
-        const jobs = filterRelevant([...existing.values()]).filter(
+        const candidates = [...existing.values()];
+        const manualImport = incoming.some((job) => Boolean(job.manualImportAt));
+        const priorIds = new Set(state.jobs.map((job) => job.id));
+        const relevantIds = new Set(filterRelevant(candidates).filter(
           (job) => !isExcludedByFeedback(job, state.irrelevantFeedback)
-        );
+        ).map((job) => job.id));
+        // A deliberate import must not re-filter unrelated jobs already in the workspace.
+        const jobs = candidates.filter((job) => relevantIds.has(job.id) || (manualImport && priorIds.has(job.id)));
+
         set({ jobs });
         return { added, updated };
       },
