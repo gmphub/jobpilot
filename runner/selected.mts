@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { posting } from '../src/lib/posting';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
 import { buildFillScript } from '../src/lib/atsAutofill';
+import { fillAshbyForm } from './ashby.mts';
 import { fieldsFromProfile } from './input.mts';
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
@@ -263,6 +264,18 @@ export async function submitSelected(
         /start (?:your )?(?:voice |video )?interview/i.test(formText)
       )
         return blocked('Login or interview required. Nothing sent.');
+      if (target.site === 'ashby' && !filled) {
+        const fields = fieldsFromProfile(s);
+        const data = getFile ? await getFile().catch(() => undefined) : undefined;
+        const pdf = data ? { fileName: s.file, buffer: Buffer.from(data, 'base64') } : undefined;
+        if (pdf && (pdf.buffer.subarray(0,5).toString() !== '%PDF-' || pdf.buffer.length > 10 * 1024 * 1024)) {
+          return blocked('The selected CV is not a valid PDF or exceeds the 10 MB limit. Nothing sent.');
+        }
+        const report = await fillAshbyForm(page, fields, s.formAnswers ?? [], pdf);
+        filled = true;
+        console.log('JobPilot Ashby fill report', JSON.stringify(report));
+        continue;
+      }
       if (
         !filled &&
         (await scope.locator('input[type=email]:visible,input[type=tel]:visible').count()) &&

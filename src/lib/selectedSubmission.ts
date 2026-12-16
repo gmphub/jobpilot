@@ -16,6 +16,8 @@ export interface Selection {
   location?: string;
   linkedin?: string;
   portfolio?: string;
+  /** Explicit, owner-approved answers prepared for employer-specific form questions. */
+  formAnswers?: { question: string; answer: string }[];
 }
 
 export type Receipt = {

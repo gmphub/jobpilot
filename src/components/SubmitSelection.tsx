@@ -76,7 +76,10 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       phone: answer('phone'),
       location: answer('location'),
       linkedin: answer('linkedin'),
-      portfolio: answer('portfolio')
+      portfolio: answer('portfolio'),
+      formAnswers: draft.answers
+        .filter((a) => a.value.trim() && (a.approved === true || !a.requiresApproval))
+        .map((a) => ({ question: a.label, answer: a.value.trim() }))
     };
     busy.current = true;
     try {

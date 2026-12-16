@@ -1,0 +1,127 @@
+import type { Page, Locator } from 'playwright';
+
+export interface AshbyAnswer {
+  question: string;
+  answer: string;
+}
+
+export interface AshbyFillResult {
+  filled: string[];
+  unanswered: string[];
+  uploads: string[];
+  warnings: string[];
+}
+
+const norm = (value: string) => value.toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, ' ').trim();
+
+function explicitAnswer(label: string, answers: AshbyAnswer[]): string | undefined {
+  const target = norm(label);
+  const matches = answers.filter((item) => {
+    const key = norm(item.question);
+    return key && (key === target || target.includes(key) || key.includes(target));
+  });
+  return matches.length === 1 ? matches[0].answer : undefined;
+}
+
+/** Fills Ashby text/select/radio/checkbox controls only from explicit approved answers or identity data. */
+export async function fillAshbyForm(
+  page: Page,
+  identity: { name: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
+  answers: AshbyAnswer[] = [],
+  pdf?: { fileName: string; buffer: Buffer }
+): Promise<AshbyFillResult> {
+  const result: AshbyFillResult = { filled: [], unanswered: [], uploads: [], warnings: [] };
+  const labels = await page.locator('label').evaluateAll((els) => els.map((el) => (el.textContent || '').replace(/\\s+/g, ' ').trim()).filter(Boolean));
+  const controls = page.locator('input:visible:not([type=hidden]):not([type=submit]), textarea:visible, [role=combobox]:visible, select:visible');
+  const count = await controls.count();
+
+  for (let i = 0; i < count; i++) {
+    const control = controls.nth(i);
+    const meta = await control.evaluate((el) => {
+      const e = el as HTMLInputElement;
+      const labelled = e.getAttribute('aria-label') || e.getAttribute('placeholder') || '';
+      const ids = (e.getAttribute('aria-labelledby') || '').split(/\\s+/).filter(Boolean);
+      const byId = ids.map((id) => document.getElementById(id)?.textContent || '').join(' ');
+      const label = e.labels ? Array.from(e.labels).map((x) => x.textContent || '').join(' ') : '';
+      const parent = e.closest('[data-testid], [class*="field"], [class*="Field"]')?.textContent || '';
+      return { type: e.type || e.tagName.toLowerCase(), name: e.name || '', id: e.id || '', text: [labelled, byId, label, parent].join(' ').replace(/\\s+/g, ' ').trim() };
+    });
+    const q = meta.text || meta.name || meta.id;
+    const qn = norm(q);
+    if (!qn || /resume|curriculum vitae|cv upload|cover letter/.test(qn)) continue;
+    let value: string | undefined;
+    if (/email/.test(qn)) value = identity.email;
+    else if (/preferred name|legal first and last name|full name|your name/.test(qn)) value = identity.name;
+    else if (/phone number|mobile|telephone/.test(qn)) value = identity.phone;
+    else if (/linkedin profile/.test(qn)) value = identity.linkedin;
+    else if (/portfolio|personal website/.test(qn)) value = identity.portfolio;
+    else if (/^location$|current location|where.*located/.test(qn)) value = identity.location;
+    value ??= explicitAnswer(q, answers);
+    if (!value) {
+      if (/text|textarea|email|tel|combobox|select/.test(meta.type)) result.unanswered.push(q);
+      continue;
+    }
+    try {
+      const tag = await control.evaluate((el) => el.tagName.toLowerCase());
+      if (tag === 'select') {
+        const options = await control.locator('option').allTextContents();
+        const match = options.filter((x) => norm(x) === norm(value!));
+        if (match.length === 1) {
+          await control.selectOption({ label: match[0] });
+          result.filled.push(q);
+        } else result.warnings.push(`No exact option match for ${q}: ${value}`);
+      } else {
+        const type = await control.getAttribute('type');
+        const role = await control.getAttribute('role');
+        if (type === 'checkbox' || type === 'radio') {
+          const answer = norm(value);
+          const optionText = norm(meta.text);
+          if (optionText === answer || optionText.endsWith(` ${answer}`)) {
+            if (!(await control.isChecked())) await control.check();
+            result.filled.push(q);
+          } else result.warnings.push(`Answer did not exactly identify an option for ${q}`);
+        } else if (role === 'combobox') {
+          await control.click();
+          const options = page.getByRole('option', { name: value, exact: true });
+          if (await options.count() === 1) {
+            await options.click();
+            result.filled.push(q);
+          } else result.warnings.push(`No unique exact combobox option for ${q}: ${value}`);
+        } else {
+          await control.fill(value);
+          result.filled.push(q);
+        }
+      }
+    } catch (error) {
+      result.warnings.push(`Could not fill ${q}: ${String(error).slice(0,160)}`);
+    }
+  }
+
+  if (pdf) {
+    const files = page.locator('input[type=file]');
+    const fileCount = await files.count();
+    const candidates: number[] = [];
+    for (let i = 0; i < fileCount; i++) {
+      const label = await files.nth(i).evaluate((el) => {
+        const e = el as HTMLInputElement;
+        const ids = (e.getAttribute('aria-labelledby') || '').split(/\\s+/).filter(Boolean);
+        return [
+          e.name, e.id, e.getAttribute('aria-label'), e.getAttribute('accept'),
+          ...Array.from(e.labels || [], (l) => l.textContent || ''),
+          ...ids.map((id) => document.getElementById(id)?.textContent || ''),
+          e.parentElement?.textContent || ''
+        ].join(' ').replace(/\\s+/g,' ').trim();
+      });
+      if (/resume|résumé|curriculum vitae|\\bcv\\b/i.test(label) && !/cover letter|profile photo/i.test(label)) candidates.push(i);
+    }
+    if (candidates.length === 1) {
+      await files.nth(candidates[0]).setInputFiles({ name: pdf.fileName, mimeType: 'application/pdf', buffer: pdf.buffer });
+      const attached = await files.nth(candidates[0]).evaluate((el) => Array.from((el as HTMLInputElement).files || []).map((f) => f.name));
+      if (attached.includes(pdf.fileName)) result.uploads.push(pdf.fileName);
+      else result.warnings.push('Resume file selection did not persist.');
+    } else {
+      result.warnings.push(candidates.length ? 'Multiple resume upload controls found; no file selected.' : 'No clearly labelled resume upload control found.');
+    }
+  }
+  return result;
+}
