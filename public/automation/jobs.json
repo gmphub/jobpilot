@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-16T18:59:04.169Z",
-  "count": 56,
+  "generatedAt": "2026-12-16T22:37:30.941Z",
+  "count": 57,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 14,
-      "entries": 47
+      "emails": 16,
+      "entries": 52
     },
     {
       "name": "Himalayas",
@@ -653,7 +653,7 @@
       "company": "TalentHop",
       "location": "United States",
       "url": "https://www.linkedin.com/jobs/view/4500795210",
-      "postedAt": "2026-12-16T18:35:56.000Z",
+      "postedAt": "2026-12-16T20:35:57.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -677,7 +677,7 @@
       "company": "Guidehouse",
       "location": "United States (Remote)",
       "url": "https://www.linkedin.com/jobs/view/4502275289",
-      "postedAt": "2026-12-16T18:35:56.000Z",
+      "postedAt": "2026-12-16T20:35:57.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -1084,7 +1084,7 @@
       "company": "Remote Hunter",
       "location": "United States",
       "url": "https://www.linkedin.com/jobs/view/4501806274",
-      "postedAt": "2026-12-16T18:35:56.000Z",
+      "postedAt": "2026-12-16T20:35:57.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -1368,6 +1368,27 @@
         "Stakeholder management",
         "training",
         "rise"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4500754587",
+      "source": "LinkedIn alert",
+      "title": "Middle Digital L&D Specialist",
+      "company": "GR8_TECH",
+      "location": "European Union (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4500754587",
+      "postedAt": "2026-12-16T22:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Middle Digital L&D Specialist at GR8_TECH in European Union (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "region",
+      "remoteEvidence": "European Union",
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning"
       ],
       "missingKeywords": []
     },
