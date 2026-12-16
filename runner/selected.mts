@@ -268,10 +268,9 @@ export async function submitSelected(
         (await scope.locator('input[type=email]:visible,input[type=tel]:visible').count()) &&
         (!linkedIn || formText.includes('contact info'))
       ) {
-        const { name, firstName, lastName, email, phone } = fieldsFromProfile(s);
-        const fields = { name, firstName, lastName, email, phone };
-        if (linkedIn && phone.startsWith('+39') && formText.includes('italy (+39)'))
-          fields.phone = phone.slice(3).trim();
+        const fields = fieldsFromProfile(s);
+        if (linkedIn && fields.phone.startsWith('+39') && formText.includes('italy (+39)'))
+          fields.phone = fields.phone.slice(3).trim();
         await page.evaluate(buildFillScript({ ats: target.site, fields, showBanner: false }));
         filled = true;
         continue;

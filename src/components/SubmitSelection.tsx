@@ -45,7 +45,10 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       file: sendName ?? cv.fileName,
       name: answer('name'),
       email: answer('email'),
-      phone: answer('phone')
+      phone: answer('phone'),
+      location: answer('location'),
+      linkedin: answer('linkedin'),
+      portfolio: answer('portfolio')
     };
     busy.current = true;
     try {
