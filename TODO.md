@@ -72,7 +72,9 @@ Items 1–10 are implemented and verified with the typecheck, logic, relevance-f
 - [ ] Verify the signed-in production app after browser access is granted. Do not use real applications for test writes.
 - [ ] Follow the approved cutover process for #44 only after the owner authorizes a maintenance window and exact ref changes.
 
-\n## 13. Employer ATS destination URL\n
+
+## 13. Employer ATS destination URL
+
 - [x] Keep the discovery-board URL separate from the employer application URL.
 - [x] Persist the owner-supplied ATS destination across scans and browser sync.
 - [x] Detect ATS and launch the runner using the employer destination.

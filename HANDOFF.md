@@ -4,7 +4,11 @@
 **Repository:** `https://github.com/gmphub/jobpilot`
 **Live app:** https://gmphub.github.io/jobpilot/
 **Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
-**Working tree at handoff creation:** clean\n\n> **2026-12-16 — employer ATS URL separation:** Job-board discovery URLs (for example Jobicy) are separate from the employer application destination. `Job.applyUrl` stores the owner's direct ATS URL while `Job.url` remains the original source; the field survives source refresh and cross-browser merge. The Apply card accepts supported LinkedIn/Lever/Greenhouse/Ashby URLs, uses the ATS URL for detection, tailoring and runner navigation, and links a missing active PDF CV directly to CV Studio. Automated checks are required; live Jobicy → Greenhouse runner verification remains PENDING in `docs/visual-verification.md`.\n\n
+**Working tree at handoff creation:** clean
+
+> **2026-12-16 — employer ATS URL separation:** Job-board discovery URLs (for example Jobicy) are separate from the employer application destination. `Job.applyUrl` stores the owner's direct ATS URL while `Job.url` remains the original source; the field survives source refresh and cross-browser merge. The Apply card accepts supported LinkedIn/Lever/Greenhouse/Ashby URLs, uses the ATS URL for detection, tailoring and runner navigation, and links a missing active PDF CV directly to CV Studio. Automated checks are required; live Jobicy → Greenhouse runner verification remains PENDING in `docs/visual-verification.md`.
+
+
 
 > **2026-12-16 — manual import:** Explicit import of an excluded Superside role vanished; this change preserves earlier relevance feedback while allowing an explicit later import and preventing the import from re-filtering unrelated jobs. The selected runner now receives the approved profile location, LinkedIn and portfolio alongside existing contact fields; intercepted form tests passed. Automated and emulator tests passed; visual live verification pending. Superside has a prepared form and requires attachment / explicit owner answers.
 
