@@ -134,13 +134,19 @@ export function chooseCvCategory(job: Pick<Job, 'title' | 'description' | 'tags'
   const scores: Record<CVCategory, number> = { lxd: 0, 'instructional-design': 0, teacher: 0, 'language-ability': 0, general: 0 };
   const seen = new Map<string, number>();
   scoreRegion(title, TITLE_MULTIPLIER, scores, seen);
+  // What the title says the job IS outranks what the body says it involves. A title like
+  // "Learning Architect" is decisive master evidence, so a description full of "students" or
+  // "teaching" must not pull the Teacher CV.
+  const titleScores: Record<CVCategory, number> = { lxd: 0, 'instructional-design': 0, teacher: 0, 'language-ability': 0, general: 0 };
+  scoreRegion(title, TITLE_MULTIPLIER, titleScores, new Map());
+  const masterTitleIsStrong = titleScores[MASTER] >= 8;
   scoreRegion(description.slice(0, INTRO_CHARS), INTRO_MULTIPLIER, scores, seen);
   scoreRegion(`${description.slice(INTRO_CHARS)} ${tags}`, 1, scores, seen);
 
   const ranked = (Object.keys(scores) as CVCategory[]).filter((category) => category !== 'general').sort((a, b) => scores[b] - scores[a]);
   const top = ranked[0];
   const contender = ranked.find((category) => category !== MASTER)!;
-  const switchAway = top !== MASTER && scores[top] >= scores[MASTER] + MASTER_MARGIN && scores[top] >= 6;
+  const switchAway = top !== MASTER && !masterTitleIsStrong && scores[top] >= scores[MASTER] + MASTER_MARGIN && scores[top] >= 6;
   const category: CVCategory = switchAway ? top : MASTER;
 
   const runnerUp = ranked.find((item) => item !== category)!;

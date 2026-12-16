@@ -125,6 +125,16 @@ const REMOTE_RESTRICTION_SIGNALS = [
   { pattern: 'us only', scope: 'country', label: 'US only' },
   { pattern: 'usa only', scope: 'country', label: 'USA only' },
   { pattern: 'united states only', scope: 'country', label: 'United States only' },
+  { pattern: 'remote (usa)', scope: 'country', label: 'Remote (USA)' },
+  { pattern: 'remote (us)', scope: 'country', label: 'Remote (US)' },
+  { pattern: 'remote - usa', scope: 'country', label: 'Remote - USA' },
+  { pattern: 'remote - us', scope: 'country', label: 'Remote - US' },
+  { pattern: 'remote, usa', scope: 'country', label: 'Remote, USA' },
+  { pattern: 'remote, us', scope: 'country', label: 'Remote, US' },
+  { pattern: 'us remote', scope: 'country', label: 'US Remote' },
+  { pattern: 'usa remote', scope: 'country', label: 'USA Remote' },
+  { pattern: 'remote in usa', scope: 'country', label: 'Remote in USA' },
+  { pattern: 'remote in us', scope: 'country', label: 'Remote in US' },
   { pattern: 'must be located in the us', scope: 'country', label: 'Must be located in the US' },
   { pattern: 'must reside in the us', scope: 'country', label: 'Must reside in the US' },
   { pattern: 'authorized to work in the us', scope: 'country', label: 'US work authorization required' },
@@ -742,7 +752,7 @@ async function main() {
       const { jobs: alertJobs, stats } = await fetchLinkedInAlertJobs(linkedInConfig);
       for (const job of alertJobs) {
         if (!relevant(job.title)) continue;
-        const scope = detectScope(job.description, job.location);
+        const scope = detectScope(`${job.title} ${job.description ?? ''}`, job.location);
         jobs.push({ ...job, remoteScope: scope.scope, remoteEvidence: scope.evidence });
       }
       console.log(`LinkedIn alerts: ${stats.messages} emails -> ${stats.entries} unique jobs.`);

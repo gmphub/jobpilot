@@ -69,7 +69,12 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'India-only posting', job: eligibilityJob('unknown', 'India', 'Remote. India only.', ''), eligible: false, reason: 'country-limited: India only' },
   { name: 'Australia-only posting', job: eligibilityJob('unknown', 'Australia', 'Remote. Australia only.', ''), eligible: false, reason: 'country-limited: Australia only' },
   { name: 'single-country scope', job: eligibilityJob('country', 'Austin, TX', 'Authorized to work in the US required. Remote.', 'US work authorization required'), eligible: false, reason: 'country-limited: one country only' },
-  { name: 'unnamed location limit', job: eligibilityJob('unknown', 'Remote', 'You must be located in the country to apply.', ''), eligible: false, reason: 'country-limited: one country only' }
+  { name: 'unnamed location limit', job: eligibilityJob('unknown', 'Remote', 'You must be located in the country to apply.', ''), eligible: false, reason: 'country-limited: one country only' },
+  // "Remote (USA)" in the TITLE must count even when the location field just says Remote.
+  { name: 'US-only title', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - USA)' }, eligible: false, reason: 'country-limited: US only' },
+  { name: 'US-only title, parentheses', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Instructional Designer (Remote (US))' }, eligible: false, reason: 'country-limited: US only' },
+  { name: 'US remote in title', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'US Remote - Learning Architect' }, eligible: false, reason: 'country-limited: US only' },
+  { name: 'Europe title stays eligible', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - Europe)' }, eligible: true, reason: 'ok: remote signal' }
 ];
 for (const item of ELIGIBILITY_CASES) {
   const verdict = italyRemoteEligibility(item.job);

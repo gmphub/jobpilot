@@ -61,12 +61,12 @@ export type EligibilityReason =
   | 'region-limited: Europe not confirmed'
   | 'no remote evidence';
 
-const COUNTRY_LIMIT_PATTERN = /(us only|usa only|united states only|u\.s\. only|canada only|uk only|united kingdom only|india only|australia only|residents of the united states|must be located in|based in the (us|usa|united states|canada|india|australia|uk|united kingdom)|remote in (the )?(us|usa|united states|canada|india|australia|uk|united kingdom))/i;
+const COUNTRY_LIMIT_PATTERN = /(us only|usa only|united states only|u\.s\. only|canada only|uk only|united kingdom only|india only|australia only|residents of the united states|must be located in|based in the (us|usa|united states|canada|india|australia|uk|united kingdom)|remote in (the )?(us|usa|united states|canada|india|australia|uk|united kingdom)|remote\s*[([-]\s*(us|usa|u\.s\.|united states)\b|(us|usa|u\.s\.)\s*[-)]?\s*remote\b)/i;
 const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 
 function countryLimitReason(matched: string): EligibilityReason {
-  if (/us\b|u\.s\.|united states/.test(matched)) return 'country-limited: US only';
+  if (/us\b|usa|u\.s\.|united states/.test(matched)) return 'country-limited: US only';
   if (/canada/.test(matched)) return 'country-limited: Canada only';
   if (/uk\b|united kingdom/.test(matched)) return 'country-limited: UK only';
   if (/india/.test(matched)) return 'country-limited: India only';
@@ -81,13 +81,15 @@ function countryLimitReason(matched: string): EligibilityReason {
  * text, so the textual hints below are often all the evidence there is).
  */
 export function italyRemoteEligibility(
-  job: Pick<Job, 'remoteScope' | 'location' | 'description' | 'remoteEvidence'>
+  job: Pick<Job, 'remoteScope' | 'location' | 'description' | 'remoteEvidence'> & { title?: string }
 ): { eligible: boolean; reason: EligibilityReason } {
   if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
   if (job.remoteScope === 'onsite') return { eligible: false, reason: 'onsite' };
   if (job.remoteScope === 'country') return { eligible: false, reason: 'country-limited: one country only' };
 
-  const text = normalize(`${job.location}\n${job.description}\n${job.remoteEvidence}`);
+  // The title counts as evidence: "Learning Designer (Remote - USA)" is a US-only posting even when
+  // the location field just says Remote.
+  const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${job.remoteEvidence}`);
   const countryLimit = COUNTRY_LIMIT_PATTERN.exec(text);
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
 
