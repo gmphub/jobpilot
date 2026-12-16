@@ -21,6 +21,12 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
+/** Single-line plain text for evidence snippets: no tags, and no half tag left by cutting a sentence at a "." inside a URL. */
+export function plainEvidence(value?: string): string {
+  if (!value) return '';
+  return stripHtml(value).replace(/<[^>]*$/, '').replace(/\s+/g, ' ').trim();
+}
+
 export function normalize(value: string): string {
   return value
     .toLowerCase()
