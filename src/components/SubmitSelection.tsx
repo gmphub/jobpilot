@@ -49,7 +49,12 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     };
     busy.current = true;
     try {
+      // One click is the approval. It is recorded, not skipped: answers approved, state and an evidence record on the draft.
+      const approvedAt = new Date().toISOString();
       useStore.getState().updateApplicationDraft(draft.id, {
+        state: 'approved',
+        answers: draft.answers.map((a) => ({ ...a, approved: true })),
+        evidence: [...draft.evidence, { id: `approval:${request.id}`, kind: 'decision', label: 'Owner approved this application by clicking Apply', source: 'user-entered', confidence: 'high', capturedAt: approvedAt }],
         sendAttempt: {
           id: request.id,
           url: job.url,
@@ -121,11 +126,11 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       ) : !attempt || attempt.status === 'blocked' ? (
         <>
           <p className="hint mt-8">
-            Apply opens the form in your Edge window, fills it and stops before Submit — you review and click Submit yourself.
+            {applyMessage}
           </p>
           {!connected && (
             <p className="small mt-8">
-              Not connected. Start the runner (<code>runner/start-runner.cmd</code>, or <code>pnpm run selected</code>) and open JobPilot in the window it opens.
+              Not connected. Double-click <code>runner/jobpilot-apply.command</code> (macOS/Linux) or <code>runner/jobpilot-apply.cmd</code> (Windows), then use JobPilot in the Edge window it opens.
             </p>
           )}
           {reason && <p className="hint mt-8">{reason}</p>}

@@ -1,4 +1,5 @@
 import type {
+  StandingAnswers,
   ApplicationAnswer,
   ApplicationCheck,
   ApplicationDecision,
@@ -15,12 +16,12 @@ import type {
   Job,
   Profile,
   TimelineEvent,
-  Settings
 } from '../types';
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
 import { normalize } from './text';
 import { chooseCvCategory } from './cvChoice';
+import { authorisationDetail } from './standingAnswers';
 
 export const DEFAULT_APPLICATION_RULES: ApplicationRule[] = [
   {
@@ -264,21 +265,35 @@ export function findDuplicateApplication(job: Job, existingJobs: Job[] = []): Jo
   });
 }
 
-function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], duplicate?: Job, settings?: Settings): ApplicationCheck[] {
+function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], duplicate?: Job, standing?: StandingAnswers): ApplicationCheck[] {
   const required = new Set(requiredChecks);
   const checks: ApplicationCheck[] = [];
   if (required.has('location')) {
-    const standing = settings?.standingAnswers?.locationEligibility;
-    const locationStatus = standing === 'pass' ? 'pass' : job.remoteScope === 'country' || job.remoteScope === 'onsite' ? 'blocker' : job.remoteScope === 'region' || job.remoteScope === 'unknown' ? 'needs-user-input' : 'pass';
-    const locationDetail = standing === 'pass' ? 'Standing answer: location eligible for remote scope.' : job.remoteScope === 'worldwide' ? 'Worldwide remote scope is compatible with the current search.' : job.remoteEvidence;
-    checks.push(check('location', 'Location eligibility', locationStatus, locationDetail));
+    const limited = job.remoteScope === 'country' || job.remoteScope === 'onsite' || standing?.locationEligibility === 'blocker';
+    const open = job.remoteScope === 'region' || job.remoteScope === 'unknown';
+    const resolvedByOwner = open && standing?.locationEligibility === 'pass';
+    checks.push(
+      check(
+        'location',
+        'Location eligibility',
+        limited ? 'blocker' : open && !resolvedByOwner ? 'needs-user-input' : 'pass',
+        standing?.locationEligibility === 'blocker'
+          ? 'Your saved location setting blocks application preparation. Update Standing answers in Settings to change it.'
+          : job.remoteScope === 'worldwide'
+          ? 'Worldwide remote scope is compatible with the current search.'
+          : resolvedByOwner
+            ? `Remote-scoped posting; your standing answer is that these are eligible. ${job.remoteEvidence}`.trim()
+            : job.remoteEvidence
+      )
+    );
   }
-  if (required.has('salary')) checks.push(check('salary', 'Salary signal', job.salary ? 'pass' : 'needs-user-input', job.salary ?? 'No salary is stated; confirm whether to proceed.'));
+  if (required.has('salary')) {
+    const proceed = !job.salary && standing?.salaryNotStated === 'proceed';
+    checks.push(check('salary', 'Salary signal', job.salary || proceed ? 'pass' : 'needs-user-input', job.salary ?? (proceed ? 'No salary is stated; your standing answer is to proceed. The employer form still asks for expectations and you review it before Submit.' : 'No salary is stated; confirm whether to proceed.')));
+  }
   if (required.has('workAuthorization')) {
-    const standing = settings?.standingAnswers?.workAuthorisation;
-    const authStatus = standing === 'no' ? 'pass' : 'needs-user-input';
-    const authDetail = standing === 'no' ? 'Standing answer: not authorised — sponsorship required.' : 'User confirmation is required; JobPilot never infers authorisation from location.';
-    checks.push(check('workAuthorization', 'Work authorisation', authStatus, authDetail));
+    const answered = !!standing && standing.workAuthorisation !== 'ask';
+    checks.push(check('workAuthorization', 'Work authorisation', answered ? 'pass' : 'needs-user-input', answered ? authorisationDetail(standing) : 'User confirmation is required; JobPilot never infers authorisation from location.'));
   }
   if (required.has('availability')) checks.push(check('availability', 'Availability', 'needs-user-input', 'Confirm notice period or availability before sending.'));
   if (required.has('duplicateApplication')) checks.push(check('duplicateApplication', 'Duplicate application', duplicate ? 'blocker' : 'pass', duplicate ? `A previous local application may match this role: ${duplicate.title} at ${duplicate.company}. Review the Pipeline before proceeding.` : 'No duplicate was detected during local draft preparation.'));
@@ -365,7 +380,7 @@ export function retryAllowed(draft: ApplicationDraft): boolean {
   return draft.state !== 'submission-uncertain';
 }
 
-export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }, existingJobs: Job[] = [], settings?: Settings): ApplicationDraft {
+export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset[], rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES, existing?: ApplicationDraft, config: ApplicationAssetConfig = { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: cvs.map((cv) => cv.id) } }, existingJobs: Job[] = [], standing?: StandingAnswers): ApplicationDraft {
   const reconciled = reconcileApplicationAssets(config, cvs, rules);
   const effectiveConfig = reconciled.config;
   const effectiveRules = reconciled.rules;
@@ -382,7 +397,7 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
   const ats = detectATS(job.url);
   const selectedRule = effectiveRules.find((rule) => rule.id === decision.matchedRuleId);
   const duplicate = findDuplicateApplication(job, existingJobs);
-  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, settings);
+  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, standing);
   const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.status === 'blocker').map((item) => item.detail)];
   const warnings = [...decision.warnings, selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
   const answers = profileAnswers(selected.cv?.profile ?? profile);
