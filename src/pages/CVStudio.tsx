@@ -84,15 +84,16 @@ export function CVStudio() {
   }
 
   /** Reads a PDF's own content into a profile. Falls back to the base profile when nothing could be read. */
-  async function profileFromPdf(file: File, base: Profile): Promise<{ profile: Profile; note: string }> {
+  async function profileFromPdf(file: File, base: Profile): Promise<{ profile: Profile; note: string; suggested?: CVCategory }> {
     if (file.type !== 'application/pdf') return { profile: base, note: '' };
     try {
-      const { importCvFromPdf, mergeImportedIntoProfile } = await import('../lib/cvImport');
+      const { importCvFromPdf, mergeImportedIntoProfile, suggestCategory } = await import('../lib/cvImport');
       const imported = await importCvFromPdf(await file.arrayBuffer());
       if (!imported.profile.experiences.length) return { profile: base, note: '' };
       const found = imported.profile;
       return {
         profile: mergeImportedIntoProfile(base, imported),
+        suggested: suggestCategory(imported, file.name),
         note: ` Read ${found.experiences.length} roles and ${found.skills.length} skills from the PDF; confirm the profile in the ATS panel to allow tailored PDFs.`
       };
     } catch {
@@ -101,7 +102,9 @@ export function CVStudio() {
   }
 
   async function uploadCv(file: File) {
-    const category = window.prompt('Category: lxd, instructional-design, teacher, language-ability or general', 'lxd') as CVCategory | null;
+    // Read the PDF first: its headline suggests the category, so the dialog starts on the right answer.
+    const read = await profileFromPdf(file, profile);
+    const category = window.prompt('Category: lxd, instructional-design, teacher, language-ability or general', read.suggested ?? 'lxd') as CVCategory | null;
     if (!category) return;
 
     let extractedText = '';
@@ -124,7 +127,6 @@ export function CVStudio() {
 
     const now = new Date().toISOString();
     const cvId = `cv:${Date.now()}`;
-    const read = await profileFromPdf(file, profile);
     let receipt: { url: string; sha256: string; verifiedAt: string } | undefined;
     let storageError: string | undefined;
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error — legacy Node build ships without types here
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { importCvFromLayout, importCvFromPdf, mergeImportedIntoProfile, titleCase } from '../src/lib/cvImport.ts';
+import { importCvFromLayout, importCvFromPdf, mergeImportedIntoProfile, suggestCategory, titleCase } from '../src/lib/cvImport.ts';
 import { buildCvPdf } from '../src/lib/cvPdf.ts';
 import type { PdfPageLayout } from '../src/lib/atsAudit.ts';
 import { useStore } from '../src/store/useStore.ts';
@@ -148,6 +148,14 @@ const noise = importCvFromLayout(
 );
 assert.equal(noise.profile.experiences.length, 1);
 assert.equal(noise.profile.experiences[0].bullets.length, 1);
+
+// --- The category suggestion follows the file name, then the first phrase of the headline.
+assert.equal(suggestCategory(id, 'CV_Redacted_Instructional_Design.pdf'), 'instructional-design');
+assert.equal(suggestCategory(id), 'instructional-design', 'the headline starts with Instructional Design');
+assert.equal(suggestCategory(teacher), 'teacher');
+assert.equal(suggestCategory(teacher, 'Gian_Mario_Pintus_LearningExperience_EN.pdf'), 'lxd', 'the file name wins over the headline');
+assert.equal(suggestCategory(mixed), 'lxd');
+assert.equal(suggestCategory(noise), undefined, 'no headline and no hint means no suggestion');
 
 // --- Merging keeps what the PDF did not contain and never touches targeting.
 const owner = { ...base, targetTitles: ['Learning Experience Designer'], excludeKeywords: ['sales'], timezone: 'Europe/Rome', remoteOnly: true };

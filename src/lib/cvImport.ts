@@ -414,3 +414,21 @@ export function mergeImportedIntoProfile(base: Profile, imported: ImportedCv, no
     updatedAt: now
   };
 }
+
+export type SuggestedCategory = 'lxd' | 'instructional-design' | 'teacher';
+
+/**
+ * Which of the owner's CV types a PDF looks like: the file name first, then the first phrase of
+ * its headline ("Instructional Design · Learning Experience Design" is an Instructional Design CV).
+ * Returns nothing when neither says, so the owner's choice is never second-guessed.
+ */
+export function suggestCategory(imported: Pick<ImportedCv, 'profile'>, fileName = ''): SuggestedCategory | undefined {
+  const pick = (text: string): SuggestedCategory | undefined => {
+    const t = text.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase();
+    if (/instructional|curriculum|learning content/.test(t)) return 'instructional-design';
+    if (/teacher|tutor|trainer|professor|language teach/.test(t)) return 'teacher';
+    if (/learning experience|\blxd\b|learning architect/.test(t)) return 'lxd';
+    return undefined;
+  };
+  return pick(fileName.replace(/\.[a-z0-9]+$/i, '')) ?? pick(imported.profile.headline.split(/[·|•]/)[0] ?? '');
+}
