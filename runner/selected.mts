@@ -490,6 +490,47 @@ export async function submitSelected(
               await waitForTransition(page, key);
             }
           }
+        } else if (!wwr) {
+          // Direct ATS forms may use several pages on the same URL.
+          // Navigate only through one unambiguous Next/Continue/Review button.
+          const key = currentStepKey;
+          if (
+            !advanced.has(key) &&
+            !(await scope.locator(':invalid:visible,[aria-invalid=true]:visible').count())
+          ) {
+            const next = scope.getByRole('button', {
+              name: /^(?:next(?: step)?|continue|save and continue|review)\s*[→›»]?$/i
+            }).filter({ visible: true });
+
+            const count = await next.count();
+            if (count > 1)
+              return blocked('Ambiguous form navigation controls. Nothing sent.');
+
+            if (count === 1 && await next.isEnabled()) {
+              const handle = await next.elementHandle({ timeout: 1500 });
+              if (!handle)
+                return blocked('Navigation control disappeared. Nothing sent.');
+
+              const safe = await handle.evaluate((el) => {
+                if (!(el instanceof HTMLButtonElement)) return false;
+                const label = (el.innerText || el.getAttribute('aria-label') || '').trim();
+                if (!/^(next(?: step)?|continue|save and continue|review)\s*[→›»]?$/i.test(label)) return false;
+                if (/^review$/i.test(label) && (el.type !== 'button' || el.hasAttribute('formaction'))) return false;
+                return true;
+              });
+
+              if (!safe) {
+                await handle.dispose();
+                return blocked('Navigation control could not be verified. Nothing sent.');
+              }
+
+              advanced.add(key);
+              await handle.click({ timeout: 3000 });
+              await handle.dispose();
+              await page.waitForTimeout(350);
+              continue;
+            }
+          }
         }
         continue;
       }
