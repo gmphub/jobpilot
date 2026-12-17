@@ -489,3 +489,6 @@ Twenty PRs merged to `main` today. Every merge commit below was verified present
 - The Gmail importer token is a 7-day Testing-mode refresh token, minted 2026-12-14 (`GMAIL_TOKEN_MINTED_ON=2026-12-14`), so it expires 2026-12-21. The hourly scan watches token age and, from 2 days before expiry, raises the `token-expiry` issue and warns through the digest channels; `invalid_grant` flips it to expired. Re-mint per `docs/linkedin-alerts.md`, then update the variable.
 - The runner needs its own throwaway browser profile at `~/.cache/jobpilot-playwright` (the default `--profile-dir`, `runner/README.md`); never point it at the owner's everyday profile.
 - The local machine has no pnpm. #224 made the runner launchers work without it; for local gates use the `node_modules/.bin` binaries or `npx`, or install pnpm first.
+
+### 2026-12-17 · Employer URL receipt recovery
+The receipt handler now compares the pending attempt and current application target with the receipt URL. Jobicy stays the source when a separate employer link is used. Repeated ready messages skip redundant writes. A missing receipt still requires checking the specific attempt before recovery. Never infer submission from a pending attempt.
