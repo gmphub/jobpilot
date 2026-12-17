@@ -50,9 +50,9 @@ export function canTailorPdf(cv: CVAsset | undefined, allCvs: CVAsset[]): boolea
  * LinkedIn's "choose a saved resume" list can never match the old file by name.
  */
 export function tailoredFileName(cv: CVAsset, job: Pick<Job, 'company'>): string {
-  const name = ascii(cv.profile.name) || 'CV';
+  const name = ascii(cv.profile?.name ?? '') || 'CV';
   const company = ascii(job.company).slice(0, 24);
-  return `${name}_${CATEGORY_LABEL[cv.category]}${company ? `_${company}` : ''}.pdf`;
+  return `${name}_${CATEGORY_LABEL[cv.category] ?? 'General'}${company ? `_${company}` : ''}.pdf`;
 }
 
 export function buildTailoredCv(job: Job, cv: CVAsset): { bytes: Uint8Array; fileName: string; summary: string } {

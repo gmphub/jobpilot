@@ -6,13 +6,22 @@ import {
   TITLE_NEGATIVE_PATTERNS
 } from './constants';
 import type { Job, Profile, RelevanceFeedback, RemoteScope, ScoreComponent, ScoreResult } from '../types';
-import { daysAgo, includesPhrase, keywordsFromText, normalize, sentenceAround, unique } from './text';
+import { daysAgo, includesPhrase, keywordsFromText, normalize, plainEvidence, sentenceAround, stripHtml, unique } from './text';
 
 const JOB_BOILERPLATE = new Set(
   'team teams role roles work working company companies candidate candidates job jobs apply application applications experience years year people help helping join looking look including include includes plus etc via per across within using use used new well also strong excellent good great ability able want wants need needs must required requirements responsibilities preferred qualifications benefits salary remote fully'.split(
     ' '
   )
 );
+
+function evidenceFrom(text: string, location: string, pattern: string, fallback: string): string {
+  const needle = normalize(pattern);
+  for (const source of [stripHtml(text || ''), location]) {
+    const index = normalize(source).indexOf(needle);
+    if (index >= 0) return plainEvidence(sentenceAround(source, index)) || fallback;
+  }
+  return fallback;
+}
 
 export function detectRemoteScope(text: string, location = ''): { scope: RemoteScope; evidence: string } {
   const haystack = normalize(`${location}\n${text}`);
@@ -21,15 +30,12 @@ export function detectRemoteScope(text: string, location = ''): { scope: RemoteS
     return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
   });
   if (restriction) {
-    const index = haystack.indexOf(normalize(restriction.pattern));
-    return { scope: restriction.scope, evidence: sentenceAround(text || location, Math.min(index, (text || location).length - 1)) || restriction.label };
+    return { scope: restriction.scope, evidence: evidenceFrom(text, location, restriction.pattern, restriction.label) };
   }
 
   const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
   if (worldwide) {
-    const source = text || location;
-    const index = normalize(source).indexOf(normalize(worldwide));
-    return { scope: 'worldwide', evidence: sentenceAround(source, Math.max(0, index)) || worldwide };
+    return { scope: 'worldwide', evidence: evidenceFrom(text, location, worldwide, worldwide) };
   }
 
   if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {

@@ -19,7 +19,7 @@ import type {
 } from '../types';
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
-import { normalize } from './text';
+import { normalize, plainEvidence } from './text';
 import { chooseCvCategory } from './cvChoice';
 import { authorisationDetail } from './standingAnswers';
 
@@ -272,6 +272,8 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
     const limited = job.remoteScope === 'country' || job.remoteScope === 'onsite' || standing?.locationEligibility === 'blocker';
     const open = job.remoteScope === 'region' || job.remoteScope === 'unknown';
     const resolvedByOwner = open && standing?.locationEligibility === 'pass';
+    const evidence = plainEvidence(job.remoteEvidence)
+      || 'The posting does not state its eligible locations in readable text; open the original posting to check.';
     checks.push(
       check(
         'location',
@@ -282,8 +284,8 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
           : job.remoteScope === 'worldwide'
           ? 'Worldwide remote scope is compatible with the current search.'
           : resolvedByOwner
-            ? `Remote-scoped posting; your standing answer is that these are eligible. ${job.remoteEvidence}`.trim()
-            : job.remoteEvidence
+            ? `Remote-scoped posting; your standing answer is that these are eligible. ${evidence}`.trim()
+            : evidence
       )
     );
   }
