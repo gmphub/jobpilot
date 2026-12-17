@@ -1,3 +1,4 @@
+import { resolveWwr, employerMatches } from './wwr.mts';
 import { fillVeriff } from './veriff.mts';
 import { chromium, type Page, type Locator, type Frame } from 'playwright';
 import { createHash } from 'node:crypto';
@@ -235,11 +236,10 @@ export async function submitSelected(
 ): Promise<Receipt> {
   // Default: supervised. The runner fills and checks everything, then stops at the final button and the
   // OWNER clicks it. Automatic clicking exists only behind an explicit opt-in.
-  const autoSubmit = limits.autoSubmit ?? process.env.JOBPILOT_AUTO_SUBMIT === '1';
-  const target = posting(s.url);
+  const source = posting(s.url);
   const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
   if (
-    !target ||
+    !source ||
     !uuid.test(s.id) ||
     !s.jobId ||
     !s.draftId ||
@@ -253,6 +253,15 @@ export async function submitSelected(
     /\brise\b|risedatalabs/i.test(s.company + ' ' + s.url)
   )
     return blocked('Unsupported target or incomplete identity. Nothing sent.');
+  const wwr = source.site === 'wwr';
+  const autoSubmit = !wwr && (limits.autoSubmit ?? process.env.JOBPILOT_AUTO_SUBMIT === '1');
+  const destination = wwr ? await resolveWwr(page, s, stillSelected, message => {
+    console.log(message);
+    saveReceipt(directory, receiptFor(s, 'ready', message));
+  }, limits.preparation).catch(() => undefined) : s;
+  if (!destination) return blocked('Could not verify a unique WWR employer link. Nothing sent.');
+  const target = posting(destination.url);
+  if (!target || target.site === 'wwr') return blocked('Unsupported employer. Nothing sent.');
   const linkedIn = target.site === 'linkedin';
   const lock = join(directory, createHash('sha256').update(target.key).digest('hex') + '.attempt');
   const uncertain = receiptFor(
@@ -268,7 +277,7 @@ export async function submitSelected(
     );
   let attempted = false;
   try {
-    await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
     const deadline = Date.now() + limits.preparation;
     const advanced = new Set<string>();
     let opened = false;
@@ -287,13 +296,14 @@ export async function submitSelected(
         return blocked('Posting changed or interview detected. Nothing sent.');
       const body = page.locator('body');
       const text = norm(await body.innerText());
-      if (!text.includes(norm(s.title)) || !text.includes(norm(s.company))) continue;
+      if (wwr && !(await employerMatches(page, destination.title, s.company))) continue;
+      if (!text.includes(norm(destination.title)) || !text.includes(norm(s.company))) continue;
       if (linkedIn && !norm(await page.title()).includes(norm(s.title))) continue;
       if (/already applied|you applied (?:on|for)|application already sent/i.test(text))
         return blocked('Previous application detected. Nothing sent.');
       if (await confirmation(page, s.company)) return blocked('Existing confirmation detected. Nothing sent.');
       const dialog = page.getByRole('dialog').filter({ visible: true });
-      const formFrame = linkedIn ? undefined : await applicationFormFrame(page, target.site);
+      const formFrame = linkedIn || wwr ? undefined : await applicationFormFrame(page, target.site);
       if (/^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname) && !formFrame) continue;
       const scope = linkedIn ? dialog : formFrame?.locator('body') ?? body;
       if (linkedIn && (await dialog.count()) !== 1) {
@@ -399,7 +409,7 @@ export async function submitSelected(
         const count = await fillExplicitLeverAnswers(scope, s.formAnswers);
         if (count) console.log(`JobPilot Lever: filled ${count} explicitly approved application answer(s).`);
       }
-      if (s.formAnswers?.length) {
+      if (!wwr && s.formAnswers?.length) {
         const answerPass = await fillPreparedAnswers(page, s.formAnswers, target.site);
         for (const label of answerPass.unanswered) unansweredQuestions.add(label);
       }

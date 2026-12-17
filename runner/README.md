@@ -229,3 +229,6 @@ Sign in directly in the window the runner uses — the one `jobpilot-apply.comma
 `start-browser.command`) opened when you use the default flow, or the runner's own window in the
 fallback. Reuse the same channel and profile directory after closing that window. Never copy cookies
 from your personal profile or put passwords or one-time codes in answer files.
+
+### We Work Remotely
+Apply on a WWR listing runs in supervised mode. Keep the JobPilot desk open. If Cloudflare asks for verification, complete it yourself in the WWR tab. The runner watches the selected listing for up to ten minutes, then continues only when the listing matches. It supports a unique direct Greenhouse link matching the company slug, plus the independently matched Tebra Product Designer listing when WWR shows a registration link. It checks the employer heading and page title, fills contact details and attaches the selected résumé. Eligibility questions and final submission stay with the owner.

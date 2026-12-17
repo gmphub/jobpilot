@@ -3,6 +3,8 @@ export function posting(url: string) {
     const u = new URL(url);
     if (u.protocol !== 'https:' || u.username || u.password || u.port) return;
     const path = u.pathname.replace(/\/$/, '');
+    if (u.hostname === 'weworkremotely.com' && /^\/remote-jobs\/[a-z0-9-]+$/.test(path))
+      return { site: 'wwr', key: 'wwr' + path };
     if (['www.linkedin.com', 'linkedin.com'].includes(u.hostname)) {
       const match = path.match(/^\/jobs\/view\/(?:[\w-]+-)?(\d+)$/);
       if (match && (!u.searchParams.has('currentJobId') || u.searchParams.get('currentJobId') === match[1]))
