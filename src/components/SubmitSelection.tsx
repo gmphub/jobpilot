@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { applicationTargetUrl, selectionBlock, type Selection } from '../lib/selectedSubmission';
@@ -14,12 +14,16 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const cvs = useStore((s) => s.cvs);
   const settings = useStore((s) => s.settings);
   const updateJob = useStore((s) => s.updateJob);
-  const [applicationUrlInput, setApplicationUrlInput] = useState(job.applyUrl ?? '');
+  const targetUrl = applicationTargetUrl(job);
+  const [applicationUrlInput, setApplicationUrlInput] = useState(job.applyUrl ?? (targetUrl !== job.url ? targetUrl : ''));
   const [applicationUrlError, setApplicationUrlError] = useState('');
   const busy = useRef(false);
   const attempt = draft.sendAttempt;
   const connected = !!window.jobPilotSend;
-  const targetUrl = applicationTargetUrl(job);
+  useEffect(() => {
+    setApplicationUrlInput(job.applyUrl ?? (targetUrl !== job.url ? targetUrl : ''));
+    setApplicationUrlError('');
+  }, [job.id, job.applyUrl, job.url, targetUrl]);
   const targetPosting = posting(targetUrl);
   const supervised = window.jobPilotSupervised !== false || targetPosting?.site === 'wwr';
   const needsEmployerUrl = !targetPosting;
@@ -152,7 +156,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         <strong>CV:</strong>{' '}
         {cv ? `${cv.label ?? cv.fileName} · ${sendName}` : <>No active PDF selected. <Link className="link" to="/cv">Open CV Studio to upload or activate a CV.</Link></>}
       </p>
-      {(needsEmployerUrl || job.applyUrl) && (
+      {(needsEmployerUrl || job.applyUrl || targetUrl !== job.url) && (
         <div className="mt-16">
           <label className="field">
             <span className="hint">Employer application URL</span>
@@ -163,10 +167,14 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           </label>
           <div className="row wrap mt-8">
             <button type="button" className="btn btn-ghost btn-sm" onClick={saveEmployerUrl}>Save employer link</button>
-            {job.applyUrl && <a className="btn btn-ghost btn-sm" href={job.applyUrl} target="_blank" rel="noreferrer">Open employer form</a>}
+            {targetUrl !== job.url && <a className="btn btn-ghost btn-sm" href={targetUrl} target="_blank" rel="noreferrer">Open employer form</a>}
           </div>
           {applicationUrlError && <p className="hint mt-8" role="alert">{applicationUrlError}</p>}
-          <p className="hint mt-8">The original {job.source} listing stays unchanged. This separate link is used only for the application runner.</p>
+          <p className="hint mt-8">
+            {targetUrl !== job.url && !job.applyUrl
+              ? 'Verified employer destination found by JobPilot. The original source listing remains unchanged.'
+              : `The original ${job.source} listing stays unchanged. This separate link is used only for the application runner.`}
+          </p>
         </div>
       )}
       <p className="hint mt-8">
