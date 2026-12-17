@@ -79,9 +79,15 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       portfolio: answer('portfolio'),
       // The Apply click below is the explicit owner approval for this draft. Build the
       // payload from the same values that are atomically marked approved immediately after.
-      formAnswers: draft.answers
-        .filter((a) => a.value.trim())
-        .map((a) => ({ question: a.label, answer: a.value.trim() }))
+      // Application-specific answers take precedence; profile answers remain available as fallback.
+      formAnswers: [
+        ...(draft.formAnswers ?? [])
+          .filter((a) => a.question.trim() && a.answer.trim())
+          .map((a) => ({ question: a.question.trim(), answer: a.answer.trim() })),
+        ...draft.answers
+          .filter((a) => a.value.trim())
+          .map((a) => ({ question: a.label, answer: a.value.trim() }))
+      ]
     };
     busy.current = true;
     try {

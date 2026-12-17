@@ -8,6 +8,7 @@ import { posting } from '../src/lib/posting';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
+import { fillExplicitLeverAnswers } from './explicitAnswers.mts';
 import { fieldsFromProfile } from './input.mts';
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
@@ -314,6 +315,10 @@ export async function submitSelected(
             }
           }
         }
+      }
+      if (target.site === 'lever' && s.formAnswers?.length) {
+        const count = await fillExplicitLeverAnswers(scope, s.formAnswers);
+        if (count) console.log(`JobPilot Lever: filled ${count} explicitly approved application answer(s).`);
       }
       const submit = scope.getByRole('button', { name: finalLabel }).filter({ visible: true });
       const count = await submit.count();

@@ -146,6 +146,42 @@ export function ApplicationAssistant() {
       )}
 
       <details className="card card-pad mt-16">
+        <summary className="small" style={{ cursor: 'pointer' }}>Answers for this application</summary>
+        <p className="hint mt-8">
+          Enter the employer's exact question and your exact answer or option. JobPilot fills only a unique exact match.
+          Demographic and voluntary questions remain for you to answer directly on the employer site.
+        </p>
+        {(activeDraft.formAnswers ?? []).map((item) => (
+          <div className="stack-sm mt-16" key={item.id}>
+            <label className="field">
+              <span>Employer question</span>
+              <textarea className="textarea" rows={2} disabled={locked} value={item.question}
+                onChange={(event) => updateDraft(activeDraft.id, {
+                  formAnswers: (activeDraft.formAnswers ?? []).map((answer) =>
+                    answer.id === item.id ? { ...answer, question: event.target.value } : answer)
+                })} />
+            </label>
+            <label className="field">
+              <span>Your exact answer or option</span>
+              <textarea className="textarea" rows={2} disabled={locked} value={item.answer}
+                onChange={(event) => updateDraft(activeDraft.id, {
+                  formAnswers: (activeDraft.formAnswers ?? []).map((answer) =>
+                    answer.id === item.id ? { ...answer, answer: event.target.value } : answer)
+                })} />
+            </label>
+            <button type="button" className="btn btn-ghost btn-sm" disabled={locked}
+              onClick={() => updateDraft(activeDraft.id, {
+                formAnswers: (activeDraft.formAnswers ?? []).filter((answer) => answer.id !== item.id)
+              })}>Remove answer</button>
+          </div>
+        ))}
+        <button type="button" className="btn btn-ghost btn-sm mt-16" disabled={locked}
+          onClick={() => updateDraft(activeDraft.id, {
+            formAnswers: [...(activeDraft.formAnswers ?? []), { id: crypto.randomUUID(), question: '', answer: '' }]
+          })}>Add an answer</button>
+      </details>
+
+      <details className="card card-pad mt-16">
         <summary className="small" style={{ cursor: 'pointer' }}>
           Cover letter
         </summary>
