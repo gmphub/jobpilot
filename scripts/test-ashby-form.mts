@@ -48,8 +48,10 @@ assert.ok(
   'Selection contract carries prepared form answers'
 );
 assert.ok(
-  component.includes('formAnswers: draft.answers'),
-  'Apply component forwards draft answers'
+  component.includes('formAnswers: [') &&
+    component.includes('draft.formAnswers') &&
+    component.includes('draft.answers'),
+  'Apply component forwards application-specific and prepared draft answers'
 );
 
 console.log('Ashby source-contract checks passed: exact answer matching, verified unique PDF upload, real Runner invocation and supervised handover.');
