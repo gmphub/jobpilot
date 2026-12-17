@@ -37,4 +37,30 @@ assert.equal(
   'https://job-boards.greenhouse.io/veriff/jobs/8626079002',
   'an owner-supplied URL takes precedence over the verified registry'
 );
+
+const codePathJob = {
+  id: 'jobicy:168550',
+  source: 'Jobicy',
+  externalId: '168550',
+  title: 'Learning Architect',
+  company: 'CodePath',
+  url: 'https://jobicy.com/jobs/168550-learning-architect',
+  description: 'CodePath Learning Architect',
+  location: 'Remote, United States',
+  remoteScope: 'country',
+  remoteEvidence: 'Remote, United States only',
+  tags: [],
+  fetchedAt: '2026-12-12T05:33:29.000Z',
+  status: 'saved',
+  notes: '',
+  research: ''
+} as const;
+const codePathUrl = 'https://job-boards.greenhouse.io/codepath/jobs/5322306007';
+assert.equal(verifiedEmployerApplicationUrl(codePathJob), codePathUrl);
+assert.equal(applicationTargetUrl(codePathJob), codePathUrl, 'one-click Apply must bypass the Jobicy source page');
+assert.equal(posting(codePathUrl)?.site, 'greenhouse');
+assert.equal(detectATS(codePathUrl), 'greenhouse');
+assert.equal(verifiedEmployerApplicationUrl({ ...codePathJob, company: 'Other employer' }), undefined);
+assert.equal(verifiedEmployerApplicationUrl({ ...codePathJob, url: 'https://jobicy.com/jobs/other' }), undefined);
+
 console.log('Verified employer link registry passed: exact source identity, safe mismatch rejection, Apply target and Greenhouse draft detection.');

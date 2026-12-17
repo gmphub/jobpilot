@@ -17,6 +17,13 @@ const VERIFIED_EMPLOYER_LINKS: Record<string, {
   company: string;
   applyUrl: string;
 }> = {
+  'jobicy:168550': {
+    source: 'Jobicy',
+    sourceUrl: 'https://jobicy.com/jobs/168550-learning-architect',
+    title: 'Learning Architect',
+    company: 'CodePath',
+    applyUrl: 'https://job-boards.greenhouse.io/codepath/jobs/5322306007'
+  },
   'jobicy:168822': {
     source: 'Jobicy',
     sourceUrl: 'https://jobicy.com/jobs/168822-senior-director-of-product-marketing-2',
