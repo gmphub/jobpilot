@@ -49,6 +49,7 @@ try {
             <label for="location">Current location</label><input id="location" name="location">
             <label for="linkedin">LinkedIn Profile</label><input id="linkedin" name="linkedin">
             <label for="website">Website</label><input id="website" name="website">
+            <label for="cover">Cover letter</label><input id="cover" type="file">
             <label for="resume">Resume/CV</label><input id="resume" name="resume" type="file" accept=".pdf" required>
             <button type="submit">Submit application</button>
           </form>
@@ -103,6 +104,7 @@ try {
   assert.equal(await frame.locator('#location').inputValue(), 'Sample City, Country', 'location filled in iframe');
   assert.equal(await frame.locator('#linkedin').inputValue(), 'https://www.linkedin.com/in/test-candidate', 'LinkedIn filled in iframe');
   assert.equal(await frame.locator('#website').inputValue(), 'https://example.test/portfolio', 'portfolio filled in iframe');
+  assert.equal(await frame.locator('#cover').inputValue(), '', 'cover letter untouched');
   assert.deepEqual(await frame.locator('#resume').evaluate((el) => Array.from((el as HTMLInputElement).files ?? []).map((file) => file.name)), ['Veriff-CV.pdf'], 'CV attached in iframe');
   assert.match(await frame.getByRole('button', { name: 'Submit application' }).evaluate((el) => (el as HTMLElement).style.outline), /solid/, 'Submit is highlighted for owner review');
   assert.equal(submitRequests, 0, 'Runner never submits the application');

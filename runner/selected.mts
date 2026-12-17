@@ -205,6 +205,12 @@ async function applicationFormFrame(page: Page, ats: string): Promise<Frame | un
   if (ats !== 'greenhouse') return undefined;
   const frames = page.frames().filter((frame) => frame !== page.mainFrame() && !frame.isDetached());
   for (const frame of frames) {
+    if (/^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname)) {
+      const embed = new URL(frame.url());
+      if (embed.origin !== 'https://job-boards.greenhouse.io' || embed.pathname !== '/embed/job_app' ||
+          embed.searchParams.get('for') !== 'veriff' ||
+          embed.searchParams.get('token') !== new URL(page.url()).pathname.split('/').filter(Boolean).pop()) continue;
+    }
     const body = frame.locator('body');
     const [fields, forms] = await Promise.all([
       body.locator('input:not([type=hidden]), textarea, select').count().catch(() => 0),
@@ -287,6 +293,7 @@ export async function submitSelected(
       if (await confirmation(page, s.company)) return blocked('Existing confirmation detected. Nothing sent.');
       const dialog = page.getByRole('dialog').filter({ visible: true });
       const formFrame = linkedIn ? undefined : await applicationFormFrame(page, target.site);
+      if (/^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname) && !formFrame) continue;
       const scope = linkedIn ? dialog : formFrame?.locator('body') ?? body;
       if (linkedIn && (await dialog.count()) !== 1) {
         if (opened) return blocked('The application was closed. Nothing sent.');
@@ -352,7 +359,11 @@ export async function submitSelected(
         continue;
       }
       if (!attemptedUpload && getFile && (!linkedIn || formText.includes('upload resume'))) {
-        const file = scope.locator('input[type=file]');
+        const inputs = scope.locator('input[type=file]');
+        // Greenhouse offers a separate cover letter. Never choose by input order.
+        const file = target.site === 'greenhouse' && (await inputs.count()) > 1
+          ? scope.locator('input[type=file][id="resume"]')
+          : inputs;
         if (
           (await file.count()) === 1 &&
           !(await scope.getByRole('radio', { name: s.file, exact: true }).count()) &&
@@ -658,9 +669,21 @@ export async function connectDesk(desk: Page, directory: string) {
           'Runner closed before sending. Select again only after checking the employer site.'
         )
       );
+      // Wait for React to commit this exact attempt before Edge backgrounds the desk.
+      const match = desk.locator('[data-pending-send="' + s.id + '"]');
+      const selected = async () => {
+        // Workspace hydration can temporarily unmount the entire application section.
+        if (!valid(frame)) return false;
+        if (!(await desk.locator('[data-pending-send]').count()))
+          await match.waitFor({ state: 'attached', timeout: 12000 }).catch(() => {});
+        return valid(frame) && (await match.count()) === 1;
+      };
+      if (!(await selected())) {
+        const stopped = receiptFor(s, 'blocked', 'Selection unavailable. Nothing sent.');
+        saveReceipt(directory, stopped);
+        return stopped;
+      }
       page = await desk.context().newPage();
-      const selected = async () =>
-        valid(frame) && (await desk.locator('[data-pending-send="' + s.id + '"]').count()) === 1;
       const receipt = await submitSelected(page, s, directory, selected, undefined, () =>
         desk.evaluate((id) => window.jobPilotFile?.(id), s.id)
       );

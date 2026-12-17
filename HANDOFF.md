@@ -492,3 +492,6 @@ Twenty PRs merged to `main` today. Every merge commit below was verified present
 
 ### 2026-12-17 · Employer URL receipt recovery
 The receipt handler now compares the pending attempt and current application target with the receipt URL. Jobicy stays the source when a separate employer link is used. Repeated ready messages skip redundant writes. A missing receipt still requires checking the specific attempt before recovery. Never infer submission from a pending attempt.
+
+### 2026-12-17 · Live supervised Veriff check
+Apply opened the branded page after recovery. Edge briefly lost the pending element during workspace loading. The runner now waits for the same attempt, validates the Greenhouse embed against the Veriff posting and isolates the résumé input when a cover letter is also offered. Live check verified contact fields, city text, LinkedIn and the tailored PDF in Resume/CV. Country and employer questions still require review. No submission.
