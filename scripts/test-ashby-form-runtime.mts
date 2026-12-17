@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { fillAshbyForm } from '../runner/ashby.mts';
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  await page.setContent(`
+    <form id="application">
+      <div>
+        <span id="email-label">Email address</span>
+        <span id="email-help">Used for application updates</span>
+        <input type="email" aria-labelledby="email-label email-help">
+      </div>
+      <label>First name<input name="firstName"></label>
+      <label>Last name<input name="lastName"></label>
+      <label>Phone number<input type="tel" name="phone"></label>
+
+      <fieldset>
+        <legend>Are you authorized to work?</legend>
+        <label><input type="radio" name="auth" value="Yes"> Yes</label>
+        <label><input type="radio" name="auth" value="No"> No</label>
+      </fieldset>
+
+      <label for="country">Country of residence
+        <select id="country" name="country">
+          <option value="">Select one</option>
+          <option value="Italy">Italy</option>
+          <option value="Germany">Germany</option>
+        </select>
+      </label>
+
+      <div>
+        <span id="why-label">Describe relevant experience</span>
+        <span id="why-help">A short factual description</span>
+        <textarea aria-labelledby="why-label why-help"></textarea>
+      </div>
+
+      <div>
+        <span id="cv-label">CV</span>
+        <span id="cv-help">Upload your CV as a PDF</span>
+        <input type="file" aria-labelledby="cv-label cv-help" accept="application/pdf">
+      </div>
+
+      <button type="submit">Submit application</button>
+    </form>
+    <script>
+      document.querySelector('#application').addEventListener('submit', event => {
+        event.preventDefault();
+        document.body.dataset.submitted = 'true';
+      });
+    </script>
+  `);
+
+  const report = await fillAshbyForm(
+    page,
+    {
+      name: 'Test Person',
+      email: 'test@example.org',
+      phone: '+39 333 000 0000',
+      location: 'Italy',
+      linkedin: 'https://www.linkedin.com/in/test',
+      portfolio: 'https://example.org'
+    },
+    [
+      { question: 'Are you authorized to work?', answer: 'No' },
+      { question: 'Country of residence', answer: 'Italy' },
+      { question: 'Describe relevant experience', answer: 'I design and evaluate digital learning.' }
+    ],
+    {
+      fileName: 'owner-cv.pdf',
+      buffer: Buffer.from('%PDF-1.4\\n% JobPilot test fixture')
+    }
+  );
+
+  assert.equal(await page.locator('input[type=email]').inputValue(), 'test@example.org');
+  assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Test');
+  assert.equal(await page.locator('input[name=lastName]').inputValue(), 'Person');
+  assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 000 0000');
+  assert.equal(await page.locator('input[name=auth][value=No]').isChecked(), true);
+  assert.equal(await page.locator('input[name=auth][value=Yes]').isChecked(), false);
+  assert.equal(await page.locator('select[name=country]').inputValue(), 'Italy');
+  assert.equal(await page.locator('textarea').inputValue(), 'I design and evaluate digital learning.');
+  assert.deepEqual(
+    await page.locator('input[type=file]').evaluate(el =>
+      Array.from((el as HTMLInputElement).files ?? [], file => file.name)
+    ),
+    ['owner-cv.pdf']
+  );
+  assert.deepEqual(report.uploads, ['owner-cv.pdf']);
+  assert.ok(report.filled.length >= 7, 'identity and approved answers should be filled');
+  assert.notEqual(await page.locator('form').getAttribute('data-submitted'), 'true');
+
+  // A second fixture proves existing user-entered values and attachments are never overwritten.
+  await page.setContent(`
+    <form>
+      <label>First name<input name="firstName" value="Existing"></label>
+      <label>Country of residence
+        <select name="country"><option value="Germany" selected>Germany</option><option value="Italy">Italy</option></select>
+      </label>
+      <fieldset><legend>Are you authorized to work?</legend>
+        <label><input type="radio" name="auth" value="Yes" checked> Yes</label>
+        <label><input type="radio" name="auth" value="No"> No</label>
+      </fieldset>
+      <label>CV<input type="file" name="resume"></label>
+    </form>
+  `);
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'existing-cv.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\\n% Existing file')
+  });
+  const preserve = await fillAshbyForm(
+    page,
+    { name: 'New Person', email: 'new@example.org' },
+    [
+      { question: 'First name', answer: 'New' },
+      { question: 'Country of residence', answer: 'Italy' },
+      { question: 'Are you authorized to work?', answer: 'No' }
+    ],
+    {
+      fileName: 'owner-cv.pdf',
+      buffer: Buffer.from('%PDF-1.4\\n% New file')
+    }
+  );
+  assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Existing');
+  assert.equal(await page.locator('select[name=country]').inputValue(), 'Germany');
+  assert.equal(await page.locator('input[name=auth][value=Yes]').isChecked(), true);
+  assert.equal(await page.locator('input[name=auth][value=No]').isChecked(), false);
+  assert.deepEqual(
+    await page.locator('input[type=file]').evaluate(el =>
+      Array.from((el as HTMLInputElement).files ?? [], file => file.name)
+    ),
+    ['existing-cv.pdf']
+  );
+  assert.ok(preserve.warnings.some(item => /preserved/i.test(item)));
+  assert.deepEqual(preserve.uploads, []);
+
+  console.log('Ashby behavioral tests passed: identity, split names, ARIA labels, approved answers, exact options, CV upload, preservation of existing values/files, no submit.');
+} finally {
+  await browser.close();
+}
