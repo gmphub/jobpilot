@@ -167,7 +167,7 @@ async function fillFrames(page: import('playwright').Page, ats: string, fields: 
 }
 
 /** Ask select/radio questions; fill only the ones answered in the answers file. */
-async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string, profileDefaults?: ReturnType<typeof selectDefaultsFromProfile>) {
+export async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string, profileDefaults?: ReturnType<typeof selectDefaultsFromProfile>) {
   const reports: (ExtrasReport & { url: string })[] = [];
   for (const frame of page.frames()) {
     try {
