@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-17T14:11:24.687Z",
-  "count": 54,
+  "generatedAt": "2026-12-17T16:30:41.690Z",
+  "count": 35,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 16,
-      "entries": 52
+      "emails": 5,
+      "entries": 14
     },
     {
       "name": "Himalayas",
@@ -441,30 +441,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4501843967",
-      "source": "LinkedIn alert",
-      "title": "Learning Experience Designer",
-      "company": "Fermilab",
-      "location": "Batavia, IL",
-      "url": "https://www.linkedin.com/jobs/view/4501843967",
-      "postedAt": "2026-12-16T14:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Experience Designer at Fermilab in Batavia, IL. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 78,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Learning experience design",
-        "AI-assisted learning",
-        "learning",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4494426757",
       "source": "LinkedIn alert",
       "title": "Instructional Designer - Open to Remote",
@@ -585,238 +561,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4500795210",
-      "source": "LinkedIn alert",
-      "title": "Learning Experience Designer - People & Culture",
-      "company": "TalentHop",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4500795210",
-      "postedAt": "2026-12-16T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Experience Designer - People & Culture at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Learning experience design",
-        "AI-assisted learning",
-        "learning",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502275289",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer",
-      "company": "Guidehouse",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502275289",
-      "postedAt": "2026-12-16T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer at Guidehouse in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502617825",
-      "source": "LinkedIn alert",
-      "title": "Customer Education Manager",
-      "company": "Numerator",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502617825",
-      "postedAt": "2026-12-16T18:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Customer Education Manager at Numerator in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Customer education",
-        "customer",
-        "education"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502215382",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer, Senior",
-      "company": "FWI (FedWriters, Inc.)",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502215382",
-      "postedAt": "2026-12-15T22:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer, Senior at FWI (FedWriters, Inc.) in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4500340898",
-      "source": "LinkedIn alert",
-      "title": "Training Specialist/Healthcare Education Trainer (Remote Opportunity)",
-      "company": "TalentHop",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4500340898",
-      "postedAt": "2026-12-15T22:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Training Specialist/Healthcare Education Trainer (Remote Opportunity) at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "training",
-        "education"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502278200",
-      "source": "LinkedIn alert",
-      "title": "Customer Education Manager",
-      "company": "Swooped",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4502278200",
-      "postedAt": "2026-12-15T20:35:55.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Customer Education Manager at Swooped in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Customer education",
-        "customer",
-        "education"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4503008497",
-      "source": "LinkedIn alert",
-      "title": "Customer Service Enablement Specialist",
-      "company": "hims & hers",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4503008497",
-      "postedAt": "2026-12-16T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Customer Service Enablement Specialist at hims & hers in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 69,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "customer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4498776244",
-      "source": "LinkedIn alert",
-      "title": "Adult Education Specialist",
-      "company": "VCU School of Education",
-      "location": "Richmond, VA",
-      "url": "https://www.linkedin.com/jobs/view/4498776244",
-      "postedAt": "2026-12-15T22:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Adult Education Specialist at VCU School of Education in Richmond, VA. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 69,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "education",
-        "adult"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502269225",
-      "source": "LinkedIn alert",
-      "title": "Training Specialist",
-      "company": "Guidehouse",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502269225",
-      "postedAt": "2026-12-15T22:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Training Specialist at Guidehouse in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 69,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "training"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4499958947",
-      "source": "LinkedIn alert",
-      "title": "Learning Architect",
-      "company": "Ladders",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4499958947",
-      "postedAt": "2026-12-15T14:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Architect at Ladders in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 69,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4501775546",
       "source": "LinkedIn alert",
       "title": "IT Training Specialist",
@@ -868,50 +612,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4501830921",
-      "source": "LinkedIn alert",
-      "title": "Education Senior Analyst",
-      "company": "Manhattan Strategy Group",
-      "location": "Bethesda, MD (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4501830921",
-      "postedAt": "2026-12-16T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Education Senior Analyst at Manhattan Strategy Group in Bethesda, MD (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "education"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501296286",
-      "source": "LinkedIn alert",
-      "title": "Learning Program Analyst",
-      "company": "Southwest Airlines",
-      "location": "Dallas, TX",
-      "url": "https://www.linkedin.com/jobs/view/4501296286",
-      "postedAt": "2026-12-15T22:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Program Analyst at Southwest Airlines in Dallas, TX. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4469200574",
       "source": "LinkedIn alert",
       "title": "Office Learning & Development Manager",
@@ -930,79 +630,6 @@
       "matchedKeywords": [
         "AI-assisted learning",
         "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4492328042",
-      "source": "LinkedIn alert",
-      "title": "Learning Technology Analyst",
-      "company": "Applied Materials",
-      "location": "Austin, TX",
-      "url": "https://www.linkedin.com/jobs/view/4492328042",
-      "postedAt": "2026-12-14T14:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Technology Analyst at Applied Materials in Austin, TX. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4493926783",
-      "source": "LinkedIn alert",
-      "title": "Learning Experience Specialist — Instructional Design and Facilitation",
-      "company": "Sandisk",
-      "location": "Milpitas, CA (On-site)",
-      "url": "https://www.linkedin.com/jobs/view/4493926783",
-      "postedAt": "2026-12-16T14:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Experience Specialist — Instructional Design and Facilitation at Sandisk in Milpitas, CA (On-site). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "onsite",
-      "remoteEvidence": "On-site",
-      "score": 67,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Learning experience design",
-        "AI-assisted learning",
-        "Facilitation",
-        "learning",
-        "instructional",
-        "design",
-        "facilitation"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501806274",
-      "source": "LinkedIn alert",
-      "title": "Curriculum Developer (Remote, USA)",
-      "company": "Remote Hunter",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501806274",
-      "postedAt": "2026-12-16T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Curriculum Developer (Remote, USA) at Remote Hunter in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Remote, USA",
-      "score": 66,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Curriculum design",
-        "AI-assisted learning",
-        "curriculum"
       ],
       "missingKeywords": []
     },
@@ -1027,6 +654,29 @@
         "AI-assisted learning",
         "instructional",
         "design"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4500929164",
+      "source": "LinkedIn alert",
+      "title": "Curriculum Developer (Remote, USA)",
+      "company": "Remote Hunter",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4500929164",
+      "postedAt": "2026-12-14T20:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Curriculum Developer (Remote, USA) at Remote Hunter in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Remote, USA",
+      "score": 66,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Curriculum design",
+        "AI-assisted learning",
+        "curriculum"
       ],
       "missingKeywords": []
     },
@@ -1278,71 +928,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4500754587",
-      "source": "LinkedIn alert",
-      "title": "Middle Digital L&D Specialist",
-      "company": "GR8_TECH",
-      "location": "European Union (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4500754587",
-      "postedAt": "2026-12-16T22:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Middle Digital L&D Specialist at GR8_TECH in European Union (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "region",
-      "remoteEvidence": "European Union",
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4503008124",
-      "source": "LinkedIn alert",
-      "title": "LEARNING COACH (363)",
-      "company": "OCHIN, Inc.",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4503008124",
-      "postedAt": "2026-12-16T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: LEARNING COACH (363) at OCHIN, Inc. in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501814203",
-      "source": "LinkedIn alert",
-      "title": "Learning and Development Specialist",
-      "company": "Remote Hunter",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501814203",
-      "postedAt": "2026-12-16T14:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning and Development Specialist at Remote Hunter in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4491497185",
       "source": "LinkedIn alert",
       "title": "Prin Field Education Specialist",
@@ -1461,30 +1046,6 @@
       "missingKeywords": [
         "Needs analysis"
       ]
-    },
-    {
-      "id": "linkedin:4502256249",
-      "source": "LinkedIn alert",
-      "title": "Associate Instructional Design Manager",
-      "company": "Dexcom",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502256249",
-      "postedAt": "2026-12-15T20:35:55.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Associate Instructional Design Manager at Dexcom in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 51,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "design"
-      ],
-      "missingKeywords": []
     }
   ]
 }
