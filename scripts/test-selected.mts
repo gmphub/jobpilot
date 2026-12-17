@@ -67,6 +67,7 @@ try {
   // confirmation text ever rendered: the only possible outcomes are uncertain or blocked.
   const raceUrl = 'https://jobs.lever.co/fixture/race/apply';
   let directSends = 0;
+  let multiStepVerified = 0;
   let raceSends = 0;
   let resumeSends = 0;
   const unexpected: string[] = [];
@@ -120,6 +121,43 @@ try {
       clicks++;
       return route.fulfill({ body: 'ok' });
     }
+    if (dest === direct[1])
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<title>Learning Designer | Fixture Labs</title>
+        <h1>Learning Designer</h1><p>Fixture Labs</p>
+        <main id="application">
+          <h2>Contact information</h2>
+          <label>Email<input type="email" name="email" required></label>
+          <button type="button" id="continue">Continue</button>
+        </main>
+        <script>
+        document.getElementById('continue').onclick=()=>{
+          const email=document.querySelector('[name=email]').value;
+          if(email!=='person@fixture.invalid')return;
+          document.getElementById('application').innerHTML=
+            '<h2>Personal details</h2>'+
+            '<form><label>Full name<input name="name" required></label>'+
+            '<label>Email<input type="email" name="email" required value="'+email+'"></label>'+
+            '<label>Current location<input name="location" required></label>'+
+            '<label>LinkedIn URL<input name="linkedin" required></label>'+
+            '<label>Portfolio URL<input name="portfolio" required></label>'+
+            '<label>Resume<input type="file" name="resume" required></label>'+
+            '<button type="submit">Submit application</button></form>';
+          document.querySelector('form').onsubmit=e=>{
+            e.preventDefault();
+            const f=e.target;
+            if(f.elements.name.value==='Test Person' &&
+               f.elements.email.value==='person@fixture.invalid' &&
+               f.elements.resume.files.length===1)
+              fetch('/multistep-verified',{method:'POST'});
+            fetch('/direct-send',{method:'POST'}).then(()=>
+              document.body.innerHTML='<h2>Thank you for applying!</h2>');
+          };
+        };
+        </script>`
+      });
+
     if (direct.includes(dest))
       return route.fulfill({
         contentType: 'text/html',
@@ -144,6 +182,10 @@ try {
       });
     if (new URL(dest).pathname === '/race-send' && route.request().method() === 'POST') {
       raceSends++;
+      return route.fulfill({ body: 'ok' });
+    }
+    if (new URL(dest).pathname === '/multistep-verified' && route.request().method() === 'POST') {
+      multiStepVerified++;
       return route.fulfill({ body: 'ok' });
     }
     if (new URL(dest).pathname === '/direct-send' && route.request().method() === 'POST') {
@@ -263,6 +305,8 @@ try {
     assert.equal(result.result, 'confirmed', target + ' ' + result.message);
   }
   assert.equal(directSends, 3);
+  assert.equal(multiStepVerified, 1,
+    'Greenhouse must populate contact and personal details and attach the PDF.');
   assert.equal(
     (await submitSelected(page, { ...req, company: 'Rise Data Labs' }, dir, async () => true)).result,
     'blocked'
