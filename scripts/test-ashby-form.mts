@@ -20,7 +20,7 @@ assert.ok(adapter.includes('attached.includes(pdf.fileName)'), 'verifies the sel
 assert.ok(adapter.includes('optionLabel, legend, parent, e.name, e.id'), 'uses associated labels and accessible field metadata');
 assert.ok(adapter.includes("meta.type === 'email'"), 'maps email inputs by input type');
 assert.ok(adapter.includes('meta.text || meta.name || meta.id || meta.type'), 'unlabelled semantic inputs retain their type for identity mapping');
-assert.ok(adapter.includes('|^name$/.test(qn)'), 'maps a plain Name label');
+assert.ok(adapter.includes('|^name$|preferred name/.test(qn)'), 'maps a plain Name label');
 assert.ok(adapter.includes('/linkedin/.test(qn)'), 'maps LinkedIn URL labels');
 assert.ok(adapter.includes('Multiple resume upload controls found'), 'reports ambiguous upload controls');
 assert.ok(adapter.includes('No clearly labelled resume upload control found'), 'reports missing resume control');
