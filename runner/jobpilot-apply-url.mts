@@ -41,6 +41,50 @@ export function jobIdFromUrl(raw: string): string | undefined {
   }
 }
 
+
+/**
+ * Wait until the runner's JobPilot desk is authenticated and the requested job is hydrated.
+ * The runner uses its own persistent Edge profile; a fresh profile has no Firebase session.
+ * The owner signs into JobPilot once in that window. ATS credentials are never read from .env.
+ */
+export async function waitForJobPilotDesk(
+  desk: Page,
+  timeoutMs = 180_000
+): Promise<{ ready: boolean; reason: 'ready' | 'signin' | 'missing-job' | 'timeout' }> {
+  const send = desk.locator('button[data-jobpilot-send]');
+  const login = desk.getByRole('button', { name: 'Continue with Google', exact: true });
+  const missing = desk.getByText('This job is no longer available.', { exact: true });
+  const deadline = Date.now() + timeoutMs;
+  let announcedLogin = false;
+  let missingSince: number | undefined;
+
+  while (Date.now() < deadline) {
+    if (await send.isVisible().catch(() => false)) return { ready: true, reason: 'ready' };
+
+    const needsLogin = await login.isVisible().catch(() => false);
+    if (needsLogin && !announcedLogin) {
+      announcedLogin = true;
+      console.log('Sign in to JobPilot with your authorized Google account in this Edge window. The runner will continue automatically.');
+    }
+
+    const noJob = await missing.isVisible().catch(() => false);
+    if (noJob && !needsLogin) {
+      missingSince ??= Date.now();
+      // Allow Firebase's first snapshot to hydrate before concluding the ID is absent.
+      if (Date.now() - missingSince >= 8_000) return { ready: false, reason: 'missing-job' };
+    } else {
+      missingSince = undefined;
+    }
+
+    await desk.waitForTimeout(500);
+  }
+
+  return {
+    ready: false,
+    reason: (await login.isVisible().catch(() => false)) ? 'signin' : 'timeout'
+  };
+}
+
 const FINISH_CAP = 45 * 60_000; // preparation (10 min) + the supervised wait (30 min) + slack.
 
 /**
@@ -139,19 +183,27 @@ export async function startApply(jobId: string) {
   await desk.goto(JOBPILOT_HOME + 'apply/' + encodeURIComponent(jobId), { waitUntil: 'domcontentloaded' });
   await desk.bringToFront().catch(() => {});
 
-  // The Apply button only renders once the draft is ready to send (or a previous attempt is
-  // blocked). If it never appears, the page says why — show that instead of a stack trace.
-  const send = desk.locator('button[data-jobpilot-send]');
-  if (!(await send.waitFor({ timeout: 30_000 }).catch(() => false))) {
+  // A fresh Edge profile is not signed into JobPilot. Do not mistake its SignIn page for an empty
+  // application or wait 30 seconds and report a misleading blank-post error.
+  const deskState = await waitForJobPilotDesk(desk);
+  if (!deskState.ready) {
     const section = desk.locator('section[aria-label="Selected application"]');
     const text = await section.innerText().catch(() => '');
-    console.error(
-      'JobPilot did not offer an Apply button for this job. The application page says:\n' +
-        (text.trim() || '(the page did not load — is the runner window signed in to JobPilot?)')
-    );
+    if (deskState.reason === 'signin') {
+      console.error('JobPilot sign-in was not completed. Sign in with the authorized Google account in this Edge window, then click Apply again.');
+    } else if (deskState.reason === 'missing-job') {
+      console.error(
+        `Job ${jobId} is not present in the signed-in JobPilot workspace. Confirm that this Google account owns the workspace and that the job exists in its Feed/Pipeline. The runner did not open an employer page.`
+      );
+    } else {
+      console.error('JobPilot did not finish loading the application desk. Check the Edge window and Firebase connection.');
+    }
+    if (text.trim()) console.error('Application page: ' + text.trim());
     process.exitCode = 1;
     return;
   }
+
+  const send = desk.locator('button[data-jobpilot-send]');
   const until = Date.now() + 30_000;
   while (!(await send.isEnabled().catch(() => false))) {
     if (Date.now() >= until) {
