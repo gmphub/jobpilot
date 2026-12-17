@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-17T21:11:45.439Z",
-  "count": 38,
+  "generatedAt": "2026-12-17T22:48:03.413Z",
+  "count": 36,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 5,
-      "entries": 18
+      "emails": 4,
+      "entries": 14
     },
     {
       "name": "Himalayas",
@@ -441,30 +441,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4494426757",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer - Open to Remote",
-      "company": "Lennar",
-      "location": "Bentonville, AR",
-      "url": "https://www.linkedin.com/jobs/view/4494426757",
-      "postedAt": "2026-12-14T22:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer - Open to Remote at Lennar in Bentonville, AR. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 78,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/crossover/jobs/ai-driven-learning-analyst-ukrainian-speaking",
       "source": "Himalayas",
       "title": "AI-Driven Learning Analyst - Ukrainian Speaking",
@@ -681,30 +657,6 @@
         "Curriculum design",
         "AI-assisted learning",
         "curriculum"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4490124535",
-      "source": "LinkedIn alert",
-      "title": "Instructional Design Specialist",
-      "company": "Relativity",
-      "location": "Iowa, United States (Hybrid)",
-      "url": "https://www.linkedin.com/jobs/view/4490124535",
-      "postedAt": "2026-12-14T22:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Design Specialist at Relativity in Iowa, United States (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "onsite",
-      "remoteEvidence": "Hybrid",
-      "score": 66,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "design"
       ],
       "missingKeywords": []
     },
