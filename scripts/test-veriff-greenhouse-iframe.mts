@@ -1,3 +1,4 @@
+import { fillVeriff } from '../runner/veriff.mts';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -47,6 +48,9 @@ try {
             <label for="email">Email</label><input id="email" name="email" type="email" required>
             <label for="phone">Phone</label><input id="phone" name="phone" type="tel">
             <label for="location">Current location</label><input id="location" name="location">
+            <label for="where">Where are you currently located?</label><input id="where">
+            <label for="visa">Do you require visa sponsorship?</label><input id="visa">
+            <label for="salary">Salary expectation (local currency/gross)</label><input id="salary">
             <label for="linkedin">LinkedIn Profile</label><input id="linkedin" name="linkedin">
             <label for="website">Website</label><input id="website" name="website">
             <label for="cover">Cover letter</label><input id="cover" type="file">
@@ -82,7 +86,7 @@ try {
     location: 'Sample City, Country',
     linkedin: 'https://www.linkedin.com/in/test-candidate',
     portfolio: 'https://example.test/portfolio',
-    formAnswers: []
+    formAnswers: [{ question: 'Will you now or in the future require visa sponsorship?', answer: 'Yes' }]
   };
 
   const pdf = async () => Buffer.from('%PDF-1.4 fixture').toString('base64');
@@ -102,6 +106,15 @@ try {
   assert.equal(await frame.locator('#email').inputValue(), 'candidate@example.test', 'email filled in iframe');
   assert.equal(await frame.locator('#phone').inputValue(), '+39 333 123 4567', 'phone filled in iframe');
   assert.equal(await frame.locator('#location').inputValue(), 'Sample City, Country', 'location filled in iframe');
+  assert.equal(await frame.locator('#visa').inputValue(), 'Yes');
+  assert.equal(await frame.locator('#where').inputValue(), request.location);
+  assert.equal(await frame.locator('#salary').inputValue(), '', 'no invented salary');
+  await fillVeriff(frame, { ...request, formAnswers: [
+    { question: 'Salary expectation (local currency/gross)', answer: 'Negotiable' },
+    { question: 'Do you require visa sponsorship?', answer: 'No' }
+  ] });
+  assert.equal(await frame.locator('#salary').inputValue(), 'Negotiable');
+  assert.equal(await frame.locator('#visa').inputValue(), 'Yes', 'preserve existing input');
   assert.equal(await frame.locator('#linkedin').inputValue(), 'https://www.linkedin.com/in/test-candidate', 'LinkedIn filled in iframe');
   assert.equal(await frame.locator('#website').inputValue(), 'https://example.test/portfolio', 'portfolio filled in iframe');
   assert.equal(await frame.locator('#cover').inputValue(), '', 'cover letter untouched');
