@@ -23,8 +23,11 @@ const draft = {
 } as ApplicationDraft;
 const cv = { id: 'cv:master', active: true, fileName: 'master.pdf', label: 'Master CV' } as CVAsset;
 
-assert.equal(applicationTargetUrl(sourceJob), sourceJob.url);
-assert.match(selectionBlock(sourceJob, draft, cv, []) ?? '', /employer.*direct application link/i);
+const verifiedCodePathUrl = 'https://job-boards.greenhouse.io/codepath/jobs/5322306007';
+assert.equal(applicationTargetUrl(sourceJob), verifiedCodePathUrl,
+  'the exact verified Jobicy CodePath role must resolve directly to its Greenhouse application');
+assert.equal(selectionBlock(sourceJob, draft, cv, []), undefined,
+  'a verified employer destination must remove the manual employer-link blocker');
 assert.equal(
   selectionBlock(sourceJob, draft, cv, [], { allowMissingDestination: true }),
   undefined,

@@ -288,7 +288,8 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
           ? 'Worldwide remote scope is compatible with the current search.'
           : resolvedByOwner
             ? `Remote-scoped posting; your standing answer is that these are eligible. ${evidence}`.trim()
-            : evidence
+            : evidence,
+        false
       )
     );
   }
@@ -406,13 +407,13 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
   const selectedRule = effectiveRules.find((rule) => rule.id === decision.matchedRuleId);
   const duplicate = findDuplicateApplication(job, existingJobs);
   const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, standing);
-  const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.status === 'blocker').map((item) => item.detail)];
+  const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.required && item.status === 'blocker').map((item) => item.detail)];
   const warnings = [...decision.warnings, selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
   const answers = profileAnswers(selected.cv?.profile ?? profile);
   const uploads: ApplicationUpload[] = selected.cv ? [{ id: `cv:${selected.cv.id}`, label: selected.cv.label, assetId: selected.cv.id, mimeType: selected.cv.mimeType, status: 'ready' }] : [];
   const evidence = evidenceForDraft(job, decision, answers, now, uploads);
   return {
-    id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats, state: duplicate ? 'duplicate-suspected' : blockers.length || checks.some((item) => item.status === 'needs-user-input') ? 'needs-user-input' : 'ready-for-approval',
+    id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats, state: duplicate ? 'duplicate-suspected' : blockers.length || checks.some((item) => item.required && item.status === 'needs-user-input') ? 'needs-user-input' : 'ready-for-approval',
     cvAssetId: selected.cv?.id, selectedCoverLetterId: decision.selectedCoverLetterId,
     coverLetter: generateCoverLetter(job, selected.cv?.profile ?? profile, 'formal'), answers, checks, decision, uploads, evidence,
     blockers, warnings, selectedReason: selected.reason, createdAt: existing?.createdAt ?? now, updatedAt: now

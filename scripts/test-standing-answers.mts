@@ -147,19 +147,21 @@ assert.equal(selectionBlock(worldwideJob, salaryless, defaultCv, []), undefined,
 // --- Hard scope blocks survive the standing answer ----------------------------------
 
 for (const scope of ['country', 'onsite'] as const) {
-  const blocked = prepare(job({ remoteScope: scope, remoteEvidence: `Evidence: ${scope}` }), standing);
-  assert.equal(checkOf(blocked, 'location').status, 'blocker', `${scope} scope is a hard blocker the standing answer must not override`);
-  assert.equal(checkOf(blocked, 'location').detail, `Evidence: ${scope}`, `the ${scope} blocker detail carries the posting's own evidence`);
-  assert.ok(blocked.blockers.length > 0, `${scope} scope surfaces a blocker on the draft`);
-  assert.equal(blocked.state, 'needs-user-input', `${scope} scope keeps preparation blocked`);
-  assert.equal(draftReady(blocked), false, `${scope} scope keeps the draft not ready`);
+  const advisory = prepare(job({ remoteScope: scope, remoteEvidence: `Evidence: ${scope}` }), standing);
+  assert.equal(checkOf(advisory, 'location').status, 'blocker', `${scope} evidence remains visible as a location warning`);
+  assert.equal(checkOf(advisory, 'location').required, false, `${scope} location evidence is advisory, not an Apply gate`);
+  assert.equal(checkOf(advisory, 'location').detail, `Evidence: ${scope}`, `${scope} warning preserves the posting evidence`);
+  assert.deepEqual(advisory.blockers, [], `${scope} location warning does not block the application workflow`);
+  assert.equal(advisory.state, 'ready-for-approval', `${scope} role can reach the employer form`);
+  assert.equal(draftReady({ ...advisory, answers: advisory.answers.map((answer) => ({ ...answer, approved: true })) }), true, `${scope} role can pass the Apply readiness check after owner approval`);
+  assert.equal(selectionBlock(job({ remoteScope: scope }), advisory, defaultCv, []), undefined, `${scope} location must not prevent the one-click Apply action`);
 }
-assert.match(selectionBlock(job({ remoteScope: 'onsite' }), prepare(job({ remoteScope: 'onsite' }), standing), defaultCv, []) ?? '', /resolve all required checks/, 'on-site jobs stay gated on Apply');
 
 // A saved 'blocker' location answer blocks even a worldwide posting, and says so.
 const savedBlocker = prepare(worldwideJob, { ...standing, locationEligibility: 'blocker' });
-assert.equal(checkOf(savedBlocker, 'location').status, 'blocker', "a saved 'blocker' standing answer blocks even a worldwide posting");
-assert.ok(checkOf(savedBlocker, 'location').detail.includes('saved location setting'), 'the blocker detail points at the saved setting');
+assert.equal(checkOf(savedBlocker, 'location').status, 'blocker', "a saved 'blocker' standing answer remains visible as location evidence");
+assert.equal(checkOf(savedBlocker, 'location').required, false, 'saved location preference is not an Apply gate during automation development');
+assert.ok(checkOf(savedBlocker, 'location').detail.includes('saved location setting'), 'the location detail remains available for later filtering work');
 
 // --- Switching to ask re-opens the questions -----------------------------------------
 
