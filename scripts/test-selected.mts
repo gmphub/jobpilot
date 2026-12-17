@@ -222,18 +222,31 @@ try {
   assert.equal(clicks, 2);
   assert.equal((await run(other)).result, 'uncertain');
   assert.equal(clicks, 2);
-  await desk.evaluate((receipt) => {
+  const checks = await desk.evaluate((receipt) => {
     const store = (window as any).store;
     const s = store.getState();
     store.setState({
-      jobs: [{ ...s.jobs[0], status: 'saved', timeline: [], followUpAt: undefined, applicationUrl: undefined }]
+      jobs: [{ ...s.jobs[0], url: 'https://jobicy.com/jobs/test', applyUrl: receipt.url + '?changed', status: 'saved', timeline: [], followUpAt: undefined, applicationUrl: undefined }]
     });
     s.updateApplicationDraft(receipt.draftId, {
       state: 'approved',
       sendAttempt: { id: receipt.id, url: receipt.url, status: 'pending' }
     });
+    s.recordReceipt({ ...receipt, result: 'blocked' });
+    const stale = store.getState().applicationDrafts[receipt.draftId].sendAttempt.status;
+    store.setState({ jobs: [{ ...store.getState().jobs[0], applyUrl: receipt.url }] });
+    const progress = { ...receipt, result: 'ready', message: 'Review form' };
+    s.recordReceipt(progress);
+    const ready = store.getState().applicationDrafts[receipt.draftId].sendAttempt;
+    s.recordReceipt(progress);
+    const stable = ready === store.getState().applicationDrafts[receipt.draftId].sendAttempt;
+    s.recordReceipt({ ...receipt, result: 'blocked' });
+    const recovered = store.getState().applicationDrafts[receipt.draftId].sendAttempt.status;
+    s.updateApplicationDraft(receipt.draftId, { sendAttempt: { ...ready } });
     s.recordReceipt(receipt);
+    return [stale, ready.message, stable, recovered, store.getState().jobs[0].url];
   }, uncertain);
+  assert.deepEqual(checks, ['pending', 'Review form', true, 'blocked', 'https://jobicy.com/jobs/test']);
   assert.deepEqual(await state(), ['saved', 'submission-uncertain', 0, false]);
   assert.equal(posting(url + '?currentJobId=999'), undefined);
   assert.equal(posting('https://www.linkedin.com.evil.invalid/jobs/view/123/'), undefined);

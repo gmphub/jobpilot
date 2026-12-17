@@ -1,3 +1,4 @@
+import { applicationTargetUrl } from '../lib/selectedSubmission';
 import { BACKUP_PAYLOAD_VERSION, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -659,8 +660,9 @@ export const useStore = create<Store>()(
         const draft = state.applicationDrafts[draftId];
         const job = state.jobs.find(j => j.id === jobId);
         if (!job || !draft || draft.jobId !== jobId || draft.sendAttempt?.id !== id ||
-            draft.sendAttempt.status !== 'pending' || draft.sendAttempt.url !== url || job.url !== url) return state;
+            draft.sendAttempt.status !== 'pending' || draft.sendAttempt.url !== url || applicationTargetUrl(job) !== url) return state;
         if (result === 'ready') {
+          if (draft.sendAttempt.message === message) return state;
           // Progress only: keep the attempt pending, show the message, record nothing.
           return { applicationDrafts: { ...state.applicationDrafts, [draftId]: { ...draft, sendAttempt: { id, url, status: 'pending', message } } } };
         }
