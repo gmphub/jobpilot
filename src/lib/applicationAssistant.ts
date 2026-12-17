@@ -218,6 +218,33 @@ export function evaluateApplicationRules(job: Job, rules: ApplicationRule[] = DE
   return { selectedCoverLetterId: 'cl-general', ruleScore: 0, fallback: true, reasons: ['No enabled rule fully matched this job.'], warnings: ['Fallback selection — verify the documents and required checks.'] };
 }
 
+/**
+ * Workspace identity is canonical. CV extraction contributes professional content,
+ * but incomplete extracted identity fields must never erase the user's saved profile.
+ */
+export function profileForApplication(cvProfile: Profile | undefined, workspaceProfile: Profile): Profile {
+  if (!cvProfile) return workspaceProfile;
+  const identity = (workspace: string | undefined, cv: string | undefined) => workspace?.trim() ? workspace : (cv ?? '');
+  const list = <T>(cv: T[] | undefined, workspace: T[] | undefined) => cv?.length ? cv : (workspace ?? []);
+  return {
+    ...cvProfile, ...workspaceProfile,
+    name: identity(workspaceProfile.name, cvProfile.name),
+    email: identity(workspaceProfile.email, cvProfile.email),
+    phone: identity(workspaceProfile.phone, cvProfile.phone),
+    location: identity(workspaceProfile.location, cvProfile.location),
+    linkedin: identity(workspaceProfile.linkedin, cvProfile.linkedin),
+    portfolio: identity(workspaceProfile.portfolio, cvProfile.portfolio),
+    timezone: identity(workspaceProfile.timezone, cvProfile.timezone),
+    summary: identity(cvProfile.summary, workspaceProfile.summary),
+    skills: list(cvProfile.skills, workspaceProfile.skills),
+    tools: list(cvProfile.tools, workspaceProfile.tools),
+    languages: list(cvProfile.languages, workspaceProfile.languages),
+    experiences: list(cvProfile.experiences, workspaceProfile.experiences),
+    education: list(cvProfile.education, workspaceProfile.education),
+    certifications: list(cvProfile.certifications, workspaceProfile.certifications)
+  };
+}
+
 function profileAnswers(profile: Profile): ApplicationAnswer[] {
   const linkedin = profile.linkedin ? (profile.linkedin.startsWith('http') ? profile.linkedin : `https://${profile.linkedin}`) : '';
   const portfolio = profile.portfolio ? (profile.portfolio.startsWith('http') ? profile.portfolio : `https://${profile.portfolio}`) : '';
@@ -409,13 +436,14 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
   const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, standing);
   const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.required && item.status === 'blocker').map((item) => item.detail)];
   const warnings = [...decision.warnings, selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
-  const answers = profileAnswers(selected.cv?.profile ?? profile);
+  const applicationProfile = profileForApplication(selected.cv?.profile, profile);
+  const answers = profileAnswers(applicationProfile);
   const uploads: ApplicationUpload[] = selected.cv ? [{ id: `cv:${selected.cv.id}`, label: selected.cv.label, assetId: selected.cv.id, mimeType: selected.cv.mimeType, status: 'ready' }] : [];
   const evidence = evidenceForDraft(job, decision, answers, now, uploads);
   return {
     id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats, state: duplicate ? 'duplicate-suspected' : blockers.length || checks.some((item) => item.required && item.status === 'needs-user-input') ? 'needs-user-input' : 'ready-for-approval',
     cvAssetId: selected.cv?.id, selectedCoverLetterId: decision.selectedCoverLetterId,
-    coverLetter: generateCoverLetter(job, selected.cv?.profile ?? profile, 'formal'), answers, checks, decision, uploads, evidence,
+    coverLetter: generateCoverLetter(job, applicationProfile, 'formal'), answers, checks, decision, uploads, evidence,
     blockers, warnings, selectedReason: selected.reason, createdAt: existing?.createdAt ?? now, updatedAt: now
   };
 }

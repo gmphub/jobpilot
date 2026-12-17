@@ -14,6 +14,7 @@ import { fillExplicitLeverAnswers } from './explicitAnswers.mts';
 import { fillExtras } from './apply.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { fieldsFromProfile } from './input.mts';
+import { autofillReportProblem, type AutofillReport } from './autofillReport.mts';
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
 import { attachToBrowser, JOBPILOT_HOME } from './launcher.mts';
@@ -370,6 +371,12 @@ export async function submitSelected(
         const fillScript = buildFillScript({ ats: target.site, fields, showBanner: false });
         if (formFrame) await formFrame.evaluate(fillScript);
         else await page.evaluate(fillScript);
+        const autofillReport = formFrame
+          ? await formFrame.evaluate(() => (window as Window & { __jobpilotAutofillReport?: AutofillReport }).__jobpilotAutofillReport ?? null)
+          : await page.evaluate(() => (window as Window & { __jobpilotAutofillReport?: AutofillReport }).__jobpilotAutofillReport ?? null);
+        const reportProblem = autofillReportProblem(autofillReport, fields);
+        console.log('JobPilot profile autofill report', JSON.stringify(autofillReport));
+        if (reportProblem) return blocked(`${reportProblem} Nothing sent.`);
         if (formFrame && /^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname)) await fillVeriff(formFrame, s);
         filled = true;
         continue;
@@ -400,6 +407,14 @@ export async function submitSelected(
             const buffer = Buffer.from(data, 'base64');
             if (buffer.subarray(0, 5).toString() === '%PDF-' && buffer.length <= 10 * 1024 * 1024) {
               await file.setInputFiles({ name: s.file, mimeType: 'application/pdf', buffer });
+              const attachedFile = await file.evaluate((el: HTMLInputElement) => {
+                const selected = el.files?.[0];
+                return selected ? { name: selected.name, size: selected.size } : null;
+              });
+              if (!attachedFile || attachedFile.name !== s.file || attachedFile.size !== buffer.length || attachedFile.size <= 0)
+                return blocked('The CV upload control did not retain the selected PDF. Nothing sent.');
+              attached = attachedFile.name;
+              console.log('JobPilot CV attachment verified', JSON.stringify(attachedFile));
               continue;
             }
           }
