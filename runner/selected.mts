@@ -9,6 +9,8 @@ import type { Selection, Receipt } from '../src/lib/selectedSubmission';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
 import { fillExplicitLeverAnswers } from './explicitAnswers.mts';
+import { fillExtras } from './apply.mts';
+import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { fieldsFromProfile } from './input.mts';
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
@@ -159,6 +161,37 @@ function receiptFor(s: Selection, result: Receipt['result'], message: string): R
 }
 
 // Persist the uncertain state BEFORE the only irreversible click. Never replay a send.
+/**
+ * Fill only answers explicitly carried by the approved selection.
+ * This pass never clicks Next, Review or Submit.
+ */
+async function fillPreparedAnswers(
+  page: Page,
+  answers: { question: string; answer: string }[],
+  ats: string
+): Promise<{ filled: string[]; unanswered: string[] }> {
+  if (!answers.length) return { filled: [], unanswered: [] };
+  const map: Record<string, string> = {};
+  for (const item of answers) {
+    if (item.question.trim() && item.answer.trim()) map[item.question.trim()] = item.answer.trim();
+  }
+  const exact = ats === 'lever'
+    ? await fillExplicitLeverAnswers(page.locator('body'), answers).catch(() => 0)
+    : 0;
+  const extras = await fillExtras(page, map).catch(() => undefined);
+  const widgets = await fillWidgetsWithPlaywright(page, map).catch(() => undefined);
+  const filled = [
+    ...(exact ? [`Lever exact matches: ${exact}`] : []),
+    ...(extras?.filled ?? []).map((item) => `${item.label} → ${item.value}`),
+    ...(widgets?.filled ?? []).map((item) => `${item.label} → ${item.value}`)
+  ];
+  const unanswered = (extras?.unanswered ?? [])
+    .map((item) => item.label)
+    .filter((label, index, all) => !!label && all.indexOf(label) === index);
+  if (filled.length) console.log('JobPilot approved form answers:', JSON.stringify(filled));
+  return { filled, unanswered };
+}
+
 export async function submitSelected(
   page: Page,
   s: Selection,
@@ -216,6 +249,7 @@ export async function submitSelected(
     let attached: string | undefined;
     let resumeStep = '';
     let resumeStepSince = 0;
+    const unansweredQuestions = new Set<string>();
     const sameJob = () => posting(page.url())?.key === target.key;
     while (!page.isClosed() && Date.now() < deadline) {
       await page.waitForTimeout(500);
@@ -320,6 +354,14 @@ export async function submitSelected(
         const count = await fillExplicitLeverAnswers(scope, s.formAnswers);
         if (count) console.log(`JobPilot Lever: filled ${count} explicitly approved application answer(s).`);
       }
+      if (s.formAnswers?.length) {
+        const answerPass = await fillPreparedAnswers(page, s.formAnswers, target.site);
+        for (const label of answerPass.unanswered) unansweredQuestions.add(label);
+      }
+      if (s.formAnswers?.length) {
+        const answerPass = await fillPreparedAnswers(page, s.formAnswers, target.site);
+        for (const label of answerPass.unanswered) unansweredQuestions.add(label);
+      }
       const submit = scope.getByRole('button', { name: finalLabel }).filter({ visible: true });
       const count = await submit.count();
       if (count > 1) return blocked('Ambiguous submission controls. Nothing sent.');
@@ -403,18 +445,18 @@ export async function submitSelected(
         !finalLabel.test((await button.innerText()).trim())
       )
         return blocked('Selection or page changed. Nothing sent.');
-      if (!autoSubmit)
+      if (!autoSubmit) {
+        const notes = [
+          attached ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".` : '',
+          unansweredQuestions.size
+            ? `Questions left for your review: ${[...unansweredQuestions].slice(0, 5).map((label) => `"${label}"`).join(', ')}${unansweredQuestions.size > 5 ? ` and ${unansweredQuestions.size - 5} more` : ''}.`
+            : ''
+        ].filter(Boolean).join(' ');
         return await handOver(
-          page,
-          button,
-          s,
-          directory,
-          lock,
-          submit,
-          uncertain,
-          limits.humanWait ?? 1_800_000,
-          attached ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".` : undefined
+          page, button, s, directory, lock, submit, uncertain,
+          limits.humanWait ?? 1_800_000, notes || undefined
         );
+      }
       try {
         writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
       } catch {

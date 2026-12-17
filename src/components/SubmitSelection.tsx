@@ -7,6 +7,7 @@ import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName,
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
 import { launchRunner } from '../lib/runnerLaunch';
+import { buildStandingFormAnswers } from '../lib/formAnswers';
 
 export function SubmitSelection({ job, draft, cv }: { job: Job; draft: ApplicationDraft; cv?: CVAsset }) {
   const jobs = useStore((s) => s.jobs);
@@ -81,11 +82,12 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       // payload from the same values that are atomically marked approved immediately after.
       // Application-specific answers take precedence; profile answers remain available as fallback.
       formAnswers: [
+        ...buildStandingFormAnswers(settings),
         ...(draft.formAnswers ?? [])
           .filter((a) => a.question.trim() && a.answer.trim())
           .map((a) => ({ question: a.question.trim(), answer: a.answer.trim() })),
         ...draft.answers
-          .filter((a) => a.value.trim())
+          .filter((a) => a.value.trim() && !a.sensitive && (!a.requiresApproval || a.approved === true))
           .map((a) => ({ question: a.label, answer: a.value.trim() }))
       ]
     };
