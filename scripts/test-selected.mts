@@ -581,11 +581,11 @@ try {
     if (previousProfile === undefined) delete process.env.JOBPILOT_PROFILE;
     else process.env.JOBPILOT_PROFILE = previousProfile;
     ownerWindow.kill('SIGKILL');
-    rmSync(attachProfile, { recursive: true, force: true });
-    rmSync(receiptsDir, { recursive: true, force: true });
+    rmSync(attachProfile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    rmSync(receiptsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
   console.log('Attached mode: one window, forms as new tabs, stops at Submit, and the window stays open.');
 } finally {
   await browser.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }

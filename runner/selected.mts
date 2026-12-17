@@ -282,7 +282,7 @@ export async function submitSelected(
     const deadline = Date.now() + limits.preparation;
     const advanced = new Set<string>();
     let opened = false;
-    let filled = false;
+    const filledSteps = new Set<string>();
     let attemptedUpload = false;
     // The resume actually attached to the form, when a differently named saved LinkedIn resume was
     // picked instead of the CV's own name.
@@ -342,7 +342,18 @@ export async function submitSelected(
         /start (?:your )?(?:voice |video )?interview/i.test(formText)
       )
         return blocked('Login or interview required. Nothing sent.');
-      if (target.site === 'ashby' && !filled) {
+      const formStepFields = await scope
+        .locator('input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]),textarea,select')
+        .evaluateAll((els) => JSON.stringify(els.map((el) => [
+          el.tagName,
+          (el as HTMLInputElement).type || '',
+          (el as HTMLInputElement).name || '',
+          el.id || '',
+          el.getAttribute('aria-label') || '',
+          el.getAttribute('placeholder') || ''
+        ])));
+      const currentStepKey = `${await stepKey(page)}|${formText.slice(0, 240)}|${formStepFields}`;
+      if (target.site === 'ashby' && !filledSteps.has(currentStepKey)) {
         const fields = fieldsFromProfile(s);
         const data = getFile ? await getFile().catch(() => undefined) : undefined;
         const pdf = data ? { fileName: s.file, buffer: Buffer.from(data, 'base64') } : undefined;
@@ -350,14 +361,14 @@ export async function submitSelected(
           return blocked('The selected CV is not a valid PDF or exceeds the 10 MB limit. Nothing sent.');
         }
         const report = await fillAshbyForm(page, fields, s.formAnswers ?? [], pdf);
-        filled = true;
+        filledSteps.add(currentStepKey);
         console.log('JobPilot Ashby fill report', JSON.stringify(report));
         continue;
       }
       if (
-        !filled &&
-        (await scope.locator('input[type=email]:visible,input[type=tel]:visible').count()) &&
-        (!linkedIn || formText.includes('contact info'))
+        !filledSteps.has(currentStepKey) &&
+        (await scope.locator('input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]):visible,textarea:visible').count()) > 0 &&
+        (!linkedIn || formText.includes('contact info') || formText.includes('upload resume') || formText.includes('review your application'))
       ) {
         const fields = fieldsFromProfile(s);
         if (formFrame && /^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname)) {
@@ -378,7 +389,7 @@ export async function submitSelected(
         console.log('JobPilot profile autofill report', JSON.stringify(autofillReport));
         if (reportProblem) return blocked(`${reportProblem} Nothing sent.`);
         if (formFrame && /^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname)) await fillVeriff(formFrame, s);
-        filled = true;
+        filledSteps.add(currentStepKey);
         continue;
       }
       if (!attemptedUpload && getFile && (!linkedIn || formText.includes('upload resume'))) {
