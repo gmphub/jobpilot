@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-17T19:05:36.846Z",
-  "count": 40,
+  "generatedAt": "2026-12-17T21:11:45.439Z",
+  "count": 38,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
       "emails": 5,
-      "entries": 22
+      "entries": 18
     },
     {
       "name": "Himalayas",
@@ -567,7 +567,7 @@
       "company": "Greystar",
       "location": "United States (Remote)",
       "url": "https://www.linkedin.com/jobs/view/4502121666",
-      "postedAt": "2026-12-17T16:35:57.000Z",
+      "postedAt": "2026-12-17T20:35:56.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -580,6 +580,30 @@
         "Curriculum design",
         "AI-assisted learning",
         "curriculum",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4501602325",
+      "source": "LinkedIn alert",
+      "title": "Instructional Designer",
+      "company": "Ladders",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4501602325",
+      "postedAt": "2026-12-17T20:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Designer at Ladders in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
         "designer"
       ],
       "missingKeywords": []
@@ -605,52 +629,6 @@
         "AI-assisted learning",
         "instructional",
         "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501602325",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer",
-      "company": "Ladders",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501602325",
-      "postedAt": "2026-12-17T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer at Ladders in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501775546",
-      "source": "LinkedIn alert",
-      "title": "IT Training Specialist",
-      "company": "Torentify",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501775546",
-      "postedAt": "2026-12-14T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: IT Training Specialist at Torentify in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 69,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "training"
       ],
       "missingKeywords": []
     },
@@ -684,35 +662,13 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4469200574",
-      "source": "LinkedIn alert",
-      "title": "Office Learning & Development Manager",
-      "company": "CooperSurgical",
-      "location": "Trumbull, CT (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4469200574",
-      "postedAt": "2026-12-14T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Office Learning & Development Manager at CooperSurgical in Trumbull, CT (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4502140504",
       "source": "LinkedIn alert",
       "title": "Curriculum Developer (Remote, USA)",
       "company": "Remote Hunter",
       "location": "United States",
       "url": "https://www.linkedin.com/jobs/view/4502140504",
-      "postedAt": "2026-12-17T16:35:57.000Z",
+      "postedAt": "2026-12-17T20:35:56.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -793,6 +749,28 @@
       ]
     },
     {
+      "id": "linkedin:4503287638",
+      "source": "LinkedIn alert",
+      "title": "Learning Architect, AI Readiness",
+      "company": "Reddit, Inc.",
+      "location": "San Francisco, CA (Hybrid)",
+      "url": "https://www.linkedin.com/jobs/view/4503287638",
+      "postedAt": "2026-12-17T20:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Learning Architect, AI Readiness at Reddit, Inc. in San Francisco, CA (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "onsite",
+      "remoteEvidence": "Hybrid",
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/product-ux-ui-design-expert-ai-training-evaluation",
       "source": "Himalayas",
       "title": "Product & UX/UI Design Expert — AI Training & Evaluation",
@@ -827,29 +805,6 @@
       "missingKeywords": [
         "UX / usability"
       ]
-    },
-    {
-      "id": "linkedin:4485689551",
-      "source": "LinkedIn alert",
-      "title": "Learning Lead III - Product and Design Learning",
-      "company": "JPMorganChase",
-      "location": "Columbus, OH (On-site)",
-      "url": "https://www.linkedin.com/jobs/view/4485689551",
-      "postedAt": "2026-12-14T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Lead III - Product and Design Learning at JPMorganChase in Columbus, OH (On-site). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "onsite",
-      "remoteEvidence": "On-site",
-      "score": 64,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning",
-        "design"
-      ],
-      "missingKeywords": []
     },
     {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/ai-training-python-coding-specialist",
