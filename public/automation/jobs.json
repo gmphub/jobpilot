@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T03:14:18.692Z",
-  "count": 57,
+  "generatedAt": "2026-12-17T06:57:18.693Z",
+  "count": 56,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -16,7 +16,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 8
+      "count": 7
     },
     {
       "name": "We Work Remotely",
@@ -81,38 +81,6 @@
         "Stakeholder management",
         "Customer education",
         "customer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "jobicy:168263",
-      "source": "Jobicy",
-      "title": "Learning Solutions Partner",
-      "company": "Skillsoft",
-      "location": "Germany",
-      "url": "https://jobicy.com/jobs/168263-learning-solutions-partner-2",
-      "postedAt": "2026-12-10T04:53:50+00:00",
-      "tags": [
-        "Sales",
-        "Full-Time"
-      ],
-      "description": "At Skillsoft , we believe skills fuel growth. Our mission is to empower every organization and every learner to turn constant change into continuous growth. As part of the team, your skills will help organizations understand what skills they have, what they need next, and how to apply them in ways that drive real performance and progress.\n\n Skillsoft is hiring an experienced Solutions Partner, who will play a critical role in Skillsoft’s Solutions go-to-market strategy across multiple markets enabling consistent, scalable solutioning while allowing for market-specific depth and specialization. In this role you will have the opportunity to be responsible for shaping, influencing, and co-designing the Customer’s full solution including platform, services, learning experience, and transformation outcomes by partnering closely with Sales, Customer Success, Professional Services, Product, and Marketing. \n\n Our Solutions Partners apply a structured consulting and discovery methodology to engage complex, multi-stakeholder buying committees and build executive conviction for enterprise-scale transformation. This role combines C-level consulting presence, deep Percipio platform expertise, and strong grounding in instructional design and adult learning principles to ensure that solutions are not only commercially compelling, but also instructionally sound, value and learner-centered, and outcome-driven. \n\n KEY RESPONSIBILITIES \n\n Strategic Discovery & Buying Committee Engagement \n\n \n• Apply a structured, repeatable methodology to engage complex buying committees across HR, Talent, Learning, IT, Data, and Executive leadership. \n\n• Experience in building executive-level business cases and value narratives that establish urgency, confidence, and alignment for large platform-led deals. \n\n• Manage client relationships, ensuring clear communication and understanding of their needs. \n\n• Surface business priorities, workforce challenges, readiness signals, and constraints to align stakeholders around a shared transformation narrative. \n\n \n Platform Solution Architecture \n\n \n• Influence and shape the entire end-to-end solution, including Skillsoft Percipio platform capabilities, professional services, learning strategy, experience design, and change enablement components. \n\n• Partner with Sales, Customer Success and Professional Services to design solutions that are commercially viable, instructionally effective, and operationally executable. \n\n• Ensure clear alignment between customer outcomes, platform capabilities, services scope, and measurable success criteria that enables executive-level business cases. \n\n \n HR Tech Ecosystem & Data Fluency \n\n \n• Act as a market SME on Percipio and its role within broader HR tech stacks, including HCM, LMS/LXP, talent, skills intelligence, and analytics platforms. \n\n• Identify data considerations (sources, quality, flows, governance) that influence skills visibility, analytics, personalization, and measurement. \n\n• Ensure solution designs reflect realistic integration and data maturity assumptions. \n\n \n Adult Learning, Instructional Design & Learning Experience Integration \n\n \n• Provide strong consulting expertise to guide clients in their learning and development strategies. \n\n• Experience in adult learning theory, instructional design, and learning experience design to inform solution recommendations and platform use cases. \n\n• Experience in proposing learning experiences are grounded in evidence-based principles such as relevance, application, practice, personalization, and flow of work. \n\n• Influence how Percipio is positioned as a learning and experience engine, not just a content or technology platform, ensuring solutions support sustained behavior change and performance impact. \n\n \n Talent, Workforce & Transformation Consulting \n\n \n• Experience in acting as a trusted advisor to senior leaders on talent, workforce capability, skills, and organizational transformation challenges. \n\n• Conduct deep diag",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "worldwide",
-      "score": 85,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Instructional design",
-        "Learning experience design",
-        "Adult learning",
-        "LMS",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "design",
-        "customer",
-        "instructional",
-        "adult"
       ],
       "missingKeywords": []
     },
@@ -790,35 +758,6 @@
       "missingKeywords": []
     },
     {
-      "id": "jobicy:161668",
-      "source": "Jobicy",
-      "title": "Customer Experience Enablement Lead",
-      "company": "GitLab",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/161668-customer-experience-enablement-lead",
-      "postedAt": "2026-12-13T03:32:15+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the Fortune 100* trust GitLab to ship better, more secure software faster.\n\n The same principles built into our products are reflected in how our team works: we embrace AI as a core productivity multiplier, with all team members expected to incorporate AI into their daily workflows to drive efficiency, innovation, and impact. GitLab is where careers accelerate, innovation flourishes, and every voice is valued. Our high-performance culture is driven by our values and continuous knowledge exchange, enabling our team members to reach their full potential while collaborating with industry leaders to solve complex problems. Co-create the future with us as we build technology that transforms how the world develops software.\n\n * Fortune 500® is a registered trademark of Fortune Media IP Limited, used under license. Claim based on GitLab data. Fortune 100 refers to the top 20% ranked companies in the 2025 Fortune 500 list, published in June 2025. Fortune and Fortune Media IP Limited are not affiliated with, and do not endorse products or services of GitLab. \n\n An overview of this role \n\n GitLab’s Enablement & AI organization helps revenue teams build the knowledge, skills, tools, and confidence they need to sell GitLab effectively and deliver better customer outcomes. The team partners across Sales, Customer Success, Solutions Architecture, Partnerships, Product, Marketing, and Operations to turn business priorities—including product launches, new GTM motions, and AI adoption—into scalable programs, practical content, training, onboarding, and accreditations. It’s a high-impact, cross-functional team focused on improving field productivity, strengthening customer-facing capabilities, and measuring enablement’s contribution to business growth.\n\n This role supports GitLabs Customer Experience team and reports to the Vice President, Enablement & AI. \n\n What You'll Do \n\n \n• Program manage and lead the build and execution of enablement programs to ensure internal customer success & professional services teams are equipped with content, resources, tools and training to effectively differentiate and sell the GitLab solution.\n\n• Partner with field leadership and leverage CX resources across the globe to identify needs, collaborate on plans, and tailor/deliver content, customized to the nuances of the specific teams/markets.\n\n• Scope and build new enablement content, including programs focused on product knowledge, skill development, onboarding, leadership development, and many other areas, specifically for the CX organization.\n\n• Collaborate with the enablement content and enablement office, along with other SMEs to identify and develop core sales training and enablement curriculum, customized for CX, for various internal teams.\n\n• Ensure alignment of enablement activities with key internal and external events, such as new product releases, campaigns, and essential industry trade shows.\n\n• Leverage Salesforce, Cornerstone, Gong, and other tools to deliver training and educate the field on how to use specific tools in the region.\n\n• Develop CX training job aids, supporting materials, and assessments to enhance field effectiveness across the CX organization.\n\n• Measure and report on the effectiveness of enablement investments and the programs conducted.\n\n• Determine opportunities for improving the learning experience and identify innovative techniques for delivery.\n\n• Demonstrated progressive experience in a SaaS or software sales enablement role, preferably with expertise in DevOps and/or Open Source, with required experience supporting Public Sector, Federal, or SLED go-to-market teams in a government or regulated industry context.\n\n \n What You'll Brin",
-      "remoteScope": "country",
-      "remoteEvidence": "United States only",
-      "score": 69,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Learning experience design",
-        "Curriculum design",
-        "Assessment design",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "Onboarding",
-        "customer",
-        "training"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "jobicy:168344",
       "source": "Jobicy",
       "title": "Senior GTM Enablement Manager",
@@ -957,6 +896,35 @@
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "jobicy:161668",
+      "source": "Jobicy",
+      "title": "Customer Experience Enablement Lead",
+      "company": "GitLab",
+      "location": "USA",
+      "url": "https://jobicy.com/jobs/161668-customer-experience-enablement-lead",
+      "postedAt": "2026-12-13T03:32:15+00:00",
+      "tags": [
+        "Education & E-learning",
+        "Full-Time"
+      ],
+      "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the Fortune 100* trust GitLab to ship better, more secure software faster.\n\n The same principles built into our products are reflected in how our team works: we embrace AI as a core productivity multiplier, with all team members expected to incorporate AI into their daily workflows to drive efficiency, innovation, and impact. GitLab is where careers accelerate, innovation flourishes, and every voice is valued. Our high-performance culture is driven by our values and continuous knowledge exchange, enabling our team members to reach their full potential while collaborating with industry leaders to solve complex problems. Co-create the future with us as we build technology that transforms how the world develops software.\n\n * Fortune 500® is a registered trademark of Fortune Media IP Limited, used under license. Claim based on GitLab data. Fortune 100 refers to the top 20% ranked companies in the 2025 Fortune 500 list, published in June 2025. Fortune and Fortune Media IP Limited are not affiliated with, and do not endorse products or services of GitLab. \n\n An overview of this role \n\n GitLab’s Enablement & AI organization helps revenue teams build the knowledge, skills, tools, and confidence they need to sell GitLab effectively and deliver better customer outcomes. The team partners across Sales, Customer Success, Solutions Architecture, Partnerships, Product, Marketing, and Operations to turn business priorities—including product launches, new GTM motions, and AI adoption—into scalable programs, practical content, training, onboarding, and accreditations. It’s a high-impact, cross-functional team focused on improving field productivity, strengthening customer-facing capabilities, and measuring enablement’s contribution to business growth.\n\n This role supports GitLabs Customer Experience team and reports to the Vice President, Enablement & AI. \n\n What You'll Do \n\n \n• Program manage and lead the build and execution of enablement programs to ensure internal customer success & professional services teams are equipped with content, resources, tools and training to effectively differentiate and sell the GitLab solution.\n\n• Partner with field leadership and leverage CX resources across the globe to identify needs, collaborate on plans, and tailor/deliver content, customized to the nuances of the specific teams/markets.\n\n• Scope and build new enablement content, including programs focused on product knowledge, skill development, onboarding, leadership development, and many other areas, specifically for the CX organization.\n\n• Collaborate with the enablement content and enablement office, along with other SMEs to identify and develop core sales training and enablement curriculum, customized for CX, for various internal teams.\n\n• Ensure alignment of enablement activities with key internal and external events, such as new product releases, campaigns, and essential industry trade shows.\n\n• Leverage Salesforce, Cornerstone, Gong, and other tools to deliver training and educate the field on how to use specific tools in the region.\n\n• Develop CX training job aids, supporting materials, and assessments to enhance field effectiveness across the CX organization.\n\n• Measure and report on the effectiveness of enablement investments and the programs conducted.\n\n• Determine opportunities for improving the learning experience and identify innovative techniques for delivery.\n\n• Demonstrated progressive experience in a SaaS or software sales enablement role, preferably with expertise in DevOps and/or Open Source, with required experience supporting Public Sector, Federal, or SLED go-to-market teams in a government or regulated industry context.\n\n \n What You'll Brin",
+      "remoteScope": "country",
+      "remoteEvidence": "United States only",
+      "score": 68,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Learning experience design",
+        "Curriculum design",
+        "Assessment design",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "Onboarding",
+        "customer",
         "training"
       ],
       "missingKeywords": []
