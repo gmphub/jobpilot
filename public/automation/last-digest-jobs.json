@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-16T02:55:35.301Z",
-  "count": 52,
+  "generatedAt": "2026-12-17T00:53:47.753Z",
+  "count": 57,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 11,
-      "entries": 34
+      "emails": 16,
+      "entries": 52
     },
     {
       "name": "Himalayas",
@@ -16,7 +16,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 10
+      "count": 8
     },
     {
       "name": "We Work Remotely",
@@ -45,7 +45,7 @@
       "description": "CodePath is the largest educator of college computer science students in the country. We have trained 50,000+ students from 1,000+ universities, and our alumni work at more than 4,000 companies. Our partners include Amazon, Google, and Microsoft. After nearly a decade training technical talent, we just launched Claude Corps, a $150M initiative with Anthropic, building one of the most ambitious AI workforce programs in the world.\n\n Role Details \n\n Location: Remote, United States \n Role type: Full-time \n Reporting to: Chief Product Officer \n Total compensation: $185,000 to $265,000\n\n About the role \n\n Learning is CodePath's intelligence. Our Learning team decides what effective learning looks like and proves it, and our Delivery team runs it at scale. You design how learning works here and prove every program follows the design.\n\n Today our best programs depend on a few exceptional people. Quality varies by instructor, we do not yet assess every learner at entry and exit, and we cannot yet show which skills raise a graduate's earnings. A first version of the skills framework exists. Your first year leans toward AI programs, and your framework has to work across AI models, because our partners use different ones.\n\n This is a builder seat. You will build the first versions of assessments and learning experiences yourself, test them with learners, and hand the ones that work to engineering for production. We want you to chart a path beyond CodePath's own programs, to a standard that other organizations adopt and certify against.\n\n We want you to chart the path beyond the classrooms we run: millions of learners taught by faculty and partners we train, in classrooms we never enter, at the same quality.\n\n What you'll do \n\n \n• Take the AI skills framework from first version to assessments running with a live cohort in your first 90 days\n\n• Extend the framework to technical, career, and durable skills, with proficiency levels and an assessment for every skill\n\n• Build the personalized learning model that speeds mastery by skipping what each person already knows and putting the most critical skill gaps first\n\n• Design the next programs end to end with our Product and Delivery teams, starting with new partner programs and AI fluency courses for majors beyond computer science\n\n• Prototype AI-native learning experiences that go beyond chatbots, test them with learners, and write the specs engineering builds from: assessments, a record of each learner's skills, and personalization rules\n\n• Set how we select, train, observe, and certify instructors, including partner faculty who teach CodePath courses on their own campuses, so a partner runs a program from your design without CodePath staff in the room\n\n• Write the dosage model for our AI fellowship: what each component contributes, the minimum effective dose, and the evidence\n\n• Decide what we launch, rebuild, and retire, with owners and dates\n\n• Raise completion, job placement, and graduate earnings while enrollment grows\n\n \n Who you are \n\n You validate by building. You may call yourself a product engineer, a learning engineer, or a founder. You have owned a product or program and its numbers, and you can show what changed because you were there. If you did not come up through education technology or academia, tell us what we would get instead. We hire for top 1% proficiency, not years of experience.\n\n Required \n\n \n• You started or ran a product or program that changed what people can do, and owned its outcome numbers for tens of thousands of people or more, in more than one kind of environment. At least one was a fast, product-led organization that held itself to evidence\n\n• You built a product that measured people in new ways and adapted to each person from their own data. People reached the goal in less time, and you can show the behavior change\n\n• You designed a skills framework and assessments that predicted real performance, someone else can verify the prediction, and teams you did no",
       "remoteScope": "worldwide",
       "remoteEvidence": "work from anywhere",
-      "score": 90,
+      "score": 89,
       "verdict": "Strong fit — worth tailoring today",
       "matchedKeywords": [
         "Learning experience design",
@@ -54,36 +54,6 @@
         "Learning analytics",
         "Stakeholder management",
         "learning",
-        "design"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "jobicy:168876",
-      "source": "Jobicy",
-      "title": "Head of Partner Enablement",
-      "company": "Latent",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/168876-head-of-partner-enablement",
-      "postedAt": "2026-12-14T08:25:09+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "About Latent \n\n Latent is the enterprise pharmacy intelligence platform, powered by a clinical agentic engine, that enables health systems to grow their pharmacy operations and serve more patients. One engine works across the pharmacy journey to identify patients who qualify for care, improve medication access, capture eligible prescriptions and support patients throughout treatment.\n\n Latent’s platform enables more than 60+ leading health systems that collectively serve an estimated 70 million people. Founded by Sri Somasundaram and Rishabh Jain, Latent has raised $80 million from Transformation Capital, Spark Capital, Conviction, General Catalyst, Y Combinator, and others.\n\n The Role \n\n The Head of Partner Enablement will own and scale Latent's training and enablement function, evolving it from a single trainer role into a world-class program that supports our expanding partner and health system network. This leader will build and manage a team of trainers, design a scalable enablement infrastructure (including an LLM-powered training portal, self-serve customer materials, and role-based curricula), and ensure every clinician, pharmacist, and operational user can adopt Latent quickly and confidently. This role sits at the intersection of Product, Implementation, Account Management, Sales/Partnerships, and Clinical, and reports into SVP of Partner Experience.\n\n What You'll Do \n\n \n• \n Define the enablement strategy and 12-month roadmap, prioritizing the workflows and partner segments where training moves the needle most.\n\n• \n Hire, coach, and develop a team of trainers, setting clear role definitions, playbooks, and quality standards.\n\n• \n Establish the metrics that matter, including time-to-value, proficiency scores, and adoption, and report on them to leadership.\n\n• \n Launch the first version of a self-serve training resource for at least one customer segment, then expand it based on usage and feedback.\n\n• \n Embed with Product to ensure training content, release notes, and materials are ready before new features ship.\n\n• \n Work with Implementation and Account Management to build enablement into every partner's onboarding and expansion journey.\n\n• \n Collaborate with Clinical leaders to make sure training reflects real clinical and pharmacy workflows and earns credibility with end users.\n\n• \n Support Sales and Partnerships by contributing enablement plans to deals and showing prospective partners how they'll get their teams up to speed.\n\n• \n Create feedback loops from trainers and end users back to Product and Partner Experience to surface friction points early.\n\n• \n Build the business case for enablement investment, demonstrating its impact on retention, expansion, and partner satisfaction.\n\n \n What You Bring (Qualifications & Skills) \n\n \n• \n 7+ years in customer enablement, training, or L&D within SaaS, healthcare technology, digital health, or clinical operations, including experience managing or leading a team of trainers\n\n• \n Track record of building a training/enablement function from the ground up, not just running an existing one\n\n• \n Experience designing scalable training infrastructure, such as learning portals, LMS platforms, or AI/LLM-powered enablement tools\n\n• \n Strong instructional design and curriculum development expertise across live, virtual, and asynchronous formats (decks, quick-start guides, videos, e-learning modules, job aids)\n\n• \n Experience training clinicians, pharmacists, or healthcare operational users not required but strongly preferred",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 86,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Instructional design",
-        "Curriculum design",
-        "LMS",
-        "AI-assisted learning",
-        "Onboarding",
-        "Customer education",
-        "training",
-        "customer",
         "design"
       ],
       "missingKeywords": []
@@ -473,88 +443,47 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4502275289",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer",
-      "company": "Guidehouse",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502275289",
-      "postedAt": "2026-12-15T22:35:58.000Z",
+      "id": "jobicy:168876",
+      "source": "Jobicy",
+      "title": "Head of Partner Enablement",
+      "company": "Latent",
+      "location": "USA",
+      "url": "https://jobicy.com/jobs/168876-head-of-partner-enablement",
+      "postedAt": "2026-12-14T08:25:09+00:00",
       "tags": [
-        "LinkedIn job alert"
+        "Education & E-learning",
+        "Full-Time"
       ],
-      "description": "LinkedIn job alert match: Instructional Designer at Guidehouse in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "description": "About Latent \n\n Latent is the enterprise pharmacy intelligence platform, powered by a clinical agentic engine, that enables health systems to grow their pharmacy operations and serve more patients. One engine works across the pharmacy journey to identify patients who qualify for care, improve medication access, capture eligible prescriptions and support patients throughout treatment.\n\n Latent’s platform enables more than 60+ leading health systems that collectively serve an estimated 70 million people. Founded by Sri Somasundaram and Rishabh Jain, Latent has raised $80 million from Transformation Capital, Spark Capital, Conviction, General Catalyst, Y Combinator, and others.\n\n The Role \n\n The Head of Partner Enablement will own and scale Latent's training and enablement function, evolving it from a single trainer role into a world-class program that supports our expanding partner and health system network. This leader will build and manage a team of trainers, design a scalable enablement infrastructure (including an LLM-powered training portal, self-serve customer materials, and role-based curricula), and ensure every clinician, pharmacist, and operational user can adopt Latent quickly and confidently. This role sits at the intersection of Product, Implementation, Account Management, Sales/Partnerships, and Clinical, and reports into SVP of Partner Experience.\n\n What You'll Do \n\n \n• \n Define the enablement strategy and 12-month roadmap, prioritizing the workflows and partner segments where training moves the needle most.\n\n• \n Hire, coach, and develop a team of trainers, setting clear role definitions, playbooks, and quality standards.\n\n• \n Establish the metrics that matter, including time-to-value, proficiency scores, and adoption, and report on them to leadership.\n\n• \n Launch the first version of a self-serve training resource for at least one customer segment, then expand it based on usage and feedback.\n\n• \n Embed with Product to ensure training content, release notes, and materials are ready before new features ship.\n\n• \n Work with Implementation and Account Management to build enablement into every partner's onboarding and expansion journey.\n\n• \n Collaborate with Clinical leaders to make sure training reflects real clinical and pharmacy workflows and earns credibility with end users.\n\n• \n Support Sales and Partnerships by contributing enablement plans to deals and showing prospective partners how they'll get their teams up to speed.\n\n• \n Create feedback loops from trainers and end users back to Product and Partner Experience to surface friction points early.\n\n• \n Build the business case for enablement investment, demonstrating its impact on retention, expansion, and partner satisfaction.\n\n \n What You Bring (Qualifications & Skills) \n\n \n• \n 7+ years in customer enablement, training, or L&D within SaaS, healthcare technology, digital health, or clinical operations, including experience managing or leading a team of trainers\n\n• \n Track record of building a training/enablement function from the ground up, not just running an existing one\n\n• \n Experience designing scalable training infrastructure, such as learning portals, LMS platforms, or AI/LLM-powered enablement tools\n\n• \n Strong instructional design and curriculum development expertise across live, virtual, and asynchronous formats (decks, quick-start guides, videos, e-learning modules, job aids)\n\n• \n Experience training clinicians, pharmacists, or healthcare operational users not required but strongly preferred",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: USA.",
       "score": 78,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Instructional design",
+        "Curriculum design",
+        "LMS",
         "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502215382",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer, Senior",
-      "company": "FWI (FedWriters, Inc.)",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502215382",
-      "postedAt": "2026-12-15T22:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer, Senior at FWI (FedWriters, Inc.) in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 78,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4500340898",
-      "source": "LinkedIn alert",
-      "title": "Training Specialist/Healthcare Education Trainer (Remote Opportunity)",
-      "company": "TalentHop",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4500340898",
-      "postedAt": "2026-12-15T22:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Training Specialist/Healthcare Education Trainer (Remote Opportunity) at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 78,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
+        "Onboarding",
+        "Customer education",
         "training",
-        "education"
+        "customer",
+        "design"
       ],
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4500356229",
+      "id": "linkedin:4501843967",
       "source": "LinkedIn alert",
-      "title": "Learning Experience Designer - People & Culture",
-      "company": "TalentHop",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4500356229",
-      "postedAt": "2026-12-15T20:35:55.000Z",
+      "title": "Learning Experience Designer",
+      "company": "Fermilab",
+      "location": "Batavia, IL",
+      "url": "https://www.linkedin.com/jobs/view/4501843967",
+      "postedAt": "2026-12-16T14:35:56.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
-      "description": "LinkedIn job alert match: Learning Experience Designer - People & Culture at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "description": "LinkedIn job alert match: Learning Experience Designer at Fermilab in Batavia, IL. The alert email carries no job description — open the posting on LinkedIn for the full text.",
       "remoteScope": "unknown",
       "remoteEvidence": "No explicit remote statement found.",
       "score": 78,
@@ -564,30 +493,6 @@
         "AI-assisted learning",
         "learning",
         "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502278200",
-      "source": "LinkedIn alert",
-      "title": "Customer Education Manager",
-      "company": "Swooped",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4502278200",
-      "postedAt": "2026-12-15T20:35:55.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Customer Education Manager at Swooped in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 78,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Customer education",
-        "customer",
-        "education"
       ],
       "missingKeywords": []
     },
@@ -616,104 +521,6 @@
       "missingKeywords": []
     },
     {
-      "id": "jobicy:168344",
-      "source": "Jobicy",
-      "title": "Senior GTM Enablement Manager",
-      "company": "Roboflow",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/168344-senior-gtm-enablement-manager",
-      "postedAt": "2026-12-10T12:14:15+00:00",
-      "tags": [
-        "Sales",
-        "Full-Time"
-      ],
-      "description": "About Roboflow \n\n Roboflow is on a mission to give software the sense of sight.\n\n Our platform makes it easier for developers and organizations to build, deploy, and manage computer vision applications. More than 1 million developers have used Roboflow, and our customers range from startups to some of the largest companies in the world.\n\n About the role\n\n We're hiring faster than we ever have, and every week a new seller takes to ramp is pipeline we don't get. As our Senior GTM Enablement Manager , you'll make onboarding and ongoing training repeatable, so new Account Executives and Sales Development Representatives get productive faster and every seller keeps improving after onboarding ends.\n\n This is a hands-on role for someone who wants to be in front of sellers. You'll design and run onboarding, facilitate live training and role plays, and create the content reps reach for in a live deal. You'll work alongside a Technical Enablement Manager who owns technical onboarding and deep product training, so your focus is sales skills, methodology and programs that change how reps sell.\n\n What you'll do\n\n \n• \n Build and run AE and SDR onboarding. Turn our 30/60/90 framework into learning paths, milestones, assessments and ramp tracking that run the same way for every hire.\n\n• \n Facilitate live training. Lead sessions, workshops and role plays on discovery, qualification, value selling, objection handling and negotiation, built around practice rather than slides.\n\n• \n Run methodology and soft-skills training on a regular cadence. Partner with sales leadership to roll out our sales methodology, then reinforce it through recurring sessions, call reviews, role plays and manager coaching resources.\n\n• \n Teach our core sales motions. Train reps on how we sell, including how to scope paid Proofs of Value and Jumpstarts with measurable success criteria that lead to a site license.\n\n• \n Create content reps actually use. Build and maintain playbooks, talk tracks, discovery guides and battlecards that are short, current and easy to find.\n\n• \n Own sales content in our LMS. Build courses and learning paths, and keep sales resources organized in our knowledge base.\n\n• \n Measure what's working. Track readiness, ramp, adoption and behavior change on calls, report to GTM leaders, and change or retire programs that aren't working.\n\n• \n Partner across GTM. Work with Sales, SDR, Delivery, Product Marketing, RevOps and the Technical Enablement Manager to turn launches, use cases and process changes into seller-ready training.\n\n \n What success looks like\n\n In your first 90 days\n\n \n• \n You've learned our product, customers and sales motion, and audited current onboarding and enablement content.\n\n• \n You've built AE and SDR learning paths and run your first training sessions with a new-hire cohort.\n\n• \n Methodology and soft-skills training is on a regular cadence, and you've set the readiness and ramp metrics you'll report on.\n\n \n After 12 months\n\n \n• \n New AEs and SDRs ramp faster than our current baseline.\n\n• \n Onboarding runs the same way for every hire, without a leader rebuilding it each time.\n\n• \n Sales leaders can point to training that changed behavior on calls.\n\n• \n The playbook and enablement content are current and easy to find.\n\n \n What you'll bring\n\n \n• \n 5+ years in sales enablement at a B2B SaaS company, including building and running onboarding for AEs or SDRs.\n\n• \n A track record of facilitating live training that gets sellers practicing, such as role plays, workshops and call reviews.\n\n• \n Instructional design skills: you can turn a goal into a structured program with milestones and assessments.\n\n• \n Hands-on experience building courses in an LMS and keeping a sales knowledge base organized.\n\n• \n Strong consultative selling and sales methodology knowledge, and the credibility to coach experienced sellers.\n\n• \n Comfort building from scratch: you've created programs where little existed and kept them running as the team grew.\n\n• \n Experien",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 77,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Assessment design",
-        "LMS",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "Facilitation",
-        "Onboarding",
-        "training",
-        "onboarding",
-        "learning",
-        "design"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502269225",
-      "source": "LinkedIn alert",
-      "title": "Training Specialist",
-      "company": "Guidehouse",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502269225",
-      "postedAt": "2026-12-15T22:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Training Specialist at Guidehouse in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 77,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "training"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4499958947",
-      "source": "LinkedIn alert",
-      "title": "Learning Architect",
-      "company": "Ladders",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4499958947",
-      "postedAt": "2026-12-15T14:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Architect at Ladders in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 77,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501775546",
-      "source": "LinkedIn alert",
-      "title": "IT Training Specialist",
-      "company": "Torentify",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501775546",
-      "postedAt": "2026-12-14T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: IT Training Specialist at Torentify in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 77,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "training"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/crossover/jobs/ai-driven-learning-analyst-ukrainian-speaking",
       "source": "Himalayas",
       "title": "AI-Driven Learning Analyst - Ukrainian Speaking",
@@ -738,29 +545,6 @@
         "Facilitation",
         "learning",
         "education"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501251572",
-      "source": "LinkedIn alert",
-      "title": "Curriculum Developer (Remote, USA)",
-      "company": "Remote Hunter",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501251572",
-      "postedAt": "2026-12-15T20:35:55.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Curriculum Developer (Remote, USA) at Remote Hunter in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 74,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Curriculum design",
-        "AI-assisted learning",
-        "curriculum"
       ],
       "missingKeywords": []
     },
@@ -863,6 +647,149 @@
       "missingKeywords": []
     },
     {
+      "id": "linkedin:4500795210",
+      "source": "LinkedIn alert",
+      "title": "Learning Experience Designer - People & Culture",
+      "company": "TalentHop",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4500795210",
+      "postedAt": "2026-12-16T20:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Learning Experience Designer - People & Culture at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Learning experience design",
+        "AI-assisted learning",
+        "learning",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4502275289",
+      "source": "LinkedIn alert",
+      "title": "Instructional Designer",
+      "company": "Guidehouse",
+      "location": "United States (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4502275289",
+      "postedAt": "2026-12-16T20:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Designer at Guidehouse in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States (Remote).",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4502617825",
+      "source": "LinkedIn alert",
+      "title": "Customer Education Manager",
+      "company": "Numerator",
+      "location": "United States (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4502617825",
+      "postedAt": "2026-12-16T18:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Customer Education Manager at Numerator in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States (Remote).",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Customer education",
+        "customer",
+        "education"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4502215382",
+      "source": "LinkedIn alert",
+      "title": "Instructional Designer, Senior",
+      "company": "FWI (FedWriters, Inc.)",
+      "location": "United States (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4502215382",
+      "postedAt": "2026-12-15T22:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Designer, Senior at FWI (FedWriters, Inc.) in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States (Remote).",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4500340898",
+      "source": "LinkedIn alert",
+      "title": "Training Specialist/Healthcare Education Trainer (Remote Opportunity)",
+      "company": "TalentHop",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4500340898",
+      "postedAt": "2026-12-15T22:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Training Specialist/Healthcare Education Trainer (Remote Opportunity) at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "training",
+        "education"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4502278200",
+      "source": "LinkedIn alert",
+      "title": "Customer Education Manager",
+      "company": "Swooped",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4502278200",
+      "postedAt": "2026-12-15T20:35:55.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Customer Education Manager at Swooped in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Customer education",
+        "customer",
+        "education"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "jobicy:161668",
       "source": "Jobicy",
       "title": "Customer Experience Enablement Lead",
@@ -892,6 +819,60 @@
       "missingKeywords": []
     },
     {
+      "id": "jobicy:168344",
+      "source": "Jobicy",
+      "title": "Senior GTM Enablement Manager",
+      "company": "Roboflow",
+      "location": "USA",
+      "url": "https://jobicy.com/jobs/168344-senior-gtm-enablement-manager",
+      "postedAt": "2026-12-10T12:14:15+00:00",
+      "tags": [
+        "Sales",
+        "Full-Time"
+      ],
+      "description": "About Roboflow \n\n Roboflow is on a mission to give software the sense of sight.\n\n Our platform makes it easier for developers and organizations to build, deploy, and manage computer vision applications. More than 1 million developers have used Roboflow, and our customers range from startups to some of the largest companies in the world.\n\n About the role\n\n We're hiring faster than we ever have, and every week a new seller takes to ramp is pipeline we don't get. As our Senior GTM Enablement Manager , you'll make onboarding and ongoing training repeatable, so new Account Executives and Sales Development Representatives get productive faster and every seller keeps improving after onboarding ends.\n\n This is a hands-on role for someone who wants to be in front of sellers. You'll design and run onboarding, facilitate live training and role plays, and create the content reps reach for in a live deal. You'll work alongside a Technical Enablement Manager who owns technical onboarding and deep product training, so your focus is sales skills, methodology and programs that change how reps sell.\n\n What you'll do\n\n \n• \n Build and run AE and SDR onboarding. Turn our 30/60/90 framework into learning paths, milestones, assessments and ramp tracking that run the same way for every hire.\n\n• \n Facilitate live training. Lead sessions, workshops and role plays on discovery, qualification, value selling, objection handling and negotiation, built around practice rather than slides.\n\n• \n Run methodology and soft-skills training on a regular cadence. Partner with sales leadership to roll out our sales methodology, then reinforce it through recurring sessions, call reviews, role plays and manager coaching resources.\n\n• \n Teach our core sales motions. Train reps on how we sell, including how to scope paid Proofs of Value and Jumpstarts with measurable success criteria that lead to a site license.\n\n• \n Create content reps actually use. Build and maintain playbooks, talk tracks, discovery guides and battlecards that are short, current and easy to find.\n\n• \n Own sales content in our LMS. Build courses and learning paths, and keep sales resources organized in our knowledge base.\n\n• \n Measure what's working. Track readiness, ramp, adoption and behavior change on calls, report to GTM leaders, and change or retire programs that aren't working.\n\n• \n Partner across GTM. Work with Sales, SDR, Delivery, Product Marketing, RevOps and the Technical Enablement Manager to turn launches, use cases and process changes into seller-ready training.\n\n \n What success looks like\n\n In your first 90 days\n\n \n• \n You've learned our product, customers and sales motion, and audited current onboarding and enablement content.\n\n• \n You've built AE and SDR learning paths and run your first training sessions with a new-hire cohort.\n\n• \n Methodology and soft-skills training is on a regular cadence, and you've set the readiness and ramp metrics you'll report on.\n\n \n After 12 months\n\n \n• \n New AEs and SDRs ramp faster than our current baseline.\n\n• \n Onboarding runs the same way for every hire, without a leader rebuilding it each time.\n\n• \n Sales leaders can point to training that changed behavior on calls.\n\n• \n The playbook and enablement content are current and easy to find.\n\n \n What you'll bring\n\n \n• \n 5+ years in sales enablement at a B2B SaaS company, including building and running onboarding for AEs or SDRs.\n\n• \n A track record of facilitating live training that gets sellers practicing, such as role plays, workshops and call reviews.\n\n• \n Instructional design skills: you can turn a goal into a structured program with milestones and assessments.\n\n• \n Hands-on experience building courses in an LMS and keeping a sales knowledge base organized.\n\n• \n Strong consultative selling and sales methodology knowledge, and the credibility to coach experienced sellers.\n\n• \n Comfort building from scratch: you've created programs where little existed and kept them running as the team grew.\n\n• \n Experien",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: USA.",
+      "score": 69,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Assessment design",
+        "LMS",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "Facilitation",
+        "Onboarding",
+        "training",
+        "onboarding",
+        "learning",
+        "design"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4503008497",
+      "source": "LinkedIn alert",
+      "title": "Customer Service Enablement Specialist",
+      "company": "hims & hers",
+      "location": "United States (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4503008497",
+      "postedAt": "2026-12-16T16:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Customer Service Enablement Specialist at hims & hers in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States (Remote).",
+      "score": 69,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "customer"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "linkedin:4498776244",
       "source": "LinkedIn alert",
       "title": "Adult Education Specialist",
@@ -915,6 +896,94 @@
       "missingKeywords": []
     },
     {
+      "id": "linkedin:4502269225",
+      "source": "LinkedIn alert",
+      "title": "Training Specialist",
+      "company": "Guidehouse",
+      "location": "United States (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4502269225",
+      "postedAt": "2026-12-15T22:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Training Specialist at Guidehouse in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States (Remote).",
+      "score": 69,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4499958947",
+      "source": "LinkedIn alert",
+      "title": "Learning Architect",
+      "company": "Ladders",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4499958947",
+      "postedAt": "2026-12-15T14:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Learning Architect at Ladders in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 69,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4501775546",
+      "source": "LinkedIn alert",
+      "title": "IT Training Specialist",
+      "company": "Torentify",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4501775546",
+      "postedAt": "2026-12-14T20:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: IT Training Specialist at Torentify in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 69,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4501830921",
+      "source": "LinkedIn alert",
+      "title": "Education Senior Analyst",
+      "company": "Manhattan Strategy Group",
+      "location": "Bethesda, MD (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4501830921",
+      "postedAt": "2026-12-16T16:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Education Senior Analyst at Manhattan Strategy Group in Bethesda, MD (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 68,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "education"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "linkedin:4501296286",
       "source": "LinkedIn alert",
       "title": "Learning Program Analyst",
@@ -928,28 +997,6 @@
       "description": "LinkedIn job alert match: Learning Program Analyst at Southwest Airlines in Dallas, TX. The alert email carries no job description — open the posting on LinkedIn for the full text.",
       "remoteScope": "unknown",
       "remoteEvidence": "No explicit remote statement found.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501276285",
-      "source": "LinkedIn alert",
-      "title": "Learning and Development Specialist",
-      "company": "Remote Hunter",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501276285",
-      "postedAt": "2026-12-15T14:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning and Development Specialist at Remote Hunter in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
       "score": 68,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
@@ -981,28 +1028,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4491497185",
-      "source": "LinkedIn alert",
-      "title": "Prin Field Education Specialist",
-      "company": "Medtronic",
-      "location": "Minnesota, United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4491497185",
-      "postedAt": "2026-12-14T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Prin Field Education Specialist at Medtronic in Minnesota, United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "education"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4492328042",
       "source": "LinkedIn alert",
       "title": "Learning Technology Analyst",
@@ -1021,6 +1046,57 @@
       "matchedKeywords": [
         "AI-assisted learning",
         "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4493926783",
+      "source": "LinkedIn alert",
+      "title": "Learning Experience Specialist — Instructional Design and Facilitation",
+      "company": "Sandisk",
+      "location": "Milpitas, CA (On-site)",
+      "url": "https://www.linkedin.com/jobs/view/4493926783",
+      "postedAt": "2026-12-16T14:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Learning Experience Specialist — Instructional Design and Facilitation at Sandisk in Milpitas, CA (On-site). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "onsite",
+      "remoteEvidence": "On-site",
+      "score": 67,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Learning experience design",
+        "AI-assisted learning",
+        "Facilitation",
+        "learning",
+        "instructional",
+        "design",
+        "facilitation"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4501806274",
+      "source": "LinkedIn alert",
+      "title": "Curriculum Developer (Remote, USA)",
+      "company": "Remote Hunter",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4501806274",
+      "postedAt": "2026-12-16T20:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Curriculum Developer (Remote, USA) at Remote Hunter in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Remote, USA",
+      "score": 66,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Curriculum design",
+        "AI-assisted learning",
+        "curriculum"
       ],
       "missingKeywords": []
     },
@@ -1073,29 +1149,44 @@
       "missingKeywords": []
     },
     {
-      "id": "jobicy:168154",
+      "id": "jobicy:169290",
       "source": "Jobicy",
-      "title": "Director, Revenue Enablement",
-      "company": "Tailscale",
-      "location": "Canada",
-      "url": "https://jobicy.com/jobs/168154-director-revenue-enablement-3",
-      "postedAt": "2026-12-09T08:01:24+00:00",
+      "title": "Instructional Designer, Learning & Development",
+      "company": "Vonage",
+      "location": "Poland",
+      "url": "https://jobicy.com/jobs/169290-instructional-designer-learning-development",
+      "postedAt": "2026-12-16T09:36:25+00:00",
       "tags": [
-        "Sales",
+        "Education & E-learning",
         "Full-Time"
       ],
-      "description": "Thank you for considering Tailscale . If this job description resonates with you, please apply. Frequently cited statistics show that people who identify with historically marginalized groups are likely to apply to jobs only if they meet 100% of the qualifications. We encourage you to help us break that statistic! \n\n About Tailscale \n\n Tailscale is making safe connection effortless by delivering software that makes it easy to securely interconnect people and their devices, no matter where they are. From hobbyists to multinational corporations, teams of every size use Tailscale each day to protect their networks, share access to internal tools, and more. We're building a future for the Internet that's easy, sensible, and safe, like it used to be. Founded in 2019 and fully distributed, we're backed by Accel, CRV, Insight, Heavybit, and Uncork Capital.\n\n About the Role\n\n We're looking for a Director of Revenue Enablement to lead and scale our enablement function as Tailscale enters its next phase of growth. You'll own the strategy, team, and systems that help our revenue organization ramp faster, develop deep technical and commercial expertise, and consistently deliver exceptional customer experiences.\n\n This is an opportunity to build a world-class enablement function at a high-growth, product-led company. You'll partner closely with Sales, Customer Engineering, Customer Success, Product, Marketing, and Revenue Operations to ensure our customer-facing teams have the knowledge, skills, and tools to effectively engage technical buyers, communicate the value of Tailscale's platform, and drive meaningful customer outcomes.\n\n We're looking for someone who thinks beyond traditional training programs. As AI transforms how teams learn, engage customers, and work, you'll define the next generation of enablement at Tailscale, building scalable, AI-powered systems that accelerate productivity, deepen technical expertise, and keep pace with our rapidly evolving product and GTM motions.\n\n The ideal candidate combines strategic leadership, strong commercial instincts, technical aptitude, and a builder's mentality. You've successfully scaled enablement in a high-growth environment, understand what great customer-facing execution looks like across both sales and technical roles, and are energized by rethinking how enablement operates.\n\n Key Responsibilities\n\n Build and Lead Revenue Enablement \n\n \n• Define and execute a multi-quarter enablement strategy aligned with Tailscale's revenue priorities and growth objectives.\n\n• Build, lead, and develop a high-performing enablement team, establishing scalable processes, clear priorities, and accountability.\n\n• Serve as a strategic advisor to revenue leadership, identifying capability gaps and connecting enablement investments to measurable business outcomes.\n\n• Build scalable enablement systems that support rapid headcount growth, increasing product complexity, and the evolving needs of our customer-facing organization.\n\n \n Accelerate Onboarding and Continuous Development \n\n \n• Own role-based onboarding and ongoing development across Sales, Sales Development, Customer Engineering, Customer Success, and other revenue-facing teams.\n\n• Build scalable learning paths, competency frameworks, and certifications that accelerate ramp time and drive continuous skill development.\n\n• Partner with frontline managers to establish coaching frameworks and reinforce learning through everyday workflows.\n\n \n Drive Sales and Technical Excellence \n\n \n• Develop programs that strengthen sales execution, including discovery, value selling, competitive positioning, negotiation, and account development.\n\n• Partner with technical leaders to build enablement programs covering product architecture, technical discovery, solution design, demonstrations, and proof-of-concept execution.\n\n• Establish role-specific proficiency standards, playbooks, and certifications that improve commercial and technical effectiveness across the custome",
+      "description": "Join Vonage and help us innovate cloud communications for businesses worldwide! \n\n Why this role matters:\n\n Organization Excellence partners with business leaders to transform culture and build thriving teams. We assess capability requirements, identify gaps, and develop learning solutions for individuals, teams, and the wider organization. As an Instructional Designer, you’ll support learning and development initiatives across diverse functions and help Vonage employees build their capabilities and reach their potential.\n\n Your key responsibilities:\n\n \n• Partner with subject matter experts across functions to understand business objectives, identify capability gaps, and establish learning objectives\n\n• Design, develop, and deliver engaging learning experiences that address identified needs and support business priorities\n\n• Create courses and learning solutions using a range of instructional methods, including individual and group training, demonstrations, meetings, and workshops\n\n• Facilitate learning as an instructor, designer, business partner, and internal consultant\n\n• Manage projects through the full design lifecycle, from needs analysis through design and development\n\n• Oversee off-the-shelf e-learning courses; recommend learning paths, identify compliance courses, and coordinate with the LMS Administrator on course imports and communications\n\n• Evaluate learning through feedback, surveys, and completion reports; update materials and programs based on results\n\n• Monitor and test online courses and materials in the LMS, and support administrators in investigating course design and delivery issues\n\n• Keep up with emerging instructional technologies and recommend ways to improve the learning experience\n\n• Support organization development projects, remote new-hire orientation, and creative or presentation-material needs for the CHRO and HR leadership team.\n\n \n What you’ll bring:\n\n Required:\n\n \n• 3-4 years of experience in Learning & Development, Organizational Effectiveness, or a related field\n\n• 3-4 years of experience in e-learning design and development, graphic design, or related work, including developing e-learning content in Articulate or a similar tool\n\n• Working knowledge of a learning management system, ideally Degreed\n\n• Knowledge of human behavior, adult learning theory, and factors that influence effective learning outcomes\n\n• Experience analyzing training needs, developing training plans, and translating learning needs into effective learning solutions\n\n• Strong English communication, facilitation, and presentation skills\n\n• Experience with video and image editing, plus rapid e-learning tools such as Articulate, Camtasia, or Captivate.\n\n \n Experience we consider a plus:\n\n \n• Experience designing and delivering learning across classroom, in-person, virtual, and web-based formats\n\n• Experience providing learning and development thought leadership to clients, managers, and other stakeholders\n\n• Strong creative thinking and attention to detail.\n\n \n How you’ll benefit:\n\n \n• Medical insurance through Allianz\n\n• Life insurance through Uniqa\n\n• Glasses reimbursement\n\n• MyBenefit cafeteria\n\n• Discretionary Time Off and Volunteer Time.\n\n \n Additional benefits and perks will be shared and discussed with you by the recruiter during the interview process.\n\n #LI-KF1\n\n There’s no perfect candidate. You don't need all the preferred qualifications to make a valuable impact on our team. Our employees and customers come from diverse backgrounds, so if you're passionate about what you could achieve at Vonage, we'd love to hear from you.\n\n To learn how we process your personal data during the recruitment process, please refer to our Privacy Notice . \n\n Who we are: \n\n Vonage is a global cloud communications leader. And your talent will further help brands - such as Airbnb, Viber, WhatsApp, and Snapchat - accelerate their digital transformation through our fully programmable-based unified communications, contact center solutions, a",
       "remoteScope": "onsite",
       "remoteEvidence": "In person",
-      "score": 64,
-      "verdict": "Stretch — verify the details first",
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
+        "Instructional design",
+        "Learning experience design",
+        "Adult learning",
+        "Bloom taxonomy",
+        "Curriculum design",
+        "Adobe Captivate",
+        "Camtasia",
+        "LMS",
         "AI-assisted learning",
+        "Stakeholder management",
         "Facilitation",
-        "Onboarding",
-        "customer"
+        "learning",
+        "design",
+        "instructional",
+        "designer",
+        "training",
+        "articulate"
       ],
-      "missingKeywords": []
+      "missingKeywords": [
+        "Needs analysis"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/product-ux-ui-design-expert-ai-training-evaluation",
@@ -1155,70 +1246,6 @@
         "design"
       ],
       "missingKeywords": []
-    },
-    {
-      "id": "jobicy:168185",
-      "source": "Jobicy",
-      "title": "Global Sales Enablement Specialist",
-      "company": "Docplanner",
-      "location": "Spain",
-      "url": "https://jobicy.com/jobs/168185-global-sales-enablement-specialist",
-      "postedAt": "2026-12-09T11:24:58+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "Company Description \n\n At Docplanner Group, we’re on a mission to help people live longer, healthier lives. As the world’s largest healthcare platform, each month, we connect 24 million patients with 280k doctors across 13 countries (through brands like ZnanyLekarz, Doctoralia, MioDottore, DoktorTakvimi, and jameda). Our marketplaces, SaaS and AI tools simplify daily tasks and help doctors, clinics and hospitals work more efficiently, so they can focus on what really matters: caring for their patients.\n\n Learn more about our products here: pro.doctoralia.es \n\n Why join us? \n\n 📊 Real impact – We help doctors help patients. Your work truly makes a difference.\n\n 📈 At scale, yet agile – 3,000+ employees, but still fast, flexible, and hands-on.\n\n ✨ Shape the future, sustain growth – Make a difference now and build for long-term success.\n\n Job Description \n\n We are looking for a Global Sales Enablement Specialist to join our Global Sales team. In this role, you will help build the global sales training that every market uses, including onboarding and training in DPLearn and own the call quality method so every market measures calls the same way.\n\n The goal: new reps sell sooner, and existing reps improve on the skills where their calls are weak. Programs and onboarding come first, conversation intelligence second. The role has no direct reports. It works through the Local Sales Enablement Specialists, who report functionally to the Global Sales Enablement department.\n\n How will you make an impact? \n\n Sales Learning & Development \n\n \n• \n New joiner onboarding. Builds global onboarding paths per business line in DPLearn, once and in English. Markets adapt them locally. Role play runs as AI scenarios in DPLearn.\n\n• \n Training for existing teams. Reads the Harmony trends across markets and builds global training on sales methodology, objection handling and the call criteria that score low.\n\n• \n DPLearn. All material lives in DPLearn: course structure, AI tutor context, and the completion and quiz data that comes back.\n\n• \n Local rollout. Supports each market while it adapts the material. Checks that the local version is built, that courses are completed, and that every new material is rolled out.\n\n \n Call quality (QA) \n\n \n• \n Scorecard design. Designs the scorecards: what is scored, the weights and the win rate method, per market and business line.\n\n• \n Findings review. Reviews the findings projects the markets run, and every global scorecard adapted in a country.\n\n• \n Harmony adoption. Drives the use of Harmony in every market. Syncs with the Global Sales Project Manager to check that new platform features are built for what sales enablement needs.\n\n• \n Harmony in the CRM. Defines where Harmony insights are needed in Salesforce, in fields and in team leaders' dashboards, and builds the Harmony projects and insights that feed them. The Global Sales Project Manager delivers the integration.\n\n• \n Team and calendar changes. Applies in Harmony the team and calendar changes that Local Sales Enablement reports, from HiBob teams and DP Meet calendars.\n\n \n Decision rights \n\n \n• \n Global course structure and content: the Specialist decides.\n\n• \n Local changes to courses and scorecards, inside the governance rules: the Specialist approves.\n\n• \n Priority of bugs and requests raised to the Global Sales Project Manager: the Specialist decides.\n\n• \n The governance rules: the hiring manager decides.\n\n• \n What is scored, the weights and the win rate method: the Specialist proposes, the hiring manager approves.\n\n• \n New global scorecards: the Specialist proposes, the hiring manager approves.\n\n• \n Harmony operations in each market (findings requests and scorecard translation): the Local Sales Enablement Specialist.\n\n \n In the operating rhythm \n\n \n• \n Country working calls, every two weeks , with each market's enablement contact. Takes them over from the hiring manager.\n\n• \n Enablement gathering, monthly: presents deliveries and priorities with the hiri",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "global team",
-      "score": 63,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "Assessment design",
-        "AI-assisted learning",
-        "Learning analytics",
-        "Localisation",
-        "Onboarding",
-        "local",
-        "training",
-        "onboarding"
-      ],
-      "missingKeywords": [
-        "Project management"
-      ]
-    },
-    {
-      "id": "jobicy:168191",
-      "source": "Jobicy",
-      "title": "Sales Enablement Manager - Mexico",
-      "company": "JumpCloud",
-      "location": "Mexico",
-      "url": "https://jobicy.com/jobs/168191-sales-enablement-manager-mexico",
-      "postedAt": "2026-12-09T11:26:12+00:00",
-      "tags": [
-        "Sales",
-        "Full-Time"
-      ],
-      "description": "All roles at JumpCloud ® are Remote unless otherwise specified in the Job Description. \n\n About JumpCloud®\n\n JumpCloud® is the AI-powered unified IT management platform designed to secure the modern workforce. By consolidating identity, device, and access management, JumpCloud provides intelligent, secure IT that scales from human users to autonomous AI agents. We help organizations around the globe eliminate complexity and turn AI risk into an optimized advantage, ensuring the right people and agents have secure access to the right resources at all times.\n\n JumpCloud is Intelligent, Secure IT. \n\n Role Overview\n\n The Sales Enablement Manager will play a pivotal role in transforming JumpCloud’s revenue organization from episodic training to continuous, real-world deal acceleration. Reporting to the Sales Enablement leadership team, you will independently own and scale core enablement programs across our North America and Mexico Go-To-Market (GTM) teams.\n\n In this high-autonomy builder role, you will establish repeatable enablement processes, diagnose seller performance gaps, and drive commercial execution across pipeline generation, product release readiness, and partner execution. You will partner directly with frontline sales leaders to facilitate live deal clinics, reinforce field execution, and embed generative AI workflows into everyday seller habits.\n\n Key Responsibilities & Critical Subtasks\n\n \n• \n Program Architecture & Process Definition \n\n• \n Design and scale modular, practical B2B SaaS enablement programs, playbooks, role-play simulations, and live deal application exercises rooted in adult learning methodologies.\n\n• \n Define and document repeatable enablement processes and operational frameworks that increase team bandwidth and ensure consistent execution across North America and Mexico.\n\n• \n Commercial, Product, & Partner Enablement \n\n• \n Drive field readiness across key revenue motions, including pipeline generation, commercial execution, partner enablement, and product release readiness.\n\n• \n Partner closely with Product Marketing, Channel/Partner teams, and RevOps to translate product launches and GTM priorities into actionable seller playbooks and talk tracks.\n\n• \n High-Impact Facilitation & Deal Clinics \n\n• \n Confidently facilitate interactive workshops, skill-building sessions, and live deal clinics tailored to quota-carrying sellers across North America and Mexico.\n\n• \n Build trusted relationships with frontline sales managers and establish practical coaching cadences so skills are actively reinforced on live deals.\n\n• \n Performance Consulting & Needs Assessment \n\n• \n Diagnose seller performance gaps using win/loss trends, CRM pipeline metrics, conversation intelligence insights, and discovery interviews with sales leaders and reps.\n\n• \n Measure enablement impact through project-driven milestones, seller adoption, and deal progression metrics.\n\n• \n AI Enablement & Workflow Automation \n\n• \n Pilot and operationalize generative AI tools (e.g., automated call summaries, account/deal prep, AI role-play coaching) to streamline seller workflows and accelerate enablement content creation.\n\n \n Functional Skills Needed\n\n \n• \n Proven experience building and owning internal B2B SaaS sales enablement programs from needs analysis through delivery and reinforcement.\n\n• \n Deep grounding in adult learning methodologies and instructional design, with a strong portfolio of past training decks, facilitator guides, or enablement playbooks.\n\n• \n Strong facilitation presence with the confidence to lead live workshops, executive stakeholder conversations, and deal clinics with quota-carrying sellers.\n\n• \n Analytical mindset with the ability to use CRM data, win/loss insights, and call intelligence to diagnose skill gaps and measure program impact.\n\n• \n Hands-on experience embedding generative AI tools into sales or enablement workflows.\n\n• \n High-autonomy, process-oriented self-starter who thrives in a fast-paced, deadline-driven e",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "remote first",
-      "score": 63,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "Instructional design",
-        "Adult learning",
-        "Assessment design",
-        "AI-assisted learning",
-        "Learning analytics",
-        "Stakeholder management",
-        "Facilitation",
-        "Customer education",
-        "access",
-        "training"
-      ],
-      "missingKeywords": [
-        "Needs analysis"
-      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/ai-training-python-coding-specialist",
@@ -1345,26 +1372,89 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4502256249",
+      "id": "linkedin:4500754587",
       "source": "LinkedIn alert",
-      "title": "Associate Instructional Design Manager",
-      "company": "Dexcom",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502256249",
-      "postedAt": "2026-12-15T20:35:55.000Z",
+      "title": "Middle Digital L&D Specialist",
+      "company": "GR8_TECH",
+      "location": "European Union (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4500754587",
+      "postedAt": "2026-12-16T22:35:56.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
-      "description": "LinkedIn job alert match: Associate Instructional Design Manager at Dexcom in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 59,
+      "description": "LinkedIn job alert match: Middle Digital L&D Specialist at GR8_TECH in European Union (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "region",
+      "remoteEvidence": "European Union",
+      "score": 60,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
-        "Instructional design",
+        "AI-assisted learning"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4503008124",
+      "source": "LinkedIn alert",
+      "title": "LEARNING COACH (363)",
+      "company": "OCHIN, Inc.",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4503008124",
+      "postedAt": "2026-12-16T16:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: LEARNING COACH (363) at OCHIN, Inc. in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
         "AI-assisted learning",
-        "instructional",
-        "design"
+        "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4501814203",
+      "source": "LinkedIn alert",
+      "title": "Learning and Development Specialist",
+      "company": "Remote Hunter",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4501814203",
+      "postedAt": "2026-12-16T14:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Learning and Development Specialist at Remote Hunter in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4491497185",
+      "source": "LinkedIn alert",
+      "title": "Prin Field Education Specialist",
+      "company": "Medtronic",
+      "location": "Minnesota, United States (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4491497185",
+      "postedAt": "2026-12-14T16:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Prin Field Education Specialist at Medtronic in Minnesota, United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: Minnesota, United States (Remote).",
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "education"
       ],
       "missingKeywords": []
     },
@@ -1465,6 +1555,30 @@
       "missingKeywords": [
         "Needs analysis"
       ]
+    },
+    {
+      "id": "linkedin:4502256249",
+      "source": "LinkedIn alert",
+      "title": "Associate Instructional Design Manager",
+      "company": "Dexcom",
+      "location": "United States (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4502256249",
+      "postedAt": "2026-12-15T20:35:55.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Associate Instructional Design Manager at Dexcom in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States (Remote).",
+      "score": 51,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "design"
+      ],
+      "missingKeywords": []
     }
   ]
 }
