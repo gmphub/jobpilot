@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T09:53:52.973Z",
-  "count": 56,
+  "generatedAt": "2026-12-17T14:11:24.687Z",
+  "count": 54,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -16,7 +16,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 7
+      "count": 5
     },
     {
       "name": "We Work Remotely",
@@ -585,36 +585,6 @@
       "missingKeywords": []
     },
     {
-      "id": "jobicy:168328",
-      "source": "Jobicy",
-      "title": "Field Enablement Specialist | Housing",
-      "company": "EliseAI",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/168328-field-enablement-specialist-housing",
-      "postedAt": "2026-12-10T11:45:31+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "About EliseAI \n\n At EliseAI, we're improving the industries that matter most: housing and healthcare. Everyone needs a place to live and access to quality healthcare, yet both are often harder to secure than they should be. \n\n By integrating AI agents deeply into existing workflows, we make them more efficient, reduce costs, and improve the experience for everyone.\n\n \n• \n Housing : We simplify how renters tour apartments, sign leases, submit maintenance requests, and stay connected with their property team—bringing everything they need for their home into one place.\n\n \n \n• \n Healthcare : We make it easy to schedule appointments, complete intake forms, and we help patients communicate with providers, so everyone can focus on health instead of paperwork.\n\n \n With EliseAI, organizations reduce manual work, improve accessibility, and deliver a seamless experience across essential services. We recently raised a $350 million funding round at a $4 billion valuation led by Andreessen Horowitz (a16z) and Bessemer Venture Partners to accelerate this mission.\n\n Learn more about our Engineering, Product, and Research teams and how we build at EliseAI here .\n\n About the Role \n\n EliseAI is looking for a Field Enablement Specialist to own the in-person adoption experience for our customers as they roll out AI across their properties. You'll work closely with the Director of Operations and the customer education team, acting as both trainer and trusted consultant: diagnosing how a customer's business actually works, then building and delivering the live programs that turn new users into product experts.\n\n This isn't a script-and-deliver role. You'll co-build the AI-powered training tools and customer-specific learning modules you use in the field, and you'll be the feedback loop between what customers need and what our training, customer success, and product teams build next. You’ll be embedded at the forefront of AI, redesigning workflows with the latest advances in agentic AI.\n\n What you’ll own\n\n \n• \n Adoption in the field: Design and deliver tailored, interactive live training sessions and workshops that give new and existing customers a deep, working understanding of our products.\n\n• \n Consult, don’t just train: Get close to each customer's workflows and onsite operations, and customize every workshop to their specific needs rather than running a one-size-fits-all deck\n\n• \n Co-building the toolkit: Partner with the customer education team to develop AI-powered training tools and customer-specific modules that make every future session sharper\n\n• \n Closing the feedback loop: Drive our product forward by bringing back actionable feedback from the field\n\n• \n Iterating in real time: Proactively seek feedback throughout each training, spotting gaps and adjusting your approach on the spot\n\n• \n Work cross-functionally: collaborate with teams across the company to make sure customer training evolves in line with our product, our business, and our customers\n\n• \n Stay ahead of the field: track industry trends and best practices in training and onboarding, and bring new approaches back to the team\n\n• \n Represent EliseAI: help attract top-tier talent to join the team\n\n• \n Travel: up to 75% of the time. This is a field role; the best work happens onsite with the customer\n\n \n Who fits\n\n You come from training, customer experience, consulting, or property operations background, and want to drive adoption and innovation forward across our most critical industries.\n\n \n• \n The natural teacher: you can make a technical product click for a skeptical property manager quickly, and turn them into a champion\n\n• \n The consultant instinct: you diagnose how a team actually works before you open the deck, and you customize on the fly when the room needs something different\n\n• \n The builder: you want to shape the training tools and modules you use, not just run someone else's script\n\n• \n The road warrior: packed travel calendars energize you, not drain you\n\n \n Requir",
-      "remoteScope": "onsite",
-      "remoteEvidence": "Onsite",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Accessibility",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "Facilitation",
-        "Onboarding",
-        "Customer education",
-        "training",
-        "customer",
-        "education"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4500795210",
       "source": "LinkedIn alert",
       "title": "Learning Experience Designer - People & Culture",
@@ -754,38 +724,6 @@
         "Customer education",
         "customer",
         "education"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "jobicy:168344",
-      "source": "Jobicy",
-      "title": "Senior GTM Enablement Manager",
-      "company": "Roboflow",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/168344-senior-gtm-enablement-manager",
-      "postedAt": "2026-12-10T12:14:15+00:00",
-      "tags": [
-        "Sales",
-        "Full-Time"
-      ],
-      "description": "About Roboflow \n\n Roboflow is on a mission to give software the sense of sight.\n\n Our platform makes it easier for developers and organizations to build, deploy, and manage computer vision applications. More than 1 million developers have used Roboflow, and our customers range from startups to some of the largest companies in the world.\n\n About the role\n\n We're hiring faster than we ever have, and every week a new seller takes to ramp is pipeline we don't get. As our Senior GTM Enablement Manager , you'll make onboarding and ongoing training repeatable, so new Account Executives and Sales Development Representatives get productive faster and every seller keeps improving after onboarding ends.\n\n This is a hands-on role for someone who wants to be in front of sellers. You'll design and run onboarding, facilitate live training and role plays, and create the content reps reach for in a live deal. You'll work alongside a Technical Enablement Manager who owns technical onboarding and deep product training, so your focus is sales skills, methodology and programs that change how reps sell.\n\n What you'll do\n\n \n• \n Build and run AE and SDR onboarding. Turn our 30/60/90 framework into learning paths, milestones, assessments and ramp tracking that run the same way for every hire.\n\n• \n Facilitate live training. Lead sessions, workshops and role plays on discovery, qualification, value selling, objection handling and negotiation, built around practice rather than slides.\n\n• \n Run methodology and soft-skills training on a regular cadence. Partner with sales leadership to roll out our sales methodology, then reinforce it through recurring sessions, call reviews, role plays and manager coaching resources.\n\n• \n Teach our core sales motions. Train reps on how we sell, including how to scope paid Proofs of Value and Jumpstarts with measurable success criteria that lead to a site license.\n\n• \n Create content reps actually use. Build and maintain playbooks, talk tracks, discovery guides and battlecards that are short, current and easy to find.\n\n• \n Own sales content in our LMS. Build courses and learning paths, and keep sales resources organized in our knowledge base.\n\n• \n Measure what's working. Track readiness, ramp, adoption and behavior change on calls, report to GTM leaders, and change or retire programs that aren't working.\n\n• \n Partner across GTM. Work with Sales, SDR, Delivery, Product Marketing, RevOps and the Technical Enablement Manager to turn launches, use cases and process changes into seller-ready training.\n\n \n What success looks like\n\n In your first 90 days\n\n \n• \n You've learned our product, customers and sales motion, and audited current onboarding and enablement content.\n\n• \n You've built AE and SDR learning paths and run your first training sessions with a new-hire cohort.\n\n• \n Methodology and soft-skills training is on a regular cadence, and you've set the readiness and ramp metrics you'll report on.\n\n \n After 12 months\n\n \n• \n New AEs and SDRs ramp faster than our current baseline.\n\n• \n Onboarding runs the same way for every hire, without a leader rebuilding it each time.\n\n• \n Sales leaders can point to training that changed behavior on calls.\n\n• \n The playbook and enablement content are current and easy to find.\n\n \n What you'll bring\n\n \n• \n 5+ years in sales enablement at a B2B SaaS company, including building and running onboarding for AEs or SDRs.\n\n• \n A track record of facilitating live training that gets sellers practicing, such as role plays, workshops and call reviews.\n\n• \n Instructional design skills: you can turn a goal into a structured program with milestones and assessments.\n\n• \n Hands-on experience building courses in an LMS and keeping a sales knowledge base organized.\n\n• \n Strong consultative selling and sales methodology knowledge, and the credibility to coach experienced sellers.\n\n• \n Comfort building from scratch: you've created programs where little existed and kept them running as the team grew.\n\n• \n Experien",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: USA.",
-      "score": 69,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Assessment design",
-        "LMS",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "Facilitation",
-        "Onboarding",
-        "training",
-        "onboarding",
-        "learning",
-        "design"
       ],
       "missingKeywords": []
     },
