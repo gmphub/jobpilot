@@ -498,3 +498,6 @@ Apply opened the branded page after recovery. Edge briefly lost the pending elem
 
 ### 2026-12-17 · Veriff employer questions
 The supervised runner now selects matching country and city options, uses the matching dialing prefix, and fills current location and sponsorship from the draft. Salary requires a saved answer to the exact employer question. Live check reached the final button with the résumé attached and salary blank. No submission. The existing public We Work Remotely design RSS endpoint returned valid XML with 48 items.
+
+### WWR supervised applications
+The runner keeps the WWR listing as the attempt URL and uses the resolved Greenhouse posting for employer identity and duplicate protection. WWR always stops before Submit. Desktop runner updates require runner/wwr.mts, runner/selected.mts and src/lib/posting.ts. The intercepted test covers a verification pause, resumption, autofill, résumé and zero submissions.

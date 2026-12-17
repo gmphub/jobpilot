@@ -19,9 +19,9 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const busy = useRef(false);
   const attempt = draft.sendAttempt;
   const connected = !!window.jobPilotSend;
-  const supervised = window.jobPilotSupervised !== false;
   const targetUrl = applicationTargetUrl(job);
   const targetPosting = posting(targetUrl);
+  const supervised = window.jobPilotSupervised !== false || targetPosting?.site === 'wwr';
   const needsEmployerUrl = !targetPosting;
   // Missing destination is a preparation task; it must not disable the preparation action.
   const reason = selectionBlock(job, draft, cv, jobs, { allowMissingDestination: true });
