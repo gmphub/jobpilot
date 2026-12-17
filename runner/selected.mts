@@ -1,3 +1,4 @@
+import { fillVeriff } from './veriff.mts';
 import { chromium, type Page, type Locator, type Frame } from 'playwright';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -348,6 +349,10 @@ export async function submitSelected(
         (!linkedIn || formText.includes('contact info'))
       ) {
         const fields = fieldsFromProfile(s);
+        if (formFrame && /^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname)) {
+          if (await formFrame.getByRole('combobox', { name: 'Country', exact: true }).count()) fields.phone = '';
+          if (await formFrame.getByRole('combobox', { name: 'Location (City)', exact: true }).count()) fields.location = '';
+        }
         if (linkedIn && fields.phone.startsWith('+39') && formText.includes('italy (+39)'))
           fields.phone = fields.phone.slice(3).trim();
         // Execute in the selected form's own frame. For Greenhouse on Veriff this
@@ -355,6 +360,7 @@ export async function submitSelected(
         const fillScript = buildFillScript({ ats: target.site, fields, showBanner: false });
         if (formFrame) await formFrame.evaluate(fillScript);
         else await page.evaluate(fillScript);
+        if (formFrame && /^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname)) await fillVeriff(formFrame, s);
         filled = true;
         continue;
       }

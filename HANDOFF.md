@@ -495,3 +495,6 @@ The receipt handler now compares the pending attempt and current application tar
 
 ### 2026-12-17 · Live supervised Veriff check
 Apply opened the branded page after recovery. Edge briefly lost the pending element during workspace loading. The runner now waits for the same attempt, validates the Greenhouse embed against the Veriff posting and isolates the résumé input when a cover letter is also offered. Live check verified contact fields, city text, LinkedIn and the tailored PDF in Resume/CV. Country and employer questions still require review. No submission.
+
+### 2026-12-17 · Veriff employer questions
+The supervised runner now selects matching country and city options, uses the matching dialing prefix, and fills current location and sponsorship from the draft. Salary requires a saved answer to the exact employer question. Live check reached the final button with the résumé attached and salary blank. No submission. The existing public We Work Remotely design RSS endpoint returned valid XML with 48 items.
