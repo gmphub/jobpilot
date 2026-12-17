@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { applicationTargetUrl, selectionBlock } from '../src/lib/selectedSubmission';
+import { posting } from '../src/lib/posting';
 import type { ApplicationDraft, CVAsset, Job } from '../src/types';
 
 const sourceJob = {
@@ -37,6 +38,19 @@ assert.match(
 const greenhouseJob = { ...sourceJob, applyUrl: 'https://job-boards.greenhouse.io/codepath/jobs/5322306007' };
 assert.equal(applicationTargetUrl(greenhouseJob), greenhouseJob.applyUrl);
 assert.equal(selectionBlock(greenhouseJob, draft, cv, []), undefined);
+const veriffCareerUrl = 'https://www.veriff.com/careers/position/8626079002?gh_jid=8626079002#apply-now';
+const veriffGreenhouseCanonical = 'https://job-boards.greenhouse.io/veriff/jobs/8626079002';
+assert.equal(posting(veriffCareerUrl)?.site, 'greenhouse', 'Veriff branded careers URL is a Greenhouse application');
+assert.equal(
+  posting(veriffCareerUrl)?.key,
+  posting(veriffGreenhouseCanonical)?.key,
+  'Veriff wrapper and canonical Greenhouse URL identify the same job after redirect'
+);
+assert.equal(
+  selectionBlock({ ...sourceJob, applyUrl: veriffCareerUrl }, draft, cv, []),
+  undefined,
+  'the exact Veriff employer destination is launchable'
+);
 const invalidOverride = { ...sourceJob, applyUrl: 'https://jobicy.com/jobs/168550-learning-architect' };
 assert.match(selectionBlock(invalidOverride, draft, cv, []) ?? '', /employer.*direct application link/i);
 const alreadyApplied = { ...greenhouseJob, applicationUrl: greenhouseJob.applyUrl, status: 'applied' };

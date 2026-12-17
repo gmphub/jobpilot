@@ -1,4 +1,4 @@
-import { chromium, type Page, type Locator } from 'playwright';
+import { chromium, type Page, type Locator, type Frame } from 'playwright';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
@@ -24,7 +24,10 @@ const success =
   /^(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?[.!]?$|^thank you for applying[.!]?$|^we(?:'ve| have) received your application[.!]?$/i;
 
 async function confirmation(page: Page, company: string) {
-  const lines = (await page.locator('body').innerText({ timeout: 1500 })).split('\n').map((l) => l.trim());
+  const texts = await Promise.all(
+    page.frames().map((frame) => frame.locator('body').innerText({ timeout: 1500 }).catch(() => ''))
+  );
+  const lines = texts.join('\n').split('\n').map((line) => line.trim());
   return lines.find(
     (line) =>
       success.test(line) || norm(line).replace(/[.!]$/, '') === 'your application was sent to ' + norm(company)
@@ -192,6 +195,26 @@ async function fillPreparedAnswers(
   return { filled, unanswered };
 }
 
+/**
+ * Greenhouse's branded career pages (including Veriff) render the real application
+ * in a cross-origin job-boards.greenhouse.io iframe. Page.locator('body') only sees
+ * the wrapper page, so choose the child frame that actually contains the form.
+ * Playwright can operate in that frame without violating browser same-origin rules.
+ */
+async function applicationFormFrame(page: Page, ats: string): Promise<Frame | undefined> {
+  if (ats !== 'greenhouse') return undefined;
+  const frames = page.frames().filter((frame) => frame !== page.mainFrame() && !frame.isDetached());
+  for (const frame of frames) {
+    const body = frame.locator('body');
+    const [fields, forms] = await Promise.all([
+      body.locator('input:not([type=hidden]), textarea, select').count().catch(() => 0),
+      body.locator('form').count().catch(() => 0)
+    ]);
+    if (fields >= 2 || forms > 0) return frame;
+  }
+  return undefined;
+}
+
 export async function submitSelected(
   page: Page,
   s: Selection,
@@ -263,7 +286,8 @@ export async function submitSelected(
         return blocked('Previous application detected. Nothing sent.');
       if (await confirmation(page, s.company)) return blocked('Existing confirmation detected. Nothing sent.');
       const dialog = page.getByRole('dialog').filter({ visible: true });
-      const scope = linkedIn ? dialog : body;
+      const formFrame = linkedIn ? undefined : await applicationFormFrame(page, target.site);
+      const scope = linkedIn ? dialog : formFrame?.locator('body') ?? body;
       if (linkedIn && (await dialog.count()) !== 1) {
         if (opened) return blocked('The application was closed. Nothing sent.');
         const open = page.getByRole('button', {
@@ -282,7 +306,7 @@ export async function submitSelected(
         (await scope.locator('iframe[title*="challenge" i]:visible, [data-sitekey]:visible').count()) &&
         !(await scope
           .locator('textarea[name="g-recaptcha-response"],input[name="cf-turnstile-response"]')
-          .evaluateAll((els) => els.some((el) => !!(el as HTMLInputElement).value)))
+          .evaluateAll((els: Element[]) => els.some((el: Element) => !!(el as HTMLInputElement).value)))
       )
         continue;
       if (linkedIn && formText.includes('contact info')) {
@@ -319,7 +343,11 @@ export async function submitSelected(
         const fields = fieldsFromProfile(s);
         if (linkedIn && fields.phone.startsWith('+39') && formText.includes('italy (+39)'))
           fields.phone = fields.phone.slice(3).trim();
-        await page.evaluate(buildFillScript({ ats: target.site, fields, showBanner: false }));
+        // Execute in the selected form's own frame. For Greenhouse on Veriff this
+        // is the cross-origin Greenhouse iframe, not the empty Veriff wrapper document.
+        const fillScript = buildFillScript({ ats: target.site, fields, showBanner: false });
+        if (formFrame) await formFrame.evaluate(fillScript);
+        else await page.evaluate(fillScript);
         filled = true;
         continue;
       }
@@ -328,7 +356,7 @@ export async function submitSelected(
         if (
           (await file.count()) === 1 &&
           !(await scope.getByRole('radio', { name: s.file, exact: true }).count()) &&
-          (await file.evaluate((el) => {
+          (await file.evaluate((el: SVGElement | HTMLElement) => {
             const input = el as HTMLInputElement;
             const label = [
               input.name,
@@ -353,10 +381,6 @@ export async function submitSelected(
       if (target.site === 'lever' && s.formAnswers?.length) {
         const count = await fillExplicitLeverAnswers(scope, s.formAnswers);
         if (count) console.log(`JobPilot Lever: filled ${count} explicitly approved application answer(s).`);
-      }
-      if (s.formAnswers?.length) {
-        const answerPass = await fillPreparedAnswers(page, s.formAnswers, target.site);
-        for (const label of answerPass.unanswered) unansweredQuestions.add(label);
       }
       if (s.formAnswers?.length) {
         const answerPass = await fillPreparedAnswers(page, s.formAnswers, target.site);
@@ -425,7 +449,7 @@ export async function submitSelected(
       const button = await submit.elementHandle({ timeout: 1500 });
       if (
         !button ||
-        !(await button.evaluate((el) => {
+        !(await button.evaluate((el: SVGElement | HTMLElement) => {
           if (!(el instanceof HTMLButtonElement)) return false;
           const action = el.getAttribute('formaction') || el.form?.getAttribute('action');
           return !action || new URL(action, location.href).origin === location.origin;
@@ -541,7 +565,9 @@ async function handOver(
   await page.exposeFunction('jobpilotSubmitClick', () => {
     ownerSubmitClick = true;
   }).catch(() => {});
-  await page.evaluate(watchSubmitClick).catch(() => {});
+  const submitFrame = await button.ownerFrame().catch(() => null);
+  if (submitFrame) await submitFrame.evaluate(watchSubmitClick).catch(() => {});
+  else await page.evaluate(watchSubmitClick).catch(() => {});
   await page.addInitScript(watchSubmitClick).catch(() => {});
   const until = Date.now() + humanWait;
   let goneSince = 0;

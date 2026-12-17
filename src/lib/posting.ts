@@ -12,6 +12,12 @@ export function posting(url: string) {
       return { site: 'lever', key: u.host + path.replace(/\/apply$/, '') };
     if (/^(job-boards|boards)(\.eu)?\.greenhouse\.io$/.test(u.hostname) && /^\/[\w.-]+\/jobs\/\d+$/.test(path))
       return { site: 'greenhouse', key: 'greenhouse' + path };
+    if (/^(www\.)?veriff\.com$/.test(u.hostname)) {
+      const match = path.match(/^\/careers\/position\/(\d+)$/);
+      const greenhouseId = u.searchParams.get('gh_jid');
+      if (match && (!greenhouseId || greenhouseId === match[1]))
+        return { site: 'greenhouse', key: `greenhouse/veriff/jobs/${match[1]}` };
+    }
     if (u.host === 'jobs.ashbyhq.com' && /^\/[\w.-]+\/[\w-]+(\/application)?$/.test(path))
       return { site: 'ashby', key: u.host + path.replace(/\/application$/, '') };
   } catch {
