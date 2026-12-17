@@ -179,6 +179,59 @@ useStore.getState().mergeRemoteState({
 });
 assert.equal(useStore.getState().cvs[0].fileName, 'latest.pdf');
 assert.equal(useStore.getState().applicationDrafts[draft.id].state, 'submission-uncertain');
+const explicitFormAnswers = [{ id: 'answer:work-location', question: 'Work location?', answer: 'Europe' }];
+const draftWithFormAnswers = { ...draft, formAnswers: explicitFormAnswers, updatedAt: later };
+useStore.setState({ applicationDrafts: { [draft.id]: draftWithFormAnswers } });
+useStore.getState().mergeRemoteState({
+  applicationDrafts: { [draft.id]: { ...draft, updatedAt: earlier } }
+});
+assert.deepEqual(
+  useStore.getState().applicationDrafts[draft.id].formAnswers,
+  explicitFormAnswers,
+  'application-specific employer answers survive an older cloud draft'
+);
+assert.deepEqual(
+  buildBackupPayload({ sync: true }).applicationDrafts[draft.id].formAnswers,
+  explicitFormAnswers,
+  'application-specific employer answers are included in backup/sync payload'
+);
+
+
+// Application-specific employer answers are user data and must survive cloud merge and backup.
+const appAnswerDraft = {
+  id: 'draft:explicit-form-answers',
+  jobId: 'job:explicit-form-answers',
+  ats: 'lever',
+  state: 'prepared',
+  formAnswers: [{ id: 'form-answer:1', question: 'Work location?', answer: 'Europe' }],
+  answers: [],
+  checks: [],
+  decision: { selectedCoverLetterId: '', ruleScore: 0, fallback: true, reasons: [], warnings: [] },
+  uploads: [],
+  evidence: [],
+  blockers: [],
+  warnings: [],
+  selectedReason: '',
+  createdAt: '2026-12-17T00:00:00.000Z',
+  updatedAt: '2026-12-17T00:00:00.000Z'
+};
+useStore.setState({ applicationDrafts: { [appAnswerDraft.id]: appAnswerDraft } });
+useStore.getState().mergeRemoteState({
+  applicationDrafts: {
+    [appAnswerDraft.id]: { ...appAnswerDraft, formAnswers: [], updatedAt: '2026-12-16T00:00:00.000Z' }
+  }
+});
+assert.deepEqual(
+  useStore.getState().applicationDrafts[appAnswerDraft.id]?.formAnswers,
+  appAnswerDraft.formAnswers,
+  'a stale remote draft cannot erase application-specific answers'
+);
+assert.deepEqual(
+  buildBackupPayload({ sync: true }).applicationDrafts[appAnswerDraft.id]?.formAnswers,
+  appAnswerDraft.formAnswers,
+  'application-specific answers are included in backup/sync payload'
+);
+
 console.log('sync merge checks passed');
 
 // Excluded source scores are expendable computed data, while user content must survive.
