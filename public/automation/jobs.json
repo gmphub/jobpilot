@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T06:31:31.300Z",
+  "generatedAt": "2026-12-18T07:41:48.859Z",
   "count": 36,
   "sources": [
     {
@@ -469,45 +469,6 @@
       "missingKeywords": []
     },
     {
-      "id": "himalayas:https://himalayas.app/companies/micro1/jobs/education-practitioner-learning-assessment-specialist",
-      "source": "Himalayas",
-      "title": "Education Practitioner - Learning & Assessment Specialist",
-      "company": "micro1",
-      "location": "Worldwide, remote",
-      "url": "https://himalayas.app/companies/micro1/jobs/education-practitioner-learning-assessment-specialist?utm_source=api",
-      "postedAt": "2026-12-14T07:20:20.000Z",
-      "tags": [
-        "Education-Assessment-Specialist",
-        "Learner-Assessment-Specialist",
-        "Educational-Assessment-Specialist",
-        "Teaching-And-Learning-Specialist",
-        "Learning-Specialist",
-        "Training-and-Assessment-Specialist",
-        "Curriculum-Assessment-Specialist",
-        "Assessment-Specialist",
-        "Professional-Learning-Specialist",
-        "Learning-And-Assessment-Developer"
-      ],
-      "description": "Role Title: Education Practitioner - Learning & Assessment Specialist\n Role Type: Contractor\n Location: Remote\n micro1 is engaging Education Practitioner - Learning & Assessment Specialists to contribute expertise to a customer’s innovative education project. In this role, you'll apply your expertise to help train next-generation AI systems. Your work will shape how models learn, reason, and perform through high-quality, real-world input. No prior experience in AI is required — your domain knowledge is what matters.\n Scope of Work\n \n• Evaluate and refine interactive learning materials, including quizzes, formative assessments, and tutoring content for accuracy, pedagogical soundness, and learner engagement.\n\n• Analyze learning interactions to determine effectiveness in building durable understanding rather than rote answer provision.\n\n• Apply and enhance assessment rubrics, grading criteria, and outcome measurement tools to ensure high standards of learner evaluation.\n\n• Provide expert feedback on educational content, ensuring academic rigor, suitability for diverse learners, and alignment with learning objectives.\n\n• Develop, review, or iterate on visual and multimodal instructional resources to enhance comprehension and retention.\n\n• Document observations and recommendations with clarity and precision, prioritizing strong written and verbal communication for effective collaboration.\n\n• Contribute insights to improve AI-driven educational tools and resources, drawing on experience with learning design and evaluation.\n\n Preferred Qualifications\n \n• Extensive experience as an instructional designer, learning scientist, assessment specialist, or educator within K-12, higher education, or edtech contexts.\n\n• Demonstrated success designing, evaluating, or delivering tutoring, quizzes, formative assessments, or interactive educational media.\n\n• Proficiency in judging academic correctness, learner appropriateness, and the developmental value of educational activities.\n\n• Hands-on practice developing or applying rubrics, outcome measurement strategies, or innovative grading systems.\n\n• Experience creating or optimizing visual, interactive, or multimodal learning materials for diverse audiences.\n\n• Exceptional written and verbal communication skills, supporting precise feedback and effective remote collaboration.\n\n• Strong preference for professionals with availability aligned to the US Pacific Time zone.\n\n Originally posted on Himalayas",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
-      "score": 73,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Bloom taxonomy",
-        "Curriculum design",
-        "Assessment design",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "education",
-        "assessment",
-        "instructional"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/mdoc/jobs/manager-research-learning",
       "source": "Himalayas",
       "title": "Manager, Research & Learning",
@@ -533,6 +494,45 @@
         "AI-assisted learning",
         "Facilitation",
         "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/micro1/jobs/education-practitioner-learning-assessment-specialist",
+      "source": "Himalayas",
+      "title": "Education Practitioner - Learning & Assessment Specialist",
+      "company": "micro1",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/micro1/jobs/education-practitioner-learning-assessment-specialist?utm_source=api",
+      "postedAt": "2026-12-14T07:20:20.000Z",
+      "tags": [
+        "Education-Assessment-Specialist",
+        "Learner-Assessment-Specialist",
+        "Educational-Assessment-Specialist",
+        "Teaching-And-Learning-Specialist",
+        "Learning-Specialist",
+        "Training-and-Assessment-Specialist",
+        "Curriculum-Assessment-Specialist",
+        "Assessment-Specialist",
+        "Professional-Learning-Specialist",
+        "Learning-And-Assessment-Developer"
+      ],
+      "description": "Role Title: Education Practitioner - Learning & Assessment Specialist\n Role Type: Contractor\n Location: Remote\n micro1 is engaging Education Practitioner - Learning & Assessment Specialists to contribute expertise to a customer’s innovative education project. In this role, you'll apply your expertise to help train next-generation AI systems. Your work will shape how models learn, reason, and perform through high-quality, real-world input. No prior experience in AI is required — your domain knowledge is what matters.\n Scope of Work\n \n• Evaluate and refine interactive learning materials, including quizzes, formative assessments, and tutoring content for accuracy, pedagogical soundness, and learner engagement.\n\n• Analyze learning interactions to determine effectiveness in building durable understanding rather than rote answer provision.\n\n• Apply and enhance assessment rubrics, grading criteria, and outcome measurement tools to ensure high standards of learner evaluation.\n\n• Provide expert feedback on educational content, ensuring academic rigor, suitability for diverse learners, and alignment with learning objectives.\n\n• Develop, review, or iterate on visual and multimodal instructional resources to enhance comprehension and retention.\n\n• Document observations and recommendations with clarity and precision, prioritizing strong written and verbal communication for effective collaboration.\n\n• Contribute insights to improve AI-driven educational tools and resources, drawing on experience with learning design and evaluation.\n\n Preferred Qualifications\n \n• Extensive experience as an instructional designer, learning scientist, assessment specialist, or educator within K-12, higher education, or edtech contexts.\n\n• Demonstrated success designing, evaluating, or delivering tutoring, quizzes, formative assessments, or interactive educational media.\n\n• Proficiency in judging academic correctness, learner appropriateness, and the developmental value of educational activities.\n\n• Hands-on practice developing or applying rubrics, outcome measurement strategies, or innovative grading systems.\n\n• Experience creating or optimizing visual, interactive, or multimodal learning materials for diverse audiences.\n\n• Exceptional written and verbal communication skills, supporting precise feedback and effective remote collaboration.\n\n• Strong preference for professionals with availability aligned to the US Pacific Time zone.\n\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
+      "score": 72,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Bloom taxonomy",
+        "Curriculum design",
+        "Assessment design",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "learning",
+        "education",
+        "assessment",
+        "instructional"
       ],
       "missingKeywords": []
     },
