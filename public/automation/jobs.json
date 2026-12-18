@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-18T13:48:29.334Z",
-  "count": 34,
+  "generatedAt": "2026-12-18T18:51:35.439Z",
+  "count": 42,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 3,
-      "entries": 14
+      "emails": 6,
+      "entries": 26
     },
     {
       "name": "Himalayas",
@@ -16,7 +16,12 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 4
+      "count": 5
+    },
+    {
+      "name": "Arbeitnow",
+      "status": "ok",
+      "count": 1
     },
     {
       "name": "We Work Remotely",
@@ -411,6 +416,34 @@
       "missingKeywords": []
     },
     {
+      "id": "jobicy:169873",
+      "source": "Jobicy",
+      "title": "Collaborative L&D Specialist (Instructional Designer)",
+      "company": "Laminar Projects",
+      "location": "Czechia,  Hungary,  Poland,  Romania,  Slovakia",
+      "url": "https://jobicy.com/jobs/169873-collaborative-l-d-specialist-instructional-designer",
+      "postedAt": "2026-12-18T12:52:35+00:00",
+      "tags": [
+        "Education & E-learning",
+        "Full-Time"
+      ],
+      "description": "Ready to make a real difference in how our people grow? \n\n Join our small, collaborative L&D team, where you'll have the autonomy to shape learning that makes a real difference. From the moment a stakeholder says, \"We need something on this,\" you'll own the journey - challenging the brief, designing engaging solutions, testing what works and continuously improving the experience so people genuinely learn and grow. \n\n Excited? Read on! \n\n (this will be a long write up but we like to give you all the details before you spend your time applying) \n\n _____________________________________________________________________\n\n We are Laminar Projects ! \n\n We are an award winning consultancy that implements technology to improve the delivery of complex construction projects. Improving construction strengthens the very foundation of human civilisation.  (Watch our short film about it) \n\n We also have a separate product team, Shape Construction, that takes the deep understanding of the projects we work on to develop construction management software products.\n\n The core of all this is our true secret sauce; people. We only recruit kind and authentic people who are fast learners. We are deeply focused on designing a new type of place that is optimised for the flourishing of the people in the team first and foremost. This approach has allowed us to grow from just 2 people in 2017 to over 220 today and we are still very much at the beginning! Joining us isn’t just some “job”, we challenge you to be your best self in all aspects of life.\n\n Our vision is designed to align how we operate with the fundamental aspects that enable anyone to have a fulfilled life: \n\n \n• Connects us with meaningful relationships \n\n• Inspires us to develop ourselves to become better humans \n\n• Empowers us to pursue our own learning adventures\n\n \n 4 core values for a good life \n\n We believe a life of human flourishing is all about meaningful relationships with others and challenging yourself to create a positive impact. Our four core values are grow yourself, care about people, execute to greatness and build civilisation. This philosophy goes much deeper and you can see more on our website.\n\n We are achieving this vision through the following two missions:   \n\n \n• To fully digitise the construction of human civilisation \n\n• To create a new type of organisation that enables human flourishing while delivering a huge positive impact on society\n\n \n _____________________________________________________________________\n\n The Role \n\n Purpose of the role \n\n As our L&D Specialist, you'll own learning and development projects from end to end. You'll partner closely with stakeholders to understand what they actually need (not just what they first ask for), design learning experiences built around how people really learn, pilot solutions, and continuously refine them based on feedback and results.\n\n Alongside project work, you'll help keep our learning management system (Thrive) running smoothly, supporting users, managing learning content and using data to understand what's working and where we can improve. You'll also be comfortable using AI as part of your day-to-day work, exploring how it can help us design, develop and deliver high-quality learning faster and smarter without compromising quality.\n\n As you develop in the role, you'll have opportunities to facilitate learning sessions and contribute to a wide variety of L&D initiatives across the business. We're a small team with plenty of exciting projects, so you'll gain broad experience, take on increasing responsibility and have lots of opportunities to learn and grow.\n\n Team \n\n You'll report directly to the L&D Lead as part of a small, hands-on and collaborative L&D team. You'll receive plenty of support as you get up to speed, while being trusted with real ownership from the start. We value people who take initiative, are comfortable navigating ambiguity and enjoy challenging ideas to find better solutions.\n\n Like everyone ",
+      "remoteScope": "unknown",
+      "remoteEvidence": "No explicit remote statement found.",
+      "score": 77,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Learning experience design",
+        "LMS",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "learning",
+        "learn"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "jobicy:168876",
       "source": "Jobicy",
       "title": "Head of Partner Enablement",
@@ -505,6 +538,78 @@
         "education",
         "assessment",
         "instructional"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4502479540",
+      "source": "LinkedIn alert",
+      "title": "Lead Learning Experience Designer",
+      "company": "UKG",
+      "location": "United States (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4502479540",
+      "postedAt": "2026-12-18T16:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Lead Learning Experience Designer at UKG in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States (Remote).",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Learning experience design",
+        "AI-assisted learning",
+        "learning",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4501666464",
+      "source": "LinkedIn alert",
+      "title": "Instructional Designer",
+      "company": "TalentHop",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4501666464",
+      "postedAt": "2026-12-18T16:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Designer at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4501685141",
+      "source": "LinkedIn alert",
+      "title": "Instructional Designer - On-call (Future Opportunity)",
+      "company": "TalentHop",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4501685141",
+      "postedAt": "2026-12-18T14:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Designer - On-call (Future Opportunity) at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "country",
+      "remoteEvidence": "Location outside Europe: United States.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "designer"
       ],
       "missingKeywords": []
     },
@@ -610,13 +715,35 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4502140504",
+      "id": "linkedin:4503763922",
+      "source": "LinkedIn alert",
+      "title": "Sr. GTM Learning Program Analyst",
+      "company": "Avalara",
+      "location": "Durham, NC (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4503763922",
+      "postedAt": "2026-12-18T18:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Sr. GTM Learning Program Analyst at Avalara in Durham, NC (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 68,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4502428695",
       "source": "LinkedIn alert",
       "title": "Curriculum Developer (Remote, USA)",
       "company": "Remote Hunter",
       "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4502140504",
-      "postedAt": "2026-12-17T20:35:56.000Z",
+      "url": "https://www.linkedin.com/jobs/view/4502428695",
+      "postedAt": "2026-12-18T16:35:58.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -688,6 +815,34 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "arbeitnow:junior-professional-consultant-ivalua-test-training-berlin-95617",
+      "source": "Arbeitnow",
+      "title": "Junior / Professional Consultant Ivalua – Test & Training (m/w/d)",
+      "company": "parasus GmbH",
+      "location": "Berlin",
+      "url": "https://www.arbeitnow.com/jobs/companies/parasus-gmbh/junior-professional-consultant-ivalua-test-training-berlin-95617",
+      "postedAt": "2026-12-18T13:01:01.000Z",
+      "tags": [
+        "Remote",
+        "SAP/ERP Consulting",
+        "Development"
+      ],
+      "description": "Über parasus\n Der Einkauf verändert sich rasant: Digitalisierung, Transparenz, Automatisierung durch künstliche Intelligenz und strategische Steuerung werden immer wichtiger. parasus ist eine Beratung für digitalen Einkauf mit Sitz in Walldorf. Seit 2018 begleiten wir Unternehmen branchenübergreifend von der Prozessanalyse bis zum Go-live – auf der Source-to-Pay-Plattform Ivalua, im SAP-Umfeld mit S/4HANA und der SAP BTP sowie mit eProcurement-Lösungen wie BeNeering und Procure Ai.\n Dabei verstehen wir uns als Sparringspartner unserer Kunden: Wir denken Einkaufsprozesse neu, statt nur Systeme zu konfigurieren. Künstliche Intelligenz spielt dabei eine zentrale Rolle – in unseren Projekten wie in unserem Arbeitsalltag. Wer bei uns startet, bringt deshalb Neugier und echte Affinität zu KI mit. Mit einem Remote-First-Ansatz, einer offenen Kultur und viel Raum für Weiterbildung schaffen wir ein Umfeld, in dem Erfahrene und Einsteiger:innen gemeinsam wachsen.\n Was dich bei uns erwartet\n • Junior / Professional Consultant im Ivalua-Umfeld – du sorgst dafür, dass Einkaufslösungen sauber getestet live gehen und sicher genutzt werden\n\n Test & Qualitätssicherung – Qualität von Anfang an\n • Du schreibst Testfälle nach der Testmethodik des Kunden und entlang des Business-Prozesses\n\n• Du baust wiederverwendbare Testfälle und -systeme\n\n• Du verknüpfst jeden Testfall mit seinem Prozess und stellst sicher, dass es pro Story einen vollständigen Testfall gibt – mit Kontext, Voraussetzungen und erwartetem Ergebnis\n\n• Du führst funktionale Sprint-Tests gegen die Akzeptanzkriterien durch, bevor Tickets an den Kunden gehen\n\n Training & Dokumentation – Wissen, das ankommt\n • Du unterstützt bei der Erstellung von Trainingsmaterialien (Handbooks, Click-Guides, Workshop-Unterlagen, …)\n\n• Du planst Schulungstermine und -workshops für Key-User\n\n• Du führst Key-User-Trainings durch und begleitest die ersten End-User-Trainings der Key-User\n\n Projektarbeit – mit Struktur und Teamgeist\n • Du arbeitest eng mit unseren Business Analysts, Functional Consultants und Entwickler:innen zusammen\n\n• Du lernst Ivalua und die Einkaufsprozesse unserer Kunden von Grund auf kennen und übernimmst mit der Zeit mehr Verantwortung\n\n Was du mitbringst\n Fachlich\n • Ein abgeschlossenes Masterstudium (z. B. Wirtschaftsinformatik, BWL oder Wirtschaftsingenieurwesen) – gerne direkt nach dem Abschluss – oder eine Ausbildung als Fachinformatiker:in mit erster Berufserfahrung\n\n• Echtes Interesse an Einkauf und Beschaffungsprozessen – das ist die Richtung, in die du dich entwickeln möchtest\n\n• Ivalua musst du noch nicht kennen – das bringen wir dir bei\n\n• Als Professional bringst du bereits Erfahrung im Softwaretest oder in der Erstellung von Schulungsunterlagen mit\n\n Methodisch & technisch\n • Affinität zu KI und Lust, KI-Tools sinnvoll im Arbeitsalltag einzusetzen\n\n• Technische Affinität und ein gutes Verständnis dafür, wie Systeme und Prozesse zusammenspielen\n\n• Erste Berührungspunkte mit Testmethodik, Jira/Xray oder agilen Methoden sind ein Plus\n\n Kommunikation & Arbeitsweise\n • Du erklärst komplexe Abläufe einfach und verständlich – schriftlich wie vor einer Gruppe\n\n• Gründlichkeit, Sorgfalt und ein gutes Auge für Details\n\n• Teamgeist und Lust, von erfahrenen Kolleg:innen zu lernen\n\n• Sehr gute Deutsch- und Englischkenntnisse (mindestens C1)\n\n Warum du bei uns arbeiten solltest\n Bei parasus zählt nicht nur, was du tust – sondern wie. Unsere Kultur basiert auf Vertrauen, Offenheit und echter Verantwortung.\n Wir leben, was wir fordern:\n • Verantwortung übernehmen – du gestaltest, gibst Richtung, machst sichtbar, was wichtig ist\n\n• Orientierung geben – für Kunden und Team\n\n• Zuhören & individuell begleiten – weil jeder Mensch anders tickt\n\n• Offene Kommunikation & Feedback – ehrlich, direkt, menschlich\n\n• Neugier & KI – wir setzen künstliche Intelligenz dort ein, wo sie uns und unsere Kunden wirklich weiterbringt\n\n• Teamspirit & Begeisterung – Arbeit darf sich gut anfühlen\n\n Was wir di",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "remote-first",
+      "score": 63,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "SAM",
+        "AI-assisted learning",
+        "Facilitation",
+        "training"
+      ],
+      "missingKeywords": [
+        "Project management"
       ]
     },
     {
@@ -881,6 +1036,29 @@
       "missingKeywords": []
     },
     {
+      "id": "linkedin:4486571380",
+      "source": "LinkedIn alert",
+      "title": "Learning & Education Specialist",
+      "company": "Anthropic",
+      "location": "New York, NY (Hybrid)",
+      "url": "https://www.linkedin.com/jobs/view/4486571380",
+      "postedAt": "2026-12-18T16:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Learning & Education Specialist at Anthropic in New York, NY (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "onsite",
+      "remoteEvidence": "Hybrid",
+      "score": 57,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning",
+        "education"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/ai-training-implementation-specialist",
       "source": "Himalayas",
       "title": "AI Training Implementation Specialist",
@@ -911,6 +1089,28 @@
       "missingKeywords": [
         "Project management"
       ]
+    },
+    {
+      "id": "linkedin:4462316498",
+      "source": "LinkedIn alert",
+      "title": "Learning & Performance Insights Consultant",
+      "company": "MassMutual",
+      "location": "Springfield, MA (Hybrid)",
+      "url": "https://www.linkedin.com/jobs/view/4462316498",
+      "postedAt": "2026-12-18T18:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Learning & Performance Insights Consultant at MassMutual in Springfield, MA (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "onsite",
+      "remoteEvidence": "Hybrid",
+      "score": 56,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "wwr:https://weworkremotely.com/remote-jobs/tailscale-product-designer-docs-learning-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
@@ -955,7 +1155,7 @@
       "description": "The Enablement Manager designs, delivers, and continuously improves the programs that equip sales teams and leaders to execute the go-to-market (GTM) strategy. This role translates GTM strategy into scalable curriculum, onboarding and ramp programs, sales methodology, playbooks, and measures impact on ramp time, productivity, and revenue outcomes. The Enablement Manager partners with sales leadership, marketing, and the solutions team so that GTM motions are clearly defined, consistently delivered, and adopted in the field. Â  \n\n Â \n\n The Enablement Manager is responsible for building and scaling the sales enablement strategy and programs that drive GTM execution across verticals, regions, and sales roles. This role combines strategic planning, learning experience design, training delivery, and team leadership to ensure sellers and sales leaders have the skills, content, and processes they need to win. Â  \n\n Â \n Key Responsibilities\n \n \n \n\n Develop and own the sales enablement strategy and annual roadmap, aligned to GTM priorities across verticals, regions and solution offering adoption. Â  \n\n \n\n Partner with GTM and sales leadership to translate strategy (positioning, target segments, solution offerings, and sales motions) into clear, repeatable enablement programs. Â  \n\n \n\n Design and maintain curriculum for new-hire onboarding, sales ramp, product and solution training, and ongoing skill development using sound learning experience design principles. Â  \n\n \n\n Build and scale global enablement programs and frameworks, adapting content for vertical-specific needs and solution offerings. Â  \n\n \n\n Create and help deliver sales training, workshops, and coaching for sellers and sales leaders, through both live and asynchronous formats. Â  \n\n \n \n\n Develop and maintain sales methodology, playbooks, and process documentation in partnership with marketing, solutions teams, and sales operations. Â  \n\n \n\n Establish and track enablement KPIs (time to ramp, quota attainment, win rates, content adoption, and training completion) and report results and recommendations to leadership. Â  \n\n \n\n Leverage market intelligence, competitive insights, and field feedback to continuously refresh training and field-ready content. Â  \n\n \n\n Administer enablement tools and systems (LMS, CRM, and content platforms) and drive adoption across the sales organization. Â  \n\n \n\n Align messaging and processes with Sales Operations, Marketing, and Solutions Offering team to ensure consistency across the GTM organization. Â  \n\n \n\n Lead, mentor, and develop enablement specialists and instructional designers, fostering a culture of continuous improvement. Â  \n\n Education and Experience\n \n \n\n Education: Bachelor's degree in Business, Marketing, Education, Instructional Design, or a related field; advanced degree (MBA or similar) or enablement/learning certification preferred. Â  \n\n \n\n 10+ years of experience in sales enablement, revenue enablement, GTM strategy, or corporate learning and development, preferably in the technology industry. Â  \n\n \n\n Demonstrated experience designing, scaling, and measuring global sales training and enablement programs. Â  \n\n \n\n Experience leading or mentoring a team of enablement, training, or program professionals preferred. Â  \n\n Knowledge, Skills, Abilities\n \n \n \n\n Go-to-market strategy: ability to connect GTM strategy, positioning, and sales execution to actionable enablement programs. Â  \n\n \n\n Curriculum design and learning experience design: applying adult learning principles, needs analysis, and measurable learning outcomes. Â  \n\n \n\n Sales training delivery and coaching: strong facilitation skills across virtual and in-person formats. Â  \n\n \n\n Global program development: building scalable processes, governance, and frameworks for multi-region programs. Â  \n\n \n\n Analytical skills: using data to measure program effectiveness and drive continuous improvement. Â  \n\n \n\n Strong leadership and communication skills, with the ability to i",
       "remoteScope": "country",
       "remoteEvidence": "US only",
-      "score": 52,
+      "score": 51,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "Instructional design",
