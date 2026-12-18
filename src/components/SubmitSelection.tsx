@@ -173,6 +173,10 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         const verified = await verifyApprovedTailored(job, cv, draft.tailoredApproval);
         if (!verified.ok) {
           toast(verified.reason);
+          // Dead-end guard: a failed verification invalidates the approval so the
+          // owner can review and approve the regenerated PDF (Apply stays gated).
+          useStore.getState().updateApplicationDraft(draft.id, { tailoredApproval: undefined });
+          setApprovalError(verified.reason);
           return;
         }
         approvedPdf = verified;

@@ -90,12 +90,15 @@ function tailoredInput(job: TailoredJobInput, cv: CVAsset): string {
   return JSON.stringify({
     version: 1,
     layout: 'ats',
+    // tailorCV embeds years-of-experience from the wall clock; a new year must invalidate approval.
+    asOfYear: new Date().getFullYear(),
     fileName: tailoredFileName(cv, job),
     cv: {
       id: cv.id,
       category: cv.category ?? '',
       profile: {
         name: profile.name,
+        remoteOnly: profile.remoteOnly ?? false,
         headline: profile.headline,
         email: profile.email,
         phone: profile.phone,

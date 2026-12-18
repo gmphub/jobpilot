@@ -377,7 +377,7 @@ export async function submitSelected(
           const hashProblem = pdfHashProblem(s, buffer);
           if (hashProblem) return blocked(hashProblem);
         }
-        const pdf = buffer ? { fileName: s.file, buffer } : undefined;
+        const pdf = buffer ? { fileName: s.file, buffer, approved: Boolean(s.fileSha256) } : undefined;
         if (pdf && (pdf.buffer.subarray(0,5).toString() !== '%PDF-' || pdf.buffer.length > 10 * 1024 * 1024)) {
           return blocked('The selected CV is not a valid PDF or exceeds the 10 MB limit. Nothing sent.');
         }
@@ -422,7 +422,7 @@ export async function submitSelected(
         if (
           (await file.count()) === 1 &&
           !(await scope.getByRole('radio', { name: s.file, exact: true }).count()) &&
-          (await file.evaluate((el: SVGElement | HTMLElement) => {
+          (await file.evaluate((el: SVGElement | HTMLElement, hasApprovedHash: boolean) => {
             const input = el as HTMLInputElement;
             const label = [
               input.name,
@@ -430,8 +430,10 @@ export async function submitSelected(
               input.getAttribute('aria-label'),
               ...Array.from(input.labels || [], (l) => l.textContent)
             ].join(' ');
-            return !input.files?.length && /resume|résumé|\bcv\b/i.test(label) && !/cover|photo/i.test(label);
-          }))
+            // With an owner-approved hash we always re-attach the verified bytes,
+            // even if the ATS already shows an attachment (same name, unknown bytes).
+            return (!input.files?.length || hasApprovedHash) && /resume|résumé|\bcv\b/i.test(label) && !/cover|photo/i.test(label);
+          }, Boolean(s.fileSha256)))
         ) {
           attemptedUpload = true;
           const data = await getFile().catch(() => undefined);
