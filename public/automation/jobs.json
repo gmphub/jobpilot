@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T01:51:16.473Z",
+  "generatedAt": "2026-12-18T06:31:31.300Z",
   "count": 36,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 4,
+      "emails": 3,
       "entries": 14
     },
     {
