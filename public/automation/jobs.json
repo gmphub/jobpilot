@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-18T18:51:35.439Z",
-  "count": 42,
+  "generatedAt": "2026-12-18T22:44:48.888Z",
+  "count": 44,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 6,
-      "entries": 26
+      "emails": 8,
+      "entries": 31
     },
     {
       "name": "Himalayas",
@@ -17,11 +17,6 @@
       "name": "Jobicy",
       "status": "ok",
       "count": 5
-    },
-    {
-      "name": "Arbeitnow",
-      "status": "ok",
-      "count": 1
     },
     {
       "name": "We Work Remotely",
@@ -416,6 +411,54 @@
       "missingKeywords": []
     },
     {
+      "id": "linkedin:4503900564",
+      "source": "LinkedIn alert",
+      "title": "Instructional Design Lead",
+      "company": "Harvard Central Administration (CADM) Talent Acquisition",
+      "location": "Cambridge, MA",
+      "url": "https://www.linkedin.com/jobs/view/4503900564",
+      "postedAt": "2026-12-18T20:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Design Lead at Harvard Central Administration (CADM) Talent Acquisition in Cambridge, MA. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "No explicit remote statement found.",
+      "score": 78,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "design"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4502009512",
+      "source": "LinkedIn alert",
+      "title": "Instructional Designer",
+      "company": "University of Pittsburgh",
+      "location": "Pittsburgh, PA",
+      "url": "https://www.linkedin.com/jobs/view/4502009512",
+      "postedAt": "2026-12-18T20:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Instructional Designer at University of Pittsburgh in Pittsburgh, PA. The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "No explicit remote statement found.",
+      "score": 78,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "jobicy:169873",
       "source": "Jobicy",
       "title": "Collaborative L&D Specialist (Instructional Designer)",
@@ -715,6 +758,28 @@
       "missingKeywords": []
     },
     {
+      "id": "linkedin:4451498121",
+      "source": "LinkedIn alert",
+      "title": "Professional Learning Specialist, Midwest (Chicago)",
+      "company": "IXL Learning",
+      "location": "Chicago, IL (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4451498121",
+      "postedAt": "2026-12-18T20:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Professional Learning Specialist, Midwest (Chicago) at IXL Learning in Chicago, IL (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 68,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "linkedin:4503763922",
       "source": "LinkedIn alert",
       "title": "Sr. GTM Learning Program Analyst",
@@ -760,17 +825,17 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4503287638",
+      "id": "linkedin:4503293554",
       "source": "LinkedIn alert",
       "title": "Learning Architect, AI Readiness",
       "company": "Reddit, Inc.",
-      "location": "San Francisco, CA (Hybrid)",
-      "url": "https://www.linkedin.com/jobs/view/4503287638",
-      "postedAt": "2026-12-17T20:35:56.000Z",
+      "location": "Chicago, IL (Hybrid)",
+      "url": "https://www.linkedin.com/jobs/view/4503293554",
+      "postedAt": "2026-12-18T20:35:57.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
-      "description": "LinkedIn job alert match: Learning Architect, AI Readiness at Reddit, Inc. in San Francisco, CA (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "description": "LinkedIn job alert match: Learning Architect, AI Readiness at Reddit, Inc. in Chicago, IL (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
       "remoteScope": "onsite",
       "remoteEvidence": "Hybrid",
       "score": 65,
@@ -815,34 +880,6 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
-    },
-    {
-      "id": "arbeitnow:junior-professional-consultant-ivalua-test-training-berlin-95617",
-      "source": "Arbeitnow",
-      "title": "Junior / Professional Consultant Ivalua – Test & Training (m/w/d)",
-      "company": "parasus GmbH",
-      "location": "Berlin",
-      "url": "https://www.arbeitnow.com/jobs/companies/parasus-gmbh/junior-professional-consultant-ivalua-test-training-berlin-95617",
-      "postedAt": "2026-12-18T13:01:01.000Z",
-      "tags": [
-        "Remote",
-        "SAP/ERP Consulting",
-        "Development"
-      ],
-      "description": "Über parasus\n Der Einkauf verändert sich rasant: Digitalisierung, Transparenz, Automatisierung durch künstliche Intelligenz und strategische Steuerung werden immer wichtiger. parasus ist eine Beratung für digitalen Einkauf mit Sitz in Walldorf. Seit 2018 begleiten wir Unternehmen branchenübergreifend von der Prozessanalyse bis zum Go-live – auf der Source-to-Pay-Plattform Ivalua, im SAP-Umfeld mit S/4HANA und der SAP BTP sowie mit eProcurement-Lösungen wie BeNeering und Procure Ai.\n Dabei verstehen wir uns als Sparringspartner unserer Kunden: Wir denken Einkaufsprozesse neu, statt nur Systeme zu konfigurieren. Künstliche Intelligenz spielt dabei eine zentrale Rolle – in unseren Projekten wie in unserem Arbeitsalltag. Wer bei uns startet, bringt deshalb Neugier und echte Affinität zu KI mit. Mit einem Remote-First-Ansatz, einer offenen Kultur und viel Raum für Weiterbildung schaffen wir ein Umfeld, in dem Erfahrene und Einsteiger:innen gemeinsam wachsen.\n Was dich bei uns erwartet\n • Junior / Professional Consultant im Ivalua-Umfeld – du sorgst dafür, dass Einkaufslösungen sauber getestet live gehen und sicher genutzt werden\n\n Test & Qualitätssicherung – Qualität von Anfang an\n • Du schreibst Testfälle nach der Testmethodik des Kunden und entlang des Business-Prozesses\n\n• Du baust wiederverwendbare Testfälle und -systeme\n\n• Du verknüpfst jeden Testfall mit seinem Prozess und stellst sicher, dass es pro Story einen vollständigen Testfall gibt – mit Kontext, Voraussetzungen und erwartetem Ergebnis\n\n• Du führst funktionale Sprint-Tests gegen die Akzeptanzkriterien durch, bevor Tickets an den Kunden gehen\n\n Training & Dokumentation – Wissen, das ankommt\n • Du unterstützt bei der Erstellung von Trainingsmaterialien (Handbooks, Click-Guides, Workshop-Unterlagen, …)\n\n• Du planst Schulungstermine und -workshops für Key-User\n\n• Du führst Key-User-Trainings durch und begleitest die ersten End-User-Trainings der Key-User\n\n Projektarbeit – mit Struktur und Teamgeist\n • Du arbeitest eng mit unseren Business Analysts, Functional Consultants und Entwickler:innen zusammen\n\n• Du lernst Ivalua und die Einkaufsprozesse unserer Kunden von Grund auf kennen und übernimmst mit der Zeit mehr Verantwortung\n\n Was du mitbringst\n Fachlich\n • Ein abgeschlossenes Masterstudium (z. B. Wirtschaftsinformatik, BWL oder Wirtschaftsingenieurwesen) – gerne direkt nach dem Abschluss – oder eine Ausbildung als Fachinformatiker:in mit erster Berufserfahrung\n\n• Echtes Interesse an Einkauf und Beschaffungsprozessen – das ist die Richtung, in die du dich entwickeln möchtest\n\n• Ivalua musst du noch nicht kennen – das bringen wir dir bei\n\n• Als Professional bringst du bereits Erfahrung im Softwaretest oder in der Erstellung von Schulungsunterlagen mit\n\n Methodisch & technisch\n • Affinität zu KI und Lust, KI-Tools sinnvoll im Arbeitsalltag einzusetzen\n\n• Technische Affinität und ein gutes Verständnis dafür, wie Systeme und Prozesse zusammenspielen\n\n• Erste Berührungspunkte mit Testmethodik, Jira/Xray oder agilen Methoden sind ein Plus\n\n Kommunikation & Arbeitsweise\n • Du erklärst komplexe Abläufe einfach und verständlich – schriftlich wie vor einer Gruppe\n\n• Gründlichkeit, Sorgfalt und ein gutes Auge für Details\n\n• Teamgeist und Lust, von erfahrenen Kolleg:innen zu lernen\n\n• Sehr gute Deutsch- und Englischkenntnisse (mindestens C1)\n\n Warum du bei uns arbeiten solltest\n Bei parasus zählt nicht nur, was du tust – sondern wie. Unsere Kultur basiert auf Vertrauen, Offenheit und echter Verantwortung.\n Wir leben, was wir fordern:\n • Verantwortung übernehmen – du gestaltest, gibst Richtung, machst sichtbar, was wichtig ist\n\n• Orientierung geben – für Kunden und Team\n\n• Zuhören & individuell begleiten – weil jeder Mensch anders tickt\n\n• Offene Kommunikation & Feedback – ehrlich, direkt, menschlich\n\n• Neugier & KI – wir setzen künstliche Intelligenz dort ein, wo sie uns und unsere Kunden wirklich weiterbringt\n\n• Teamspirit & Begeisterung – Arbeit darf sich gut anfühlen\n\n Was wir di",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "remote-first",
-      "score": 63,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "SAM",
-        "AI-assisted learning",
-        "Facilitation",
-        "training"
-      ],
-      "missingKeywords": [
-        "Project management"
       ]
     },
     {
@@ -1042,7 +1079,7 @@
       "company": "Anthropic",
       "location": "New York, NY (Hybrid)",
       "url": "https://www.linkedin.com/jobs/view/4486571380",
-      "postedAt": "2026-12-18T16:35:58.000Z",
+      "postedAt": "2026-12-18T20:35:57.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
