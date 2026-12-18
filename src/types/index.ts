@@ -189,8 +189,32 @@ export interface ApplicationAnswer {
   approved?: boolean;
 }
 
+/**
+ * Owner approval for the exact tailored PDF bytes shown before Apply. Optional for backward
+ * compatibility: drafts saved before this field existed simply require a fresh review.
+ */
+export interface TailoredCvApproval {
+  id: string;
+  fileName: string;
+  /** SHA-256 of the exact tailored PDF bytes the runner is allowed to attach. */
+  sha256: string;
+  sizeBytes: number;
+  cvAssetId: string;
+  jobId: string;
+  /** Stable key over every input that shapes the tailored PDF; a change requires re-approval. */
+  contentKey: string;
+  /** Deterministic PDF metadata used to reproduce the same bytes for verification. */
+  createdAt: string;
+  fileId: string;
+  approvedAt: string;
+  atsScore?: number;
+  atsVerdict?: 'ready' | 'review' | 'risky';
+}
+
 export interface ApplicationDraft {
   sendAttempt?: { id: string; url: string; status: 'pending' | 'blocked' | 'confirmed' | 'uncertain'; message: string };
+  /** Explicit owner approval of the pre-Apply tailored PDF reviewed for this application. */
+  tailoredApproval?: TailoredCvApproval;
   id: string;
   jobId: string;
   ats: ATSPlatform;

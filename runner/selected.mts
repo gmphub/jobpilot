@@ -22,6 +22,21 @@ import { attachToBrowser, JOBPILOT_HOME } from './launcher.mts';
 const home = JOBPILOT_HOME;
 const uuid = /^[a-f0-9-]{36}$/;
 const norm = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+const sha256Pattern = /^[a-f0-9]{64}$/i;
+
+/**
+ * When the owner approved a tailored PDF, the browser serves those exact bytes and their SHA-256
+ * travels in the Selection. Verify the decoded bytes before any upload; a mismatch means nothing
+ * is sent rather than silently attaching a different file.
+ */
+function pdfHashProblem(s: Selection, buffer: Buffer): string | undefined {
+  if (!s.fileSha256) return undefined;
+  if (!sha256Pattern.test(s.fileSha256)) return 'The approved CV hash is invalid. Nothing sent.';
+  const actual = createHash('sha256').update(buffer).digest('hex');
+  if (actual !== s.fileSha256.toLowerCase())
+    return 'The CV bytes provided do not match the owner-approved SHA-256. Nothing sent.';
+  return undefined;
+}
 const finalLabel = /^(submit application|submit my application|send application|finish application)$/i;
 const success =
   /^(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?[.!]?$|^thank you for applying[.!]?$|^we(?:'ve| have) received your application[.!]?$/i;
@@ -356,7 +371,13 @@ export async function submitSelected(
       if (target.site === 'ashby' && !filledSteps.has(currentStepKey)) {
         const fields = fieldsFromProfile(s);
         const data = getFile ? await getFile().catch(() => undefined) : undefined;
-        const pdf = data ? { fileName: s.file, buffer: Buffer.from(data, 'base64') } : undefined;
+        if (!data && s.fileSha256) return blocked('The approved tailored CV could not be loaded from JobPilot. Nothing sent.');
+        const buffer = data ? Buffer.from(data, 'base64') : undefined;
+        if (buffer) {
+          const hashProblem = pdfHashProblem(s, buffer);
+          if (hashProblem) return blocked(hashProblem);
+        }
+        const pdf = buffer ? { fileName: s.file, buffer } : undefined;
         if (pdf && (pdf.buffer.subarray(0,5).toString() !== '%PDF-' || pdf.buffer.length > 10 * 1024 * 1024)) {
           return blocked('The selected CV is not a valid PDF or exceeds the 10 MB limit. Nothing sent.');
         }
@@ -414,8 +435,12 @@ export async function submitSelected(
         ) {
           attemptedUpload = true;
           const data = await getFile().catch(() => undefined);
+          if (!data && s.fileSha256)
+            return blocked('The approved tailored CV could not be loaded from JobPilot. Nothing sent.');
           if (data && sameJob() && (await stillSelected())) {
             const buffer = Buffer.from(data, 'base64');
+            const hashProblem = pdfHashProblem(s, buffer);
+            if (hashProblem) return blocked(hashProblem);
             if (buffer.subarray(0, 5).toString() === '%PDF-' && buffer.length <= 10 * 1024 * 1024) {
               await file.setInputFiles({ name: s.file, mimeType: 'application/pdf', buffer });
               const attachedFile = await file.evaluate((el: HTMLInputElement) => {
