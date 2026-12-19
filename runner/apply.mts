@@ -452,15 +452,12 @@ async function main(): Promise<void> {
     if (asset && !cv) console.warn(`CV "${asset.label}" has no local bytes (cloud-only). Pass --cv <path-to-pdf>.`);
   }
 
-  const atsResult = await detectATSFromPage(page);
-  const ats = atsResult.platform;
+  const ats = atsFromUrl(url);
   console.log(
     JSON.stringify(
       {
         url,
         ats,
-        atsConfidence: atsResult.confidence,
-        atsSignals: atsResult.signals,
         fields: filledFields,
         cv: cv ? { fileName: cv.fileName, kb: Math.round((cv.base64.length * 3) / 4 / 1024) } : null,
         answers: Object.keys(answers).length,
@@ -471,6 +468,9 @@ async function main(): Promise<void> {
       2
     )
   );
+
+  // Page-based ATS detection will be done after page load (see below)
+  let ats: ATSPlatform = atsFromUrl(url);
   if (args.dryRun) return;
 
 
@@ -589,6 +589,22 @@ async function main(): Promise<void> {
       await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
       }
     }
+
+    // Page-based ATS detection (after login/navigation is complete)
+    let atsResult = await detectATSFromPage(page);
+    let ats = atsResult.platform;
+    console.log(
+      JSON.stringify(
+        {
+          url,
+          ats,
+          atsConfidence: atsResult.confidence,
+          atsSignals: atsResult.signals
+        },
+        null,
+        2
+      )
+    );
 
     const finalGate = await page.evaluate(() => ({ text: document.body?.innerText ?? '', password: Boolean(document.querySelector('input[type=password]')) }));
     if (finalGate.password || looksLikeLoginWall(finalGate.text)) {
