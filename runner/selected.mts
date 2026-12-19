@@ -290,6 +290,7 @@ export async function submitSelected(
     let resumeStep = '';
     let resumeStepSince = 0;
     const unansweredQuestions = new Set<string>();
+    let challengeSince: number | undefined;
     const sameJob = () => posting(page.url())?.key === target.key;
     while (!page.isClosed() && Date.now() < deadline) {
       await page.waitForTimeout(500);
@@ -326,8 +327,21 @@ export async function submitSelected(
         !(await scope
           .locator('textarea[name="g-recaptcha-response"],input[name="cf-turnstile-response"]')
           .evaluateAll((els: Element[]) => els.some((el: Element) => !!(el as HTMLInputElement).value)))
-      )
+      ) {
+        // A bot check is on screen: give the human a bounded window to solve it, then
+        // report it explicitly instead of silently burning the preparation deadline.
+        challengeSince ??= Date.now();
+        if (Date.now() - challengeSince > 30_000)
+          return blocked('Bot check (CAPTCHA/Turnstile) is waiting for human verification. Solve it in the browser window, then retry. Nothing sent.');
         continue;
+      }
+      if (/just a moment|checking your browser|verify you are human|unusual traffic/i.test(formText)) {
+        challengeSince ??= Date.now();
+        if (Date.now() - challengeSince > 30_000)
+          return blocked('The employer page is showing a bot-check/security interstitial. Complete it in the browser window, then retry. Nothing sent.');
+        continue;
+      }
+      challengeSince = undefined;
       if (linkedIn && formText.includes('contact info')) {
         const email = scope.getByRole('combobox', { name: /email address/i });
         if (
