@@ -1,4 +1,4 @@
-import type { Profile } from '../types';
+import type { Profile, ATSPlatform } from '../types';
 
 /**
  * ATS-aware autofill script builder (roadmap items 1+2).
@@ -21,13 +21,14 @@ function withProtocol(value: string): string {
   return value.startsWith('http') ? value : `https://${value}`;
 }
 
-export function atsFromUrl(url: string): string {
+export function atsFromUrl(url: string): ATSPlatform {
   const u = (url || '').toLowerCase();
   if (u.includes('greenhouse')) return 'greenhouse';
   if (u.includes('ashbyhq')) return 'ashby';
   if (u.includes('lever.co')) return 'lever';
   if (u.includes('workable')) return 'workable';
   if (u.includes('smartrecruiters')) return 'smartrecruiters';
+  if (u.includes('linkedin.com/jobs') || u.includes('linkedin.com/jobs/view')) return 'linkedin';
   return 'generic';
 }
 
