@@ -278,7 +278,15 @@ export async function submitSelected(
     );
   let attempted = false;
   try {
-    await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const nav = await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    // A closed/removed posting (e.g. Lever 404) must be an explicit blocker,
+    // not a stall that burns the preparation deadline.
+    const closedText = norm(await page.innerText('body').catch(() => ''));
+    if (
+      (nav && nav.status() === 404) ||
+      /job posting.{0,40}(closed|removed)|couldn.t find anything here|position (is )?no longer available/i.test(closedText)
+    )
+      return blocked('The employer posting is closed or removed (404). Mark the job as closed in JobPilot; nothing was sent.');
     const deadline = Date.now() + limits.preparation;
     const advanced = new Set<string>();
     let opened = false;
