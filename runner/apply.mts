@@ -28,6 +28,7 @@ import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitText
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
 import { applyOutcomeToBackup, type RunnerOutcome } from './outcome.mts';
 import { hostOf, upsertSiteEntry, type SiteEntry, type SiteRegistry } from './sites.mts';
+import type { ATSPlatform } from '../src/types';
 import type { ApplicationDraft, CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
@@ -452,7 +453,8 @@ async function main(): Promise<void> {
     if (asset && !cv) console.warn(`CV "${asset.label}" has no local bytes (cloud-only). Pass --cv <path-to-pdf>.`);
   }
 
-  const ats = atsFromUrl(url);
+  // Initial URL-based ATS detection (will be refined after page load)
+  let ats: ATSPlatform = atsFromUrl(url);
   console.log(
     JSON.stringify(
       {
@@ -469,8 +471,6 @@ async function main(): Promise<void> {
     )
   );
 
-  // Page-based ATS detection will be done after page load (see below)
-  let ats: ATSPlatform = atsFromUrl(url);
   if (args.dryRun) return;
 
 
