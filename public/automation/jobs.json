@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-19T07:50:13.099Z",
-  "count": 43,
+  "generatedAt": "2026-12-19T13:39:19.954Z",
+  "count": 24,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 8,
-      "entries": 31
+      "emails": 0,
+      "entries": 0
     },
     {
       "name": "Himalayas",
@@ -21,7 +21,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 2
+      "count": 1
     },
     {
       "name": "We Work Remotely",
@@ -383,54 +383,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4503900564",
-      "source": "LinkedIn alert",
-      "title": "Instructional Design Lead",
-      "company": "Harvard Central Administration (CADM) Talent Acquisition",
-      "location": "Cambridge, MA",
-      "url": "https://www.linkedin.com/jobs/view/4503900564",
-      "postedAt": "2026-12-18T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Design Lead at Harvard Central Administration (CADM) Talent Acquisition in Cambridge, MA. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 78,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "design"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502009512",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer",
-      "company": "University of Pittsburgh",
-      "location": "Pittsburgh, PA",
-      "url": "https://www.linkedin.com/jobs/view/4502009512",
-      "postedAt": "2026-12-18T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer at University of Pittsburgh in Pittsburgh, PA. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 78,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "jobicy:169873",
       "source": "Jobicy",
       "title": "Collaborative L&D Specialist (Instructional Designer)",
@@ -518,150 +470,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4502479540",
-      "source": "LinkedIn alert",
-      "title": "Lead Learning Experience Designer",
-      "company": "UKG",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502479540",
-      "postedAt": "2026-12-18T16:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Lead Learning Experience Designer at UKG in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Learning experience design",
-        "AI-assisted learning",
-        "learning",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501666464",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer",
-      "company": "TalentHop",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501666464",
-      "postedAt": "2026-12-18T16:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501685141",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer - On-call (Future Opportunity)",
-      "company": "TalentHop",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501685141",
-      "postedAt": "2026-12-18T14:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer - On-call (Future Opportunity) at TalentHop in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502121666",
-      "source": "LinkedIn alert",
-      "title": "Curriculum Designer",
-      "company": "Greystar",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502121666",
-      "postedAt": "2026-12-17T20:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Curriculum Designer at Greystar in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Curriculum design",
-        "AI-assisted learning",
-        "curriculum",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4501602325",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer",
-      "company": "Ladders",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4501602325",
-      "postedAt": "2026-12-17T20:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer at Ladders in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502159002",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer",
-      "company": "Ensemble Health Partners",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4502159002",
-      "postedAt": "2026-12-17T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer at Ensemble Health Partners in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 70,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "jobicy:161668",
       "source": "Jobicy",
       "title": "Customer Experience Enablement Lead",
@@ -691,50 +499,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4451498121",
-      "source": "LinkedIn alert",
-      "title": "Professional Learning Specialist, Midwest (Chicago)",
-      "company": "IXL Learning",
-      "location": "Chicago, IL (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4451498121",
-      "postedAt": "2026-12-18T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Professional Learning Specialist, Midwest (Chicago) at IXL Learning in Chicago, IL (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4503763922",
-      "source": "LinkedIn alert",
-      "title": "Sr. GTM Learning Program Analyst",
-      "company": "Avalara",
-      "location": "Durham, NC (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4503763922",
-      "postedAt": "2026-12-18T18:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Sr. GTM Learning Program Analyst at Avalara in Durham, NC (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "remoteok:1139116",
       "source": "Remote OK",
       "title": "Senior Software Engineer AI Enablement",
@@ -752,7 +516,7 @@
         "engineer",
         "digital nomad"
       ],
-      "description": "About us\nNinjaOne unifies IT to simplify work for nearly 40,000 customers in 140+ countries\n\nThe NinjaOne Unified IT Operations Platform delivers endpoint management, autonomous patching, backup, and remote access in a single console to improve efficiency, increase resilience, and reduce spend. By automating IT and managing all endpoints, organizations give employees a great technology experience at work.\n\nNinjaOne is obsessed with customer success and has retained a 98% customer satisfaction score for more than 5 years.\n\nAbout the Role\n\nIn this role, you will help design, build, and run a shared AI platform, so engineering teams can spend their time building useful AI workflows instead of rebuilding the same foundations. You will play a critical role in improving delivery speed, release quality, and trust in AI-assisted engineering across NinjaOne. We track progress through usage, cost, and quality measures, including a weekly scorecard of pull requests opened by AI agents.\nLocation - We are flexible on remote working from home if you are located in the USA and reside in one of the following states: CA, CO, CT, FL, GA, *IL, KS, MA, MD, ME, NJ, NC, NY, OH, OR, TN, TX, VA, and WA. We have physical offices in Austin, TX and Tampa, FL if you prefer a hybrid option.\n**Onsite interviews may be required for this role.\n\nWhat you'll do\n- Shared AI runtime and foundations: The skills, rules, tools, and MCP servers every repo uses, plus RAG and retrieval pipelines. You'll also own context-window management (truncation, summarization, and handing state off to disk between steps), so agents stay accurate and don't suffer from context rot or tool overload.\n- Development sandboxes: Isolated, short-lived environments where agents can do real work without putting anything else at risk.\n- Safety by design: Isolation, cost limits, controlled network access, secrets protection, and defenses against malicious input such as prompt injection. These are built in from the start, not added later.\n- Measurement, evals, and trust: Usage and cost telemetry, a weekly scorecard of pull requests opened by AI agents, and an eval platform that shows whether agent outcomes can be trusted.\n- Support for internal teams: SDKs, APIs, CLIs, templates, and documentation, plus an onboarding kit and a clear contribution path, so teams can ship quickly and safely.\n- Contribution model: Review changes from engineers across NinjaOne who extend the platform, coach them on the platform's patterns, and set clear standards so it stays reliable as more teams build on it.\n- Running what you build: Monitor the platform, respond when it breaks, and keep it dependable for the teams that rely on it.\n- Design and decision-making: Write clear design documents and arch\n\nPlease mention the word **SPOTLESS** and tag RMTM0LjMzLjgyLjM4 when applying to show you read the job post completely (#RMTM0LjMzLjgyLjM4). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
+      "description": "About us\nNinjaOne unifies IT to simplify work for nearly 40,000 customers in 140+ countries\n\nThe NinjaOne Unified IT Operations Platform delivers endpoint management, autonomous patching, backup, and remote access in a single console to improve efficiency, increase resilience, and reduce spend. By automating IT and managing all endpoints, organizations give employees a great technology experience at work.\n\nNinjaOne is obsessed with customer success and has retained a 98% customer satisfaction score for more than 5 years.\n\nAbout the Role\n\nIn this role, you will help design, build, and run a shared AI platform, so engineering teams can spend their time building useful AI workflows instead of rebuilding the same foundations. You will play a critical role in improving delivery speed, release quality, and trust in AI-assisted engineering across NinjaOne. We track progress through usage, cost, and quality measures, including a weekly scorecard of pull requests opened by AI agents.\nLocation - We are flexible on remote working from home if you are located in the USA and reside in one of the following states: CA, CO, CT, FL, GA, *IL, KS, MA, MD, ME, NJ, NC, NY, OH, OR, TN, TX, VA, and WA. We have physical offices in Austin, TX and Tampa, FL if you prefer a hybrid option.\n**Onsite interviews may be required for this role.\n\nWhat you'll do\n- Shared AI runtime and foundations: The skills, rules, tools, and MCP servers every repo uses, plus RAG and retrieval pipelines. You'll also own context-window management (truncation, summarization, and handing state off to disk between steps), so agents stay accurate and don't suffer from context rot or tool overload.\n- Development sandboxes: Isolated, short-lived environments where agents can do real work without putting anything else at risk.\n- Safety by design: Isolation, cost limits, controlled network access, secrets protection, and defenses against malicious input such as prompt injection. These are built in from the start, not added later.\n- Measurement, evals, and trust: Usage and cost telemetry, a weekly scorecard of pull requests opened by AI agents, and an eval platform that shows whether agent outcomes can be trusted.\n- Support for internal teams: SDKs, APIs, CLIs, templates, and documentation, plus an onboarding kit and a clear contribution path, so teams can ship quickly and safely.\n- Contribution model: Review changes from engineers across NinjaOne who extend the platform, coach them on the platform's patterns, and set clear standards so it stays reliable as more teams build on it.\n- Running what you build: Monitor the platform, respond when it breaks, and keep it dependable for the teams that rely on it.\n- Design and decision-making: Write clear design documents and arch\n\nPlease mention the word **SPOTLESS** and tag RMTcyLjE3MS4xMDguMjQw when applying to show you read the job post completely (#RMTcyLjE3MS4xMDguMjQw). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
       "remoteScope": "onsite",
       "remoteEvidence": "Hybrid",
       "score": 66,
@@ -763,51 +527,6 @@
         "design",
         "customer",
         "access"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502428695",
-      "source": "LinkedIn alert",
-      "title": "Curriculum Developer (Remote, USA)",
-      "company": "Remote Hunter",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4502428695",
-      "postedAt": "2026-12-18T16:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Curriculum Developer (Remote, USA) at Remote Hunter in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Remote, USA",
-      "score": 66,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Curriculum design",
-        "AI-assisted learning",
-        "curriculum"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4503293554",
-      "source": "LinkedIn alert",
-      "title": "Learning Architect, AI Readiness",
-      "company": "Reddit, Inc.",
-      "location": "Chicago, IL (Hybrid)",
-      "url": "https://www.linkedin.com/jobs/view/4503293554",
-      "postedAt": "2026-12-18T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning Architect, AI Readiness at Reddit, Inc. in Chicago, IL (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "onsite",
-      "remoteEvidence": "Hybrid",
-      "score": 65,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
       ],
       "missingKeywords": []
     },
@@ -972,95 +691,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4494448684",
-      "source": "LinkedIn alert",
-      "title": "LEARNING COACH (PB/HB)",
-      "company": "OCHIN, Inc.",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4494448684",
-      "postedAt": "2026-12-17T18:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: LEARNING COACH (PB/HB) at OCHIN, Inc. in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4494444800",
-      "source": "LinkedIn alert",
-      "title": "LEARNING SPECIALIST - BILLING ABULATORY (247)",
-      "company": "OCHIN, Inc.",
-      "location": "United States",
-      "url": "https://www.linkedin.com/jobs/view/4494444800",
-      "postedAt": "2026-12-17T18:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: LEARNING SPECIALIST - BILLING ABULATORY (247) at OCHIN, Inc. in United States. The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States.",
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4502164336",
-      "source": "LinkedIn alert",
-      "title": "Learning & Development Consultant",
-      "company": "Dext",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4502164336",
-      "postedAt": "2026-12-17T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning & Development Consultant at Dext in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4486571380",
-      "source": "LinkedIn alert",
-      "title": "Learning & Education Specialist",
-      "company": "Anthropic",
-      "location": "New York, NY (Hybrid)",
-      "url": "https://www.linkedin.com/jobs/view/4486571380",
-      "postedAt": "2026-12-18T20:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning & Education Specialist at Anthropic in New York, NY (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "onsite",
-      "remoteEvidence": "Hybrid",
-      "score": 57,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning",
-        "education"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/rise-data-labs/jobs/ai-training-implementation-specialist",
       "source": "Himalayas",
       "title": "AI Training Implementation Specialist",
@@ -1093,28 +723,6 @@
       ]
     },
     {
-      "id": "linkedin:4462316498",
-      "source": "LinkedIn alert",
-      "title": "Learning & Performance Insights Consultant",
-      "company": "MassMutual",
-      "location": "Springfield, MA (Hybrid)",
-      "url": "https://www.linkedin.com/jobs/view/4462316498",
-      "postedAt": "2026-12-18T18:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Learning & Performance Insights Consultant at MassMutual in Springfield, MA (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "onsite",
-      "remoteEvidence": "Hybrid",
-      "score": 56,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "learning"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "wwr:https://weworkremotely.com/remote-jobs/tailscale-product-designer-docs-learning-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
       "source": "We Work Remotely",
       "title": "Tailscale: Product Designer, Docs & Learning",
@@ -1142,65 +750,6 @@
         "Information design",
         "UX / usability"
       ]
-    },
-    {
-      "id": "remoteok:1138948",
-      "source": "Remote OK",
-      "title": "Sales Enablement Manager",
-      "company": "Think Ahead",
-      "location": "US Only",
-      "url": "https://remoteOK.com/remote-jobs/remote-sales-enablement-manager-think-ahead-1138948",
-      "postedAt": "2026-12-14T18:20:21+00:00",
-      "tags": [
-        "product"
-      ],
-      "description": "The Enablement Manager designs, delivers, and continuously improves the programs that equip sales teams and leaders to execute the go-to-market (GTM) strategy. This role translates GTM strategy into scalable curriculum, onboarding and ramp programs, sales methodology, playbooks, and measures impact on ramp time, productivity, and revenue outcomes. The Enablement Manager partners with sales leadership, marketing, and the solutions team so that GTM motions are clearly defined, consistently delivered, and adopted in the field. Â  \n\n Â \n\n The Enablement Manager is responsible for building and scaling the sales enablement strategy and programs that drive GTM execution across verticals, regions, and sales roles. This role combines strategic planning, learning experience design, training delivery, and team leadership to ensure sellers and sales leaders have the skills, content, and processes they need to win. Â  \n\n Â \n Key Responsibilities\n \n \n \n\n Develop and own the sales enablement strategy and annual roadmap, aligned to GTM priorities across verticals, regions and solution offering adoption. Â  \n\n \n\n Partner with GTM and sales leadership to translate strategy (positioning, target segments, solution offerings, and sales motions) into clear, repeatable enablement programs. Â  \n\n \n\n Design and maintain curriculum for new-hire onboarding, sales ramp, product and solution training, and ongoing skill development using sound learning experience design principles. Â  \n\n \n\n Build and scale global enablement programs and frameworks, adapting content for vertical-specific needs and solution offerings. Â  \n\n \n\n Create and help deliver sales training, workshops, and coaching for sellers and sales leaders, through both live and asynchronous formats. Â  \n\n \n \n\n Develop and maintain sales methodology, playbooks, and process documentation in partnership with marketing, solutions teams, and sales operations. Â  \n\n \n\n Establish and track enablement KPIs (time to ramp, quota attainment, win rates, content adoption, and training completion) and report results and recommendations to leadership. Â  \n\n \n\n Leverage market intelligence, competitive insights, and field feedback to continuously refresh training and field-ready content. Â  \n\n \n\n Administer enablement tools and systems (LMS, CRM, and content platforms) and drive adoption across the sales organization. Â  \n\n \n\n Align messaging and processes with Sales Operations, Marketing, and Solutions Offering team to ensure consistency across the GTM organization. Â  \n\n \n\n Lead, mentor, and develop enablement specialists and instructional designers, fostering a culture of continuous improvement. Â  \n\n Education and Experience\n \n \n\n Education: Bachelor's degree in Business, Marketing, Education, Instructional Design, or a related field; advanced degree (MBA or similar) or enablement/learning certification preferred. Â  \n\n \n\n 10+ years of experience in sales enablement, revenue enablement, GTM strategy, or corporate learning and development, preferably in the technology industry. Â  \n\n \n\n Demonstrated experience designing, scaling, and measuring global sales training and enablement programs. Â  \n\n \n\n Experience leading or mentoring a team of enablement, training, or program professionals preferred. Â  \n\n Knowledge, Skills, Abilities\n \n \n \n\n Go-to-market strategy: ability to connect GTM strategy, positioning, and sales execution to actionable enablement programs. Â  \n\n \n\n Curriculum design and learning experience design: applying adult learning principles, needs analysis, and measurable learning outcomes. Â  \n\n \n\n Sales training delivery and coaching: strong facilitation skills across virtual and in-person formats. Â  \n\n \n\n Global program development: building scalable processes, governance, and frameworks for multi-region programs. Â  \n\n \n\n Analytical skills: using data to measure program effectiveness and drive continuous improvement. Â  \n\n \n\n Strong leadership and communication skills, with the ability to i",
-      "remoteScope": "country",
-      "remoteEvidence": "US only",
-      "score": 51,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "Instructional design",
-        "Learning experience design",
-        "Adult learning",
-        "Bloom taxonomy",
-        "Curriculum design",
-        "LMS",
-        "AI-assisted learning",
-        "Facilitation",
-        "Onboarding",
-        "training",
-        "learning",
-        "design",
-        "curriculum",
-        "education",
-        "onboarding"
-      ],
-      "missingKeywords": [
-        "Needs analysis"
-      ]
-    },
-    {
-      "id": "linkedin:4494430956",
-      "source": "LinkedIn alert",
-      "title": "Training ISD Senior Consultant",
-      "company": "Guidehouse",
-      "location": "United States (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4494430956",
-      "postedAt": "2026-12-17T18:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Training ISD Senior Consultant at Guidehouse in United States (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: United States (Remote).",
-      "score": 51,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "training"
-      ],
-      "missingKeywords": []
     }
   ]
 }
