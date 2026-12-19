@@ -18,7 +18,7 @@ import { homedir } from 'node:os';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
-import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
+import { atsFromUrl, buildFillScript, detectATSFromPage } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, selectDefaultsFromProfile, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
@@ -452,12 +452,15 @@ async function main(): Promise<void> {
     if (asset && !cv) console.warn(`CV "${asset.label}" has no local bytes (cloud-only). Pass --cv <path-to-pdf>.`);
   }
 
-  const ats = atsFromUrl(url);
+  const atsResult = await detectATSFromPage(page);
+  const ats = atsResult.platform;
   console.log(
     JSON.stringify(
       {
         url,
         ats,
+        atsConfidence: atsResult.confidence,
+        atsSignals: atsResult.signals,
         fields: filledFields,
         cv: cv ? { fileName: cv.fileName, kb: Math.round((cv.base64.length * 3) / 4 / 1024) } : null,
         answers: Object.keys(answers).length,
