@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-19T02:05:16.833Z",
-  "count": 45,
+  "generatedAt": "2026-12-19T07:44:23.433Z",
+  "count": 43,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -11,12 +11,12 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 19
+      "count": 18
     },
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 5
+      "count": 4
     },
     {
       "name": "Remote OK",
@@ -30,34 +30,6 @@
     }
   ],
   "jobs": [
-    {
-      "id": "jobicy:168550",
-      "source": "Jobicy",
-      "title": "Learning Architect",
-      "company": "CodePath",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/168550-learning-architect",
-      "postedAt": "2026-12-12T05:33:29+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "CodePath is the largest educator of college computer science students in the country. We have trained 50,000+ students from 1,000+ universities, and our alumni work at more than 4,000 companies. Our partners include Amazon, Google, and Microsoft. After nearly a decade training technical talent, we just launched Claude Corps, a $150M initiative with Anthropic, building one of the most ambitious AI workforce programs in the world.\n\n Role Details \n\n Location: Remote, United States \n Role type: Full-time \n Reporting to: Chief Product Officer \n Total compensation: $185,000 to $265,000\n\n About the role \n\n Learning is CodePath's intelligence. Our Learning team decides what effective learning looks like and proves it, and our Delivery team runs it at scale. You design how learning works here and prove every program follows the design.\n\n Today our best programs depend on a few exceptional people. Quality varies by instructor, we do not yet assess every learner at entry and exit, and we cannot yet show which skills raise a graduate's earnings. A first version of the skills framework exists. Your first year leans toward AI programs, and your framework has to work across AI models, because our partners use different ones.\n\n This is a builder seat. You will build the first versions of assessments and learning experiences yourself, test them with learners, and hand the ones that work to engineering for production. We want you to chart a path beyond CodePath's own programs, to a standard that other organizations adopt and certify against.\n\n We want you to chart the path beyond the classrooms we run: millions of learners taught by faculty and partners we train, in classrooms we never enter, at the same quality.\n\n What you'll do \n\n \n• Take the AI skills framework from first version to assessments running with a live cohort in your first 90 days\n\n• Extend the framework to technical, career, and durable skills, with proficiency levels and an assessment for every skill\n\n• Build the personalized learning model that speeds mastery by skipping what each person already knows and putting the most critical skill gaps first\n\n• Design the next programs end to end with our Product and Delivery teams, starting with new partner programs and AI fluency courses for majors beyond computer science\n\n• Prototype AI-native learning experiences that go beyond chatbots, test them with learners, and write the specs engineering builds from: assessments, a record of each learner's skills, and personalization rules\n\n• Set how we select, train, observe, and certify instructors, including partner faculty who teach CodePath courses on their own campuses, so a partner runs a program from your design without CodePath staff in the room\n\n• Write the dosage model for our AI fellowship: what each component contributes, the minimum effective dose, and the evidence\n\n• Decide what we launch, rebuild, and retire, with owners and dates\n\n• Raise completion, job placement, and graduate earnings while enrollment grows\n\n \n Who you are \n\n You validate by building. You may call yourself a product engineer, a learning engineer, or a founder. You have owned a product or program and its numbers, and you can show what changed because you were there. If you did not come up through education technology or academia, tell us what we would get instead. We hire for top 1% proficiency, not years of experience.\n\n Required \n\n \n• You started or ran a product or program that changed what people can do, and owned its outcome numbers for tens of thousands of people or more, in more than one kind of environment. At least one was a fast, product-led organization that held itself to evidence\n\n• You built a product that measured people in new ways and adapted to each person from their own data. People reached the goal in less time, and you can show the behavior change\n\n• You designed a skills framework and assessments that predicted real performance, someone else can verify the prediction, and teams you did no",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "work from anywhere",
-      "score": 89,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Learning experience design",
-        "Assessment design",
-        "AI-assisted learning",
-        "Learning analytics",
-        "Stakeholder management",
-        "learning",
-        "design"
-      ],
-      "missingKeywords": []
-    },
     {
       "id": "jobicy:162188",
       "source": "Jobicy",
@@ -73,7 +45,7 @@
       "description": "For over 20 years, Smartsheet has empowered teams to manage work seamlessly and scale solutions smarter. Now, in our most ambitious chapter yet, we are uniting human teams with AI agents. By orchestrating the work agents do best, automating manual tasks and uncovering insights at scale, we create the space for people to focus on what truly matters: judgment, creativity, and big thinking. That is magic at work, and it’s what we show up for every day.\n\n The Revenue Enablement Director, Technical Skills Enablement leads the Technical Skills track of Role Excellence. You will build and run the strategy that gives Solution Engineers, Customer Success Managers, and Professional Services consultants the platform and solution competence to drive demonstrated customer outcomes. You will be a deeply technical, strategic leader and executive influencer who earns credibility with Product, Engineering, and field leaders alike.\n\n Technical depth is critical to the customer engagement journey, and it is what turns a sold solution into realized outcomes. You will ensure customer-facing teams can competently use AI and FDE solutions and the Smartsheet platform to design, demonstrate, deploy, and optimize solutions with confidence.\n\n This is a build-the-future role, not a maintain-the-program role. We are reshaping how customer-facing teams are prepared to win and retain customers as AI changes how customers buy, evaluate, and use execution management platforms. You will define the strategic, future capabilities of your Center of Enablement Excellence, moving from event-based enablement to always-on, data-driven, proficiency-aware skilling measured by revenue attainment, and lead a team and a set of cross-functional partners to make it real at scale.\n\n In 2005, Smartsheet was founded on the idea that teams and millions of people worldwide deserve a better way to deliver their very best work. Today, we deliver a leading cloud-based platform for work execution, empowering organizations to plan, capture, track, automate, and report on work at scale, resulting in more efficient processes and better business outcomes.\n\n Our mission in GTM Enablement: we build confidence and competence in customer-facing roles so they can deliver customer value and drive revenue and retention.\n\n This Director role reports to the VP of Revenue Enablement.\n\n You Will: \n\n \n• Own the Technical enablement strategy, hands-on experiences, and reinforcement for customer-facing roles, graduated by role and proficiency: platform and solution competence, technical envisioning, demo and proof of concept, solution design/delivery, product and security narrative, and outcome realization.\n\n• Build a technically authoritative enablement capability and scenario-based assessment, that keeps pace with a rapidly evolving platform and AI portfolio.\n\n• Lead the technical content capability, and partner with Customer Education and Product so internal and customer-facing technical learning are consistent and non-duplicative.\n\n• Drive predictable, role-specific technical skilling for prioritized GTM plays tied to product General Availability, covering pre-, at-, and post-GA moments.\n\n• Collaborate deeply with the Consultative Skills CoE so technical and consultative capabilities are orchestrated seamlessly in customer conversations.\n\n• Equip managers, through the Manager / Leader Enablement CoE, to assess and coach technical proficiency in their teams.\n\n• Drive measurable proficiency outcomes tied to revenue (e.g., technical win rate, deal velocity, solution attach, time to first customer value, adoption, and net retention) and report them to senior leadership.\n\n• Set the strategy and own the outcomes for your Center of Enablement Excellence, translating company OKRs and GTM priorities into a clear multi-quarter roadmap with defined behavior-change and business-impact metrics.\n\n• Operate as a strategic leader and executive influencer: shape priorities with Directors, VPs, and SVPs across Sal",
       "remoteScope": "worldwide",
       "remoteEvidence": "worldwide",
-      "score": 85,
+      "score": 84,
       "verdict": "Strong fit — worth tailoring today",
       "matchedKeywords": [
         "Assessment design",
@@ -546,45 +518,6 @@
       "missingKeywords": []
     },
     {
-      "id": "himalayas:https://himalayas.app/companies/micro1/jobs/education-practitioner-learning-assessment-specialist",
-      "source": "Himalayas",
-      "title": "Education Practitioner - Learning & Assessment Specialist",
-      "company": "micro1",
-      "location": "Worldwide, remote",
-      "url": "https://himalayas.app/companies/micro1/jobs/education-practitioner-learning-assessment-specialist?utm_source=api",
-      "postedAt": "2026-12-14T07:20:20.000Z",
-      "tags": [
-        "Education-Assessment-Specialist",
-        "Learner-Assessment-Specialist",
-        "Educational-Assessment-Specialist",
-        "Teaching-And-Learning-Specialist",
-        "Learning-Specialist",
-        "Training-and-Assessment-Specialist",
-        "Curriculum-Assessment-Specialist",
-        "Assessment-Specialist",
-        "Professional-Learning-Specialist",
-        "Learning-And-Assessment-Developer"
-      ],
-      "description": "Role Title: Education Practitioner - Learning & Assessment Specialist\n Role Type: Contractor\n Location: Remote\n micro1 is engaging Education Practitioner - Learning & Assessment Specialists to contribute expertise to a customer’s innovative education project. In this role, you'll apply your expertise to help train next-generation AI systems. Your work will shape how models learn, reason, and perform through high-quality, real-world input. No prior experience in AI is required — your domain knowledge is what matters.\n Scope of Work\n \n• Evaluate and refine interactive learning materials, including quizzes, formative assessments, and tutoring content for accuracy, pedagogical soundness, and learner engagement.\n\n• Analyze learning interactions to determine effectiveness in building durable understanding rather than rote answer provision.\n\n• Apply and enhance assessment rubrics, grading criteria, and outcome measurement tools to ensure high standards of learner evaluation.\n\n• Provide expert feedback on educational content, ensuring academic rigor, suitability for diverse learners, and alignment with learning objectives.\n\n• Develop, review, or iterate on visual and multimodal instructional resources to enhance comprehension and retention.\n\n• Document observations and recommendations with clarity and precision, prioritizing strong written and verbal communication for effective collaboration.\n\n• Contribute insights to improve AI-driven educational tools and resources, drawing on experience with learning design and evaluation.\n\n Preferred Qualifications\n \n• Extensive experience as an instructional designer, learning scientist, assessment specialist, or educator within K-12, higher education, or edtech contexts.\n\n• Demonstrated success designing, evaluating, or delivering tutoring, quizzes, formative assessments, or interactive educational media.\n\n• Proficiency in judging academic correctness, learner appropriateness, and the developmental value of educational activities.\n\n• Hands-on practice developing or applying rubrics, outcome measurement strategies, or innovative grading systems.\n\n• Experience creating or optimizing visual, interactive, or multimodal learning materials for diverse audiences.\n\n• Exceptional written and verbal communication skills, supporting precise feedback and effective remote collaboration.\n\n• Strong preference for professionals with availability aligned to the US Pacific Time zone.\n\n Originally posted on Himalayas",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
-      "score": 72,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Bloom taxonomy",
-        "Curriculum design",
-        "Assessment design",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "education",
-        "assessment",
-        "instructional"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4502479540",
       "source": "LinkedIn alert",
       "title": "Lead Learning Experience Designer",
@@ -819,7 +752,7 @@
         "engineer",
         "digital nomad"
       ],
-      "description": "About us\nNinjaOne unifies IT to simplify work for nearly 40,000 customers in 140+ countries\n\nThe NinjaOne Unified IT Operations Platform delivers endpoint management, autonomous patching, backup, and remote access in a single console to improve efficiency, increase resilience, and reduce spend. By automating IT and managing all endpoints, organizations give employees a great technology experience at work.\n\nNinjaOne is obsessed with customer success and has retained a 98% customer satisfaction score for more than 5 years.\n\nAbout the Role\n\nIn this role, you will help design, build, and run a shared AI platform, so engineering teams can spend their time building useful AI workflows instead of rebuilding the same foundations. You will play a critical role in improving delivery speed, release quality, and trust in AI-assisted engineering across NinjaOne. We track progress through usage, cost, and quality measures, including a weekly scorecard of pull requests opened by AI agents.\nLocation - We are flexible on remote working from home if you are located in the USA and reside in one of the following states: CA, CO, CT, FL, GA, *IL, KS, MA, MD, ME, NJ, NC, NY, OH, OR, TN, TX, VA, and WA. We have physical offices in Austin, TX and Tampa, FL if you prefer a hybrid option.\n**Onsite interviews may be required for this role.\n\nWhat you'll do\n- Shared AI runtime and foundations: The skills, rules, tools, and MCP servers every repo uses, plus RAG and retrieval pipelines. You'll also own context-window management (truncation, summarization, and handing state off to disk between steps), so agents stay accurate and don't suffer from context rot or tool overload.\n- Development sandboxes: Isolated, short-lived environments where agents can do real work without putting anything else at risk.\n- Safety by design: Isolation, cost limits, controlled network access, secrets protection, and defenses against malicious input such as prompt injection. These are built in from the start, not added later.\n- Measurement, evals, and trust: Usage and cost telemetry, a weekly scorecard of pull requests opened by AI agents, and an eval platform that shows whether agent outcomes can be trusted.\n- Support for internal teams: SDKs, APIs, CLIs, templates, and documentation, plus an onboarding kit and a clear contribution path, so teams can ship quickly and safely.\n- Contribution model: Review changes from engineers across NinjaOne who extend the platform, coach them on the platform's patterns, and set clear standards so it stays reliable as more teams build on it.\n- Running what you build: Monitor the platform, respond when it breaks, and keep it dependable for the teams that rely on it.\n- Design and decision-making: Write clear design documents and arch\n\nPlease mention the word **SPOTLESS** and tag RNTIuMTU2LjExMS43Nw== when applying to show you read the job post completely (#RNTIuMTU2LjExMS43Nw==). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
+      "description": "About us\nNinjaOne unifies IT to simplify work for nearly 40,000 customers in 140+ countries\n\nThe NinjaOne Unified IT Operations Platform delivers endpoint management, autonomous patching, backup, and remote access in a single console to improve efficiency, increase resilience, and reduce spend. By automating IT and managing all endpoints, organizations give employees a great technology experience at work.\n\nNinjaOne is obsessed with customer success and has retained a 98% customer satisfaction score for more than 5 years.\n\nAbout the Role\n\nIn this role, you will help design, build, and run a shared AI platform, so engineering teams can spend their time building useful AI workflows instead of rebuilding the same foundations. You will play a critical role in improving delivery speed, release quality, and trust in AI-assisted engineering across NinjaOne. We track progress through usage, cost, and quality measures, including a weekly scorecard of pull requests opened by AI agents.\nLocation - We are flexible on remote working from home if you are located in the USA and reside in one of the following states: CA, CO, CT, FL, GA, *IL, KS, MA, MD, ME, NJ, NC, NY, OH, OR, TN, TX, VA, and WA. We have physical offices in Austin, TX and Tampa, FL if you prefer a hybrid option.\n**Onsite interviews may be required for this role.\n\nWhat you'll do\n- Shared AI runtime and foundations: The skills, rules, tools, and MCP servers every repo uses, plus RAG and retrieval pipelines. You'll also own context-window management (truncation, summarization, and handing state off to disk between steps), so agents stay accurate and don't suffer from context rot or tool overload.\n- Development sandboxes: Isolated, short-lived environments where agents can do real work without putting anything else at risk.\n- Safety by design: Isolation, cost limits, controlled network access, secrets protection, and defenses against malicious input such as prompt injection. These are built in from the start, not added later.\n- Measurement, evals, and trust: Usage and cost telemetry, a weekly scorecard of pull requests opened by AI agents, and an eval platform that shows whether agent outcomes can be trusted.\n- Support for internal teams: SDKs, APIs, CLIs, templates, and documentation, plus an onboarding kit and a clear contribution path, so teams can ship quickly and safely.\n- Contribution model: Review changes from engineers across NinjaOne who extend the platform, coach them on the platform's patterns, and set clear standards so it stays reliable as more teams build on it.\n- Running what you build: Monitor the platform, respond when it breaks, and keep it dependable for the teams that rely on it.\n- Design and decision-making: Write clear design documents and arch\n\nPlease mention the word **SPOTLESS** and tag RMTMwLjEzMS4xMTkuOQ== when applying to show you read the job post completely (#RMTMwLjEzMS4xMTkuOQ==). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
       "remoteScope": "onsite",
       "remoteEvidence": "Hybrid",
       "score": 66,
