@@ -19,7 +19,17 @@ import { ApplicationAssistant } from './pages/ApplicationAssistant';
 
 function RequireAuth() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  useEffect(() => observeFirebaseUser(setUser), []);
+  useEffect(() => {
+    const stop = observeFirebaseUser(setUser);
+    // Fail closed: if the Firebase bootstrap never reports (hung init, blocked
+    // storage, offline SDK), show the sign-in screen instead of hanging forever
+    // on "Checking your session…". A later real callback still overrides it.
+    const timer = setTimeout(() => setUser((current) => (current === undefined ? null : current)), 8000);
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, []);
   if (user === undefined) return <div className="onboard" style={{ gridTemplateColumns: '1fr', placeItems: 'center' }}><p className="mono" style={{ color: 'var(--muted)' }}>Checking your session…</p></div>;
   if (!user || !isOwner(user.uid)) return <SignIn />;
   return <Layout />;
