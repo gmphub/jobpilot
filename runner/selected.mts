@@ -322,7 +322,9 @@ export async function submitSelected(
     );
   let attempted = false;
   try {
-    await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const opening = await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const statusProblem = statusGuard(opening?.status());
+    if (statusProblem) return blocked(statusProblem);
     // Page-based ATS evidence: a branded/custom careers URL can render a different embedded ATS.
     // If the rendered page clearly embeds another supported vendor, stop rather than filling the
     // wrong system; absence of embedded signals is fine and never blocks.
@@ -350,11 +352,21 @@ export async function submitSelected(
         return blocked('Posting changed or interview detected. Nothing sent.');
       const body = page.locator('body');
       const text = norm(await body.innerText());
+      // A bot-check interstitial can replace the posting entirely, so it is checked before
+      // the title/company evidence, with a bounded human window then an explicit report.
+      if (CHALLENGE_TEXT.test(text)) {
+        challengeSince ??= Date.now();
+        if (Date.now() - challengeSince > challengeWait)
+          return blocked('The employer page is showing a bot-check/security interstitial. Complete it in the browser window, then retry. Nothing sent.');
+        continue;
+      }
       if (wwr && !(await employerMatches(page, destination.title, s.company))) continue;
       if (!text.includes(norm(destination.title)) || !text.includes(norm(s.company))) continue;
       if (linkedIn && !norm(await page.title()).includes(norm(s.title))) continue;
       if (/already applied|you applied (?:on|for)|application already sent/i.test(text))
         return blocked('Previous application detected. Nothing sent.');
+      if (CLOSED_TEXT.test(text))
+        return blocked('The employer posting is closed or no longer accepting applications. Nothing sent.');
       if (await confirmation(page, s.company)) return blocked('Existing confirmation detected. Nothing sent.');
       const dialog = page.getByRole('dialog').filter({ visible: true });
       const formFrame = linkedIn || wwr ? undefined : await applicationFormFrame(page, target.site);
@@ -385,12 +397,6 @@ export async function submitSelected(
         challengeSince ??= Date.now();
         if (Date.now() - challengeSince > challengeWait)
           return blocked('Bot check (CAPTCHA/Turnstile) is waiting for human verification. Solve it in the browser window, then retry. Nothing sent.');
-        continue;
-      }
-      if (/just a moment|checking your browser|verify you are human|unusual traffic/i.test(formText)) {
-        challengeSince ??= Date.now();
-        if (Date.now() - challengeSince > challengeWait)
-          return blocked('The employer page is showing a bot-check/security interstitial. Complete it in the browser window, then retry. Nothing sent.');
         continue;
       }
       challengeSince = undefined;

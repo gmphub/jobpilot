@@ -133,11 +133,12 @@ for (const unsafe of [
 }
 
 // Two distinct verified postings are ambiguous: never pick the first one.
+// Both slugs must be attributable to the employer, so the second one uses its exact slug.
 const ambiguousJob = {
   ...discoveryJob,
   description:
     `<a href="${discoveredUrl}">Learning Designer at Fixture Labs</a>` +
-    '<a href="https://jobs.lever.co/fixture/jobs-2">Learning Designer at Fixture Labs</a>'
+    '<a href="https://jobs.lever.co/fixturelabs/jobs-2">Learning Designer at Fixture Labs</a>'
 };
 assert.equal(discoveredEmployerApplicationUrl(ambiguousJob), undefined);
 assert.match(discoverEmployerApplicationUrl(ambiguousJob).reason, /Several employer application links matched/);

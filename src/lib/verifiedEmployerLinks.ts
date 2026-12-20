@@ -71,7 +71,9 @@ const GENERIC_SLUGS = new Set(['jobs', 'job', 'careers', 'career', 'apply', 'boa
 function canonicalAtsSite(url: URL): 'greenhouse' | 'lever' | 'ashby' | undefined {
   const host = url.hostname.toLowerCase();
   const path = url.pathname.replace(/\/$/, '');
-  const clean = url.protocol === 'https:' && !url.username && !url.password && !url.port;
+  // Query strings and fragments can point a seemingly canonical path at another posting or an
+  // open redirect; discovery only accepts the posting URL itself.
+  const clean = url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.search && !url.hash;
   if (!clean) return undefined;
   if (
     /^(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io$/.test(host) &&
@@ -86,24 +88,27 @@ function canonicalAtsSite(url: URL): 'greenhouse' | 'lever' | 'ashby' | undefine
 
 /**
  * A candidate URL is attributable to this employer only when the first path segment is the
- * employer's own slug on the canonical ATS host. Guessing from a title or a search URL is never
- * allowed, and generic slugs (`jobs`, `careers`, `apply`) are rejected.
+ * employer's exact normalized slug on the canonical ATS host. Prefix/suffix matches are rejected:
+ * "Meta" must never claim "metabase", nor "Code" claim "codepath". Generic slugs (`jobs`, `careers`,
+ * `apply`) are rejected as well.
  */
 function slugMatchesCompany(url: URL, company: string): boolean {
-  const slug = decodeURIComponent(url.pathname.split('/').filter(Boolean)[0] ?? '').toLowerCase();
+  let slug: string;
+  try {
+    slug = decodeURIComponent(url.pathname.split('/').filter(Boolean)[0] ?? '').toLowerCase();
+  } catch {
+    return false;
+  }
   const slugKey = compact(slug);
   const companyKey = compact(company);
   if (!slugKey || !companyKey || slugKey.length < 3 || GENERIC_SLUGS.has(slugKey)) return false;
-  return (
-    companyKey === slugKey ||
-    (slugKey.length >= 4 && companyKey.startsWith(slugKey)) ||
-    (companyKey.length >= 4 && slugKey.startsWith(companyKey))
-  );
+  return slugKey === companyKey;
 }
 
 interface LinkContext {
   url: string;
-  context: string;
+  /** Text attributable to this exact link: its label and the sentence around it. */
+  attribution: string;
 }
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -141,6 +146,14 @@ function resolveHttps(raw: string, base?: string): string | undefined {
   }
 }
 
+function lastSentence(text: string): string {
+  return text.replace(/<[^>]*$/, '').split(/(?<=[.!?])\s+|\n+/).pop()?.trim() ?? '';
+}
+
+function firstSentence(text: string): string {
+  return text.split(/(?<=[.!?])(?:\s+|$)|\n+/)[0]?.trim() ?? '';
+}
+
 function contextsFromHtml(html: string, base?: string): LinkContext[] {
   const out: LinkContext[] = [];
   const anchor = /<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi;
@@ -149,10 +162,13 @@ function contextsFromHtml(html: string, base?: string): LinkContext[] {
     const href = match[1] ?? match[2] ?? match[3] ?? '';
     const url = resolveHttps(href, base);
     if (!url) continue;
-    const before = stripTags(html.slice(Math.max(0, match.index - 240), match.index));
-    const after = stripTags(html.slice(anchor.lastIndex, anchor.lastIndex + 240));
+    // Only the anchor's own label and the sentence immediately before/after it can attribute
+    // the job title to this link. A title elsewhere in the description (an earlier sentence or
+    // another posting's caption) is not evidence about this URL.
+    const before = lastSentence(stripTags(html.slice(Math.max(0, match.index - 240), match.index)));
+    const after = firstSentence(stripTags(html.slice(anchor.lastIndex, anchor.lastIndex + 240)));
     const label = stripTags(match[4] ?? '');
-    out.push({ url, context: normWords(`${before} ${label} ${after}`) });
+    out.push({ url, attribution: normWords(`${before} ${label} ${after}`) });
   }
   const plain = stripTags(html);
   out.push(...contextsFromPlainText(plain, base));
@@ -167,11 +183,39 @@ function contextsFromPlainText(text: string, base?: string): LinkContext[] {
     const cleaned = match[0].replace(/[),.;:!?]+$/, '');
     const url = resolveHttps(cleaned, base);
     if (!url) continue;
-    const around = text.slice(Math.max(0, match.index - 180), match.index) + ' ' +
-      text.slice(match.index + match[0].length, match.index + match[0].length + 180);
-    out.push({ url, context: normWords(around) });
+    const before = lastSentence(text.slice(Math.max(0, match.index - 240), match.index));
+    const after = firstSentence(text.slice(match.index + match[0].length, match.index + match[0].length + 240));
+    out.push({ url, attribution: normWords(`${before} ${after}`) });
   }
   return out;
+}
+
+const TITLE_BEFORE = new Set(['for', 'the', 'a', 'an', 'as', 'role', 'job', 'position', 'opening', 'hiring', 'seeking', 'apply', 'view', 'and']);
+const TITLE_AFTER = new Set(['at', 'role', 'job', 'position', 'opening', 'application', 'apply', 'and', 'or', 'with', 'in', 'is', 'for']);
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * The exact title must appear as a complete phrase attributable to the link — not as a substring
+ * of a longer role ("Designer" inside "Product Designer") and not as an unrelated word nearby.
+ */
+function titleAttributed(attribution: string, title: string): boolean {
+  const titleKey = normWords(title);
+  if (!titleKey) return false;
+  const hay = normWords(attribution);
+  if (!hay) return false;
+  const pattern = new RegExp(`(?<![a-z0-9])${escapeRegExp(titleKey)}(?![a-z0-9])`, 'g');
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(hay))) {
+    const before = hay.slice(0, match.index).trim().split(/\s+/).pop() ?? '';
+    const after = hay.slice(match.index + titleKey.length).trim().split(/\s+/)[0] ?? '';
+    if (before && !TITLE_BEFORE.has(before)) continue;
+    if (after && !TITLE_AFTER.has(after)) continue;
+    return true;
+  }
+  return false;
 }
 
 export interface DiscoveredEmployerLink {
@@ -211,9 +255,8 @@ export function discoverEmployerApplicationUrl(
     else contexts.push(...contextsFromPlainText(job.description, base));
   }
 
-  const title = normWords(job.title);
   const byKey = new Map<string, DiscoveredEmployerLink>();
-  for (const { url, context } of contexts) {
+  for (const { url, attribution } of contexts) {
     let parsed: URL;
     try {
       parsed = new URL(url);
@@ -226,7 +269,7 @@ export function discoverEmployerApplicationUrl(
     if (!key) continue;
     if (key === posting(job.url)?.key) continue;
     const slugOk = slugMatchesCompany(parsed, job.company);
-    const titleOk = !!title && context.includes(title);
+    const titleOk = titleAttributed(attribution, job.title);
     const existing = byKey.get(key);
     const verified = slugOk && titleOk;
     const reason = !slugOk
