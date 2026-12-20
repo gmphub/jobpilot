@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-19T23:54:27.271Z",
-  "count": 29,
+  "generatedAt": "2026-12-20T00:54:33.818Z",
+  "count": 30,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 2,
-      "entries": 9
+      "emails": 3,
+      "entries": 11
     },
     {
       "name": "Himalayas",
@@ -460,7 +460,7 @@
       "description": "About mDoc \n mDoc is an AI-enabled digital health social enterprise transforming how people manage their health, particularly women and underserved populations across Africa. Through our integrated, human-supported self-care model, we combine behavioral science, technology, quality improvement, clinical expertise, and community-based engagement to help people take greater ownership of their health, adopt healthier behaviors, and connect to appropriate care.\n Our phygital ecosystem includes CompleteHealth™, our AI- and human-enabled self-care platform; Kem™, our AI-powered conversational health companion; ™, our health facility navigation platform; NudgeHubs™, our community-based engagement model; and MQN™, our tele-education platform.\n We are advancing the science and practice of AI-enabled self-care through real-world implementation, rigorous evaluation, continuous quality improvement, and innovation. Our work creates opportunities to generate important evidence on the effectiveness, safety, equity, scalability, and sustainability of digital health interventions, as well as the methodologies required to develop and optimize them in complex, resource-constrained environments.\n Role Overview \n The Manager, Research and Learning will provide strategic, scientific, analytical, and operational leadership for mDoc's research, evidence generation, quality improvement, and organizational learning agenda.\n This role is responsible for transforming mDoc's complex, real-world implementation experience into rigorous scientific evidence, peer-reviewed publications, actionable insights, and continuous improvements in our products, services, and delivery models.These models will inform global efforts at improving population health.\n You will lead the development and execution of a coherent research and publication strategy, identifying high-value research questions, designing rigorous studies, coordinating multidisciplinary teams, and ensuring the timely production and dissemination of high-quality scientific and knowledge products.\n You will serve as the central orchestrator of mDoc's research and evidence-generation efforts, working across clinical, coaching, AI/ML, engineering, product, data, implementation, and communications teams to integrate diverse contributions into compelling, credible, and accessible scientific outputs. You will bring the technical fluency, analytical rigor, scientific judgment, business acumen, and execution discipline required to drive this work from conception through publication and dissemination.\n You will serve as a key steward of evidence-informed practice across mDoc, ensuring that relevant scientific knowledge both from external research and mDoc's own real-world experience actively shapes the design, delivery, evaluation, and continuous improvement of our AI-enabled self-care solutions. You will be expected to anticipate evidence needs, proactively engage functional teams, and translate research into practical recommendations rather than waiting for requests or limiting research to retrospective analysis. You will also lead the coordination and effective functioning of mDoc's Scientific Advisory Committee, manage academic and research partnerships, and strengthen the organization's research governance, methodological capabilities, and scientific credibility.\n This is not simply a research coordination or monitoring and evaluation role. We are looking for a scientifically rigorous, intellectually curious, technically fluent leader and owner who can identify important research opportunities, drive multidisciplinary execution, challenge assumptions, and consistently translate complex work into high-quality scientific outputs and organizational continuous experimentation and learning.\n Key Responsibilities \n \n• Design, implement and maintain the MEL framework, including theory of change, indicators, data collection plans and learning agenda.\n\n• Coordinate research partners, academic institutions and evaluat",
       "remoteScope": "worldwide",
       "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
-      "score": 73,
+      "score": 70,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "AI-assisted learning",
@@ -538,7 +538,7 @@
         "engineer",
         "digital nomad"
       ],
-      "description": "About us\nNinjaOne unifies IT to simplify work for nearly 40,000 customers in 140+ countries\n\nThe NinjaOne Unified IT Operations Platform delivers endpoint management, autonomous patching, backup, and remote access in a single console to improve efficiency, increase resilience, and reduce spend. By automating IT and managing all endpoints, organizations give employees a great technology experience at work.\n\nNinjaOne is obsessed with customer success and has retained a 98% customer satisfaction score for more than 5 years.\n\nAbout the Role\n\nIn this role, you will help design, build, and run a shared AI platform, so engineering teams can spend their time building useful AI workflows instead of rebuilding the same foundations. You will play a critical role in improving delivery speed, release quality, and trust in AI-assisted engineering across NinjaOne. We track progress through usage, cost, and quality measures, including a weekly scorecard of pull requests opened by AI agents.\nLocation - We are flexible on remote working from home if you are located in the USA and reside in one of the following states: CA, CO, CT, FL, GA, *IL, KS, MA, MD, ME, NJ, NC, NY, OH, OR, TN, TX, VA, and WA. We have physical offices in Austin, TX and Tampa, FL if you prefer a hybrid option.\n**Onsite interviews may be required for this role.\n\nWhat you'll do\n- Shared AI runtime and foundations: The skills, rules, tools, and MCP servers every repo uses, plus RAG and retrieval pipelines. You'll also own context-window management (truncation, summarization, and handing state off to disk between steps), so agents stay accurate and don't suffer from context rot or tool overload.\n- Development sandboxes: Isolated, short-lived environments where agents can do real work without putting anything else at risk.\n- Safety by design: Isolation, cost limits, controlled network access, secrets protection, and defenses against malicious input such as prompt injection. These are built in from the start, not added later.\n- Measurement, evals, and trust: Usage and cost telemetry, a weekly scorecard of pull requests opened by AI agents, and an eval platform that shows whether agent outcomes can be trusted.\n- Support for internal teams: SDKs, APIs, CLIs, templates, and documentation, plus an onboarding kit and a clear contribution path, so teams can ship quickly and safely.\n- Contribution model: Review changes from engineers across NinjaOne who extend the platform, coach them on the platform's patterns, and set clear standards so it stays reliable as more teams build on it.\n- Running what you build: Monitor the platform, respond when it breaks, and keep it dependable for the teams that rely on it.\n- Design and decision-making: Write clear design documents and arch\n\nPlease mention the word **SPOTLESS** and tag RMy40Mi4xNTcuOTM= when applying to show you read the job post completely (#RMy40Mi4xNTcuOTM=). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
+      "description": "About us\nNinjaOne unifies IT to simplify work for nearly 40,000 customers in 140+ countries\n\nThe NinjaOne Unified IT Operations Platform delivers endpoint management, autonomous patching, backup, and remote access in a single console to improve efficiency, increase resilience, and reduce spend. By automating IT and managing all endpoints, organizations give employees a great technology experience at work.\n\nNinjaOne is obsessed with customer success and has retained a 98% customer satisfaction score for more than 5 years.\n\nAbout the Role\n\nIn this role, you will help design, build, and run a shared AI platform, so engineering teams can spend their time building useful AI workflows instead of rebuilding the same foundations. You will play a critical role in improving delivery speed, release quality, and trust in AI-assisted engineering across NinjaOne. We track progress through usage, cost, and quality measures, including a weekly scorecard of pull requests opened by AI agents.\nLocation - We are flexible on remote working from home if you are located in the USA and reside in one of the following states: CA, CO, CT, FL, GA, *IL, KS, MA, MD, ME, NJ, NC, NY, OH, OR, TN, TX, VA, and WA. We have physical offices in Austin, TX and Tampa, FL if you prefer a hybrid option.\n**Onsite interviews may be required for this role.\n\nWhat you'll do\n- Shared AI runtime and foundations: The skills, rules, tools, and MCP servers every repo uses, plus RAG and retrieval pipelines. You'll also own context-window management (truncation, summarization, and handing state off to disk between steps), so agents stay accurate and don't suffer from context rot or tool overload.\n- Development sandboxes: Isolated, short-lived environments where agents can do real work without putting anything else at risk.\n- Safety by design: Isolation, cost limits, controlled network access, secrets protection, and defenses against malicious input such as prompt injection. These are built in from the start, not added later.\n- Measurement, evals, and trust: Usage and cost telemetry, a weekly scorecard of pull requests opened by AI agents, and an eval platform that shows whether agent outcomes can be trusted.\n- Support for internal teams: SDKs, APIs, CLIs, templates, and documentation, plus an onboarding kit and a clear contribution path, so teams can ship quickly and safely.\n- Contribution model: Review changes from engineers across NinjaOne who extend the platform, coach them on the platform's patterns, and set clear standards so it stays reliable as more teams build on it.\n- Running what you build: Monitor the platform, respond when it breaks, and keep it dependable for the teams that rely on it.\n- Design and decision-making: Write clear design documents and arch\n\nPlease mention the word **SPOTLESS** and tag RNTIuMjQwLjE4My41OQ== when applying to show you read the job post completely (#RNTIuMjQwLjE4My41OQ==). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
       "remoteScope": "onsite",
       "remoteEvidence": "Hybrid",
       "score": 66,
@@ -559,7 +559,7 @@
       "company": "Remote Hunter",
       "location": "United States",
       "url": "https://www.linkedin.com/jobs/view/4502942564",
-      "postedAt": "2026-12-19T22:35:55.000Z",
+      "postedAt": "2026-12-20T00:35:56.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -786,7 +786,7 @@
       "company": "OCHIN, Inc.",
       "location": "United States",
       "url": "https://www.linkedin.com/jobs/view/4504182937",
-      "postedAt": "2026-12-19T22:35:55.000Z",
+      "postedAt": "2026-12-20T00:35:56.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -799,6 +799,29 @@
         "AI-assisted learning",
         "training",
         "design"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4486562674",
+      "source": "LinkedIn alert",
+      "title": "Learning & Education Specialist",
+      "company": "Anthropic",
+      "location": "San Francisco, CA (Hybrid)",
+      "url": "https://www.linkedin.com/jobs/view/4486562674",
+      "postedAt": "2026-12-20T00:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Learning & Education Specialist at Anthropic in San Francisco, CA (Hybrid). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "onsite",
+      "remoteEvidence": "Hybrid",
+      "score": 57,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning",
+        "education"
       ],
       "missingKeywords": []
     },
