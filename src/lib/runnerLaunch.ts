@@ -19,11 +19,112 @@ export function runnerLaunchUrl(jobId: string): string {
   return `jobpilot-runner://apply?job=${encodeURIComponent(jobId)}`;
 }
 
-export function launchRunner(jobId: string): void {
+export interface RunnerLaunchResult {
+  ok: boolean;
+  url: string;
+  reason?: string;
+}
+
+export function launchRunner(jobId: string): RunnerLaunchResult {
   const url = runnerLaunchUrl(jobId);
+  if (!jobId.trim()) return { ok: false, url, reason: 'The job id is missing; the runner was not launched.' };
+  if (typeof window === 'undefined') return { ok: false, url, reason: 'The runner can only launch from the JobPilot page.' };
+  if (window.top !== window.self)
+    return { ok: false, url, reason: 'The runner can only launch from the top-level JobPilot tab.' };
   if (window.__jobPilotRunnerLaunches) {
     window.__jobPilotRunnerLaunches.push(url);
-    return;
+    return { ok: true, url };
   }
   window.location.href = url;
+  return { ok: true, url };
+}
+
+export type RunnerAvailabilityCode =
+  | 'ready'
+  | 'missing-employer-url'
+  | 'unsupported-employer-url'
+  | 'missing-cv'
+  | 'selection-blocked'
+  | 'unsupported-context';
+
+export interface RunnerAvailabilityInput {
+  /** True when the runner is attached to this page (`window.jobPilotSend` exists). */
+  connected: boolean;
+  /** True when the Apply card's button opens the original listing to find a direct link. */
+  needsEmployerUrl: boolean;
+  /** True when the resolved destination is a canonical HTTPS ATS URL accepted by `posting()`. */
+  verifiableTarget: boolean;
+  cvReady: boolean;
+  selectionReason?: string;
+  /** False inside an iframe or worker-less embedding that must not launch the local scheme. */
+  topLevel?: boolean;
+}
+
+export interface RunnerAvailability {
+  code: RunnerAvailabilityCode;
+  available: boolean;
+  action: 'send' | 'launch' | 'find-link' | 'blocked';
+  detail: string;
+}
+
+/**
+ * Explicit answer to "can the runner start for this job, and if not, why?".
+ *
+ * The Apply card used to disable its button with a single generic line. Every blocker now names
+ * itself so the owner knows whether to add an employer URL, pick an active CV, or fix the draft.
+ */
+export function runnerAvailability(input: RunnerAvailabilityInput): RunnerAvailability {
+  if (input.needsEmployerUrl) {
+    return {
+      code: 'missing-employer-url',
+      available: false,
+      action: 'find-link',
+      detail: 'No verified employer application destination yet. Open the original listing and save its direct HTTPS ATS URL.'
+    };
+  }
+  if (!input.verifiableTarget) {
+    return {
+      code: 'unsupported-employer-url',
+      available: false,
+      action: 'find-link',
+      detail: 'The application destination is not a supported HTTPS ATS URL. Save a LinkedIn, Lever, Greenhouse, Ashby or Veriff link.'
+    };
+  }
+  if (!input.cvReady) {
+    return {
+      code: 'missing-cv',
+      available: false,
+      action: 'blocked',
+      detail: 'An active PDF CV is required before the runner can start.'
+    };
+  }
+  if (input.selectionReason) {
+    return {
+      code: 'selection-blocked',
+      available: false,
+      action: 'blocked',
+      detail: input.selectionReason
+    };
+  }
+  if (input.topLevel === false) {
+    return {
+      code: 'unsupported-context',
+      available: false,
+      action: 'blocked',
+      detail: 'The runner can only launch from the top-level JobPilot tab.'
+    };
+  }
+  return input.connected
+    ? {
+        code: 'ready',
+        available: true,
+        action: 'send',
+        detail: 'The runner is connected. Apply fills the form and still stops before Submit.'
+      }
+    : {
+        code: 'ready',
+        available: true,
+        action: 'launch',
+        detail: 'The runner opens in your Edge window.'
+      };
 }

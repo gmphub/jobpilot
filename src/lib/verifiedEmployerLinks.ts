@@ -1,4 +1,5 @@
 import type { Job } from '../types';
+import { posting } from './posting';
 
 /**
  * Explicitly verified source-to-employer mappings.
@@ -45,4 +46,238 @@ export function verifiedEmployerApplicationUrl(
     job.company.trim().toLowerCase() !== match.company.toLowerCase()
   ) return undefined;
   return match.applyUrl;
+}
+
+/** Text used only for conservative identity comparisons: lowercase, ASCII letters/digits, single spaces. */
+function normWords(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function compact(value: string): string {
+  return normWords(value).replace(/\s+/g, '');
+}
+
+const GENERIC_SLUGS = new Set(['jobs', 'job', 'careers', 'career', 'apply', 'board', 'boards', 'www', 'en', 'us', 'uk']);
+
+/**
+ * Canonical direct ATS hosts only. Branded wrappers such as veriff.com cannot be verified from
+ * arbitrary description HTML without loading the page, so they stay in the exact registry above.
+ */
+function canonicalAtsSite(url: URL): 'greenhouse' | 'lever' | 'ashby' | undefined {
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname.replace(/\/$/, '');
+  const clean = url.protocol === 'https:' && !url.username && !url.password && !url.port;
+  if (!clean) return undefined;
+  if (
+    /^(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io$/.test(host) &&
+    /^\/[\w.-]+\/jobs\/\d+$/.test(path)
+  ) return 'greenhouse';
+  if (/^jobs(?:\.eu)?\.lever\.co$/.test(host) && /^\/[\w.-]+\/[\w-]+(?:\/apply)?$/.test(path))
+    return 'lever';
+  if (host === 'jobs.ashbyhq.com' && /^\/[\w.-]+\/[\w-]+(?:\/application)?$/.test(path))
+    return 'ashby';
+  return undefined;
+}
+
+/**
+ * A candidate URL is attributable to this employer only when the first path segment is the
+ * employer's own slug on the canonical ATS host. Guessing from a title or a search URL is never
+ * allowed, and generic slugs (`jobs`, `careers`, `apply`) are rejected.
+ */
+function slugMatchesCompany(url: URL, company: string): boolean {
+  const slug = decodeURIComponent(url.pathname.split('/').filter(Boolean)[0] ?? '').toLowerCase();
+  const slugKey = compact(slug);
+  const companyKey = compact(company);
+  if (!slugKey || !companyKey || slugKey.length < 3 || GENERIC_SLUGS.has(slugKey)) return false;
+  return (
+    companyKey === slugKey ||
+    (slugKey.length >= 4 && companyKey.startsWith(slugKey)) ||
+    (companyKey.length >= 4 && slugKey.startsWith(companyKey))
+  );
+}
+
+interface LinkContext {
+  url: string;
+  context: string;
+}
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  nbsp: ' '
+};
+
+function stripTags(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (entity, body: string) => {
+      if (body[0] === '#') {
+        const code = body[1]?.toLowerCase() === 'x' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+        return Number.isFinite(code) && code > 31 && code < 0x3000 ? String.fromCodePoint(code) : ' ';
+      }
+      return NAMED_ENTITIES[body.toLowerCase()] ?? entity;
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function resolveHttps(raw: string, base?: string): string | undefined {
+  const value = raw.trim().replace(/&amp;/gi, '&');
+  if (!value) return undefined;
+  try {
+    const parsed = new URL(value, base);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return undefined;
+    return parsed.href;
+  } catch {
+    return undefined;
+  }
+}
+
+function contextsFromHtml(html: string, base?: string): LinkContext[] {
+  const out: LinkContext[] = [];
+  const anchor = /<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = anchor.exec(html))) {
+    const href = match[1] ?? match[2] ?? match[3] ?? '';
+    const url = resolveHttps(href, base);
+    if (!url) continue;
+    const before = stripTags(html.slice(Math.max(0, match.index - 240), match.index));
+    const after = stripTags(html.slice(anchor.lastIndex, anchor.lastIndex + 240));
+    const label = stripTags(match[4] ?? '');
+    out.push({ url, context: normWords(`${before} ${label} ${after}`) });
+  }
+  const plain = stripTags(html);
+  out.push(...contextsFromPlainText(plain, base));
+  return out;
+}
+
+function contextsFromPlainText(text: string, base?: string): LinkContext[] {
+  const out: LinkContext[] = [];
+  const urlPattern = /https?:\/\/[^\s<>"'`]+/gi;
+  let match: RegExpExecArray | null;
+  while ((match = urlPattern.exec(text))) {
+    const cleaned = match[0].replace(/[),.;:!?]+$/, '');
+    const url = resolveHttps(cleaned, base);
+    if (!url) continue;
+    const around = text.slice(Math.max(0, match.index - 180), match.index) + ' ' +
+      text.slice(match.index + match[0].length, match.index + match[0].length + 180);
+    out.push({ url, context: normWords(around) });
+  }
+  return out;
+}
+
+export interface DiscoveredEmployerLink {
+  url: string;
+  key: string;
+  verified: boolean;
+  reason: string;
+}
+
+export interface EmployerLinkDiscovery {
+  url?: string;
+  candidates: DiscoveredEmployerLink[];
+  reason: string;
+}
+
+/**
+ * Conservative employer-link discovery from the job's own description (or supplied source HTML).
+ *
+ * Accepted only when ALL of these hold:
+ * - the URL is absolute HTTPS with no credentials/port and passes the canonical ATS allowlist;
+ * - its first path segment is the employer's own ATS slug (never a guessed or generic slug);
+ * - the link's own anchor text or nearby description text names the exact job title.
+ *
+ * If zero or more than one distinct posting survives, nothing is returned: the owner supplies the
+ * direct URL instead of the app guessing.
+ */
+export function discoverEmployerApplicationUrl(
+  job: Pick<Job, 'id' | 'source' | 'url' | 'title' | 'company' | 'externalId' | 'description'>,
+  source?: { html?: string; text?: string }
+): EmployerLinkDiscovery {
+  const base = resolveHttps(job.url);
+  const contexts: LinkContext[] = [];
+  if (source?.html) contexts.push(...contextsFromHtml(source.html, base));
+  else if (source?.text) contexts.push(...contextsFromPlainText(source.text, base));
+  else if (job.description) {
+    if (/<[a-z][\s\S]*>/i.test(job.description)) contexts.push(...contextsFromHtml(job.description, base));
+    else contexts.push(...contextsFromPlainText(job.description, base));
+  }
+
+  const title = normWords(job.title);
+  const byKey = new Map<string, DiscoveredEmployerLink>();
+  for (const { url, context } of contexts) {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      continue;
+    }
+    const site = canonicalAtsSite(parsed);
+    if (!site) continue;
+    const key = posting(url)?.key;
+    if (!key) continue;
+    if (key === posting(job.url)?.key) continue;
+    const slugOk = slugMatchesCompany(parsed, job.company);
+    const titleOk = !!title && context.includes(title);
+    const existing = byKey.get(key);
+    const verified = slugOk && titleOk;
+    const reason = !slugOk
+      ? `ATS slug does not match employer “${job.company}”.`
+      : !titleOk
+        ? 'Link text or nearby description does not name this job title.'
+        : 'Canonical ATS link matches employer slug and job title.';
+    if (!existing || (verified && !existing.verified)) {
+      byKey.set(key, { url, key, verified, reason });
+    }
+  }
+  const candidates = [...byKey.values()];
+  const verified = candidates.filter((item) => item.verified);
+  if (verified.length === 1) {
+    return { url: verified[0].url, candidates, reason: verified[0].reason };
+  }
+  if (verified.length > 1) {
+    return {
+      candidates,
+      reason: 'Several employer application links matched; open the listing and save the exact one instead of guessing.'
+    };
+  }
+  return {
+    candidates,
+    reason: candidates.length === 1
+      ? candidates[0].reason
+      : candidates.length
+        ? 'An ATS link was present but could not be verified against this employer and job title.'
+        : 'No verified direct employer application link was found in the listing text.'
+  };
+}
+
+/** Discovery applied to the job's own description only. */
+export function discoveredEmployerApplicationUrl(
+  job: Pick<Job, 'id' | 'source' | 'url' | 'title' | 'company' | 'externalId' | 'description'>
+): string | undefined {
+  return discoverEmployerApplicationUrl(job).url;
+}
+
+/**
+ * Resolve the destination Apply uses for a job: owner-supplied URL first, then the exact verified
+ * registry, then safe discovery from the listing description, then the original source URL.
+ * The original listing URL (`job.url`) is never rewritten.
+ */
+export function employerApplicationTargetUrl(
+  job: Pick<Job, 'id' | 'source' | 'url' | 'title' | 'company' | 'applyUrl' | 'externalId' | 'description'>
+): string {
+  return (
+    job.applyUrl?.trim() ||
+    verifiedEmployerApplicationUrl(job) ||
+    discoveredEmployerApplicationUrl(job) ||
+    job.url
+  );
 }

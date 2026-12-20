@@ -1,12 +1,13 @@
 import { resolveWwr, employerMatches } from './wwr.mts';
 import { fillVeriff } from './veriff.mts';
-import { chromium, type Page, type Locator, type Frame } from 'playwright';
+import { type Page, type Locator, type Frame } from 'playwright';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { posting } from '../src/lib/posting';
+import { atsLabel, detectATSFromPage } from '../src/lib/applicationAssistant';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
@@ -17,7 +18,7 @@ import { fieldsFromProfile } from './input.mts';
 import { autofillReportProblem, type AutofillReport } from './autofillReport.mts';
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
-import { attachToBrowser, JOBPILOT_HOME } from './launcher.mts';
+import { attachToBrowser, JOBPILOT_HOME, launchPersistentRunnerContext, withTimeout } from './launcher.mts';
 
 const home = JOBPILOT_HOME;
 const uuid = /^[a-f0-9-]{36}$/;
@@ -229,7 +230,7 @@ export async function submitSelected(
   s: Selection,
   directory: string,
   stillSelected: () => Promise<boolean>,
-  limits: { preparation: number; confirmation: number; autoSubmit?: boolean; humanWait?: number } = {
+  limits: { preparation: number; confirmation: number; autoSubmit?: boolean; humanWait?: number; challengeWait?: number } = {
     preparation: 600_000,
     confirmation: 30_000
   },
@@ -237,6 +238,7 @@ export async function submitSelected(
 ): Promise<Receipt> {
   // Default: supervised. The runner fills and checks everything, then stops at the final button and the
   // OWNER clicks it. Automatic clicking exists only behind an explicit opt-in.
+  const challengeWait = limits.challengeWait ?? 30_000;
   const source = posting(s.url);
   const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
   if (
@@ -279,6 +281,14 @@ export async function submitSelected(
   let attempted = false;
   try {
     await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    // Page-based ATS evidence: a branded/custom careers URL can render a different embedded ATS.
+    // If the rendered page clearly embeds another supported vendor, stop rather than filling the
+    // wrong system; absence of embedded signals is fine and never blocks.
+    const renderedAts = detectATSFromPage({ url: page.url(), html: await page.content().catch(() => '') });
+    if (renderedAts !== 'generic' && renderedAts !== target.site && target.site !== 'linkedin')
+      return blocked(
+        `The page loads a different applicant system (${atsLabel(renderedAts)}) than the verified destination. Nothing sent.`
+      );
     const deadline = Date.now() + limits.preparation;
     const advanced = new Set<string>();
     let opened = false;
@@ -290,6 +300,7 @@ export async function submitSelected(
     let resumeStep = '';
     let resumeStepSince = 0;
     const unansweredQuestions = new Set<string>();
+    let challengeSince: number | undefined;
     const sameJob = () => posting(page.url())?.key === target.key;
     while (!page.isClosed() && Date.now() < deadline) {
       await page.waitForTimeout(500);
@@ -326,8 +337,21 @@ export async function submitSelected(
         !(await scope
           .locator('textarea[name="g-recaptcha-response"],input[name="cf-turnstile-response"]')
           .evaluateAll((els: Element[]) => els.some((el: Element) => !!(el as HTMLInputElement).value)))
-      )
+      ) {
+        // A bot check is on screen: give the human a bounded window to solve it, then
+        // report it explicitly instead of silently burning the preparation deadline.
+        challengeSince ??= Date.now();
+        if (Date.now() - challengeSince > challengeWait)
+          return blocked('Bot check (CAPTCHA/Turnstile) is waiting for human verification. Solve it in the browser window, then retry. Nothing sent.');
         continue;
+      }
+      if (/just a moment|checking your browser|verify you are human|unusual traffic/i.test(formText)) {
+        challengeSince ??= Date.now();
+        if (Date.now() - challengeSince > challengeWait)
+          return blocked('The employer page is showing a bot-check/security interstitial. Complete it in the browser window, then retry. Nothing sent.');
+        continue;
+      }
+      challengeSince = undefined;
       if (linkedIn && formText.includes('contact info')) {
         const email = scope.getByRole('combobox', { name: /email address/i });
         if (
@@ -721,17 +745,23 @@ export async function connectDesk(desk: Page, directory: string) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   let active: string | undefined;
   const valid = (frame: import('playwright').Frame) => frame === desk.mainFrame() && frame.url().startsWith(home);
-  await desk.exposeBinding('jobPilotReceipt', ({ frame }, id: string) => {
-    if (!valid(frame) || !uuid.test(id)) return null;
-    try {
-      const receipt = JSON.parse(readFileSync(join(directory, id + '.json'), 'utf8'));
-      // While a send is running only progress may be read; an outcome is returned by the send itself.
-      return active === id && receipt.result !== 'ready' ? null : receipt;
-    } catch {
-      return null;
-    }
-  });
-  await desk.exposeBinding('__sendOne', async ({ frame }, s: Selection) => {
+  const bindingTimeout = 10_000;
+  await withTimeout(
+    desk.exposeBinding('jobPilotReceipt', ({ frame }, id: string) => {
+      if (!valid(frame) || !uuid.test(id)) return null;
+      try {
+        const receipt = JSON.parse(readFileSync(join(directory, id + '.json'), 'utf8'));
+        // While a send is running only progress may be read; an outcome is returned by the send itself.
+        return active === id && receipt.result !== 'ready' ? null : receipt;
+      } catch {
+        return null;
+      }
+    }),
+    bindingTimeout,
+    'Connecting the JobPilot desk receipt bridge timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
+  );
+  await withTimeout(
+    desk.exposeBinding('__sendOne', async ({ frame }, s: Selection) => {
     if (
       !valid(frame) ||
       !uuid.test(s.id) ||
@@ -776,8 +806,12 @@ export async function connectDesk(desk: Page, directory: string) {
     } finally {
       active = undefined;
     }
-  });
-  await desk.addInitScript((supervised: boolean) => {
+    }),
+    bindingTimeout,
+    'Connecting the JobPilot send bridge timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
+  );
+  await withTimeout(
+    desk.addInitScript((supervised: boolean) => {
     if (window !== window.top || !location.href.startsWith('https://gmphub.github.io/jobpilot/')) return;
     window.jobPilotSupervised = supervised;
     const w = window as Window & { __sendOne?: (s: Selection) => Promise<Receipt> };
@@ -803,7 +837,10 @@ export async function connectDesk(desk: Page, directory: string) {
       allowed = undefined;
       return send(s);
     };
-  }, process.env.JOBPILOT_AUTO_SUBMIT !== '1');
+    }, process.env.JOBPILOT_AUTO_SUBMIT !== '1'),
+    bindingTimeout,
+    'Installing the JobPilot desk guard timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
+  );
 }
 
 /**
@@ -831,7 +868,7 @@ export async function start() {
   if (attached) {
     const { desk, port, reused } = attached;
     await connectDesk(desk, join(profile, 'jobpilot-receipts'));
-    await desk.goto(home, { waitUntil: 'domcontentloaded' });
+    await desk.goto(home, { waitUntil: 'domcontentloaded', timeout: 20_000 });
     await announce(desk, false);
     await desk.bringToFront();
     console.log(
@@ -842,14 +879,10 @@ export async function start() {
     console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
     return;
   }
-  const context = await chromium.launchPersistentContext(profile, {
-    channel: 'msedge',
-    headless: false,
-    viewport: null
-  });
+  const context = await launchPersistentRunnerContext(profile);
   const desk = await context.newPage();
   await connectDesk(desk, join(profile, 'jobpilot-receipts'));
-  await desk.goto(home, { waitUntil: 'domcontentloaded' });
+  await desk.goto(home, { waitUntil: 'domcontentloaded', timeout: 20_000 });
   await announce(desk, true);
   for (const blank of context.pages()) if (blank !== desk && blank.url() === 'about:blank') await blank.close();
   await desk.bringToFront();

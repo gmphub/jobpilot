@@ -3,7 +3,8 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
-import { attachToBrowser, cdpEndpoint, cdpPort, launchArgs, launchCommand, portIsOpen, profileDir } from '../runner/launcher.mts';
+import { attachToBrowser, cdpEndpoint, cdpPort, chooseDeskContext, endpointIsOpen, launchArgs, launchCommand, portIsOpen, profileDir, withTimeout } from '../runner/launcher.mts';
+import type { BrowserContext, Page } from 'playwright';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
@@ -246,7 +247,55 @@ assert.equal(profileDir(), '/tmp/jobpilot-laucher-profile');
 process.env.JOBPILOT_BROWSER_PATH = '/tmp/not-a-real-browser';
 assert.equal(launchCommand(), '/tmp/not-a-real-browser ' + launchArgs().join(' '), 'the dry run prints the real command');
 assert.equal(await portIsOpen(1), false, 'a closed port is reported closed, so the runner falls back');
+assert.equal(await endpointIsOpen('http://127.0.0.1:1'), false, 'a closed endpoint is not reachable');
 assert.equal(await attachToBrowser('http://127.0.0.1:1'), undefined, 'no browser: the caller launches its own');
+
+// Attached mode picks the context that owns the JobPilot tab, not blindly contexts()[0].
+const fakeContext = (urls: string[]) => {
+  const context = { pages: () => pages } as unknown as BrowserContext;
+  const pages = urls.map((url) => ({ url: () => url, context: () => context }) as unknown as Page);
+  return context;
+};
+const emptyCtx = fakeContext([]);
+const blankCtx = fakeContext(['about:blank']);
+const jobPilotCtx = fakeContext(['about:blank', 'https://gmphub.github.io/jobpilot/apply/x']);
+const picked = chooseDeskContext([emptyCtx, blankCtx, jobPilotCtx]);
+assert.equal(picked?.context, jobPilotCtx, 'the context owning the JobPilot tab wins over contexts()[0]');
+assert.equal(picked?.existing?.url(), 'https://gmphub.github.io/jobpilot/apply/x');
+const pickedNonEmpty = chooseDeskContext([emptyCtx, blankCtx]);
+assert.equal(pickedNonEmpty?.context, blankCtx, 'with no JobPilot tab, a context with a real page is preferred');
+assert.equal(chooseDeskContext([]), undefined, 'no contexts means no window to attach to');
+
+// Bounded waits: a stalled browser promise rejects with its explicit message instead of hanging.
+assert.equal(await withTimeout(Promise.resolve('ok'), 100, 'never'), 'ok', 'withTimeout passes through a normal result');
+const timeoutStarted = Date.now();
+await assert.rejects(
+  () => withTimeout(new Promise(() => {}), 50, 'bounded wait expired'),
+  /bounded wait expired/,
+  'withTimeout rejects with the caller message'
+);
+assert.ok(Date.now() - timeoutStarted < 1000, 'withTimeout respects its deadline');
+
+// A reachable port that never completes the CDP handshake fails explicitly and bounded instead of
+// returning undefined (which used to trigger a second browser launch on the same profile).
+const silentSockets: import('node:net').Socket[] = [];
+const silentServer = createServer((socket) => silentSockets.push(socket));
+await new Promise<void>((done) => silentServer.listen(0, '127.0.0.1', done));
+const silentPort = (silentServer.address() as { port: number }).port;
+const silentEndpoint = `http://127.0.0.1:${silentPort}`;
+try {
+  assert.equal(await endpointIsOpen(silentEndpoint), true, 'the silent endpoint accepts TCP connections');
+  const startedAt = Date.now();
+  await assert.rejects(
+    () => attachToBrowser(silentEndpoint, { timeoutMs: 250 }),
+    /listening but did not accept the runner within 250ms/,
+    'a reachable but non-CDP endpoint reports an explicit bounded error'
+  );
+  assert.ok(Date.now() - startedAt < 3000, 'the CDP attach timeout is bounded');
+} finally {
+  for (const socket of silentSockets) socket.destroy();
+  await new Promise<void>((done) => silentServer.close(() => done()));
+}
 for (const key of launcherKeys) {
   const value = launcherEnv[key];
   if (value === undefined) delete process.env[key];

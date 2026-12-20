@@ -7,9 +7,11 @@
  * itself marks it as automation-controlled, which is why Google refuses to sign in there, and a
  * second launch of the same profile fails outright while the owner's window is open.
  *
- * When nothing is listening on the port, `attachToBrowser` returns undefined and the caller falls
- * back to `chromium.launchPersistentContext` exactly as before, so CI tests and the automatic mode
- * never change behaviour.
+ * When nothing is listening on the port, `attachToBrowser` returns undefined and the caller may
+ * open its own window (bounded in `launchPersistentRunnerContext`). Once a port answers, every
+ * attach failure throws an explicit error instead of returning undefined, so a caller never tries
+ * to open a second browser on the same profile. `attachToBrowser` is bounded throughout and picks
+ * the context that actually owns the JobPilot tab.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { connect } from 'node:net';
@@ -174,39 +176,182 @@ export interface AttachedDesk {
   port: number;
 }
 
+const DEFAULT_ATTACH_TIMEOUT_MS = 5000;
+const DEFAULT_PAGE_TIMEOUT_MS = 8000;
+const DEFAULT_CONTEXT_WAIT_MS = 3000;
+
+export interface AttachOptions {
+  /** How long to wait for the CDP handshake before reporting an explicit blocker. */
+  timeoutMs?: number;
+  /** How long to wait for a new tab in an attached window. */
+  pageTimeoutMs?: number;
+  /** How long to wait for a just-opened browser to expose its first window. */
+  contextWaitMs?: number;
+}
+
+/** Bound any browser call so a stalled CDP target reports an error instead of hanging forever. */
+export async function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** True when the CDP endpoint's TCP port answers, honouring an explicit host as well as a port. */
+export async function endpointIsOpen(endpoint: string = cdpEndpoint()): Promise<boolean> {
+  try {
+    const url = new URL(endpoint);
+    const port =
+      Number.parseInt(url.port, 10) ||
+      (url.protocol === 'https:' || url.protocol === 'wss:' ? 443 : 80);
+    return await portIsOpen(port, url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Pick the window that owns the JobPilot tab.
+ *
+ * An attached browser can expose more than one context (for example an extra Edge window or an
+ * incognito window). `contexts()[0]` is not necessarily the context that owns the JobPilot tab, so
+ * prefer the context of the open JobPilot tab and otherwise the first context with a real page.
+ */
+export function chooseDeskContext(
+  contexts: BrowserContext[],
+  home: string = JOBPILOT_HOME
+): { context: BrowserContext; existing?: Page } | undefined {
+  for (const open of contexts) {
+    const existing = open.pages().find((page) => page.url().startsWith(home));
+    if (existing) return { context: existing.context(), existing };
+  }
+  const context = contexts.find((open) => open.pages().length > 0) ?? contexts[0];
+  return context ? { context } : undefined;
+}
+
 /**
  * Attach to a browser that is already running with a debugging port.
  *
- * Returns undefined when nothing is listening there (the caller launches its own browser as before).
- * Throws one clear line when the browser is there but has no window to work in, which is a state the
- * owner has to resolve and which must never surface as a stack trace.
+ * Returns undefined only when nothing is listening at the endpoint (the caller may then open its
+ * own window). Once a port answers, every failure is an explicit error: returning undefined here
+ * would make the caller launch a second browser on the same profile, which hangs or fails on the
+ * profile lock. Every await is bounded and the context is chosen by the JobPilot tab it owns.
  */
-export async function attachToBrowser(endpoint: string = cdpEndpoint()): Promise<AttachedDesk | undefined> {
+export async function attachToBrowser(
+  endpoint: string = cdpEndpoint(),
+  options: AttachOptions = {}
+): Promise<AttachedDesk | undefined> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_ATTACH_TIMEOUT_MS;
+  const pageTimeoutMs = options.pageTimeoutMs ?? DEFAULT_PAGE_TIMEOUT_MS;
+  const contextWaitMs = options.contextWaitMs ?? DEFAULT_CONTEXT_WAIT_MS;
+  if (!(await endpointIsOpen(endpoint))) return undefined;
+
   let browser: Browser;
   try {
-    browser = await chromium.connectOverCDP(endpoint, { timeout: 5000 });
-  } catch {
-    return undefined;
+    browser = await chromium.connectOverCDP(endpoint, { timeout: timeoutMs });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message.split('\n')[0] : String(error);
+    throw new Error(
+      `The browser on ${endpoint} is listening but did not accept the runner within ${timeoutMs}ms (${detail}). The runner did not launch a second window on the same profile; close or restart that browser window and retry.`
+    );
   }
-  if (!browser.isConnected()) return undefined;
-  const context = browser.contexts()[0];
-  if (!context)
+  if (!browser.isConnected())
+    throw new Error(
+      `The browser on ${endpoint} accepted the connection and then disconnected before the runner could use it. Nothing was sent; retry once the window is open.`
+    );
+
+  // Right after the debugging port starts listening Edge may not have exposed its first window yet.
+  const until = Date.now() + contextWaitMs;
+  let contexts = browser.contexts();
+  while (!contexts.length && Date.now() < until) {
+    await new Promise((done) => setTimeout(done, 100));
+    contexts = browser.contexts();
+  }
+  if (!contexts.length)
     throw new Error(
       `The browser on ${endpoint} has no open window. Open the JobPilot window again, or stop it and run the runner without it.`
     );
-  const existing = browser
-    .contexts()
-    .flatMap((open) => open.pages())
-    .find((page) => page.url().startsWith(JOBPILOT_HOME));
+
+  const choice = chooseDeskContext(contexts);
+  if (!choice)
+    throw new Error(
+      `The browser on ${endpoint} has no open window. Open the JobPilot window again, or stop it and run the runner without it.`
+    );
+  const { context, existing } = choice;
   let desk = existing;
   if (!desk) {
     try {
-      desk = await context.newPage();
-    } catch {
+      desk = await withTimeout(
+        context.newPage(),
+        pageTimeoutMs,
+        `The browser on ${endpoint} accepted the runner but opened no tab within ${pageTimeoutMs}ms. Close its extra windows and run the runner again.`
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       throw new Error(
-        `The browser on ${endpoint} accepted the runner but opened no tab. Close its extra windows and run the runner again.`
+        message.includes(endpoint)
+          ? message
+          : `The browser on ${endpoint} accepted the runner but opened no tab (${message}). Close its extra windows and run the runner again.`
       );
     }
   }
   return { browser, context, desk, reused: Boolean(existing), port: cdpPort() };
+}
+
+/**
+ * Launch the runner's own browser window when no attachable window is listening.
+ *
+ * Bounded so a locked profile (another Edge window already uses the same profile without a
+ * debugging port) reports a clear error instead of hanging inside launchPersistentContext.
+ */
+export function launchPersistentRunnerContext(
+  profile: string = profileDir(),
+  timeoutMs = 30_000
+): Promise<BrowserContext> {
+  return new Promise<BrowserContext>((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      settled = true;
+      reject(
+        new Error(
+          `The runner could not open its own browser window on ${profile} within ${Math.round(timeoutMs / 1000)}s. Close any browser already using that profile, or start the runner window with runner/start-browser.command, then retry.`
+        )
+      );
+    }, timeoutMs);
+    chromium
+      .launchPersistentContext(profile, {
+        channel: channel(),
+        headless: false,
+        viewport: null
+      })
+      .then(
+        (context) => {
+          if (settled) {
+            void context.close().catch(() => {});
+            return;
+          }
+          settled = true;
+          clearTimeout(timer);
+          resolve(context);
+        },
+        (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          const detail = error instanceof Error ? error.message.split('\n')[0] : String(error);
+          reject(
+            new Error(
+              `The runner could not open its own browser window on ${profile}: ${detail}. Close any browser already using that profile, or start the runner window with runner/start-browser.command, then retry.`
+            )
+          );
+        }
+      );
+  });
 }

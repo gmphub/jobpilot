@@ -14,8 +14,11 @@ You work in **one** window, and one double-click is the whole flow: `runner/jobp
 - No browser listening on the debugging port (9222 by default)? The launcher opens Edge with that
   port on the runner's profile directory (`~/.cache/jobpilot-playwright`) and the JobPilot tab — the
   window to sign in to — and then starts the runner attached to it.
-- A browser already listening (you opened it earlier, or the login autostart below brought it up)?
-  The runner attaches to it straight away.
+- If a browser is already listening on the port, the runner attaches to it. If attaching fails
+  (a stalled CDP handshake or timeout), it reports a bounded explicit error and never launches a
+  second context on the same profile. When nothing listens, the runner opens its own bounded
+  window using the configured channel (`msedge` by default); that own-window launch failure also
+  reports explicitly.
 
 Either way the launcher prints one line naming the mode:
 
@@ -23,8 +26,8 @@ Either way the launcher prints one line naming the mode:
 JobPilot runner: attached to your Edge window on port 9222.
 ```
 
-and if no attachable window could be opened it says `started its own window` and falls back exactly
-as before. Sign in to Google **in that window**. The runner **attaches to it** over CDP instead of
+and if no attachable window could be opened it reports the bounded failure instead of retrying the
+same profile unboundedly. Sign in to Google **in that window**. The runner **attaches to it** over CDP instead of
 launching a browser of its own: it reuses the JobPilot tab you already have open and opens every
 employer form as a new tab in the same window. Google accepts the sign-in because the window was
 never automation-controlled at launch, and a second run never fails on a locked profile.
@@ -46,9 +49,12 @@ you start the runner.
 ### Fallback: the runner launches its own window
 
 With no browser listening on the port — `JOBPILOT_CDP_ENDPOINT` unset and nothing on 9222 — the runner
-falls back to `chromium.launchPersistentContext` with channel `msedge`, exactly as before. Set
-`JOBPILOT_CDP_ENDPOINT=http://host:port` to attach to a browser started elsewhere, and
-`JOBPILOT_CDP_PORT` to change the port the launcher opens (default 9222).
+falls back to a bounded `chromium.launchPersistentContext` using the configured channel
+(`JOBPILOT_BROWSER_CHANNEL`, default `msedge`) instead of reusing an existing same-profile window. An
+attach failure on a reachable port is reported explicitly, never retried as a second persistent launch.
+Set `JOBPILOT_CDP_ENDPOINT=http://host:port` to attach to a browser started elsewhere, and
+`JOBPILOT_CDP_PORT` to change the port the launcher opens (default 9222). Context selection picks the
+context that owns the JobPilot tab rather than assuming the first context.
 
 ## Apply to one selected job (supervised, the default)
 

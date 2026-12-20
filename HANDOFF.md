@@ -490,6 +490,13 @@ Twenty PRs merged to `main` today. Every merge commit below was verified present
 - The runner needs its own throwaway browser profile at `~/.cache/jobpilot-playwright` (the default `--profile-dir`, `runner/README.md`); never point it at the owner's everyday profile.
 - The local machine has no pnpm. #224 made the runner launchers work without it; for local gates use the `node_modules/.bin` binaries or `npx`, or install pnpm first.
 
+### 2026-12-20 · P0 Apply-to-final-review (branch `fix/p0-apply-final-review`)
+- Fixed stale runner launch test (`scripts/test-runner-launch.mts`) to assert current `data-runner-availability="ready"` UI while preserving trusted-click/top-level click-security checks.
+- Hardened launcher CDP attachment (`runner/launcher.mts`, `runner/jobpilot-apply-url.mts`, `runner/selected.mts`): bounded endpoint check, explicit attach failure instead of same-profile fallback, `chooseDeskContext` picks the JobPilot context, bounded persistent launch with configured channel, bounded desk bindings and challenge waits, explicit progress logs/timeouts.
+- Added verified employer HTTPS link registry/discovery (`src/lib/verifiedEmployerLinks.ts`), page-based ATS detection (`detectATSFromPage`), explicit runner availability results/reasons (`src/lib/runnerLaunch.ts`, `src/components/SubmitSelection.tsx`), and focused tests wired into CI, including intercepted `scripts/test-apply-e2e.mts` fixture through two-step Lever fill, tailored CV PDF attach, ready receipt, owner trusted click, one POST, confirmed receipt + Applied.
+- Evidence: full local quality-gate batch passed (typecheck, runner typecheck, logic/persistence batches, build, smoke, runner browser/CLI, settings recovery, selected, runner launch, desk auth, e2e). Exact log: `/private/var/folders/5n/kd6sfw7914q1xmdxp7rvqm000000gn/T/opencode/p0-quality-gates.log`.
+- Limitations: independent reviewer unavailable (free usage limit); live deployed Edge/live-employer visual acceptance remains PENDING in `docs/visual-verification.md`. No push, merge, deploy, real submission or live profile change. Next: owner live acceptance or open PR from this branch after review.
+
 ### 2026-12-17 · Employer URL receipt recovery
 The receipt handler now compares the pending attempt and current application target with the receipt URL. Jobicy stays the source when a separate employer link is used. Repeated ready messages skip redundant writes. A missing receipt still requires checking the specific attempt before recovery. Never infer submission from a pending attempt.
 

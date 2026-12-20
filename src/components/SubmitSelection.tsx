@@ -6,7 +6,7 @@ import { posting } from '../lib/posting';
 import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName, toBase64 } from '../lib/tailoredCv';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
-import { launchRunner } from '../lib/runnerLaunch';
+import { launchRunner, runnerAvailability } from '../lib/runnerLaunch';
 import { buildStandingFormAnswers } from '../lib/formAnswers';
 
 export function SubmitSelection({ job, draft, cv }: { job: Job; draft: ApplicationDraft; cv?: CVAsset }) {
@@ -29,6 +29,14 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const needsEmployerUrl = !targetPosting;
   // Missing destination is a preparation task; it must not disable the preparation action.
   const reason = selectionBlock(job, draft, cv, jobs, { allowMissingDestination: true });
+  const availability = runnerAvailability({
+    connected,
+    needsEmployerUrl,
+    verifiableTarget: !!targetPosting,
+    cvReady: !!cv?.fileName,
+    selectionReason: reason,
+    topLevel: window.top === window.self
+  });
   function saveEmployerUrl() {
     const value = applicationUrlInput.trim();
     if (!posting(value)) {
@@ -142,6 +150,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     <section
       className="card card-pad mt-16"
       aria-label="Selected application"
+      data-runner-availability={availability.code}
       data-pending-send={
         attempt?.status === 'pending' && attempt.url === targetUrl && !reason && draft.cvAssetId === cv?.id
           ? attempt.id
@@ -200,14 +209,37 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               ? 'Open the original listing, find the employer’s application form and save its direct ATS URL above. The original listing stays unchanged.'
               : applyMessage}
           </p>
-          {!connected && !needsEmployerUrl && <p className="hint mt-8">The runner opens in your Edge window.</p>}
-          {reason && <p className="hint mt-8">{reason}</p>}
+          {!connected && availability.action === 'launch' && (
+            <>
+              <p className="hint mt-8" data-runner-availability="launch">
+                {availability.detail}
+              </p>
+              <p className="hint mt-8">
+                No runner window? Run <code>runner/install-runner-app.command</code> once, then click Apply again.
+              </p>
+            </>
+          )}
+          {reason && (
+            <p
+              className="hint mt-8"
+              role={availability.action === 'blocked' ? 'status' : undefined}
+              data-runner-blocked={availability.action === 'blocked' ? availability.code : undefined}
+            >
+              {reason}
+            </p>
+          )}
+          {availability.action === 'blocked' && availability.code === 'unsupported-context' && (
+            <p className="hint mt-8" role="status" data-runner-blocked={availability.code}>
+              {availability.detail}
+            </p>
+          )}
           {!cv && <p className="hint mt-8">An active PDF CV is required before the runner can start.</p>}
           <button
             type="button"
             className="btn btn-primary mt-16"
             data-jobpilot-send={draft.id}
-            disabled={!!reason && !needsEmployerUrl}
+            disabled={(!!reason && !needsEmployerUrl) || availability.code === 'unsupported-context'}
+            title={availability.detail}
             onClick={(event) => {
               if (!event.isTrusted || window.top !== window.self) return;
               if (needsEmployerUrl) {
@@ -216,8 +248,9 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               }
               if (window.jobPilotSend) void send();
               else {
-                launchRunner(job.id);
-                toast('Starting the runner…');
+                const launched = launchRunner(job.id);
+                if (launched.ok) toast('Starting the runner…');
+                else toast(launched.reason ?? 'The runner could not be launched.');
               }
             }}
           >
