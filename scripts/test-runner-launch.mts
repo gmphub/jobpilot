@@ -72,7 +72,8 @@ try {
   assert.ok(await send.isEnabled(), 'Apply must be clickable without the runner connected');
   const body = await desk.locator('body').innerText();
   assert.ok(!/Not connected\. Start the runner/.test(body), 'the long connection instructions are gone');
-  assert.ok(/The runner opens in your Edge window\./.test(body), 'the short runner line is shown');
+  assert.ok(/Runner not connected in this window\./.test(body), 'the truthful disconnected state is shown');
+  assert.ok(/Automation does not start until the runner is attached\./.test(body), 'the no-automation promise is explicit');
 
   // A programmatic click is NOT trusted: it must never trigger the launch (the same guard the
   // connected send path has). Only the trusted click does.
