@@ -16,6 +16,7 @@ const result = await build({
       if (id === 'fixture-db') return `
         export const firebaseAuth = { currentUser: { uid: 'fixture' } }, firebaseDb = {};
         export class GoogleAuthProvider { setCustomParameters() {} }
+        export const browserPopupRedirectResolver = {};
         export function onAuthStateChanged(auth, fn) { fn(auth.currentUser); return () => {}; }
         export function signInWithPopup() { throw Error('No external sign-in'); }
         export function signOut() {}
