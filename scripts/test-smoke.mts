@@ -143,12 +143,23 @@ try {
   const css = await readFile(path.join(assetsDir, cssFiles[0]), 'utf8');
   assert.ok(css.includes('@media print'), 'built CSS contains an @media print block');
 
+  // 7. The not-relevant dropdown must outrank the fixed sidebar, or it renders behind the left nav.
+  const zIndexFor = (selector: string): number | undefined => {
+    const block = css.match(new RegExp(`${selector.replace(/[.]/g, '\\.')}\\{([^}]*)\\}`))?.[1] ?? '';
+    const value = block.match(/z-index:(\d+)/)?.[1];
+    return value ? Number(value) : undefined;
+  };
+  const panelZ = zIndexFor('.not-relevant-panel');
+  const sidebarZ = zIndexFor('.sidebar');
+  assert.ok(panelZ !== undefined && sidebarZ !== undefined, 'panel and sidebar declare a z-index in the built CSS');
+  assert.ok(panelZ! > sidebarZ!, `not-relevant panel (${panelZ}) must paint above the fixed sidebar (${sidebarZ})`);
+
   await browser.close();
 
-  // 7. No page errors on any visited route.
+  // 8. No page errors on any visited route.
   assert.deepEqual(pageErrors, [], `no uncaught page errors (got: ${pageErrors.join(' | ')})`);
 
-  console.log('Browser smoke checks passed: routes, PWA, a11y basics, keyboard, theme, print CSS.');
+  console.log('Browser smoke checks passed: routes, PWA, a11y basics, keyboard, theme, print CSS, dropdown layering.');
   process.exit(0); // vite preview would otherwise keep the CI step alive
 } finally {
   if (server.pid) {
