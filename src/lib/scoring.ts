@@ -5,7 +5,7 @@ import {
   TARGET_TITLE_PATTERNS,
   TITLE_NEGATIVE_PATTERNS
 } from './constants';
-import type { Job, Profile, RelevanceFeedback, RemoteScope, ScoreComponent, ScoreResult } from '../types';
+import type { Job, NotRelevantReason, Profile, RelevanceFeedback, RemoteScope, ScoreComponent, ScoreResult } from '../types';
 import { daysAgo, includesPhrase, keywordsFromText, normalize, plainEvidence, sentenceAround, stripHtml, unique } from './text';
 
 const JOB_BOILERPLATE = new Set(
@@ -23,14 +23,48 @@ function evidenceFrom(text: string, location: string, pattern: string, fallback:
   return fallback;
 }
 
+// "Fully remote" / "distributed team" say remote, not worldwide-eligible. When the
+// location names a non-European country they must not upgrade it to worldwide.
+const GENERIC_WORLDWIDE_SIGNALS = new Set([
+  'fully remote',
+  'fully-remote',
+  'remote first',
+  'remote-first',
+  'distributed team',
+  'distributed workforce',
+  'global team',
+  'international team'
+]);
+const STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !GENERIC_WORLDWIDE_SIGNALS.has(signal));
+const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+
 export function detectRemoteScope(text: string, location = ''): { scope: RemoteScope; evidence: string } {
   const haystack = normalize(`${location}\n${text}`);
-  const restriction = REMOTE_RESTRICTION_SIGNALS.find((signal) => {
+  const restrictions = REMOTE_RESTRICTION_SIGNALS.filter((signal) => {
     const pattern = normalize(signal.pattern);
     return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
   });
+  // Harder constraints win: a hybrid/on-site role stays on-site even when the
+  // same posting also names a region that happens to cover Europe.
+  const restriction = restrictions.find((signal) => signal.scope === 'onsite') ?? restrictions.find((signal) => signal.scope === 'country') ?? restrictions[0];
   if (restriction) {
     return { scope: restriction.scope, evidence: evidenceFrom(text, location, restriction.pattern, restriction.label) };
+  }
+
+  const strongWorldwide = STRONG_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+  if (strongWorldwide) {
+    return { scope: 'worldwide', evidence: evidenceFrom(text, location, strongWorldwide, strongWorldwide) };
+  }
+
+  if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {
+    return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
+  }
+
+  // A non-European location is a country lock unless the posting explicitly
+  // says worldwide or Europe. This runs before the generic "fully remote" /
+  // "distributed team" wording, which is not an eligibility promise.
+  if (!EUROPE_HINT.test(haystack) && !STRONG_WORLDWIDE_HINT.test(haystack) && hasNonEuropeLocation(location)) {
+    return { scope: 'country', evidence: `Location outside Europe: ${location}.` };
   }
 
   const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
@@ -38,15 +72,11 @@ export function detectRemoteScope(text: string, location = ''): { scope: RemoteS
     return { scope: 'worldwide', evidence: evidenceFrom(text, location, worldwide, worldwide) };
   }
 
-  if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {
-    return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
-  }
-
   if (/\bremote\b/.test(haystack)) {
     return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
   }
 
-  if (/\b(hybrid|on-?site|in office)\b/.test(haystack)) {
+  if (ONSITE_HINT.test(haystack)) {
     return { scope: 'onsite', evidence: 'Location-bound role.' };
   }
 
@@ -67,13 +97,48 @@ export type EligibilityReason =
   | 'region-limited: Europe not confirmed'
   | 'no remote evidence';
 
-const COUNTRY_LIMIT_PATTERN = /(us only|usa only|united states only|u\.s\. only|canada only|uk only|united kingdom only|india only|australia only|residents of the united states|must be located in|based in the (us|usa|united states|canada|india|australia|uk|united kingdom)|remote in (the )?(us|usa|united states|canada|india|australia|uk|united kingdom)|remote\s*[([-]\s*(us|usa|u\.s\.|united states)\b|(us|usa|u\.s\.)\s*[-)]?\s*remote\b)/i;
+const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
+const COUNTRY_LIMIT_PATTERN = new RegExp(
+  [
+    `(${LOCK_COUNTRIES})\\s*-?\\s*only`,
+    `only\\s+(?:in|within)\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
+    `residents?\\s+of\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
+    `must\\s+be\\s+located\\s+in`,
+    `must\\s+(?:be\\s+based|reside|live)\\s+in\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
+    `based\\s+in\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
+    `remote\\s+in\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
+    `remote\\s+(?:within|anywhere\\s+in|across)\\s+(?:the\\s+)?(us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)`,
+    `remote\\s*[([,-]\\s*(${LOCK_COUNTRIES})`,
+    `(${LOCK_COUNTRIES})\\s*[-)]?\\s*remote`,
+    `(${LOCK_COUNTRIES})[- ]based`,
+    `(?:authorized|authorised|eligible)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`
+  ].join('|'),
+  'i'
+);
 const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
-// A posting located in a non-European country is not reachable from Italy, even when it only says
-// "Remote": a bare "USA" location is as decisive as "US only". Explicit worldwide/Europe wording wins.
-const NON_EUROPE_COUNTRY_LOCATION = /\b(usa|u\.s\.a?\.?|united states|canada|india|australia|united kingdom|uk)\b/i;
+const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
+// Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is
+// decisive for the country-lock read: "fully remote" is not an eligibility promise.
 const WORLDWIDE_HINT = /worldwide|anywhere in the world|work from anywhere|global|international/i;
+
+// A remote posting located in a non-European country is not reachable from Italy.
+// European countries are deliberately absent: the product treats Europe as reachable.
+const NON_EUROPE_COUNTRIES = [
+  'united states', 'usa', 'u\\.s\\.a?\\.?', 'canada', 'india', 'australia', 'united kingdom', 'uk',
+  'new zealand', 'singapore', 'japan', 'south korea', 'korea', 'china', 'hong kong', 'taiwan',
+  'philippines', 'indonesia', 'malaysia', 'thailand', 'vietnam', 'pakistan', 'bangladesh',
+  'brazil', 'mexico', 'argentina', 'chile', 'colombia', 'peru', 'uruguay',
+  'israel', 'south africa', 'kenya', 'nigeria', 'egypt', 'united arab emirates', 'uae', 'saudi arabia', 'qatar'
+];
+const NON_EUROPE_COUNTRY_LOCATION = new RegExp(`\\b(${NON_EUROPE_COUNTRIES.join('|')})\\b`, 'i');
+// A bare "US" location is a country lock, but the abbreviation must not match
+// city names ("Columbus") or words containing the letters.
+const US_ABBREVIATION_LOCATION = /(^|[\s,(-])u\.?s\.?(?!\s+time)($|[\s,)-])/i;
+const hasNonEuropeLocation = (location: string): boolean => {
+  const value = normalize(location);
+  return NON_EUROPE_COUNTRY_LOCATION.test(value) || US_ABBREVIATION_LOCATION.test(value);
+};
 
 function countryLimitReason(matched: string): EligibilityReason {
   if (/us\b|usa|u\.s\.|united states/.test(matched)) return 'country-limited: US only';
@@ -93,18 +158,20 @@ function countryLimitReason(matched: string): EligibilityReason {
 export function italyRemoteEligibility(
   job: Pick<Job, 'remoteScope' | 'location' | 'description' | 'remoteEvidence'> & { title?: string }
 ): { eligible: boolean; reason: EligibilityReason } {
-  if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
   if (job.remoteScope === 'onsite') return { eligible: false, reason: 'onsite' };
   if (job.remoteScope === 'country') return { eligible: false, reason: 'country-limited: one country only' };
 
   // The title counts as evidence: "Learning Designer (Remote - USA)" is a US-only posting even when
   // the location field just says Remote.
   const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${job.remoteEvidence}`);
+  if (ONSITE_HINT.test(text)) return { eligible: false, reason: 'onsite' };
   const countryLimit = COUNTRY_LIMIT_PATTERN.exec(text);
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
 
+  if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
+
   // Located outside Europe and nothing says it is open worldwide or to Europe: not for you.
-  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && NON_EUROPE_COUNTRY_LOCATION.test(normalize(job.location ?? ''))) {
+  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) {
     return { eligible: false, reason: countryLimitReason(normalize(job.location ?? '')) };
   }
 
@@ -143,8 +210,13 @@ export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' 
 }
 
 export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'tags'>, profile: Pick<Profile, 'excludeKeywords'>): boolean {
-  const text = normalize(`${job.title}\n${job.description}\n${job.tags.join(' ')}`);
-  return profile.excludeKeywords.some((keyword) => keyword.trim() && text.includes(normalize(keyword)));
+  // Persisted/imported shapes may lack tags or carry non-string keywords; a bad
+  // entry must never crash the filter or silently switch the exclusion off.
+  const text = normalize(`${job.title ?? ''}\n${job.description ?? ''}\n${(job.tags ?? []).join(' ')}`).replace(/\s+/g, ' ');
+  return (profile.excludeKeywords ?? []).some((keyword) => {
+    const needle = typeof keyword === 'string' ? normalize(keyword).replace(/\s+/g, ' ').trim() : '';
+    return Boolean(needle) && text.includes(needle);
+  });
 }
 
 const LEARNED_TITLE_SIGNALS = [
@@ -161,7 +233,14 @@ const LEARNED_TITLE_SIGNALS = [
   'nursing',
   'law',
   'accounting',
-  'engineering'
+  'engineering',
+  // Off-family pairs: a dismissal of one of these should hide the next one too.
+  'ai training',
+  'data annotation',
+  'sales operations',
+  'sales enablement',
+  'clinical training',
+  'warehouse'
 ];
 
 export function titleSignalsForFeedback(title: string): string[] {
@@ -173,15 +252,50 @@ export function isExcludedByFeedback(
   job: Pick<Job, 'id' | 'title' | 'company' | 'manualImportAt'>,
   feedback: RelevanceFeedback[]
 ): boolean {
-  const company = normalize(job.company);
-  const title = normalize(job.title);
-  return feedback.some(
-    (item) =>
-      (!job.manualImportAt || (item.createdAt ?? '') >= job.manualImportAt) &&
-      (item.jobId === job.id ||
-      (normalize(item.company) === company && normalize(item.title) === title) ||
-      (item.titleSignals ?? []).some((signal) => includesPhrase(title, signal)))
-  );
+  const company = normalize(job.company ?? '');
+  const title = normalize(job.title ?? '');
+  return (feedback ?? []).some((item) => {
+    // Synced/legacy feedback can be malformed; skip it instead of throwing.
+    if (!item || typeof item.jobId !== 'string') return false;
+    if (job.manualImportAt && (item.createdAt ?? '') < job.manualImportAt) return false;
+    const itemCompany = normalize(item.company ?? '');
+    const itemTitle = normalize(item.title ?? '');
+    const signals = Array.isArray(item.titleSignals) ? item.titleSignals.filter((signal): signal is string => typeof signal === 'string') : [];
+    return (
+      item.jobId === job.id ||
+      (Boolean(itemTitle) && itemCompany === company && itemTitle === title) ||
+      signals.some((signal) => includesPhrase(title, signal))
+    );
+  });
+}
+
+const NOT_RELEVANT_REASONS: NotRelevantReason[] = ['role', 'location', 'language', 'seniority', 'compensation', 'duplicate', 'company', 'closed', 'other'];
+
+/** Keep only well-formed feedback entries from persisted, imported or synced state. */
+export function sanitizeRelevanceFeedback(value: unknown): RelevanceFeedback[] {
+  if (!Array.isArray(value)) return [];
+  const result: RelevanceFeedback[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Record<string, unknown>;
+    const jobId = typeof item.jobId === 'string' ? item.jobId.trim() : '';
+    const title = typeof item.title === 'string' ? item.title : '';
+    const company = typeof item.company === 'string' ? item.company : '';
+    if (!jobId) continue;
+    const titleSignals = Array.isArray(item.titleSignals)
+      ? unique(item.titleSignals.filter((signal): signal is string => typeof signal === 'string' && Boolean(signal.trim())))
+      : [];
+    const reason = NOT_RELEVANT_REASONS.includes(item.reason as NotRelevantReason) ? (item.reason as NotRelevantReason) : undefined;
+    result.push({
+      jobId,
+      company,
+      title,
+      titleSignals,
+      createdAt: typeof item.createdAt === 'string' ? item.createdAt : '',
+      ...(reason ? { reason } : {})
+    });
+  }
+  return result;
 }
 
 export function isPipelineJob(job: Pick<Job, 'status'>): boolean {

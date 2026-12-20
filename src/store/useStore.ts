@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs, filterRelevant } from '../lib/sources';
-import { isExcludedByFeedback, rescoreJobs, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
+import { isExcludedByFeedback, isPipelineJob, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
@@ -273,6 +273,21 @@ export function mergeJobState(local: Job, remote: Job): Job {
   return withLetterBookkeeping(merged, letter);
 }
 
+/** Keep the owner's exclusions usable: trim, collapse whitespace and de-duplicate case-insensitively. */
+function mergeExcludeKeywords(value: unknown): string[] {
+  const merged = ['Arabic', ...(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of merged) {
+    const keyword = raw.trim().replace(/\s+/g, ' ');
+    const key = normalize(keyword);
+    if (!keyword || seen.has(key)) continue;
+    seen.add(key);
+    result.push(keyword);
+  }
+  return result;
+}
+
 /** Convert the versioned Zustand payload into the current persisted shape. */
 export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const saved = asRecord(persisted) ?? {};
@@ -285,7 +300,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
 
   return {
     profile: savedProfile
-      ? { ...defaultProfile, ...savedProfile, excludeKeywords: Array.from(new Set(['Arabic', ...Array.isArray(savedProfile.excludeKeywords) ? savedProfile.excludeKeywords.filter((item): item is string => typeof item === 'string') : []])) }
+      ? { ...defaultProfile, ...savedProfile, excludeKeywords: mergeExcludeKeywords(savedProfile.excludeKeywords) }
       : defaultProfile,
     jobs: withoutStarterJobs(saved.jobs),
     preps: asRecord(saved.preps) as AppState['preps'] ?? {},
@@ -307,7 +322,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     applicationDrafts: asRecord(saved.applicationDrafts) as AppState['applicationDrafts'] ?? {},
     applicationRules: Array.isArray(saved.applicationRules) && saved.applicationRules.length ? saved.applicationRules as ApplicationRule[] : DEFAULT_APPLICATION_RULES,
     applicationAssetConfig: asRecord(saved.applicationAssetConfig) as unknown as ApplicationAssetConfig ?? { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: Array.isArray(saved.cvs) ? (saved.cvs as CVAsset[]).map((cv) => cv.id) : DEFAULT_APPLICATION_ASSET_CONFIG.assets.cvIds } },
-    irrelevantFeedback: Array.isArray(saved.irrelevantFeedback) ? saved.irrelevantFeedback as RelevanceFeedback[] : [],
+    irrelevantFeedback: sanitizeRelevanceFeedback(saved.irrelevantFeedback),
     deletedJobIds: Array.isArray(saved.deletedJobIds)
       ? saved.deletedJobIds.filter((item): item is string => typeof item === 'string')
       : [],
@@ -348,7 +363,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
         throw new Error('Invalid backup profile field: ' + key);
       }
     }
-    result.profile = profile as unknown as Profile;
+    result.profile = { ...(profile as unknown as Profile), excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords) };
   }
   if (Array.isArray(state.jobs) && state.jobs.some(item => {
     const job = asRecord(item);
@@ -362,7 +377,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if (state.applicationDrafts) result.applicationDrafts = state.applicationDrafts as AppState['applicationDrafts'];
   if (state.applicationRules) result.applicationRules = state.applicationRules as ApplicationRule[];
   if (state.applicationAssetConfig) result.applicationAssetConfig = state.applicationAssetConfig as ApplicationAssetConfig;
-  if (state.irrelevantFeedback) result.irrelevantFeedback = state.irrelevantFeedback as RelevanceFeedback[];
+  if (state.irrelevantFeedback) result.irrelevantFeedback = sanitizeRelevanceFeedback(state.irrelevantFeedback);
   if (Array.isArray(state.deletedJobIds)) result.deletedJobIds = state.deletedJobIds.filter((item): item is string => typeof item === 'string');
   if (Array.isArray(state.deletedCvIds)) result.deletedCvIds = state.deletedCvIds.filter((item): item is string => typeof item === 'string');
   if (!Object.keys(result).length) throw new Error('No workspace data in this backup');
@@ -483,7 +498,8 @@ export const useStore = create<Store>()(
           (job) => !isExcludedByFeedback(job, state.irrelevantFeedback)
         ).map((job) => job.id));
         // A deliberate import must not re-filter unrelated jobs already in the workspace.
-        const jobs = candidates.filter((job) => relevantIds.has(job.id) || (manualImport && priorIds.has(job.id)));
+        // Pipeline jobs are user data: a stricter relevance rule must never delete them.
+        const jobs = candidates.filter((job) => relevantIds.has(job.id) || isPipelineJob(job) || (manualImport && priorIds.has(job.id)));
 
         set({ jobs });
         return { added, updated };
@@ -760,7 +776,7 @@ export const useStore = create<Store>()(
 
           // Feedback: union, de-duplicated by jobId+createdAt (and by jobId alone for legacy entries).
           const feedbackMap = new Map<string, RelevanceFeedback>();
-          for (const item of [...(state.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])]) {
+          for (const item of sanitizeRelevanceFeedback([...(state.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])])) {
             feedbackMap.set(`${item.jobId}|${item.createdAt ?? ''}`, item);
           }
           const irrelevantFeedback = [...feedbackMap.values()];
