@@ -23,6 +23,38 @@ import { attachToBrowser, JOBPILOT_HOME, launchPersistentRunnerContext, withTime
 const home = JOBPILOT_HOME;
 const uuid = /^[a-f0-9-]{36}$/;
 const norm = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+const sha256Pattern = /^[a-f0-9]{64}$/i;
+
+/**
+ * When the owner approved a tailored PDF, the browser serves those exact bytes and their SHA-256
+ * travels in the Selection. Verify the decoded bytes before any upload; a mismatch means nothing
+ * is sent rather than silently attaching a different file.
+ */
+function pdfHashProblem(s: Selection, buffer: Buffer): string | undefined {
+  if (!s.fileSha256) return undefined;
+  if (!sha256Pattern.test(s.fileSha256)) return 'The approved CV hash is invalid. Nothing sent.';
+  const actual = createHash('sha256').update(buffer).digest('hex');
+  if (actual !== s.fileSha256.toLowerCase())
+    return 'The CV bytes provided do not match the owner-approved SHA-256. Nothing sent.';
+  return undefined;
+}
+
+/** HTTP status of the page the runner is on: closed postings, refusals and auth walls never advance. */
+function statusGuard(status: number | undefined): string | undefined {
+  if (status === undefined) return undefined;
+  if (status === 404 || status === 410)
+    return `The employer posting is closed or removed (${status}). Mark the job as closed in JobPilot; nothing was sent.`;
+  if (status === 403) return 'The employer site refused access (403). Nothing was sent.';
+  if (status === 401) return 'The employer page requires sign-in (401). Nothing was sent.';
+  if (status === 429) return 'The employer site is rate-limiting requests (429). Nothing was sent; try again later.';
+  if (status >= 500) return `The employer site returned a server error (${status}). Nothing was sent.`;
+  return undefined;
+}
+
+const CHALLENGE_TEXT =
+  /just a moment|checking your browser|verify you are human|unusual traffic|attention required|human verification|are you a robot|cf-chl|complete the security check/i;
+const CLOSED_TEXT =
+  /job posting.{0,40}(?:closed|removed)|couldn.t find anything here|position (?:is )?(?:no longer|already) (?:available|filled)|this job (?:is )?(?:no longer|has been) (?:available|closed|removed|filled)|posting (?:is )?(?:closed|expired|no longer (?:available|open))|no longer accepting applications|applications? (?:are|is) (?:now )?closed|job (?:not found|does not exist|has expired)|vacancy (?:is )?(?:closed|filled)/i;
 const finalLabel = /^(submit application|submit my application|send application|finish application)$/i;
 const success =
   /^(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?[.!]?$|^thank you for applying[.!]?$|^we(?:'ve| have) received your application[.!]?$/i;
@@ -225,6 +257,16 @@ async function applicationFormFrame(page: Page, ats: string): Promise<Frame | un
   return undefined;
 }
 
+/**
+ * Limits for the app-driven desk bridge. A selection carrying an approved tailored-CV
+ * SHA-256 may never be followed by an automatic final submission, even with
+ * `JOBPILOT_AUTO_SUBMIT` in the runner's environment; the legacy non-tailored flow keeps
+ * its documented owner opt-in.
+ */
+export function bridgeSubmitLimits(s: Selection): { preparation: number; confirmation: number; autoSubmit?: boolean } {
+  return { preparation: 600_000, confirmation: 30_000, ...(s.fileSha256 ? { autoSubmit: false } : {}) };
+}
+
 export async function submitSelected(
   page: Page,
   s: Selection,
@@ -380,7 +422,12 @@ export async function submitSelected(
       if (target.site === 'ashby' && !filledSteps.has(currentStepKey)) {
         const fields = fieldsFromProfile(s);
         const data = getFile ? await getFile().catch(() => undefined) : undefined;
-        const pdf = data ? { fileName: s.file, buffer: Buffer.from(data, 'base64') } : undefined;
+        if (!data && s.fileSha256) return blocked('The approved CV could not be loaded. Nothing sent.');
+        const pdf = data ? { fileName: s.file, buffer: Buffer.from(data, 'base64'), approved: !!s.fileSha256 } : undefined;
+        if (pdf) {
+          const hashProblem = pdfHashProblem(s, pdf.buffer);
+          if (hashProblem) return blocked(hashProblem);
+        }
         if (pdf && (pdf.buffer.subarray(0,5).toString() !== '%PDF-' || pdf.buffer.length > 10 * 1024 * 1024)) {
           return blocked('The selected CV is not a valid PDF or exceeds the 10 MB limit. Nothing sent.');
         }
@@ -438,8 +485,11 @@ export async function submitSelected(
         ) {
           attemptedUpload = true;
           const data = await getFile().catch(() => undefined);
+          if (!data && s.fileSha256) return blocked('The approved CV could not be loaded. Nothing sent.');
           if (data && sameJob() && (await stillSelected())) {
             const buffer = Buffer.from(data, 'base64');
+            const hashProblem = pdfHashProblem(s, buffer);
+            if (hashProblem) return blocked(hashProblem);
             if (buffer.subarray(0, 5).toString() === '%PDF-' && buffer.length <= 10 * 1024 * 1024) {
               await file.setInputFiles({ name: s.file, mimeType: 'application/pdf', buffer });
               const attachedFile = await file.evaluate((el: HTMLInputElement) => {
@@ -797,7 +847,7 @@ export async function connectDesk(desk: Page, directory: string) {
         return stopped;
       }
       page = await desk.context().newPage();
-      const receipt = await submitSelected(page, s, directory, selected, undefined, () =>
+      const receipt = await submitSelected(page, s, directory, selected, bridgeSubmitLimits(s), () =>
         desk.evaluate((id) => window.jobPilotFile?.(id), s.id)
       );
       saveReceipt(directory, receipt);

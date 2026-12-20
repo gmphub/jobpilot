@@ -11,6 +11,8 @@ export interface Selection {
   title: string;
   company: string;
   file: string;
+  /** SHA-256 of the exact approved PDF bytes; the runner verifies the served payload before upload. */
+  fileSha256?: string;
   name: string;
   email: string;
   phone: string;

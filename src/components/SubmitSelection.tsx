@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { applicationTargetUrl, selectionBlock, type Selection } from '../lib/selectedSubmission';
 import { posting } from '../lib/posting';
-import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, tailoredFileName, toBase64 } from '../lib/tailoredCv';
+import { attachTailoredEnabled, canTailorPdf, tailoredContentKey, tailoredFileName, toBase64 } from '../lib/tailoredCv';
+import { prepareTailoredReview, tailoredApprovalFromReview, tailoredApprovalStatus, verifyApprovedTailored, type TailoredReview } from '../lib/tailoredReview';
+import { TailoredReviewPanel } from './TailoredReviewPanel';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
 import { launchRunner, runnerAvailability } from '../lib/runnerLaunch';
@@ -60,7 +62,64 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   // A per-job ATS-safe PDF is sent for direct employer forms when the CV's content is trustworthy for it.
   // LinkedIn Easy Apply keeps using the resume already saved there until that path is verified.
   const tailored = !!cv && attachTailoredEnabled(settings) && canTailorPdf(cv, cvs) && targetPosting?.site !== 'linkedin';
-  
+  const updateDraft = useStore((s) => s.updateApplicationDraft);
+
+  // Pre-Apply review of the exact tailored PDF: the owner approves bytes, not a promise.
+  const approval = draft.tailoredApproval;
+  const reviewKey = tailored && cv ? tailoredContentKey(job, cv) : '';
+  const [review, setReview] = useState<TailoredReview | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
+
+  useEffect(() => {
+    if (!tailored || !cv || !reviewKey) {
+      setReview(null);
+      setReviewBusy(false);
+      setReviewError('');
+      return;
+    }
+    let cancelled = false;
+    setReviewBusy(true);
+    setReviewError('');
+    void prepareTailoredReview(job, cv)
+      .then((next) => {
+        if (cancelled) return;
+        setReview(next);
+        setReviewBusy(false);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setReview(null);
+        setReviewBusy(false);
+        setReviewError(error instanceof Error ? error.message : 'The tailored PDF could not be generated.');
+      });
+    return () => { cancelled = true; };
+    // reviewKey covers every job/CV input that shapes the PDF; job and cv are the current values for it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewKey]);
+
+  useEffect(() => {
+    if (!review) { setPreviewUrl(''); return; }
+    const url = URL.createObjectURL(new Blob([review.bytes as unknown as BlobPart], { type: 'application/pdf' }));
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [review]);
+
+  const approvalError = tailored && cv ? tailoredApprovalStatus(job, cv, approval, review ?? undefined) ?? '' : '';
+
+  // An approval for inputs that no longer exist is cleared from the draft, not just hidden.
+  useEffect(() => {
+    if (!approval || !tailored || !cv) return;
+    if (approval.jobId !== job.id || approval.cvAssetId !== cv.id || approval.contentKey !== reviewKey)
+      updateDraft(draft.id, { tailoredApproval: undefined });
+  }, [approval, tailored, cv, job.id, reviewKey, draft.id, updateDraft]);
+
+  function approveTailored() {
+    if (!review) return;
+    updateDraft(draft.id, { tailoredApproval: tailoredApprovalFromReview(review, new Date().toISOString()) });
+  }
+
   // Apply button message
   const applyMessage = supervised
     ? 'Opens the form in Edge, fills it and stops before Submit — you review and click Submit yourself.'
@@ -75,36 +134,43 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       (attempt && attempt.status !== 'blocked')
     )
       return;
-    const answer = (id: string) => draft.answers.find((a) => a.id === id)?.value.trim() ?? '';
-    const request: Selection = {
-      id: crypto.randomUUID(),
-      draftId: draft.id,
-      jobId: job.id,
-      url: targetUrl,
-      company: job.company,
-      title: job.title,
-      file: sendName ?? cv.fileName,
-      name: answer('name'),
-      email: answer('email'),
-      phone: answer('phone'),
-      location: answer('location'),
-      linkedin: answer('linkedin'),
-      portfolio: answer('portfolio'),
-      // The Apply click below is the explicit owner approval for this draft. Build the
-      // payload from the same values that are atomically marked approved immediately after.
-      // Application-specific answers take precedence; profile answers remain available as fallback.
-      formAnswers: [
-        ...buildStandingFormAnswers(settings),
-        ...(draft.formAnswers ?? [])
-          .filter((a) => a.question.trim() && a.answer.trim())
-          .map((a) => ({ question: a.question.trim(), answer: a.answer.trim() })),
-        ...draft.answers
-          .filter((a) => a.value.trim() && !a.sensitive && (!a.requiresApproval || a.approved === true))
-          .map((a) => ({ question: a.label, answer: a.value.trim() }))
-      ]
-    };
     busy.current = true;
     try {
+      // Approval is for exact bytes: regenerate and verify the SHA-256 before arming the runner.
+      const verified = tailored && cv ? await verifyApprovedTailored(job, cv, approval) : undefined;
+      if (verified && !verified.ok) {
+        toast(verified.reason);
+        return;
+      }
+      const answer = (id: string) => draft.answers.find((a) => a.id === id)?.value.trim() ?? '';
+      const request: Selection = {
+        id: crypto.randomUUID(),
+        draftId: draft.id,
+        jobId: job.id,
+        url: targetUrl,
+        company: job.company,
+        title: job.title,
+        file: sendName ?? cv.fileName,
+        fileSha256: verified && verified.ok ? verified.sha256 : undefined,
+        name: answer('name'),
+        email: answer('email'),
+        phone: answer('phone'),
+        location: answer('location'),
+        linkedin: answer('linkedin'),
+        portfolio: answer('portfolio'),
+        // The Apply click below is the explicit owner approval for this draft. Build the
+        // payload from the same values that are atomically marked approved immediately after.
+        // Application-specific answers take precedence; profile answers remain available as fallback.
+        formAnswers: [
+          ...buildStandingFormAnswers(settings),
+          ...(draft.formAnswers ?? [])
+            .filter((a) => a.question.trim() && a.answer.trim())
+            .map((a) => ({ question: a.question.trim(), answer: a.answer.trim() })),
+          ...draft.answers
+            .filter((a) => a.value.trim() && !a.sensitive && (!a.requiresApproval || a.approved === true))
+            .map((a) => ({ question: a.label, answer: a.value.trim() }))
+        ]
+      };
       // One click is the approval. It is recorded, not skipped: answers approved, state and an evidence record on the draft.
       const approvedAt = new Date().toISOString();
       useStore.getState().updateApplicationDraft(draft.id, {
@@ -121,9 +187,8 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
       window.jobPilotFile = async (id) => {
         if (id !== request.id) return;
         if (tailored) {
-          // Generated here, in the browser, from the CV's own data. Never leaves this machine except into the form.
-          const built = buildTailoredCv(job, cv);
-          return built.bytes.length <= 10 * 1024 * 1024 ? toBase64(built.bytes) : undefined;
+          // Only the bytes whose hash was approved above are ever served.
+          return verified && verified.ok ? toBase64(verified.bytes) : undefined;
         }
         const { downloadCv } = await import('../lib/cvStorage');
         const { blob } = await downloadCv(cv);
@@ -234,11 +299,22 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
             </p>
           )}
           {!cv && <p className="hint mt-8">An active PDF CV is required before the runner can start.</p>}
+          {tailored && cv && (
+            <TailoredReviewPanel
+              review={review}
+              busy={reviewBusy}
+              error={reviewError}
+              previewUrl={previewUrl}
+              approval={approval}
+              approvalError={approvalError}
+              onApprove={approveTailored}
+            />
+          )}
           <button
             type="button"
             className="btn btn-primary mt-16"
             data-jobpilot-send={draft.id}
-            disabled={(!!reason && !needsEmployerUrl) || availability.code === 'unsupported-context'}
+            disabled={(!!reason && !needsEmployerUrl) || availability.code === 'unsupported-context' || (tailored && !!approvalError)}
             title={availability.detail}
             onClick={(event) => {
               if (!event.isTrusted || window.top !== window.self) return;
