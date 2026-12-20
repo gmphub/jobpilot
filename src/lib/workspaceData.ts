@@ -12,6 +12,32 @@ export function canonicalize(value: unknown): unknown {
   );
 }
 
+/**
+ * Overlay only the keys `incoming` actually defines. A sparse copy (a pruned sync
+ * payload, or one written by an older client) is not a clear: undefined never
+ * erases a value the other side still holds. An intentional clear is an explicit
+ * empty value, which is defined and still wins.
+ */
+export function mergeDefined<T extends object>(base: T, incoming: Partial<T>): T {
+  const merged = { ...base } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(incoming)) {
+    if (value !== undefined) merged[key] = value;
+  }
+  return merged as T;
+}
+
+/**
+ * Reconcile two copies of the same record: the newer copy wins per key, and keys
+ * only the older copy defines survive. `timestamp` reads the record's own clock.
+ */
+export function mergeNewest<T extends object>(local: T, remote: T, timestamp: (item: T) => string): T;
+export function mergeNewest<T extends object>(local: T | undefined, remote: T | undefined, timestamp: (item: T) => string): T | undefined;
+export function mergeNewest<T extends object>(local: T | undefined, remote: T | undefined, timestamp: (item: T) => string): T | undefined {
+  if (!local) return remote;
+  if (!remote) return local;
+  return timestamp(remote) >= timestamp(local) ? mergeDefined(local, remote) : mergeDefined(remote, local);
+}
+
 // Restore is an explicit user edit. Do not retain the old backup's clock or
 // advance the clock for an identical record (e.g. a runner-only outcome).
 export function restoreRecord<T extends object>(current: T, incoming: T, clock: keyof T): T {

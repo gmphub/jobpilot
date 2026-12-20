@@ -1,5 +1,5 @@
 import { applicationTargetUrl } from '../lib/selectedSubmission';
-import { BACKUP_PAYLOAD_VERSION, restoreRecord } from '../lib/workspaceData';
+import { BACKUP_PAYLOAD_VERSION, mergeNewest, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
@@ -777,28 +777,27 @@ export const useStore = create<Store>()(
             (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
           );
 
-          // Interview preps: per job, keep the most recently updated.
+          // Interview preps: per job, the newest copy wins per key; sparse fields never erase.
           const preps: Record<string, InterviewPrep> = { ...state.preps };
           for (const [jobId, prep] of Object.entries(remote.preps ?? {})) {
             const local = preps[jobId];
-            preps[jobId] = !local || (prep.updatedAt ?? '') >= (local.updatedAt ?? '') ? prep : local;
+            preps[jobId] = local ? mergeNewest(local, prep, (entry) => entry.updatedAt ?? '') : prep;
           }
 
-          // CVs: union by id, newest updatedAt wins.
+          // CVs: union by id, newest updatedAt wins per key (local-only bytes survive).
           const cvMap = new Map(state.cvs.map((cv) => [cv.id, cv]));
           for (const cv of remote.cvs ?? []) {
             const local = cvMap.get(cv.id);
-            const winner = !local || (cv.updatedAt ?? '') >= (local.updatedAt ?? '') ? cv : local;
-            cvMap.set(cv.id, withCurrentCv(local && winner === cv ? { ...winner, localDataUrl: winner.localDataUrl ?? local.localDataUrl } : winner));
+            cvMap.set(cv.id, withCurrentCv(local ? mergeNewest(local, cv, (entry) => entry.updatedAt ?? '') : cv));
           }
           // Re-normalize local CVs too (e.g. portfolio links) while we are here.
           for (const [id, cv] of cvMap) cvMap.set(id, withCurrentCv(cv));
 
-          // Application drafts: union by id, newest updatedAt wins.
+          // Application drafts: union by id, newest updatedAt wins per key.
           const draftMap = new Map(Object.entries(state.applicationDrafts));
           for (const [id, draft] of Object.entries(remote.applicationDrafts ?? {})) {
             const local = draftMap.get(id);
-            draftMap.set(id, !local || (draft.updatedAt ?? '') >= (local.updatedAt ?? '') ? draft : local);
+            draftMap.set(id, local ? mergeNewest(local, draft, (entry) => entry.updatedAt ?? '') : draft);
           }
 
           // Application rules: union by id, remote wins (rules are rarely device-specific).
@@ -806,12 +805,11 @@ export const useStore = create<Store>()(
           for (const rule of remote.applicationRules ?? []) ruleMap.set(rule.id, rule);
           const applicationRules = [...ruleMap.values()].sort((a, b) => a.priority - b.priority);
 
-          // Profile: newest updatedAt wins.
+          // Profile: newest updatedAt wins per key; a sparse newer copy keeps local fields.
           const remoteProfile = remote.profile;
-          const profile =
-            remoteProfile && (remoteProfile.updatedAt ?? '') >= (state.profile.updatedAt ?? '')
-              ? withCurrentContent(remoteProfile)
-              : state.profile;
+          const profile = remoteProfile
+            ? withCurrentContent(mergeNewest(state.profile, remoteProfile, (entry) => entry.updatedAt ?? ''))
+            : state.profile;
 
           // Settings: the newest explicit preference mutation wins. This prevents
           // a stale browser snapshot from reverting a freshly selected theme.
@@ -824,11 +822,8 @@ export const useStore = create<Store>()(
               }
             : state.settings;
 
-          // Last scan: newest report wins.
-          const lastScan =
-            !remote.lastScan || (state.lastScan && (state.lastScan.finishedAt ?? '') >= (remote.lastScan.finishedAt ?? ''))
-              ? state.lastScan
-              : remote.lastScan;
+          // Last scan: newest report wins per key (a sparse report keeps the rest).
+          const lastScan = mergeNewest(state.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
 
           return {
             jobs,

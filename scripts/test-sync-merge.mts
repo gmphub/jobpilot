@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { useStore, mergeJobState } from '../src/store/useStore.ts';
 import { buildBackupPayload, leanJobsForSync } from '../src/lib/backup.ts';
-import { mergeJobs } from '../src/lib/firebaseSync.ts';
-import type { Job } from '../src/types/index.ts';
+import { mergeJobs, mergeSyncPayload } from '../src/lib/firebaseSync.ts';
+import type { InterviewPrep, Job, Profile, ScanReport } from '../src/types/index.ts';
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: 'board:role-1',
@@ -258,3 +258,115 @@ for (const status of ['dismissed', 'rejected'] as const) {
   assert.equal(mergeJobState(full as never, cleared as never).notes, '', `store: newer explicit clear wins for ${status}`);
   assert.equal(mergeJobs([full], [cleared])[0].notes, '', `firebase: newer explicit clear wins for ${status}`);
 }
+
+// Whole-record newest-wins merges must merge per key: a newer-but-sparse remote
+// record (pruned payload or older client) keeps every field only the local copy
+// defines, while fields the remote does define still win. Same fixtures through
+// both merge paths: the cross-browser store merge and the Firebase reconcile.
+useStore.getState().resetAll();
+const baseProfile = useStore.getState().profile;
+const older = '2026-12-19T00:00:00.000Z';
+const newer = '2026-12-20T00:00:00.000Z';
+const profileLocal: Profile = { ...baseProfile, name: 'Local Name', headline: 'Local headline', summary: 'Local summary', updatedAt: older };
+const draftLocal = {
+  id: 'draft:sparse', jobId: 'job:sparse', ats: 'lever' as const, state: 'prepared' as const,
+  formAnswers: [{ id: 'answer:1', question: 'Work location?', answer: 'Europe' }],
+  coverLetter: 'owner letter',
+  answers: [], checks: [],
+  decision: { selectedCoverLetterId: '', ruleScore: 0, fallback: true, reasons: [], warnings: [] },
+  uploads: [], evidence: [], blockers: [], warnings: [], selectedReason: '',
+  createdAt: older, updatedAt: older
+};
+const prepLocal: InterviewPrep = {
+  jobId: 'job:sparse',
+  notes: 'local notes',
+  stories: [{ id: 'story:1', question: 'q', situation: 's', task: 't', action: 'a', result: 'r' }],
+  questionsToAsk: ['local question'],
+  updatedAt: older
+};
+const scanLocal: ScanReport = {
+  startedAt: older, finishedAt: older, fetched: 1, added: 2, updated: 3,
+  sources: [{ name: 'Jobicy', status: 'ok', count: 4 }]
+};
+const cvLocal = {
+  id: 'cv:sparse', label: 'Local CV', category: 'lxd' as const, profile: profileLocal,
+  active: true, defaultForCategories: [], createdAt: older, updatedAt: older,
+  extractedText: 'local extraction', mimeType: 'application/pdf',
+  storageUrl: 'https://storage.test/cv.pdf', localDataUrl: 'data:application/pdf;base64,fixture'
+};
+const remoteProfile = { summary: 'Remote summary', updatedAt: newer };
+const remoteCv = {
+  id: cvLocal.id, label: 'Remote label', category: cvLocal.category, profile: baseProfile,
+  active: true, defaultForCategories: [], createdAt: older, updatedAt: newer
+};
+const remoteDraft = {
+  id: draftLocal.id, jobId: draftLocal.jobId, ats: 'lever' as const, state: 'submitted' as const,
+  answers: [], checks: [], decision: draftLocal.decision, uploads: [], evidence: [],
+  blockers: [], warnings: [], selectedReason: '', createdAt: older, updatedAt: newer
+};
+const remotePrep = { jobId: prepLocal.jobId, questionsToAsk: ['remote question'], updatedAt: newer };
+const remoteScan = { finishedAt: newer, fetched: 9 };
+
+useStore.setState({
+  profile: profileLocal,
+  cvs: [cvLocal],
+  applicationDrafts: { [draftLocal.id]: draftLocal },
+  preps: { [prepLocal.jobId]: prepLocal },
+  lastScan: scanLocal
+});
+useStore.getState().mergeRemoteState({
+  profile: remoteProfile as never,
+  cvs: [remoteCv],
+  applicationDrafts: { [remoteDraft.id]: remoteDraft },
+  preps: { [remotePrep.jobId]: remotePrep as never },
+  lastScan: remoteScan as never
+});
+const mergedStore = useStore.getState();
+assert.equal(mergedStore.profile.name, 'Local Name', 'store: sparse newer profile keeps local fields');
+assert.equal(mergedStore.profile.summary, 'Remote summary', 'store: defined newer profile field wins');
+assert.equal(mergedStore.cvs[0].extractedText, 'local extraction', 'store: sparse newer CV keeps local content');
+assert.equal(mergedStore.cvs[0].storageUrl, cvLocal.storageUrl, 'store: sparse newer CV keeps local storage URL');
+assert.equal(mergedStore.cvs[0].localDataUrl, cvLocal.localDataUrl, 'store: sparse newer CV keeps local bytes');
+assert.equal(mergedStore.cvs[0].label, 'Remote label', 'store: defined newer CV field wins');
+assert.deepEqual(mergedStore.applicationDrafts[draftLocal.id].formAnswers, draftLocal.formAnswers, 'store: sparse newer draft keeps local answers');
+assert.equal(mergedStore.applicationDrafts[draftLocal.id].coverLetter, 'owner letter', 'store: sparse newer draft keeps local letter');
+assert.equal(mergedStore.applicationDrafts[draftLocal.id].state, 'submitted', 'store: defined newer draft field wins');
+assert.equal(mergedStore.preps[prepLocal.jobId].notes, 'local notes', 'store: sparse newer prep keeps local notes');
+assert.deepEqual(mergedStore.preps[prepLocal.jobId].stories, prepLocal.stories, 'store: sparse newer prep keeps local stories');
+assert.deepEqual(mergedStore.preps[prepLocal.jobId].questionsToAsk, ['remote question'], 'store: defined newer prep field wins');
+assert.deepEqual(mergedStore.lastScan?.sources, scanLocal.sources, 'store: sparse newer scan keeps local sources');
+assert.equal(mergedStore.lastScan?.fetched, 9, 'store: defined newer scan field wins');
+
+useStore.getState().mergeRemoteState({
+  applicationDrafts: { [draftLocal.id]: { ...remoteDraft, coverLetter: '', updatedAt: '2026-12-21T00:00:00.000Z' } }
+});
+assert.equal(useStore.getState().applicationDrafts[draftLocal.id].coverLetter, '', 'store: explicit newer clear wins');
+assert.deepEqual(useStore.getState().applicationDrafts[draftLocal.id].formAnswers, draftLocal.formAnswers, 'store: clearing one field keeps the rest');
+
+useStore.setState({
+  profile: profileLocal,
+  cvs: [cvLocal],
+  applicationDrafts: { [draftLocal.id]: draftLocal },
+  preps: { [prepLocal.jobId]: prepLocal },
+  lastScan: scanLocal
+});
+const reconciled = mergeSyncPayload(buildBackupPayload({ sync: true }), {
+  profile: remoteProfile as never,
+  cvs: [remoteCv],
+  applicationDrafts: { [remoteDraft.id]: remoteDraft },
+  preps: { [remotePrep.jobId]: remotePrep as never },
+  lastScan: remoteScan as never
+});
+assert.equal(reconciled.profile.name, 'Local Name', 'firebase: sparse newer profile keeps local fields');
+assert.equal(reconciled.profile.summary, 'Remote summary', 'firebase: defined newer profile field wins');
+assert.equal(reconciled.cvs[0].extractedText, 'local extraction', 'firebase: sparse newer CV keeps local content');
+assert.equal(reconciled.cvs[0].storageUrl, cvLocal.storageUrl, 'firebase: sparse newer CV keeps local storage URL');
+assert.equal(reconciled.cvs[0].label, 'Remote label', 'firebase: defined newer CV field wins');
+assert.deepEqual(reconciled.applicationDrafts[draftLocal.id].formAnswers, draftLocal.formAnswers, 'firebase: sparse newer draft keeps local answers');
+assert.equal(reconciled.applicationDrafts[draftLocal.id].coverLetter, 'owner letter', 'firebase: sparse newer draft keeps local letter');
+assert.equal(reconciled.applicationDrafts[draftLocal.id].state, 'submitted', 'firebase: defined newer draft field wins');
+assert.equal(reconciled.preps[prepLocal.jobId].notes, 'local notes', 'firebase: sparse newer prep keeps local notes');
+assert.deepEqual(reconciled.preps[prepLocal.jobId].stories, prepLocal.stories, 'firebase: sparse newer prep keeps local stories');
+assert.deepEqual(reconciled.preps[prepLocal.jobId].questionsToAsk, ['remote question'], 'firebase: defined newer prep field wins');
+assert.deepEqual(reconciled.lastScan?.sources, scanLocal.sources, 'firebase: sparse newer scan keeps local sources');
+assert.equal(reconciled.lastScan?.fetched, 9, 'firebase: defined newer scan field wins');
