@@ -13,13 +13,18 @@ import { Automation } from './pages/Automation';
 import { Settings } from './pages/Settings';
 import { SignIn } from './pages/SignIn';
 import { observeFirebaseUser } from './lib/firebaseSync';
+import { AUTH_BOOTSTRAP_TIMEOUT_MS, watchFirstAuthState } from './lib/authBootstrap';
 import { isOwner } from './lib/access';
 import type { User } from 'firebase/auth';
 import { ApplicationAssistant } from './pages/ApplicationAssistant';
 
 function RequireAuth() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  useEffect(() => observeFirebaseUser(setUser), []);
+  useEffect(() => watchFirstAuthState(
+    (onState, onError) => observeFirebaseUser(onState, onError),
+    AUTH_BOOTSTRAP_TIMEOUT_MS,
+    setUser
+  ), []);
   if (user === undefined) return <div className="onboard" style={{ gridTemplateColumns: '1fr', placeItems: 'center' }}><p className="mono" style={{ color: 'var(--muted)' }}>Checking your session…</p></div>;
   if (!user || !isOwner(user.uid)) return <SignIn />;
   return <Layout />;
