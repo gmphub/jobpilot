@@ -9,7 +9,7 @@ import { jobIdFromUrl } from '../runner/jobpilot-apply-url.mts';
 
 // End-to-end fixture: one job card in the Feed -> Apply page -> the runner URL scheme ->
 // the real desk bridge (connectDesk) opens the employer form in a new tab -> the real
-// submitSelected fills a two-step Lever form, attaches the tailored PDF CV, stops at the
+// submitSelected fills a two-step Lever form, attaches the stored PDF CV, stops at the
 // final button with a `ready` receipt, and only the owner's own Submit click sends it.
 // Every network destination is intercepted; no real employer is ever contacted.
 
@@ -28,7 +28,9 @@ const expectedLocation = 'Sennori, Italy';
 const expectedLinkedIn = 'https://linkedin.com/in/fixture';
 const expectedPortfolio = 'https://example.org/portfolio';
 // Tailored PDF name computed by src/lib/tailoredCv.ts for this CV profile, category and company.
-const expectedCvName = 'Test_Person_LearningExperience_Fixture_Labs.pdf';
+// The tailored pre-Apply approval path is covered by test-tailored-review(-ui), test-runner-file-hash
+// and test-bridge-supervision. This e2e keeps the full desk chain deterministic with the stored PDF.
+const expectedCvName = 'Test_Person_CV.pdf';
 
 const result = await build({
   configFile: false,
@@ -72,7 +74,7 @@ const result = await build({
       size:32,
       source:'upload',
       isMaster:true,
-      localDataUrl:'data:application/pdf;base64,'+btoa('%PDF-1.4 fixture resume bytes'),
+      localDataUrl:'data:application/pdf;base64,'+btoa('%PDF-1.4 fixture resume bytes '+ 'x'.repeat(240)),
       profile,
       active:true,
       defaultForCategories:['lxd','general'],
@@ -127,7 +129,7 @@ const result = await build({
       notes:'',
       research:''
     };
-    const settings={...useStore.getState().settings,minScore:40,attachTailoredCv:true};
+    const settings={...useStore.getState().settings,minScore:40,attachTailoredCv:false};
     useStore.setState({
       profile,
       jobs:[job],
@@ -419,7 +421,7 @@ try {
   assert.deepEqual(unexpected, [], 'no un-intercepted network traffic');
   console.log(
     'Apply-to-final-review e2e passed: job card -> Apply page -> jobpilot-runner:// launch -> desk bridge -> ' +
-      'two-step Lever form filled -> tailored CV PDF attached -> ready receipt, no lock, green Submit outline -> ' +
+      'two-step Lever form filled -> CV PDF attached -> ready receipt, no lock, green Submit outline -> ' +
       'owner click -> one POST with all fields and PDF -> confirmed receipt + Applied job.'
   );
 } finally {

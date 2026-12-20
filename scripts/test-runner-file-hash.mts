@@ -10,7 +10,7 @@
  */
 import { chromium } from 'playwright';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -63,12 +63,27 @@ try {
     phone: '',
     location: 'Sennori, Italy'
   });
-  const timing = { preparation: 8000, confirmation: 1800, autoSubmit: true };
+  const timing = { preparation: 8000, confirmation: 1800, humanWait: 3000 };
+  // The runner always hands the final click over: wait for its ready receipt, then make the
+  // owner's click from the test.
+  const ownerRun = async (selection: Selection, getFile: () => Promise<string | undefined>) => {
+    const running = submitSelected(page, selection, dir, async () => true, timing, getFile);
+    const receiptPath = join(dir, selection.id + '.json');
+    const end = Date.now() + 8000;
+    while (Date.now() < end) {
+      try {
+        if (JSON.parse(readFileSync(receiptPath, 'utf8')).result === 'ready') break;
+      } catch {
+        /* not written yet */
+      }
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    await page.getByRole('button', { name: 'Submit application' }).filter({ visible: true }).click();
+    return running;
+  };
 
   // 1) Matching approved hash: the exact bytes are uploaded and the application completes.
-  const match = await submitSelected(page, req(pages[0], approvedSha), dir, async () => true, timing, async () =>
-    approved.toString('base64')
-  );
+  const match = await ownerRun(req(pages[0], approvedSha), async () => approved.toString('base64'));
   assert.equal(match.result, 'confirmed', match.message);
   assert.equal(sends, 1, 'the verified file was sent');
 
@@ -88,9 +103,7 @@ try {
   assert.equal(sends, 1);
 
   // 4) No approved hash (stored CV path): unchanged behavior, the runner does not invent a check.
-  const legacy = await submitSelected(page, req(pages[3]), dir, async () => true, timing, async () =>
-    other.toString('base64')
-  );
+  const legacy = await ownerRun(req(pages[3]), async () => other.toString('base64'));
   assert.equal(legacy.result, 'confirmed', legacy.message);
   assert.equal(sends, 2, 'the non-tailored path still sends its stored PDF');
   console.log('Runner file integrity: matching hash sends, mismatch/missing block with nothing sent, no-hash path unchanged.');

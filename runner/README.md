@@ -4,7 +4,7 @@ The preparation command `pnpm apply` opens an ATS application page in **your own
 the same autofill program as the JobPilot bookmarklet, attaches the CV you pick, prints a
 filled/missing report and **stops before Submit**. You review the form and submit yourself.
 
-The runner uses its own persistent Chrome/Edge profile directory, which may contain browser-managed credentials and session cookies. In supervised mode you click Submit yourself. In interactive mode, `--allow-submit` offers a typed `submit` command that clicks it after review.
+The runner uses its own persistent Chrome/Edge profile directory, which may contain browser-managed credentials and session cookies. The final Submit is always yours: the runner fills and checks the form, then stops, and no option or environment variable makes it click Submit.
 
 ## One window: sign in, then run (the default)
 
@@ -103,9 +103,9 @@ Privacy: the scheme handler only launches the local runner in this checkout. It 
 anywhere; the URL never leaves this machine. Uninstalling removes the handler and the scheme is
 unclaimed again.
 
-### Optional: automatic submission
+### No automatic submission
 
-The previous behaviour, where the runner also clicks Submit once the form is complete, is still available but off. Start the runner with `JOBPILOT_AUTO_SUBMIT=1` to enable it. The Apply button then reads **Select & submit** and there is no final review.
+The runner never clicks the final Submit button. It fills and checks the form, highlights the button and waits for you; the only submission is your own click in the browser window. There is no environment variable or option that changes this.
 
 ## Optional: start the runner at login (opt-in, macOS)
 
@@ -146,8 +146,8 @@ pnpm apply --url "..." --backup ~/backup.json --answers runner/answers.example.j
 # Use a prepared JobPilot draft: approved answers + cover letter, URL resolved from its job:
 pnpm apply --draft <draftId|jobId> --backup ~/jobpilot-backup.json --cv master
 
-# Send the application: only after you reviewed it, and only by typing `submit` at the prompt:
-pnpm apply --job <job-id> --backup ~/backup.json --auto-next --allow-submit --outcome ~/outcome.json --outcome-backup ~/updated-backup.json
+# Fill and advance to the review page, then submit yourself in the browser:
+pnpm apply --job <job-id> --backup ~/backup.json --auto-next --supervise --outcome ~/outcome.json --outcome-backup ~/updated-backup.json
 
 # Validate inputs without opening a browser:
 pnpm apply --url "..." --backup ~/backup.json --dry-run
@@ -160,16 +160,12 @@ Site registry: every run records host, last result, last CV and the date in `sit
 Useful options: `--profile runner/profile.example.json` (override name/email/phone/location/linkedin/portfolio),
 `--draft <id|jobId>` (answers and cover letter from a prepared draft; answers needing approval are skipped unless approved),
 `--answers <json>` (explicit answers; they win over the draft), `--auto-next` (click Next/Continue and refill
-until the review page), `--allow-submit` (offers the `submit` prompt on the review page), `--outcome <json>`
+until the review page), `--supervise` (stays open after the review page, waits for your own Submit click and records the confirmation), `--outcome <json>`
 (writes the submission result), `--outcome-backup <json>` (writes a copy of the backup with the draft marked confirmed/uncertain; only a confirmed outcome marks the job applied). Supply `--job` or `--draft` matching the backup. Other options: `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
 
-## Sending (two gates)
+## Sending (always yours)
 
-`--allow-submit` only *offers* it: on the review page the prompt becomes `submit = send application`, and the
-Submit button is clicked only if you type `submit`. After clicking, the runner detects the confirmation text
-(e.g. "Thank you for applying", "application was received"). If it sees none, the outcome is
-`submission-uncertain`, it writes that to `--outcome`, and it never retries automatically. Review the ATS or
-your email before doing anything else.
+The runner never clicks Submit. On the review page it tells you the final click is yours and keeps the window open for you to review and send. With `--supervise` it stays in the window and watches the page: when the confirmation text appears (e.g. "Thank you for applying", "application was received") it records `confirmed`; if you leave without a recognisable confirmation it records `submission-uncertain`. It never retries automatically. Review the ATS or your email before doing anything else.
 
 First run: sign in to the ATS in the opened browser window if needed, then press Enter in the terminal
 to refill the current step. On multi-step forms: fill, click Next yourself, press Enter to refill,
@@ -189,7 +185,7 @@ repeat. Type `s` + Enter to close the browser.
   unanswered is listed with its options. Ambiguous dates (e.g. 03/04/2027) are reported, never guessed.
 - `--auto-next` is heuristic: it stops when it sees a Submit button or no Next button. Review the page it stops on.
 - CAPTCHA, login expiry and account creation always stop and wait for you.
-- No automatic submit: the final click needs `--allow-submit` plus a typed `submit`.
+- No automatic submit: the runner never clicks the final Submit; that click is always yours.
 
 ## Files
 

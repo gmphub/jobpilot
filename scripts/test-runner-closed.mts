@@ -55,7 +55,7 @@ try {
     phone: '',
     location: 'Sennori, Italy'
   });
-  const limits = { preparation: 6000, confirmation: 800, autoSubmit: true, challengeWait: 400 };
+  const limits = { preparation: 6000, confirmation: 800, challengeWait: 400 };
 
   const gone = await submitSelected(page, req(notFound), dir, async () => true, limits, async () => pdf.toString('base64'));
   assert.equal(gone.result, 'blocked', gone.message);

@@ -74,8 +74,6 @@ export function selectionBlock(
 declare global {
   interface Window {
     jobPilotFile?: (id: string) => Promise<string | undefined>;
-    /** True when the runner stops before the final Submit button and leaves that click to the owner. */
-    jobPilotSupervised?: boolean;
     jobPilotSend?: (selection: Selection) => Promise<Receipt>;
     jobPilotReceipt?: (id: string) => Promise<Receipt | null>;
   }

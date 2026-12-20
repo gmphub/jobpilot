@@ -258,13 +258,11 @@ async function applicationFormFrame(page: Page, ats: string): Promise<Frame | un
 }
 
 /**
- * Limits for the app-driven desk bridge. A selection carrying an approved tailored-CV
- * SHA-256 may never be followed by an automatic final submission, even with
- * `JOBPILOT_AUTO_SUBMIT` in the runner's environment; the legacy non-tailored flow keeps
- * its documented owner opt-in.
+ * Limits for the app-driven desk bridge. The final submission is always the owner's:
+ * there is no environment variable or option that lets the runner click it.
  */
-export function bridgeSubmitLimits(s: Selection): { preparation: number; confirmation: number; autoSubmit?: boolean } {
-  return { preparation: 600_000, confirmation: 30_000, ...(s.fileSha256 ? { autoSubmit: false } : {}) };
+export function bridgeSubmitLimits(): { preparation: number; confirmation: number } {
+  return { preparation: 600_000, confirmation: 30_000 };
 }
 
 export async function submitSelected(
@@ -272,14 +270,14 @@ export async function submitSelected(
   s: Selection,
   directory: string,
   stillSelected: () => Promise<boolean>,
-  limits: { preparation: number; confirmation: number; autoSubmit?: boolean; humanWait?: number; challengeWait?: number } = {
+  limits: { preparation: number; confirmation: number; humanWait?: number; challengeWait?: number } = {
     preparation: 600_000,
     confirmation: 30_000
   },
   getFile?: () => Promise<string | undefined>
 ): Promise<Receipt> {
-  // Default: supervised. The runner fills and checks everything, then stops at the final button and the
-  // OWNER clicks it. Automatic clicking exists only behind an explicit opt-in.
+  // Supervised, always: the runner fills and checks everything, then stops at the final button
+  // and the OWNER clicks it. No option or environment variable can make it click for them.
   const challengeWait = limits.challengeWait ?? 30_000;
   const source = posting(s.url);
   const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
@@ -299,7 +297,6 @@ export async function submitSelected(
   )
     return blocked('Unsupported target or incomplete identity. Nothing sent.');
   const wwr = source.site === 'wwr';
-  const autoSubmit = !wwr && (limits.autoSubmit ?? process.env.JOBPILOT_AUTO_SUBMIT === '1');
   const destination = wwr ? await resolveWwr(page, s, stillSelected, message => {
     console.log(message);
     saveReceipt(directory, receiptFor(s, 'ready', message));
@@ -320,7 +317,6 @@ export async function submitSelected(
       'uncertain',
       'A previous attempt is recorded for this posting. Verify the employer record before taking further action.'
     );
-  let attempted = false;
   try {
     const opening = await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
     const statusProblem = statusGuard(opening?.status());
@@ -643,45 +639,24 @@ export async function submitSelected(
         !finalLabel.test((await button.innerText()).trim())
       )
         return blocked('Selection or page changed. Nothing sent.');
-      if (!autoSubmit) {
-        const notes = [
-          attached ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".` : '',
-          unansweredQuestions.size
-            ? `Questions left for your review: ${[...unansweredQuestions].slice(0, 5).map((label) => `"${label}"`).join(', ')}${unansweredQuestions.size > 5 ? ` and ${unansweredQuestions.size - 5} more` : ''}.`
-            : ''
-        ].filter(Boolean).join(' ');
-        return await handOver(
-          page, button, s, directory, lock, submit, uncertain,
-          limits.humanWait ?? 1_800_000, notes || undefined
-        );
-      }
-      try {
-        writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
-      } catch {
-        return receiptFor(
-          s,
-          'uncertain',
-          'An attempt already exists or could not be recorded. Check the employer site.'
-        );
-      }
-      attempted = true;
-      saveReceipt(directory, uncertain);
-      await button.click({ timeout: 4000 });
-      const until = Date.now() + limits.confirmation;
-      while (!page.isClosed() && Date.now() < until) {
-        await page.waitForTimeout(300);
-        const url = new URL(page.url());
-        if (url.origin !== new URL(s.url).origin || (posting(url.href) && !sameJob())) break;
-        const evidence = await confirmation(page, s.company);
-        if (evidence && !(await submit.count())) return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
-      }
-      return uncertain;
+      const notes = [
+        attached ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".` : '',
+        unansweredQuestions.size
+          ? `Questions left for your review: ${[...unansweredQuestions].slice(0, 5).map((label) => `"${label}"`).join(', ')}${unansweredQuestions.size > 5 ? ` and ${unansweredQuestions.size - 5} more` : ''}.`
+          : ''
+      ].filter(Boolean).join(' ');
+      return await handOver(
+        page, button, s, directory, lock, submit, uncertain,
+        limits.humanWait ?? 1_800_000, notes || undefined
+      );
     }
     return blocked(
       'Timed out waiting for the selected posting, matching identity, CV or required answers. Nothing sent.'
     );
   } catch {
-    return attempted ? uncertain : blocked('Runner stopped before sending. Check the form and connection.');
+    return existsSync(lock)
+      ? uncertain
+      : blocked('Runner stopped before sending. Check the form and connection.');
   }
 }
 
@@ -853,7 +828,7 @@ export async function connectDesk(desk: Page, directory: string) {
         return stopped;
       }
       page = await desk.context().newPage();
-      const receipt = await submitSelected(page, s, directory, selected, bridgeSubmitLimits(s), () =>
+      const receipt = await submitSelected(page, s, directory, selected, bridgeSubmitLimits(), () =>
         desk.evaluate((id) => window.jobPilotFile?.(id), s.id)
       );
       saveReceipt(directory, receipt);
@@ -867,9 +842,8 @@ export async function connectDesk(desk: Page, directory: string) {
     'Connecting the JobPilot send bridge timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
   );
   await withTimeout(
-    desk.addInitScript((supervised: boolean) => {
+    desk.addInitScript(() => {
     if (window !== window.top || !location.href.startsWith('https://gmphub.github.io/jobpilot/')) return;
-    window.jobPilotSupervised = supervised;
     const w = window as Window & { __sendOne?: (s: Selection) => Promise<Receipt> };
     const send = w.__sendOne;
     if (!send) return;
@@ -893,7 +867,7 @@ export async function connectDesk(desk: Page, directory: string) {
       allowed = undefined;
       return send(s);
     };
-    }, process.env.JOBPILOT_AUTO_SUBMIT !== '1'),
+    }),
     bindingTimeout,
     'Installing the JobPilot desk guard timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
   );

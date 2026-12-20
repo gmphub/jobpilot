@@ -1,9 +1,9 @@
 /**
- * The app-driven bridge is always supervised: an ambient JOBPILOT_AUTO_SUBMIT in the
- * runner's environment must not be able to skip the owner's final review.
+ * The app-driven bridge is always supervised: no environment variable can skip the owner's
+ * final review.
  *
  * A real Chromium renders a fixture employer form; submitSelected runs with the exact
- * BRIDGE_SUBMIT_LIMITS the desk bridge passes, while the env var says auto-submit.
+ * bridge limits the desk bridge passes, while an ambient JOBPILOT_AUTO_SUBMIT says auto-submit.
  *
  * Run: ./node_modules/.bin/tsx scripts/test-bridge-supervision.mts
  */
@@ -29,8 +29,11 @@ const baseSelection = {
   phone: '',
   location: 'Sennori, Italy'
 } as Selection;
-assert.equal(bridgeSubmitLimits(baseSelection).autoSubmit, undefined, 'the legacy flow keeps its documented opt-in');
-assert.equal(bridgeSubmitLimits({ ...baseSelection, fileSha256: 'a'.repeat(64) }).autoSubmit, false, 'an approved tailored CV is always supervised');
+assert.deepEqual(
+  bridgeSubmitLimits(),
+  { preparation: 600_000, confirmation: 30_000 },
+  'the bridge limits carry no auto-submit option at all'
+);
 
 const previousAutoSubmit = process.env.JOBPILOT_AUTO_SUBMIT;
 process.env.JOBPILOT_AUTO_SUBMIT = '1';

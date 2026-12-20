@@ -12,8 +12,49 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { posting } from '../src/lib/posting';
 
-// The existing scenarios below exercise the opt-in automatic mode. Supervised mode (the default) is tested at the end.
-process.env.JOBPILOT_AUTO_SUBMIT = '1';
+// The runner always hands the final click over to the owner: each scenario below waits for the
+// runner's ready receipt, then makes that click from the test (the fixture is the "owner").
+type Receipt = { id: string; result: string; message: string };
+const readyReceipt = (directory: string, id: string): Receipt | undefined => {
+  try {
+    return JSON.parse(readText(join(directory, id + '.json'), 'utf8'));
+  } catch {
+    return undefined;
+  }
+};
+const waitUntilReady = async (directory: string, id: string, timeout = 15000) => {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (readyReceipt(directory, id)?.result === 'ready') return;
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error('runner never reported ready');
+};
+/** Resolve a run to its outcome, clicking the highlighted final button when the runner hands over. */
+const ownerFinish = async (
+  running: Promise<Receipt>,
+  directory: string,
+  id: string,
+  page: import('playwright').Page,
+  buttonName = 'Submit application'
+): Promise<Receipt> => {
+  let settled: Receipt | undefined;
+  void running.then((receipt) => { settled = receipt; }, () => {});
+  const end = Date.now() + 15000;
+  while (Date.now() < end && !settled) {
+    if (readyReceipt(directory, id)?.result === 'ready') {
+      await page
+        .getByRole('button', { name: buttonName })
+        .filter({ visible: true })
+        .first()
+        .click({ timeout: 5000 })
+        .catch(() => {});
+      break;
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  return running;
+};
 
 const home = 'https://gmphub.github.io/jobpilot/apply/test';
 const url = 'https://www.linkedin.com/jobs/view/123456/';
@@ -216,6 +257,31 @@ try {
   assert.equal(ctx.pages().length, 1);
   assert.equal(clicks, 0);
   await send.click();
+  // The desk bridge prepares the form and stops at the final review; the owner's click is the send.
+  let deskAttempt: string | undefined;
+  const markerEnd = Date.now() + 10000;
+  while (!deskAttempt && Date.now() < markerEnd) {
+    deskAttempt = (await desk
+      .locator('[data-pending-send]')
+      .first()
+      .getAttribute('data-pending-send')
+      .catch(() => undefined)) ?? undefined;
+    if (!deskAttempt) await new Promise((done) => setTimeout(done, 100));
+  }
+  assert.ok(deskAttempt, 'the app recorded the pending send attempt');
+  let employerPage: import('playwright').Page | undefined;
+  const deskReadyEnd = Date.now() + 15000;
+  while (Date.now() < deskReadyEnd && readyReceipt(dir, deskAttempt!)?.result !== 'ready') {
+    employerPage ??= ctx.pages().find((open) => open.url() === url);
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  assert.equal(readyReceipt(dir, deskAttempt!)?.result, 'ready', 'the runner stops at the final review');
+  assert.ok(employerPage, 'the runner opened the employer form as a tab');
+  await employerPage!
+    .getByRole('button', { name: 'Submit application' })
+    .filter({ visible: true })
+    .first()
+    .click();
   const pipeline = desk.getByRole('link', { name: 'View Pipeline' });
   await pipeline.waitFor({ timeout: 15000 }).catch(async (e) => {
     console.log((await desk.locator('body').innerText()).slice(-450));
@@ -253,17 +319,40 @@ try {
     location: 'Sennori, Italy', linkedin: 'https://linkedin.com/in/fixture', portfolio: 'https://example.org/portfolio'
   };
   const page = await ctx.newPage();
-  const run = (directory: string) =>
-    submitSelected(page, req, directory, async () => true, { preparation: 9000, confirmation: 950 });
-  assert.equal((await run(dir)).result, 'uncertain');
-  assert.equal(clicks, 1);
+  const run = async (directory: string, humanWait = 4000) => {
+    const selection = { ...req, id: randomUUID() };
+    const running = submitSelected(page, selection, directory, async () => true, {
+      preparation: 9000,
+      confirmation: 950,
+      humanWait
+    });
+    return ownerFinish(running, directory, selection.id, page);
+  };
+  // The owner clicks the final button: the employer confirmation ends the run as confirmed.
+  // A fresh directory: the desk run above already reserved an attempt for this same posting.
+  assert.equal((await run(mkdtempSync(join(dir, 'linkedin-')))).result, 'confirmed');
+  assert.equal(clicks, 2);
+  // A send whose tab closes right after the click has no reliable receipt: uncertain, never a free retry.
   confirm = false;
   const other = mkdtempSync(join(dir, 'second-'));
-  const uncertain = await run(other);
+  const uncertainPage = await ctx.newPage();
+  const uncertainReq = { ...req, id: randomUUID() };
+  const uncertainRun = submitSelected(uncertainPage, uncertainReq, other, async () => true, {
+    preparation: 9000,
+    confirmation: 950,
+    humanWait: 4000
+  });
+  await waitUntilReady(other, uncertainReq.id);
+  await Promise.all([
+    uncertainPage.waitForResponse((response) => response.url().includes('/test-send')),
+    uncertainPage.getByRole('button', { name: 'Submit application' }).filter({ visible: true }).first().click()
+  ]);
+  await uncertainPage.close();
+  const uncertain = await uncertainRun;
   assert.equal(uncertain.result, 'uncertain');
-  assert.equal(clicks, 2);
+  assert.equal(clicks, 3);
   assert.equal((await run(other)).result, 'uncertain');
-  assert.equal(clicks, 2);
+  assert.equal(clicks, 3);
   const checks = await desk.evaluate((receipt) => {
     const store = (window as any).store;
     const s = store.getState();
@@ -294,14 +383,16 @@ try {
   assert.equal(posting('https://www.linkedin.com.evil.invalid/jobs/view/123/'), undefined);
   assert.equal(posting(url + '?trk=other')?.key, posting(url)?.key);
   for (const target of direct) {
-    const result = await submitSelected(
+    const selection = { ...req, id: randomUUID(), url: target };
+    const running = submitSelected(
       page,
-      { ...req, id: randomUUID(), url: target },
+      selection,
       dir,
       async () => true,
-      { preparation: 6000, confirmation: 1800 },
+      { preparation: 6000, confirmation: 1800, humanWait: 6000 },
       async () => Buffer.from('%PDF-1.4 fixture').toString('base64')
     );
+    const result = await ownerFinish(running, dir, selection.id, page);
     assert.equal(result.result, 'confirmed', target + ' ' + result.message);
   }
   assert.equal(directSends, 3);
@@ -313,31 +404,16 @@ try {
   );
   const cancelled = await submitSelected(
     page, { ...req, url: direct[0] }, other, async () => false,
-    { preparation: 6000, confirmation: 1800 },
+    { preparation: 6000, confirmation: 1800, humanWait: 3000 },
     async () => Buffer.from('%PDF-1.4 fixture').toString('base64')
   );
   assert.equal(cancelled.result, 'blocked');
   assert.match(cancelled.message, /Posting changed or interview detected/);
   assert.equal(directSends, 3);
 
-  // ---- Supervised mode (the default): fill, stop, and let the OWNER click the final button ----------
-  const sup = (extra = {}) => ({ preparation: 8000, confirmation: 1800, autoSubmit: false, humanWait: 12000, ...extra });
+  // ---- Supervised mode: fill, stop, and let the OWNER click the final button -----------------------
+  const sup = (extra = {}) => ({ preparation: 8000, confirmation: 1800, humanWait: 12000, ...extra });
   const pdf = async () => Buffer.from('%PDF-1.4 fixture').toString('base64');
-  const readyReceipt = (directory: string, id: string) => {
-    try {
-      return JSON.parse(readText(join(directory, id + '.json'), 'utf8'));
-    } catch {
-      return undefined;
-    }
-  };
-  const waitReady = async (directory: string, id: string) => {
-    const end = Date.now() + 8000;
-    while (Date.now() < end) {
-      if (readyReceipt(directory, id)?.result === 'ready') return;
-      await new Promise((done) => setTimeout(done, 100));
-    }
-    throw new Error('runner never reported ready');
-  };
   const before = directSends;
 
   // 1) It stops at the button without clicking, then records the owner's own click as confirmed.
@@ -345,7 +421,7 @@ try {
   const humanPage = await ctx.newPage();
   const humanReq = { ...req, id: randomUUID(), url: direct[0] };
   const running = submitSelected(humanPage, humanReq, supDir, async () => true, sup(), pdf);
-  await waitReady(supDir, humanReq.id);
+  await waitUntilReady(supDir, humanReq.id);
   assert.equal(directSends, before, 'supervised mode must not click Submit');
   assert.ok(!readdirSync(supDir).some((name) => name.endsWith('.attempt')), 'no attempt lock before the owner clicks');
   assert.match(await humanPage.getByRole('button', { name: 'Submit application' }).evaluate((el) => (el as HTMLElement).style.outline), /solid/, 'final button is highlighted');
@@ -361,7 +437,7 @@ try {
   const cancelPage = await ctx.newPage();
   const cancelReq = { ...req, id: randomUUID(), url: direct[1] };
   const cancelRun = submitSelected(cancelPage, cancelReq, cancelDir, async () => true, sup(), pdf);
-  await waitReady(cancelDir, cancelReq.id);
+  await waitUntilReady(cancelDir, cancelReq.id);
   await cancelPage.close();
   const closed = await cancelRun;
   assert.equal(closed.result, 'blocked');
@@ -385,7 +461,7 @@ try {
   const racePage = await ctx.newPage();
   const raceReq = { ...req, id: randomUUID(), url: raceUrl };
   const raceRun = submitSelected(racePage, raceReq, raceDir, async () => true, sup(), pdf);
-  await waitReady(raceDir, raceReq.id);
+  await waitUntilReady(raceDir, raceReq.id);
   await racePage.waitForFunction(() => typeof (window as any).jobpilotSubmitClick === 'function');
   assert.ok(!readdirSync(raceDir).some((name) => name.endsWith('.attempt')), 'no attempt lock before the owner clicks');
   await Promise.all([
@@ -414,17 +490,17 @@ try {
     const logged = console.log;
     console.log = (...args: unknown[]) => void lines.push(args.map(String).join(' '));
     try {
-      return {
-        receipt: await submitSelected(
-          page,
-          { ...req, id: randomUUID(), url: step.url },
-          mkdtempSync(join(dir, 'resume-')),
-          async () => true,
-          { preparation: 30000, confirmation: 950 },
-          pdf
-        ),
-        lines
-      };
+      const selection = { ...req, id: randomUUID(), url: step.url };
+      const directory = mkdtempSync(join(dir, 'resume-'));
+      const running = submitSelected(
+        page,
+        selection,
+        directory,
+        async () => true,
+        { preparation: 30000, confirmation: 950, humanWait: 5000 },
+        pdf
+      );
+      return { receipt: await ownerFinish(running, directory, selection.id, page), lines };
     } finally {
       console.log = logged;
       await page.close().catch(() => {});
@@ -511,7 +587,6 @@ try {
   const receiptsDir = mkdtempSync(join(tmpdir(), 'attach-receipts-'));
   const previousEndpoint = process.env.JOBPILOT_CDP_ENDPOINT;
   const previousProfile = process.env.JOBPILOT_PROFILE;
-  const previousAutoSubmit = process.env.JOBPILOT_AUTO_SUBMIT;
   try {
     let attached: Awaited<ReturnType<typeof attachToBrowser>> | undefined;
     for (let attempt = 0; attempt < 60 && !attached; attempt += 1) {
@@ -557,7 +632,6 @@ try {
     // The runner starts in attached mode: the desk tab is the one it found in that browser.
     process.env.JOBPILOT_CDP_ENDPOINT = attachEndpoint;
     process.env.JOBPILOT_PROFILE = receiptsDir;
-    process.env.JOBPILOT_AUTO_SUBMIT = ''; // supervised: it must stop at the final button
     const lines: string[] = [];
     const log = console.log;
     console.log = (...args: unknown[]) => void lines.push(args.map(String).join(' '));
@@ -597,10 +671,10 @@ try {
       attachReq,
       attachDir,
       async () => true,
-      { preparation: 9000, confirmation: 950, autoSubmit: false, humanWait: 1500 },
+      { preparation: 9000, confirmation: 950, humanWait: 1500 },
       pdf
     );
-    await waitReady(attachDir, attachReq.id);
+    await waitUntilReady(attachDir, attachReq.id);
     const prepared = await attachRun;
     assert.equal(prepared.result, 'blocked', prepared.message);
     assert.match(prepared.message, /not submitted/, 'attached mode fills the form and stops before Submit');
@@ -618,8 +692,6 @@ try {
     assert.equal(reopened.context.pages().length, 1, 'only the desk tab is left in it');
     await attached.browser.close();
   } finally {
-    if (previousAutoSubmit === undefined) delete process.env.JOBPILOT_AUTO_SUBMIT;
-    else process.env.JOBPILOT_AUTO_SUBMIT = previousAutoSubmit;
     if (previousEndpoint === undefined) delete process.env.JOBPILOT_CDP_ENDPOINT;
     else process.env.JOBPILOT_CDP_ENDPOINT = previousEndpoint;
     if (previousProfile === undefined) delete process.env.JOBPILOT_PROFILE;

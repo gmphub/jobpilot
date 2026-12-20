@@ -91,7 +91,7 @@ export interface CVAsset {
 export type ATSPlatform = 'greenhouse' | 'lever' | 'ashby' | 'workable' | 'smartrecruiters' | 'generic';
 export type ApplicationDraftState = 'created' | 'assets-selected' | 'prepared' | 'needs-user-input' | 'ready-for-approval' | 'approved' | 'submitted' | 'confirmed' | 'blocked-by-login' | 'captcha-required' | 'unsupported-form' | 'duplicate-suspected' | 'submission-uncertain';
 
-export type ApplicationApprovalMode = 'prepare-only' | 'approval-required' | 'trusted-auto-submit';
+export type ApplicationApprovalMode = 'prepare-only' | 'approval-required';
 export type ApplicationCheckKey = 'location' | 'salary' | 'workAuthorization' | 'availability' | 'duplicateApplication';
 
 export interface ApplicationRuleMatch {

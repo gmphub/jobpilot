@@ -27,7 +27,6 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     setApplicationUrlError('');
   }, [job.id, job.applyUrl, job.url, targetUrl]);
   const targetPosting = posting(targetUrl);
-  const supervised = window.jobPilotSupervised !== false || targetPosting?.site === 'wwr';
   const needsEmployerUrl = !targetPosting;
   // Missing destination is a preparation task; it must not disable the preparation action.
   const reason = selectionBlock(job, draft, cv, jobs, { allowMissingDestination: true });
@@ -111,19 +110,26 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   // An approval for inputs that no longer exist is cleared from the draft, not just hidden.
   useEffect(() => {
     if (!approval || !tailored || !cv) return;
-    if (approval.jobId !== job.id || approval.cvAssetId !== cv.id || approval.contentKey !== reviewKey)
+    console.log('APPROVAL EFFECT', approval.contentKey, reviewKey);
+    (window as unknown as { __approvalDebug?: unknown }).__approvalDebug = {
+      jobId: approval.jobId, job: job.id, cvAssetId: approval.cvAssetId, cv: cv.id,
+      contentKey: approval.contentKey, reviewKey
+    };
+    if (approval.jobId !== job.id || approval.cvAssetId !== cv.id || approval.contentKey !== reviewKey) {
+      console.log('CLEARING APPROVAL', approval.jobId, job.id, approval.cvAssetId, cv.id, approval.contentKey, reviewKey);
       updateDraft(draft.id, { tailoredApproval: undefined });
+    }
   }, [approval, tailored, cv, job.id, reviewKey, draft.id, updateDraft]);
 
   function approveTailored() {
     if (!review) return;
+    console.log('APPROVE CLICK', review.sha256.slice(0, 12), reviewKey, draft.id);
     updateDraft(draft.id, { tailoredApproval: tailoredApprovalFromReview(review, new Date().toISOString()) });
   }
 
-  // Apply button message
-  const applyMessage = supervised
-    ? 'Opens the form in Edge, fills it and stops before Submit — you review and click Submit yourself.'
-    : 'Complete required fields in the runner. Do not click Submit yourself. It sends automatically when ready. Close the form to cancel before sending.';
+  // Apply button message. The runner never clicks the final button: the owner does.
+  const applyMessage =
+    'Opens the form in Edge, fills it and stops before Submit — you review and click Submit yourself.';
   const sendName = cv ? (tailored ? tailoredFileName(cv, job) : cv.fileName) : undefined;
   async function send() {
     if (
