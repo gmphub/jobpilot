@@ -245,3 +245,29 @@ assert.equal(lean[0].coverLetter, 'owner letter');
 assert.deepEqual(lean[0].timeline, preservedJob.timeline);
 assert.deepEqual(lean[1].score, largeScore);
 assert.equal(preservedJob.score, largeScore, 'sync projection must not mutate local data');
+
+// Closed jobs keep filtering identity in the synced copy but not their bulky content.
+const closedJob = {
+  ...preservedJob,
+  id: 'closed',
+  status: 'dismissed',
+  title: 'Old role',
+  company: 'Old co',
+  fetchedAt: '2026-12-01T00:00:00.000Z',
+  userStateUpdatedAt: '2026-12-02T00:00:00.000Z'
+};
+const openJob = { ...preservedJob, id: 'open', status: 'saved' };
+const closedLean = leanJobsForSync([closedJob, openJob], []);
+assert.equal(closedLean[0].id, 'closed');
+assert.equal(closedLean[0].status, 'dismissed');
+assert.equal(closedLean[0].title, 'Old role');
+assert.equal(closedLean[0].company, 'Old co');
+assert.equal(closedLean[0].fetchedAt, closedJob.fetchedAt);
+assert.equal(closedLean[0].userStateUpdatedAt, closedJob.userStateUpdatedAt);
+assert.equal(closedLean[0].description, '');
+for (const field of ['notes', 'coverLetter', 'timeline', 'score'] as const) {
+  assert.equal((closedLean[0] as Record<string, unknown>)[field], undefined, `closed job drops ${field} from the synced copy`);
+}
+assert.equal(closedJob.notes, 'owner note', 'sync projection must not mutate local data');
+assert.equal(openJob.notes, 'owner note');
+assert.equal(closedLean[1].notes, 'owner note', 'open jobs keep their notes');

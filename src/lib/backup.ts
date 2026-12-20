@@ -3,15 +3,24 @@ import { useStore } from '../store/useStore';
 import { BACKUP_PAYLOAD_VERSION } from './workspaceData';
 export { BACKUP_PAYLOAD_VERSION };
 
+/** Closed jobs keep their identity and status but not their bulky content in the synced copy. */
+const CLOSED_JOB_FIELDS = ['notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'timeline', 'contacts'] as const;
+
 /** Strip job descriptions for storage in Firestore (1 MiB document limit). */
-export function leanJobsForSync<T extends { id?: string; description?: string; score?: unknown }>(jobs: T[], excludedJobIds: string[] = []): T[] {
+export function leanJobsForSync<T extends { id?: string; description?: string; score?: unknown; status?: string }>(jobs: T[], excludedJobIds: string[] = []): T[] {
   const excluded = new Set(excludedJobIds);
   return jobs.map((job) => {
-    if (!job.id || !excluded.has(job.id)) return { ...job, description: '' };
-    // Scores are derived, not user-authored. Explicitly excluded jobs remain stored in full
-    // apart from their re-computable score; notes, letters, history and drafts are preserved.
-    const { score: _score, ...rest } = job;
-    return { ...rest, description: '' } as T;
+    const closed = job.status === 'dismissed' || job.status === 'rejected';
+    const pruned = { ...job, description: '' } as Record<string, unknown>;
+    // Scores are derived, not user-authored, so they never need to travel.
+    if (closed || (job.id && excluded.has(job.id))) delete pruned.score;
+    if (closed) {
+      // Dismissed and rejected jobs only need to keep filtering working on other devices
+      // (id, status, title, company, timestamps). Their notes, letters, history and drafts
+      // stay in the browser copy; syncing them just burns the 1 MiB Firestore budget.
+      for (const field of CLOSED_JOB_FIELDS) delete pruned[field];
+    }
+    return pruned as T;
   });
 }
 
