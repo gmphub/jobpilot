@@ -661,10 +661,30 @@ export async function submitSelected(
 }
 
 /**
+ * One click binding per page. A page can host several hand-overs (one per prepared posting), and
+ * `exposeFunction` refuses a second registration with the same name; without this the later runs
+ * would silently have no sink. The entry routes clicks to the current hand-over.
+ */
+const clickSinks = new WeakMap<Page, { current: () => void }>();
+async function clickSink(page: Page): Promise<{ current: () => void }> {
+  const existing = clickSinks.get(page);
+  if (existing) return existing;
+  const entry = { current: () => {} };
+  clickSinks.set(page, entry);
+  await page.exposeFunction('jobpilotSubmitClick', () => entry.current()).catch(() => {});
+  return entry;
+}
+
+/**
  * Supervised hand-over. The form is filled and every pre-send check has passed. The final button is
  * highlighted and the window brought to the front, but it is NEVER clicked here. The owner reviews and clicks.
  * The attempt lock is written only once something suggests the owner did click, so a form that is simply
  * closed leaves no lock and can be prepared again.
+ *
+ * Only a click on the exact handed-over button counts as evidence (an unrelated "Confirm email" or
+ * "Apply filter" click must never lock the posting), and once such a click is seen the outcome can
+ * never be "nothing was sent": a timeout or a vanished button reserves the attempt and reports
+ * uncertain instead, so the posting cannot be sent a second time.
  */
 async function handOver(
   page: Page,
@@ -677,15 +697,13 @@ async function handOver(
   humanWait: number,
   note?: string
 ): Promise<Receipt> {
-  saveReceipt(
-    directory,
-    receiptFor(
+  // Another process may have reserved this posting while this one was preparing it.
+  if (existsSync(lock))
+    return receiptFor(
       s,
-      'ready',
-      'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
-        (note ? ' ' + note : '')
-    )
-  );
+      'uncertain',
+      'A previous attempt is recorded for this posting. Verify the employer record before taking further action.'
+    );
   await button
     .evaluate((el) => {
       const node = el as HTMLElement;
@@ -695,73 +713,124 @@ async function handOver(
     })
     .catch(() => {});
   await page.bringToFront().catch(() => {});
-  // Watch the owner's own submit click. The flag is recorded in the runner at click time, so it survives a
-  // tab that closes immediately afterwards — the race where "the tab closed" and "the form was sent" look
-  // identical to a poll that only checks isClosed().
+  // Two independent pieces of evidence, because a tab can close right after the click:
+  // - the handed-over button is marked, so only ITS click counts (never "Confirm email" etc.);
+  // - any non-GET request or document navigation after hand-over also means a send may have
+  //   happened, and that event is delivered before the page can close.
+  const FINAL_MARK = 'data-jobpilot-final-submit';
+  await button.evaluate((el, mark) => (el as HTMLElement).setAttribute(mark, '1'), FINAL_MARK).catch(() => {});
   let ownerSubmitClick = false;
-  const watchSubmitClick = () => {
-    const sink = (window as Window & { jobpilotSubmitClick?: () => void }).jobpilotSubmitClick;
+  const sink = await clickSink(page);
+  sink.current = () => {
+    ownerSubmitClick = true;
+  };
+  let possibleSend = false;
+  const noteRequest = (request: import('playwright').Request) => {
+    if (request.method() !== 'GET' || request.isNavigationRequest()) possibleSend = true;
+  };
+  page.on('request', noteRequest);
+  const watchSubmitClick = (finalSource: string) => {
+    const final = new RegExp(finalSource, 'i');
+    const textOf = (el: Element) =>
+      (((el as HTMLElement).innerText || (el as HTMLInputElement).value || el.getAttribute('aria-label') || '') + '').trim();
+    // The marked button, or the one unambiguous control with the exact final label. An unrelated
+    // "Confirm email" or "Apply filter" is neither, so it can never lock the posting.
+    const isFinal = (el: Element) => {
+      if (el.closest('[data-jobpilot-final-submit]')) return true;
+      if (!final.test(textOf(el))) return false;
+      return [...document.querySelectorAll('button,[role=button],input[type=submit],input[type=button]')]
+        .filter((candidate) => (candidate as HTMLElement).getClientRects().length > 0 && final.test(textOf(candidate)))
+        .length === 1;
+    };
     document.addEventListener(
       'click',
       (event) => {
-        const el = event.target instanceof Element ? event.target.closest('button,[role=button],input[type=submit]') : null;
-        const text = el ? `${el.textContent ?? ''} ${el.getAttribute('aria-label') ?? ''} ${(el as HTMLInputElement).value ?? ''}` : '';
-        if (el && /submit|send|apply|finish|confirm/i.test(text)) sink?.();
+        if (!event.isTrusted || !(event.target instanceof Element)) return;
+        const el = event.target.closest('button,[role=button],input[type=submit],input[type=button]');
+        if (!el || !isFinal(el)) return;
+        const call = (window as Window & { jobpilotSubmitClick?: () => Promise<void> }).jobpilotSubmitClick;
+        void call?.();
       },
       true
     );
   };
-  await page.exposeFunction('jobpilotSubmitClick', () => {
-    ownerSubmitClick = true;
-  }).catch(() => {});
   const submitFrame = await button.ownerFrame().catch(() => null);
-  if (submitFrame) await submitFrame.evaluate(watchSubmitClick).catch(() => {});
-  else await page.evaluate(watchSubmitClick).catch(() => {});
-  await page.addInitScript(watchSubmitClick).catch(() => {});
+  if (submitFrame) await submitFrame.evaluate(watchSubmitClick, finalLabel.source).catch(() => {});
+  else await page.evaluate(watchSubmitClick, finalLabel.source).catch(() => {});
+  await page.addInitScript(watchSubmitClick, finalLabel.source).catch(() => {});
+  // The ready receipt is written only once the owner's click can be observed: it is the signal
+  // every caller (and the owner) waits for before acting.
+  saveReceipt(
+    directory,
+    receiptFor(
+      s,
+      'ready',
+      'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
+        (note ? ' ' + note : '')
+    )
+  );
   const until = Date.now() + humanWait;
   let goneSince = 0;
-  const reserve = () => {
+  /** Record the attempt; only a fresh lock can carry a confirmed outcome. */
+  const reserve = (): 'created' | 'exists' | 'failed' => {
     try {
       writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
-    } catch {
-      /* an earlier attempt is already recorded */
+      return 'created';
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === 'EEXIST' ? 'exists' : 'failed';
     }
+  };
+  const reserveUncertain = (message?: string): Receipt => {
+    reserve();
+    const receipt = message ? receiptFor(s, 'uncertain', message) : uncertain;
+    saveReceipt(directory, receipt);
+    return receipt;
+  };
+  /** The employer confirmed it: confirmed only when this attempt owns a recorded lock. */
+  const confirmedOutcome = (evidence: string): Receipt => {
+    const reserved = reserve();
+    if (reserved === 'created') return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+    return receiptFor(
+      s,
+      'uncertain',
+      `The employer page showed a confirmation (${evidence}) but ${
+        reserved === 'exists' ? 'an attempt was already recorded' : 'the attempt could not be recorded'
+      } for this posting. Verify the employer record before retrying.`
+    );
   };
   // The tab can close inside a poll right after the owner clicked Submit. isClosed() alone cannot tell a
-  // cancelled preparation from a sent one, so one final confirmation read is attempted; when the owner did
-  // click, the attempt is reserved and the outcome is uncertain instead of "nothing was sent", so the posting
-  // can never be prepared and sent a second time.
+  // cancelled preparation from a sent one, so one final confirmation read is attempted; when there is
+  // evidence of a send, the attempt is reserved and the outcome is uncertain instead of "nothing was
+  // sent", so the posting can never be prepared and sent a second time.
   const closedOutcome = async (): Promise<Receipt> => {
     const evidence = await confirmation(page, s.company).catch(() => undefined);
-    if (evidence) {
-      reserve();
-      return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
-    }
-    if (ownerSubmitClick) {
-      reserve();
-      saveReceipt(directory, uncertain);
-      return uncertain;
-    }
+    if (evidence) return confirmedOutcome(evidence);
+    // The click flag travels over an async binding: give an in-flight call a moment to arrive.
+    for (let wait = 0; wait < 6 && !ownerSubmitClick; wait += 1)
+      await new Promise((done) => setTimeout(done, 125));
+    if (ownerSubmitClick || possibleSend) return reserveUncertain();
     return receiptFor(s, 'blocked', 'The form was closed before you submitted. Nothing was sent.');
   };
-  while (Date.now() < until) {
-    if (page.isClosed()) return await closedOutcome();
-    await page.waitForTimeout(500).catch(() => {});
-    if (page.isClosed()) return await closedOutcome();
-    const evidence = await confirmation(page, s.company).catch(() => undefined);
-    if (evidence) {
-      reserve();
-      return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+  try {
+    while (Date.now() < until) {
+      if (page.isClosed()) return await closedOutcome();
+      await page.waitForTimeout(500).catch(() => {});
+      if (page.isClosed()) return await closedOutcome();
+      const evidence = await confirmation(page, s.company).catch(() => undefined);
+      if (evidence) return confirmedOutcome(evidence);
+      const present = await submit.count().catch(() => 1);
+      if (present) goneSince = 0;
+      else if (!goneSince) goneSince = Date.now();
+      else if (Date.now() - goneSince > 30_000)
+        return ownerSubmitClick || possibleSend
+          ? reserveUncertain()
+          : receiptFor(s, 'blocked', 'The form changed before you submitted. Nothing was sent.');
     }
-    const present = await submit.count().catch(() => 1);
-    if (present) goneSince = 0;
-    else if (!goneSince) goneSince = Date.now();
-    else if (Date.now() - goneSince > 30_000) {
-      reserve();
-      saveReceipt(directory, uncertain);
-      return uncertain;
-    }
+  } finally {
+    page.off('request', noteRequest);
   }
+  // A click or a request was seen, so the send may have happened even without a recognised confirmation.
+  if (ownerSubmitClick || possibleSend) return reserveUncertain();
   return receiptFor(s, 'blocked', waitMessage(humanWait));
 }
 

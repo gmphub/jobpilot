@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 import { build } from 'vite';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -204,6 +204,7 @@ try {
         contentType: 'text/html',
         body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
       <form><label>Full name<input name="name" required></label><input type="email" required><label>Current location<input name="location" required></label><label>LinkedIn URL<input name="linkedin" required></label><label>Portfolio URL<input name="portfolio" required></label><input type="file" name="resume" required>
+      <button type="button" id="confirm-email">Confirm email</button>
       <button type="submit">Submit application</button></form>
       <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/direct-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
       });
@@ -480,6 +481,74 @@ try {
   assert.match(raceRetry.message, /previous attempt/i);
   assert.equal(raceSends, 1, 'no duplicate send while an attempt is recorded');
   await racePage.close();
+
+  // 5) An unrelated click ("Confirm email") is never evidence of submission: closing afterwards
+  //    sends nothing and leaves no lock, and the posting can still be prepared again.
+  const unrelatedDir = mkdtempSync(join(dir, 'supervised-'));
+  const unrelatedPage = await ctx.newPage();
+  const unrelatedReq = { ...req, id: randomUUID(), url: direct[2] };
+  const unrelatedRun = submitSelected(unrelatedPage, unrelatedReq, unrelatedDir, async () => true, sup({ humanWait: 6000 }), pdf);
+  await waitUntilReady(unrelatedDir, unrelatedReq.id);
+  await unrelatedPage.getByRole('button', { name: 'Confirm email' }).click();
+  await unrelatedPage.close();
+  const unrelatedClosed = await unrelatedRun;
+  assert.equal(unrelatedClosed.result, 'blocked', unrelatedClosed.message);
+  assert.match(unrelatedClosed.message, /closed before you submitted/);
+  assert.ok(
+    !readdirSync(unrelatedDir).some((name) => name.endsWith('.attempt')),
+    'an unrelated click never locks the posting'
+  );
+  const againPage = await ctx.newPage();
+  const againReq = { ...req, id: randomUUID(), url: direct[2] };
+  const againRun = submitSelected(againPage, againReq, unrelatedDir, async () => true, sup(), pdf);
+  await waitUntilReady(unrelatedDir, againReq.id);
+  await againPage.getByRole('button', { name: 'Submit application' }).click();
+  const again = await againRun;
+  assert.equal(again.result, 'confirmed', again.message);
+  await againPage.close();
+
+  // 6) A click on the real Submit with no recognised confirmation must reserve the attempt at
+  //    timeout: uncertain, never "nothing was sent" with a free retry.
+  const timeoutDir = mkdtempSync(join(dir, 'supervised-'));
+  const timeoutPage = await ctx.newPage();
+  const timeoutReq = { ...req, id: randomUUID(), url: raceUrl };
+  const timeoutRun = submitSelected(timeoutPage, timeoutReq, timeoutDir, async () => true, sup({ humanWait: 4000 }), pdf);
+  await waitUntilReady(timeoutDir, timeoutReq.id);
+  const raceSendsBefore = raceSends;
+  await Promise.all([
+    timeoutPage.waitForResponse((response) => response.url().includes('/race-send')),
+    timeoutPage.getByRole('button', { name: 'Submit application' }).click() // the owner
+  ]);
+  const timedOut = await timeoutRun;
+  assert.equal(timedOut.result, 'uncertain', timedOut.message);
+  assert.equal(raceSends, raceSendsBefore + 1, 'the owner click was sent once');
+  assert.ok(
+    readdirSync(timeoutDir).some((name) => name.endsWith('.attempt')),
+    'a click without confirmation reserves the attempt'
+  );
+  const timeoutRetry = await submitSelected(timeoutPage, { ...timeoutReq, id: randomUUID() }, timeoutDir, async () => true, sup(), pdf);
+  assert.equal(timeoutRetry.result, 'uncertain');
+  assert.match(timeoutRetry.message, /previous attempt/i);
+  assert.equal(raceSends, raceSendsBefore + 1, 'no duplicate send after an uncertain click');
+  await timeoutPage.close();
+
+  // 7) When the attempt cannot be recorded (a read-only receipts directory), a confirmation is
+  //    reported as uncertain, never confirmed.
+  const blockedDir = mkdtempSync(join(dir, 'supervised-'));
+  const blockedPage = await ctx.newPage();
+  const blockedReq = { ...req, id: randomUUID(), url: direct[0] };
+  const blockedRun = submitSelected(blockedPage, blockedReq, blockedDir, async () => true, sup(), pdf);
+  await waitUntilReady(blockedDir, blockedReq.id);
+  chmodSync(blockedDir, 0o500);
+  try {
+    await blockedPage.getByRole('button', { name: 'Submit application' }).click();
+    const unrecorded = await blockedRun;
+    assert.equal(unrecorded.result, 'uncertain', unrecorded.message);
+    assert.match(unrecorded.message, /could not be recorded/);
+  } finally {
+    chmodSync(blockedDir, 0o700);
+    await blockedPage.close();
+  }
   console.log('Supervised mode: stops at the final button, records only the owner click, cancels cleanly.');
 
   // ---- LinkedIn "upload resume": the saved resume is picked, never uploaded ----------------------
