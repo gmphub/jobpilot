@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
-import { useStore } from '../src/store/useStore.ts';
+import { useStore, mergeJobState } from '../src/store/useStore.ts';
 import { buildBackupPayload, leanJobsForSync } from '../src/lib/backup.ts';
+import { mergeJobs } from '../src/lib/firebaseSync.ts';
 import type { Job } from '../src/types/index.ts';
 
 const job = (overrides: Partial<Job> = {}): Job => ({
@@ -245,3 +246,15 @@ assert.equal(lean[0].coverLetter, 'owner letter');
 assert.deepEqual(lean[0].timeline, preservedJob.timeline);
 assert.deepEqual(lean[1].score, largeScore);
 assert.equal(preservedJob.score, largeScore, 'sync projection must not mutate local data');
+
+// A sparse equal-time remote record must not erase local user content, in either
+// merge path; an explicit newer empty value is a real clear and still wins.
+for (const status of ['dismissed', 'rejected'] as const) {
+  const stub = { id: `guard-${status}`, status, title: 'T', company: 'C', fetchedAt: '2026-12-01T00:00:00Z', userStateUpdatedAt: '2026-12-02T00:00:00Z', timeline: [] };
+  const full = { ...stub, notes: 'keep', research: 'r', contacts: [] };
+  assert.equal(mergeJobState(full as never, stub as never).notes, 'keep', `store: sparse ${status} stub keeps local notes`);
+  assert.equal(mergeJobs([full], [stub])[0].notes, 'keep', `firebase: sparse ${status} stub keeps local notes`);
+  const cleared = { ...stub, notes: '', userStateUpdatedAt: '2026-12-03T00:00:00Z' };
+  assert.equal(mergeJobState(full as never, cleared as never).notes, '', `store: newer explicit clear wins for ${status}`);
+  assert.equal(mergeJobs([full], [cleared])[0].notes, '', `firebase: newer explicit clear wins for ${status}`);
+}

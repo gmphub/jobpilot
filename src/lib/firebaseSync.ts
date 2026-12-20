@@ -100,7 +100,10 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
     const mergedRecord = merged as Record<string, unknown>;
     const userRecord = user as unknown as Record<string, unknown>;
     for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
-      mergedRecord[field] = userRecord[field];
+      // A sparse remote record (a pruned sync payload, or one written by an older
+      // version) must never erase a value the user still has locally: absent is not
+      // a clear. An intentional clear is an explicit empty value and still wins.
+      if (userRecord[field] !== undefined) mergedRecord[field] = userRecord[field];
     }
     // The cover letter is decided by who wrote it, not by the fetch clock: a letter the owner
     // wrote or edited always beats an auto-generated one — including a stale device pushing

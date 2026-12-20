@@ -258,7 +258,9 @@ export function mergeJobState(local: Job, remote: Job): Job {
     merged[field] = value as never;
   }
   for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
-    merged[field] = user[field] as never;
+    // Same rule as mergeJobs: absent is not a clear, so a sparse remote record
+    // can never wipe content that only exists on this device.
+    if (user[field] !== undefined) merged[field] = user[field] as never;
   }
   // The cover letter is decided by who wrote it, not by the user-mutation clock: a letter the
   // owner wrote or edited in any browser always beats an auto-generated one, even when a stale
