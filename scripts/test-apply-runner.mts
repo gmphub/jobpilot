@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
-import { attachToBrowser, cdpEndpoint, cdpPort, chooseDeskContext, endpointIsOpen, launchArgs, launchCommand, portIsOpen, profileDir, withTimeout } from '../runner/launcher.mts';
+import { attachToBrowser, cdpEndpoint, cdpHost, cdpPort, chooseDeskContext, endpointIsOpen, launchArgs, launchCommand, portIsOpen, profileDir, startBrowser, withTimeout } from '../runner/launcher.mts';
 import type { BrowserContext, Page } from 'playwright';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
@@ -241,7 +241,19 @@ delete process.env.JOBPILOT_CDP_PORT;
 process.env.JOBPILOT_CDP_ENDPOINT = 'http://127.0.0.1:9444/';
 assert.equal(cdpEndpoint(), 'http://127.0.0.1:9444', 'an explicit endpoint wins and a trailing slash is dropped');
 assert.equal(cdpPort(), 9444, 'the endpoint names the port the runner reports');
+assert.equal(cdpHost(), '127.0.0.1', 'the endpoint names the host the runner checks');
 assert.equal(launchArgs()[0], '--remote-debugging-port=9444', 'the endpoint opens the launcher on the same port');
+process.env.JOBPILOT_CDP_PORT = '9333';
+assert.equal(cdpPort(), 9444, 'an explicit endpoint wins over a conflicting JOBPILOT_CDP_PORT');
+assert.equal(cdpEndpoint(), 'http://127.0.0.1:9444', 'the attach target is not moved by the conflicting port');
+assert.equal(launchArgs()[0], '--remote-debugging-port=9444', 'the launcher opens the attach port, not the conflicting one');
+delete process.env.JOBPILOT_CDP_PORT;
+process.env.JOBPILOT_CDP_ENDPOINT = 'https://cdp.example.test';
+assert.equal(cdpPort(), 443, 'a scheme default port is the target port');
+assert.equal(cdpHost(), 'cdp.example.test');
+assert.equal(launchArgs()[0], '--remote-debugging-port=443', 'launch and attach share the same resolved port');
+assert.throws(() => startBrowser(), /not this machine/, 'a remote endpoint never opens a local window');
+process.env.JOBPILOT_CDP_ENDPOINT = 'http://127.0.0.1:9444';
 process.env.JOBPILOT_PROFILE = '/tmp/jobpilot-laucher-profile';
 assert.equal(profileDir(), '/tmp/jobpilot-laucher-profile');
 process.env.JOBPILOT_BROWSER_PATH = '/tmp/not-a-real-browser';
@@ -315,7 +327,8 @@ const freeTestPort = () =>
   });
 const dryRunLauncher = async (env: Record<string, string>) => {
   const childEnv = { ...process.env, ...env };
-  delete childEnv.JOBPILOT_CDP_ENDPOINT; // the port under test is named by JOBPILOT_CDP_PORT alone
+  // The port under test is named by JOBPILOT_CDP_PORT alone unless the case sets an endpoint.
+  if (!('JOBPILOT_CDP_ENDPOINT' in env)) delete childEnv.JOBPILOT_CDP_ENDPOINT;
   return spawnSync('bash', ['runner/jobpilot-apply.command'], { encoding: 'utf8', env: childEnv });
 };
 // The Edge preflight is skipped by naming another channel; the dry run opens no browser either way.
@@ -353,6 +366,22 @@ try {
 } finally {
   await new Promise<void>((done) => listener.close(() => done()));
 }
+
+// An explicit endpoint wins over JOBPILOT_CDP_PORT in the shell launcher too.
+const endpointPort = await freeTestPort();
+const conflictingPort = await freeTestPort();
+const dryEndpoint = await dryRunLauncher({
+  ...dryRunBase,
+  JOBPILOT_CDP_ENDPOINT: `http://127.0.0.1:${endpointPort}`,
+  JOBPILOT_CDP_PORT: String(conflictingPort)
+});
+assert.equal(dryEndpoint.status, 0, dryEndpoint.stderr);
+assert.match(
+  dryEndpoint.stdout,
+  new RegExp(`no browser on port ${endpointPort}: it would open the JobPilot window first`),
+  'the endpoint port is the one checked: ' + dryEndpoint.stdout
+);
+assert.ok(!dryEndpoint.stdout.includes(`port ${conflictingPort}`), 'the conflicting port is never used');
 console.log('One-click launcher dry runs: both paths print the chosen command and open nothing.');
 
 console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry, human-wait message, LinkedIn saved-resume pick, launcher endpoint/profile/command, one-click launcher dry runs.');

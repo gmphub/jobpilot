@@ -52,9 +52,11 @@ With no browser listening on the port — `JOBPILOT_CDP_ENDPOINT` unset and noth
 falls back to a bounded `chromium.launchPersistentContext` using the configured channel
 (`JOBPILOT_BROWSER_CHANNEL`, default `msedge`) instead of reusing an existing same-profile window. An
 attach failure on a reachable port is reported explicitly, never retried as a second persistent launch.
-Set `JOBPILOT_CDP_ENDPOINT=http://host:port` to attach to a browser started elsewhere, and
-`JOBPILOT_CDP_PORT` to change the port the launcher opens (default 9222). Context selection picks the
-context that owns the JobPilot tab rather than assuming the first context.
+Set `JOBPILOT_CDP_ENDPOINT=http://host:port` to attach to a browser started elsewhere. The endpoint is
+the single target: its host and port are used to attach, wait and open a window, and
+`JOBPILOT_CDP_PORT` only applies when no endpoint is set (default 9222) — they never select different
+targets. Context selection picks the context that owns the JobPilot tab rather than assuming the first
+context.
 
 ## Apply to one selected job (supervised, the default)
 

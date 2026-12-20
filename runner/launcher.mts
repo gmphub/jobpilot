@@ -34,25 +34,56 @@ function rawEndpoint(): string | undefined {
   return process.env.JOBPILOT_CDP_ENDPOINT?.trim().replace(/\/+$/, '') || undefined;
 }
 
-/** The debugging port of the browser the launcher opens, and of the one it attaches to. */
-export function cdpPort(): number {
-  const explicit = Number.parseInt(process.env.JOBPILOT_CDP_PORT ?? '', 10);
-  if (Number.isInteger(explicit) && explicit > 0 && explicit < 65536) return explicit;
+/** JOBPILOT_CDP_PORT when it is a usable TCP port. */
+function explicitPort(): number | undefined {
+  const value = Number.parseInt(process.env.JOBPILOT_CDP_PORT ?? '', 10);
+  return Number.isInteger(value) && value > 0 && value < 65536 ? value : undefined;
+}
+
+export interface CdpTarget {
+  /** The endpoint to attach to, without a trailing slash. */
+  endpoint: string;
+  host: string;
+  port: number;
+}
+
+/**
+ * One resolution for attach, wait, launch and reporting.
+ *
+ * An explicit endpoint IS the target: its host and port win over JOBPILOT_CDP_PORT, which only
+ * names the port when no endpoint is configured. Resolving them separately used to attach to one
+ * port while opening and waiting on another.
+ */
+export function cdpTarget(): CdpTarget {
   const endpoint = rawEndpoint();
   if (endpoint) {
+    let url: URL;
     try {
-      const port = Number.parseInt(new URL(endpoint).port, 10);
-      if (Number.isInteger(port) && port > 0 && port < 65536) return port;
+      url = new URL(endpoint);
     } catch {
-      // An endpoint without a parseable port keeps the default.
+      throw new Error(`JOBPILOT_CDP_ENDPOINT is not a valid URL: ${endpoint}`);
     }
+    const port =
+      Number.parseInt(url.port, 10) || (url.protocol === 'https:' || url.protocol === 'wss:' ? 443 : 80);
+    return { endpoint, host: url.hostname, port };
   }
-  return DEFAULT_PORT;
+  const port = explicitPort() ?? DEFAULT_PORT;
+  return { endpoint: `http://127.0.0.1:${port}`, host: '127.0.0.1', port };
+}
+
+/** The debugging port every consumer uses: endpoint port, else JOBPILOT_CDP_PORT, else 9222. */
+export function cdpPort(): number {
+  return cdpTarget().port;
 }
 
 /** Endpoint of the browser to attach to. One override, one default. */
 export function cdpEndpoint(): string {
-  return rawEndpoint() ?? `http://127.0.0.1:${cdpPort()}`;
+  return cdpTarget().endpoint;
+}
+
+/** Host of the browser to attach to (from the endpoint; 127.0.0.1 by default). */
+export function cdpHost(): string {
+  return cdpTarget().host;
 }
 
 /** The same profile directory the standalone launch uses, so a sign-in survives both flows. */
@@ -116,7 +147,7 @@ export function browserExecutable(): string {
 }
 
 /** True when a browser is already listening, so no second window is opened on the same profile. */
-export function portIsOpen(port: number = cdpPort(), host = '127.0.0.1'): Promise<boolean> {
+export function portIsOpen(port: number = cdpPort(), host = cdpHost()): Promise<boolean> {
   return new Promise((done) => {
     const socket = connect({ host, port });
     const finish = (open: boolean) => {
@@ -130,10 +161,14 @@ export function portIsOpen(port: number = cdpPort(), host = '127.0.0.1'): Promis
 }
 
 /** Wait for the port, so the runner can attach the moment the window is up. */
-export async function waitForPort(port: number = cdpPort(), timeout = 20_000): Promise<boolean> {
+export async function waitForPort(
+  port: number = cdpPort(),
+  timeout = 20_000,
+  host = cdpHost()
+): Promise<boolean> {
   const until = Date.now() + timeout;
   for (;;) {
-    if (await portIsOpen(port)) return true;
+    if (await portIsOpen(port, host)) return true;
     if (Date.now() >= until) return false;
     await new Promise((done) => setTimeout(done, 250));
   }
@@ -155,11 +190,19 @@ export function launchCommand(): string {
   return [browserExecutable(), ...launchArgs()].join(' ');
 }
 
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
 /**
  * Open the window and let it live on its own. The caller never closes it: the owner's window is
  * theirs, so the process is detached and this function returns immediately.
  */
 export function startBrowser(): ChildProcess {
+  // A window opened here listens on this machine. For a remote endpoint that would be a useless
+  // local window while the runner keeps attaching elsewhere, so say it instead of opening one.
+  if (!LOOPBACK.has(cdpHost()))
+    throw new Error(
+      `JOBPILOT_CDP_ENDPOINT points at ${cdpHost()}, which is not this machine. The runner will not open a local window for it; start the browser there or unset the endpoint.`
+    );
   const child = spawn(browserExecutable(), launchArgs(), { detached: true, stdio: 'ignore' });
   // A browser that cannot start at all is reported by the port wait, not by an uncaught exception.
   child.on('error', () => undefined);
