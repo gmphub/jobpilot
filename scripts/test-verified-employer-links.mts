@@ -87,6 +87,21 @@ assert.equal(employerApplicationTargetUrl(discoveryJob), discoveredUrl);
 assert.equal(detectATS(discoveredUrl), 'greenhouse');
 assert.equal(discoveryJob.url, 'https://jobicy.com/jobs/900001-learning-designer');
 
+// The anchor's own label attributes the title even when the previous sentence also mentions it:
+// segments are judged separately, so "directly:" cannot poison the neighbour of the label's title.
+const titleBeforeAndInLabel = {
+  ...discoveryJob,
+  description: `<p>Fixture Labs is hiring a Learning Designer for adult learning programmes. Apply for this Learning Designer role directly: <a href="${discoveredUrl}">Learning Designer at Fixture Labs</a>.</p>`
+};
+assert.equal(discoveredEmployerApplicationUrl(titleBeforeAndInLabel), discoveredUrl);
+
+// A title only in an earlier sentence (never in the link's own sentence or label) is still rejected.
+const titleOnlyEarlier = {
+  ...discoveryJob,
+  description: `<p>We are hiring a Learning Designer. Apply now: <a href="${discoveredUrl}">Open the form</a></p>`
+};
+assert.equal(discoveredEmployerApplicationUrl(titleOnlyEarlier), undefined);
+
 // Plain-text descriptions work, and Lever/Ashby canonical hosts share the same slug + title gate.
 const leverUrl = 'https://jobs.lever.co/fixturelabs/abc-123';
 const leverJob = {

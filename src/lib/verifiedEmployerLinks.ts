@@ -107,8 +107,12 @@ function slugMatchesCompany(url: URL, company: string): boolean {
 
 interface LinkContext {
   url: string;
-  /** Text attributable to this exact link: its label and the sentence around it. */
-  attribution: string;
+  /**
+   * Text attributable to this exact link, one segment per sentence/label (the sentence before,
+   * the anchor label, the sentence after). A title must fit inside ONE segment: joining them
+   * would let a word from the previous sentence pose as the neighbour of the link's own title.
+   */
+  segments: string[];
 }
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -168,7 +172,7 @@ function contextsFromHtml(html: string, base?: string): LinkContext[] {
     const before = lastSentence(stripTags(html.slice(Math.max(0, match.index - 240), match.index)));
     const after = firstSentence(stripTags(html.slice(anchor.lastIndex, anchor.lastIndex + 240)));
     const label = stripTags(match[4] ?? '');
-    out.push({ url, attribution: normWords(`${before} ${label} ${after}`) });
+    out.push({ url, segments: [before, label, after] });
   }
   const plain = stripTags(html);
   out.push(...contextsFromPlainText(plain, base));
@@ -185,7 +189,7 @@ function contextsFromPlainText(text: string, base?: string): LinkContext[] {
     if (!url) continue;
     const before = lastSentence(text.slice(Math.max(0, match.index - 240), match.index));
     const after = firstSentence(text.slice(match.index + match[0].length, match.index + match[0].length + 240));
-    out.push({ url, attribution: normWords(`${before} ${after}`) });
+    out.push({ url, segments: [before, after] });
   }
   return out;
 }
@@ -200,22 +204,25 @@ function escapeRegExp(value: string): string {
 /**
  * The exact title must appear as a complete phrase attributable to the link — not as a substring
  * of a longer role ("Designer" inside "Product Designer") and not as an unrelated word nearby.
+ * Each segment (sentence before, anchor label, sentence after) is judged on its own.
  */
-function titleAttributed(attribution: string, title: string): boolean {
+function titleAttributed(segments: string[], title: string): boolean {
   const titleKey = normWords(title);
   if (!titleKey) return false;
-  const hay = normWords(attribution);
-  if (!hay) return false;
-  const pattern = new RegExp(`(?<![a-z0-9])${escapeRegExp(titleKey)}(?![a-z0-9])`, 'g');
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(hay))) {
-    const before = hay.slice(0, match.index).trim().split(/\s+/).pop() ?? '';
-    const after = hay.slice(match.index + titleKey.length).trim().split(/\s+/)[0] ?? '';
-    if (before && !TITLE_BEFORE.has(before)) continue;
-    if (after && !TITLE_AFTER.has(after)) continue;
-    return true;
-  }
-  return false;
+  return segments.some((segment) => {
+    const hay = normWords(segment);
+    if (!hay) return false;
+    const pattern = new RegExp(`(?<![a-z0-9])${escapeRegExp(titleKey)}(?![a-z0-9])`, 'g');
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(hay))) {
+      const before = hay.slice(0, match.index).trim().split(/\s+/).pop() ?? '';
+      const after = hay.slice(match.index + titleKey.length).trim().split(/\s+/)[0] ?? '';
+      if (before && !TITLE_BEFORE.has(before)) continue;
+      if (after && !TITLE_AFTER.has(after)) continue;
+      return true;
+    }
+    return false;
+  });
 }
 
 export interface DiscoveredEmployerLink {
@@ -256,7 +263,7 @@ export function discoverEmployerApplicationUrl(
   }
 
   const byKey = new Map<string, DiscoveredEmployerLink>();
-  for (const { url, attribution } of contexts) {
+  for (const { url, segments } of contexts) {
     let parsed: URL;
     try {
       parsed = new URL(url);
@@ -269,7 +276,7 @@ export function discoverEmployerApplicationUrl(
     if (!key) continue;
     if (key === posting(job.url)?.key) continue;
     const slugOk = slugMatchesCompany(parsed, job.company);
-    const titleOk = titleAttributed(attribution, job.title);
+    const titleOk = titleAttributed(segments, job.title);
     const existing = byKey.get(key);
     const verified = slugOk && titleOk;
     const reason = !slugOk
