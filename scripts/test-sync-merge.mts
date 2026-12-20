@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { useStore, mergeJobState } from '../src/store/useStore.ts';
 import { buildBackupPayload, leanJobsForSync } from '../src/lib/backup.ts';
 import { mergeJobs, mergeSyncPayload } from '../src/lib/firebaseSync.ts';
-import type { InterviewPrep, Job, Profile, ScanReport } from '../src/types/index.ts';
+import type { CVAsset, InterviewPrep, Job, Profile, ScanReport } from '../src/types/index.ts';
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: 'board:role-1',
@@ -370,3 +370,41 @@ assert.deepEqual(reconciled.preps[prepLocal.jobId].stories, prepLocal.stories, '
 assert.deepEqual(reconciled.preps[prepLocal.jobId].questionsToAsk, ['remote question'], 'firebase: defined newer prep field wins');
 assert.deepEqual(reconciled.lastScan?.sources, scanLocal.sources, 'firebase: sparse newer scan keeps local sources');
 assert.equal(reconciled.lastScan?.fetched, 9, 'firebase: defined newer scan field wins');
+
+// Nested plain objects merge one level deeper in both merge paths: a newer
+// sparse record that defines a nested object keeps the sibling nested fields
+// the other copy holds, a defined nested value still wins, and arrays still
+// replace wholesale instead of being concatenated or merged item by item.
+useStore.getState().resetAll();
+const nestedLocalCv: CVAsset = {
+  ...cvLocal,
+  profile: { ...profileLocal, name: 'Nested local name', headline: 'Nested local headline', skills: ['local skill'] },
+  defaultForCategories: ['lxd'],
+  updatedAt: older
+};
+const nestedRemoteCv = {
+  id: nestedLocalCv.id,
+  profile: { summary: 'Nested remote summary', skills: ['remote skill'] },
+  defaultForCategories: [],
+  updatedAt: newer
+};
+useStore.setState({ cvs: [nestedLocalCv] });
+useStore.getState().mergeRemoteState({ cvs: [nestedRemoteCv as never] });
+const nestedStoreCv = useStore.getState().cvs[0];
+assert.equal(nestedStoreCv.profile.name, 'Nested local name', 'store: sparse newer nested profile keeps sibling nested fields');
+assert.equal(nestedStoreCv.profile.headline, 'Nested local headline', 'store: sparse newer nested profile keeps every sibling field');
+assert.equal(nestedStoreCv.profile.summary, 'Nested remote summary', 'store: defined nested value wins');
+assert.deepEqual(nestedStoreCv.profile.skills, ['remote skill'], 'store: nested arrays replace wholesale');
+assert.deepEqual(nestedStoreCv.defaultForCategories, [], 'store: top-level arrays replace wholesale');
+assert.equal(nestedStoreCv.label, cvLocal.label, 'store: absent top-level fields still survive the nested merge');
+
+useStore.setState({ cvs: [nestedLocalCv] });
+const nestedReconciled = mergeSyncPayload(buildBackupPayload({ sync: true }), { cvs: [nestedRemoteCv as never] } as never);
+const nestedFirebaseCv = nestedReconciled.cvs[0];
+assert.equal(nestedFirebaseCv.profile.name, 'Nested local name', 'firebase: sparse newer nested profile keeps sibling nested fields');
+assert.equal(nestedFirebaseCv.profile.headline, 'Nested local headline', 'firebase: sparse newer nested profile keeps every sibling field');
+assert.equal(nestedFirebaseCv.profile.summary, 'Nested remote summary', 'firebase: defined nested value wins');
+assert.deepEqual(nestedFirebaseCv.profile.skills, ['remote skill'], 'firebase: nested arrays replace wholesale');
+assert.deepEqual(nestedFirebaseCv.defaultForCategories, [], 'firebase: top-level arrays replace wholesale');
+assert.equal(nestedFirebaseCv.label, cvLocal.label, 'firebase: absent top-level fields still survive the nested merge');
+console.log('nested merge checks passed');

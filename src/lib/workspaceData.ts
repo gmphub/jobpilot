@@ -12,16 +12,40 @@ export function canonicalize(value: unknown): unknown {
   );
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/**
+ * Merge one defined value onto another. Plain objects merge key by key so a
+ * sparse nested record keeps the sibling nested fields the other side holds;
+ * arrays and every other value replace wholesale (an empty array, empty string
+ * or null is an explicit clear and still wins).
+ */
+function mergeValue(base: unknown, incoming: unknown): unknown {
+  if (incoming === undefined) return base;
+  if (!isPlainObject(base) || !isPlainObject(incoming)) return incoming;
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(incoming)) {
+    if (value !== undefined) merged[key] = mergeValue(base[key], value);
+  }
+  return merged;
+}
+
 /**
  * Overlay only the keys `incoming` actually defines. A sparse copy (a pruned sync
  * payload, or one written by an older client) is not a clear: undefined never
  * erases a value the other side still holds. An intentional clear is an explicit
- * empty value, which is defined and still wins.
+ * empty value, which is defined and still wins. Nested plain objects merge one
+ * level deeper for the same reason, so a newer record that defines a nested
+ * object cannot drop the sibling nested fields it does not mention.
  */
 export function mergeDefined<T extends object>(base: T, incoming: Partial<T>): T {
   const merged = { ...base } as Record<string, unknown>;
   for (const [key, value] of Object.entries(incoming)) {
-    if (value !== undefined) merged[key] = value;
+    if (value !== undefined) merged[key] = mergeValue(merged[key], value);
   }
   return merged as T;
 }
