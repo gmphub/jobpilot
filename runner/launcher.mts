@@ -201,7 +201,22 @@ export async function attachToBrowser(endpoint: string = cdpEndpoint()): Promise
   let desk = existing;
   if (!desk) {
     try {
-      desk = await context.newPage();
+      console.info('Opening a new JobPilot tab…');
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        desk = await Promise.race([
+          context.newPage(),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error('Opening a JobPilot tab timed out after 10 seconds.')),
+              10_000
+            );
+          })
+        ]);
+        console.info('JobPilot tab opened.');
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+      }
     } catch {
       throw new Error(
         `The browser on ${endpoint} accepted the runner but opened no tab. Close its extra windows and run the runner again.`

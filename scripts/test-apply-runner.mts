@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -307,3 +308,26 @@ try {
 console.log('One-click launcher dry runs: both paths print the chosen command and open nothing.');
 
 console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry, human-wait message, LinkedIn saved-resume pick, launcher endpoint/profile/command, one-click launcher dry runs.');
+
+// A stalled tab creation must reach the runner's clear one-line error instead of
+// awaiting forever (observed live: the runner exited silently after "preparing…").
+{
+  const originalConnect = chromium.connectOverCDP;
+  let attempted = false;
+  chromium.connectOverCDP = async () => ({
+    isConnected: () => true,
+    contexts: () => [{ pages: () => [], newPage: () => { attempted = true; return new Promise(() => {}); } }],
+    close: async () => {}
+  }) as never;
+  const watchdog = setTimeout(() => process.exit(1), 15_000);
+  try {
+    const started = Date.now();
+    await assert.rejects(attachToBrowser('synthetic://fixture'), (error: unknown) =>
+      error instanceof Error && /^[^\r\n]+$/.test(error.message));
+    assert.ok(attempted, 'the stalled tab creation was attempted');
+    assert.ok(Date.now() - started >= 9_900, 'the bound waited for the timeout');
+  } finally {
+    clearTimeout(watchdog);
+    chromium.connectOverCDP = originalConnect;
+  }
+}
