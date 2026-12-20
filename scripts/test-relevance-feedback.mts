@@ -42,9 +42,22 @@ feedbackLog = useStore.getState().irrelevantFeedback;
 assert.deepEqual(feedbackLog[0]?.titleSignals, [], 'location reason must not learn title signals');
 
 useStore.setState((state) => ({ jobs: state.jobs.map((j) => (j.id === job.id ? { ...j, status: 'new' as const } : j)), irrelevantFeedback: [] }));
+useStore.getState().markJobNotRelevant(job.id, 'not-remote');
+feedbackLog = useStore.getState().irrelevantFeedback;
+assert.equal(feedbackLog[0]?.reason, 'not-remote', 'not-remote reason should be recorded');
+assert.deepEqual(feedbackLog[0]?.titleSignals, [], 'not-remote reason must not learn title signals');
+assert.equal(useStore.getState().jobs.find((j) => j.id === job.id)?.status, 'dismissed', 'not-remote dismisses the posting');
+
+useStore.setState((state) => ({ jobs: state.jobs.map((j) => (j.id === job.id ? { ...j, status: 'new' as const } : j)), irrelevantFeedback: [] }));
 useStore.getState().markJobNotRelevant(job.id);
 feedbackLog = useStore.getState().irrelevantFeedback;
 assert.equal(feedbackLog[0]?.reason, 'role', 'omitted reason defaults to role');
+
+const { NOT_RELEVANT_REASONS, reasonLabel } = await import('../src/lib/notRelevant.ts');
+assert.equal(reasonLabel('not-remote'), 'Not remote', 'not-remote has a menu label');
+assert.equal(new Set(NOT_RELEVANT_REASONS.map((reason) => reason.id)).size, NOT_RELEVANT_REASONS.length, 'reason ids stay unique');
+assert.equal(NOT_RELEVANT_REASONS.filter((reason) => reason.id === 'not-remote').length, 1, 'not-remote appears exactly once in the menu');
+assert.ok(NOT_RELEVANT_REASONS.some((reason) => reason.id === 'location'), 'location reason is preserved');
 
 const feedback = [
   {
