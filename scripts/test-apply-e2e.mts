@@ -9,8 +9,9 @@ import { jobIdFromUrl } from '../runner/jobpilot-apply-url.mts';
 
 // End-to-end fixture: one job card in the Feed -> Apply page -> the runner URL scheme ->
 // the real desk bridge (connectDesk) opens the employer form in a new tab -> the real
-// submitSelected fills a two-step Lever form, attaches the stored PDF CV, stops at the
-// final button with a `ready` receipt, and only the owner's own Submit click sends it.
+// submitSelected fills a two-step Lever form, attaches the tailored PDF CV the owner approved
+// before the runner handoff, stops at the final button with a `ready` receipt, and only the
+// owner's own Submit click sends it.
 // Every network destination is intercepted; no real employer is ever contacted.
 
 const previousAutoSubmit = process.env.JOBPILOT_AUTO_SUBMIT;
@@ -28,9 +29,9 @@ const expectedLocation = 'Sennori, Italy';
 const expectedLinkedIn = 'https://linkedin.com/in/fixture';
 const expectedPortfolio = 'https://example.org/portfolio';
 // Tailored PDF name computed by src/lib/tailoredCv.ts for this CV profile, category and company.
-// The tailored pre-Apply approval path is covered by test-tailored-review(-ui), test-runner-file-hash
-// and test-bridge-supervision. This e2e keeps the full desk chain deterministic with the stored PDF.
-const expectedCvName = 'Test_Person_CV.pdf';
+// The owner approves this exact PDF before the runner handoff, and the reload below must keep
+// that approval: an approval is bound to the file's SHA-256, not to a promise.
+const expectedCvName = 'Test_Person_LearningExperience_Fixture_Labs.pdf';
 
 const result = await build({
   configFile: false,
@@ -56,14 +57,16 @@ const result = await build({
     const draftId=${JSON.stringify(draftId)};
     const employerUrl=${JSON.stringify(employerUrl)};
     const baseProfile=useStore.getState().profile;
+    // Portfolio is intentionally not overridden: the store re-normalises it to its current links on
+    // every hydration, so a fixture-only value would change the tailored content key at the reload
+    // and invalidate the approval by design. The draft answer below still carries the test value.
     const profile={
       ...baseProfile,
       name:${JSON.stringify(expectedName)},
       email:${JSON.stringify(expectedEmail)},
       phone:'+39 123 456 7890',
       location:${JSON.stringify(expectedLocation)},
-      linkedin:${JSON.stringify(expectedLinkedIn)},
-      portfolio:${JSON.stringify(expectedPortfolio)}
+      linkedin:${JSON.stringify(expectedLinkedIn)}
     };
     const cv={
       id:'cv-fixture',
@@ -129,8 +132,12 @@ const result = await build({
       notes:'',
       research:''
     };
-    const settings={...useStore.getState().settings,minScore:40,attachTailoredCv:false};
-    useStore.setState({
+    const settings={...useStore.getState().settings,minScore:40,attachTailoredCv:true};
+    // Seed only on the first load. The runner handoff reloads this page, and a real reload keeps
+    // the persisted workspace - including the owner's tailored-CV approval (applicationDrafts is
+    // in the persist partialize). Re-seeding the drafts map on every load was what cleared the
+    // approval mid-test; test-selected.mts uses the same guard for its reload assertion.
+    if(!useStore.getState().jobs.length)useStore.setState({
       profile,
       jobs:[job],
       cvs:[cv],
@@ -154,8 +161,13 @@ const result = await build({
   ],
   build: { write: false, rollupOptions: { input: 'fixture', output: { codeSplitting: false } } }
 });
-const bundle = (Array.isArray(result) ? result[0] : result).output.find((x) => x.type === 'chunk' && x.isEntry);
+const outputs = (Array.isArray(result) ? result[0] : result).output;
+const bundle = outputs.find((x) => x.type === 'chunk' && x.isEntry);
 assert.ok(bundle, 'fixture bundle built');
+// The tailored-CV review audits a real PDF through pdfjs, whose worker is an emitted asset.
+// Without serving it the review stays in its error state and no approval can ever be made.
+const pdfWorker = outputs.find((x) => x.type === 'asset' && String(x.fileName).includes('pdf.worker'));
+assert.ok(pdfWorker, 'pdfjs worker asset emitted by the fixture build');
 
 const fixtureHtml = `<!doctype html>
 <html><head><title>Learning Designer | Fixture Labs</title></head>
@@ -239,6 +251,8 @@ try {
       });
     if (dest === origin + '/fixture.js')
       return route.fulfill({ contentType: 'application/javascript', body: bundle.code });
+    if (pdfWorker && dest.endsWith('/' + pdfWorker.fileName))
+      return route.fulfill({ contentType: 'application/javascript', body: Buffer.from(pdfWorker.source as Uint8Array | string) });
     if (dest === employerUrl) return route.fulfill({ contentType: 'text/html', body: fixtureHtml });
     if (dest === submitEndpoint && request.method() === 'POST') {
       submissions.push(request.postDataJSON() as Record<string, unknown>);
@@ -268,6 +282,16 @@ try {
   assert.match(body, /The runner opens in your Edge window\./);
   assert.ok(!/Not connected\. Start the runner/.test(body), 'the old connection paragraph is gone');
 
+  // The owner reviews the exact tailored PDF and approves it before the runner is armed.
+  await desk.locator('[data-tailored-approve]').waitFor();
+  await desk.locator('[data-tailored-approve]').click();
+  await desk.locator('[data-tailored-approved="true"]').waitFor();
+  const approvedSha = await desk.evaluate(
+    (id) => (window as any).store.getState().applicationDrafts[id]?.tailoredApproval?.sha256,
+    draftId
+  );
+  assert.match(approvedSha ?? '', /^[a-f0-9]{64}$/, 'the approval records the SHA-256 of the reviewed PDF');
+
   // 2. Without the runner connected, a trusted click on Apply hands over the jobpilot-runner:// URL.
   const applyButton = desk.locator('button[data-jobpilot-send]');
   await applyButton.waitFor();
@@ -285,6 +309,13 @@ try {
   await connectDesk(desk, receiptsDir);
   await desk.reload({ waitUntil: 'domcontentloaded' });
   await desk.locator('section[aria-label="Selected application"]').waitFor();
+  // Approval is persisted with the draft: a reload may not silently discard it (or the runner
+  // would be armed with a file the owner never approved).
+  assert.equal(
+    await desk.evaluate((id) => (window as any).store.getState().applicationDrafts[id]?.tailoredApproval?.sha256, draftId),
+    approvedSha,
+    'the owner approval survives the runner reload'
+  );
   assert.equal(await desk.evaluate(() => typeof window.jobPilotSend), 'function', 'desk bridge bound window.jobPilotSend');
   assert.equal(await desk.locator('section[aria-label="Selected application"]').getAttribute('data-runner-availability'), 'ready');
   const connectedApply = desk.locator('button[data-jobpilot-send]');
@@ -421,7 +452,7 @@ try {
   assert.deepEqual(unexpected, [], 'no un-intercepted network traffic');
   console.log(
     'Apply-to-final-review e2e passed: job card -> Apply page -> jobpilot-runner:// launch -> desk bridge -> ' +
-      'two-step Lever form filled -> CV PDF attached -> ready receipt, no lock, green Submit outline -> ' +
+      'two-step Lever form filled -> approved tailored CV PDF attached -> ready receipt, no lock, green Submit outline -> ' +
       'owner click -> one POST with all fields and PDF -> confirmed receipt + Applied job.'
   );
 } finally {
