@@ -86,6 +86,12 @@ try {
   await page.evaluate(buildExtrasScript({ answers: { 'Years of Experience': '25', 'Professional Summary': 'Experienced information designer.' } }));
   assert.equal(await page.locator('#years').inputValue(), '25');
   assert.equal(await page.locator('#summary').inputValue(), 'Experienced information designer.');
+  await page.setContent(`<label>Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)<textarea id="colleague"></textarea></label>`);
+  await page.evaluate(buildExtrasScript({ answers: { 'Name': 'Riley Example', 'Full name': 'Riley Example' } }));
+  assert.equal(await page.locator('#colleague').inputValue(), '', 'generic identity answers never populate a colleague/referral question');
+  await page.setContent('<label>Name<input id="exact-name"></label>');
+  await page.evaluate(buildExtrasScript({ answers: { 'Name': 'Verified Candidate' } }));
+  assert.equal(await page.locator('#exact-name').inputValue(), 'Verified Candidate', 'an exact Name field still receives its explicit answer');
   await page.setContent(`<section><label>General Skills *</label><div id="tags"></div><div><input placeholder="Type a skill and press Enter…"><button type="button" onclick="document.querySelector('#tags').textContent += ' '+this.previousElementSibling.value;this.previousElementSibling.value=''">Add</button></div></section>`);
   assert.deepEqual(await fillSkillTags(page, { 'General Skills': 'User-Centred Design|Accessibility' }), ['User-Centred Design', 'Accessibility']);
   assert.deepEqual(await fillSkillTags(page, { 'General Skills': 'User-Centred Design|Accessibility' }), [], 'skills are not duplicated');
