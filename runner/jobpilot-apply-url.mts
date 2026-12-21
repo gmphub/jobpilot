@@ -29,6 +29,7 @@ import {
 } from './launcher.mts';
 import { connectDesk } from './selected.mts';
 import type { Receipt } from '../src/lib/selectedSubmission';
+import { createRunnerHandoffServer, type RunnerHandoffServerState } from './handoffServer.mts';
 
 /** The job id of a `jobpilot-runner://apply?job=<id>` URL, or undefined when it is not one. */
 export function jobIdFromUrl(raw: string): string | undefined {
@@ -42,6 +43,19 @@ export function jobIdFromUrl(raw: string): string | undefined {
   }
 }
 
+/** The one-time handoff code carried by the same custom URL. */
+export function nonceFromUrl(raw: string): string | undefined {
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol !== 'jobpilot-runner:') return undefined;
+    if ((url.host || url.pathname.replace(/^\/+/, '')).toLowerCase() !== 'apply') return undefined;
+    const nonce = url.searchParams.get('nonce')?.trim() || '';
+    return /^[a-zA-Z0-9-]{8,120}$/.test(nonce) ? nonce : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 
 /**
  * Wait until the runner's JobPilot desk is authenticated and the requested job is hydrated.
@@ -50,7 +64,8 @@ export function jobIdFromUrl(raw: string): string | undefined {
  */
 export async function waitForJobPilotDesk(
   desk: Page,
-  timeoutMs = 180_000
+  timeoutMs = 180_000,
+  onSignIn?: () => void
 ): Promise<{ ready: boolean; reason: 'ready' | 'signin' | 'missing-job' | 'timeout' }> {
   const send = desk.locator('button[data-jobpilot-send]');
   const login = desk.getByRole('button', { name: 'Continue with Google', exact: true });
@@ -66,6 +81,7 @@ export async function waitForJobPilotDesk(
     if (needsLogin && !announcedLogin) {
       announcedLogin = true;
       console.log('Sign in to JobPilot with your authorized Google account in this Edge window. The runner will continue automatically.');
+      onSignIn?.();
     }
 
     const noJob = await missing.isVisible().catch(() => false);
@@ -138,7 +154,18 @@ async function waitForSendToFinish(desk: Page, receiptsDir: string): Promise<voi
  * The URL-scheme twin of start(): one window, one runner, but opened straight onto the apply page
  * of one job, where the runner itself makes the one trusted Apply click.
  */
-export async function startApply(jobId: string) {
+let handoffServer: ReturnType<typeof createRunnerHandoffServer> | undefined;
+
+async function publishHandoff(jobId: string, nonce: string | undefined, state: RunnerHandoffServerState, detail: string) {
+  if (!nonce || !handoffServer) return;
+  try { await handoffServer.publish(jobId, nonce, state, detail); }
+  catch (error) { console.warn('Could not publish JobPilot Runner handoff status:', (error as Error).message); }
+}
+
+export async function startApply(jobId: string, nonce?: string) {
+  handoffServer = createRunnerHandoffServer();
+  await handoffServer.ready;
+  await publishHandoff(jobId, nonce, 'started', 'The dedicated Runner process started and is opening Edge.');
   const profile = profileDir();
   const receiptsDir = join(profile, 'jobpilot-receipts');
   if (!(await endpointIsOpen())) {
@@ -190,7 +217,9 @@ export async function startApply(jobId: string) {
 
   // A fresh Edge profile is not signed into JobPilot. Do not mistake its SignIn page for an empty
   // application or wait 30 seconds and report a misleading blank-post error.
-  const deskState = await waitForJobPilotDesk(desk);
+  const deskState = await waitForJobPilotDesk(desk, 180_000, () => {
+    void publishHandoff(jobId, nonce, 'signin-required', 'The Runner is open. Sign in to JobPilot in the dedicated Edge window; the handoff will continue automatically.');
+  });
   if (!deskState.ready) {
     const section = desk.locator('section[aria-label="Selected application"]');
     const text = await section.innerText().catch(() => '');
@@ -204,9 +233,12 @@ export async function startApply(jobId: string) {
       console.error('JobPilot did not finish loading the application desk. Check the Edge window and Firebase connection.');
     }
     if (text.trim()) console.error('Application page: ' + text.trim());
+    await publishHandoff(jobId, nonce, deskState.reason === 'missing-job' ? 'missing-job' : 'error',
+      deskState.reason === 'missing-job' ? 'The signed-in JobPilot workspace does not contain this job.' : 'The JobPilot desk did not become ready in the dedicated Edge window.');
     process.exitCode = 1;
     return;
   }
+  await publishHandoff(jobId, nonce, 'acknowledged', 'The dedicated Runner is attached to the signed-in JobPilot desk and this job is ready.');
 
   const send = desk.locator('button[data-jobpilot-send]');
   const until = Date.now() + 30_000;
@@ -233,7 +265,9 @@ export async function startApply(jobId: string) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const jobId = process.argv[2] ? jobIdFromUrl(process.argv[2]) : undefined;
+  const rawUrl = process.argv[2] ?? '';
+  const jobId = rawUrl ? jobIdFromUrl(rawUrl) : undefined;
+  const nonce = rawUrl ? nonceFromUrl(rawUrl) : undefined;
   if (!jobId) {
     console.error(
       'Usage: jobpilot-apply-url.mts "jobpilot-runner://apply?job=<id>" — the URL the web app hands over.'
@@ -241,8 +275,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   } else {
     console.log(`JobPilot runner: preparing the application for job ${jobId}…`);
-    startApply(jobId).catch((error) => {
+    startApply(jobId, nonce).catch(async (error) => {
       console.error(`JobPilot runner could not start: ${error.message}`);
+      await publishHandoff(jobId, nonce, 'error', `Runner startup failed: ${error.message}`);
       process.exitCode = 1;
     });
   }
