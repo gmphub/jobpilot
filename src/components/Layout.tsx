@@ -72,7 +72,7 @@ export function Layout() {
 
   const counts = useMemo(
     () => ({
-      feed: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }).length,
+      feed: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
     [jobs, profile, irrelevantFeedback]
