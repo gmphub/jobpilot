@@ -22,7 +22,7 @@ export function Dashboard() {
   const workspaceGate = useWorkspaceHydration(false);
   const workspaceReady = workspaceGate.state !== 'loading';
 
-  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }), [jobs, profile, irrelevantFeedback, includeUnknownRemote]);
+  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
@@ -75,7 +75,7 @@ export function Dashboard() {
         <div className="stat">
           <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
           <div className="stat-label">Eligible roles</div>
-          <div className="stat-note">{workspaceReady ? `${open.length} pass profile, location and status checks. Feed applies your ${minScore}% relevance threshold and other filters.` : workspaceGate.detail}</div>
+          <div className="stat-note">{workspaceReady ? `${jobs.length} stored listings screened; ${open.length} match your profile, exclusions, location and ${minScore}% relevance threshold.` : workspaceGate.detail}</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
