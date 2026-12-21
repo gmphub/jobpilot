@@ -278,10 +278,22 @@ export function detectATSFromPage(page: PageAtsEvidence): ATSPlatform {
   return found.size === 1 ? [...found][0] : 'generic';
 }
 
+/** Only real PDF assets with a reachable byte source can be selected for an application. */
+export function isUploadablePdfAsset(cv: CVAsset | undefined): cv is CVAsset {
+  if (!cv?.active || cv.id === 'cv-master-default') return false;
+  const fileName = (cv.fileName ?? cv.label ?? '').trim();
+  const isPdf = /\.pdf$/i.test(fileName) || (cv.mimeType ?? '').toLowerCase() === 'application/pdf';
+  if (!isPdf) return false;
+  const localPdf = /^data:application\/pdf(?:;|,)/i.test(cv.localDataUrl ?? '');
+  const cloudPdf = Boolean(cv.storageUrl);
+  const folderPdf = cv.source === 'folder' && /\.pdf$/i.test(fileName);
+  return localPdf || cloudPdf || folderPdf;
+}
+
 export function selectCV(job: Job, cvs: CVAsset[], preferredId?: string): { cv?: CVAsset; reason: string; warning?: string } {
   const choice = chooseCvCategory(job);
   const category = choice.category;
-  const active = cvs.filter((cv) => cv.active);
+  const active = cvs.filter(isUploadablePdfAsset);
   const ruleCv = preferredId ? active.find((cv) => cv.id === preferredId) : undefined;
   // A matched rule is honoured when it agrees with the posting analysis, or when that analysis is unsure.
   // When the posting clearly points to another CV, the evidence wins over a broad keyword rule.
@@ -352,41 +364,50 @@ export function evaluateApplicationRules(job: Job, rules: ApplicationRule[] = DE
  * but incomplete extracted identity fields must never erase the user's saved profile.
  */
 export function profileForApplication(cvProfile: Profile | undefined, workspaceProfile: Profile): Profile {
-  if (!cvProfile) return workspaceProfile;
-  const identity = (workspace: string | undefined, cv: string | undefined) => workspace?.trim() ? workspace : (cv ?? '');
+  const identity = (field: IdentityField, workspace: string | undefined, cv: string | undefined) =>
+    identityValueOrEmpty(field, workspace) || identityValueOrEmpty(field, cv);
   const list = <T>(cv: T[] | undefined, workspace: T[] | undefined) => cv?.length ? cv : (workspace ?? []);
+  const base = cvProfile ? { ...cvProfile, ...workspaceProfile } : { ...workspaceProfile };
   return {
-    ...cvProfile, ...workspaceProfile,
-    name: identity(workspaceProfile.name, cvProfile.name),
-    email: identity(workspaceProfile.email, cvProfile.email),
-    phone: identity(workspaceProfile.phone, cvProfile.phone),
-    location: identity(workspaceProfile.location, cvProfile.location),
-    linkedin: identity(workspaceProfile.linkedin, cvProfile.linkedin),
-    portfolio: identity(workspaceProfile.portfolio, cvProfile.portfolio),
-    timezone: identity(workspaceProfile.timezone, cvProfile.timezone),
-    summary: identity(cvProfile.summary, workspaceProfile.summary),
-    skills: list(cvProfile.skills, workspaceProfile.skills),
-    tools: list(cvProfile.tools, workspaceProfile.tools),
-    languages: list(cvProfile.languages, workspaceProfile.languages),
-    experiences: list(cvProfile.experiences, workspaceProfile.experiences),
-    education: list(cvProfile.education, workspaceProfile.education),
-    certifications: list(cvProfile.certifications, workspaceProfile.certifications)
+    ...base,
+    name: identity('name', workspaceProfile.name, cvProfile?.name),
+    email: identity('email', workspaceProfile.email, cvProfile?.email),
+    phone: identity('phone', workspaceProfile.phone, cvProfile?.phone),
+    location: identity('location', workspaceProfile.location, cvProfile?.location),
+    linkedin: identity('linkedin', workspaceProfile.linkedin, cvProfile?.linkedin),
+    portfolio: identity('portfolio', workspaceProfile.portfolio, cvProfile?.portfolio),
+    summary: cvProfile?.summary?.trim() || workspaceProfile.summary,
+    skills: list(cvProfile?.skills, workspaceProfile.skills),
+    tools: list(cvProfile?.tools, workspaceProfile.tools),
+    languages: list(cvProfile?.languages, workspaceProfile.languages),
+    experiences: list(cvProfile?.experiences, workspaceProfile.experiences),
+    education: list(cvProfile?.education, workspaceProfile.education),
+    certifications: list(cvProfile?.certifications, workspaceProfile.certifications)
   };
 }
 
 function profileAnswers(profile: Profile): ApplicationAnswer[] {
-  const linkedin = profile.linkedin ? (profile.linkedin.startsWith('http') ? profile.linkedin : `https://${profile.linkedin}`) : '';
-  const portfolio = profile.portfolio ? (profile.portfolio.startsWith('http') ? profile.portfolio : `https://${profile.portfolio}`) : '';
+  const values = {
+    name: identityValueOrEmpty('name', profile.name),
+    email: identityValueOrEmpty('email', profile.email),
+    phone: identityValueOrEmpty('phone', profile.phone),
+    location: identityValueOrEmpty('location', profile.location),
+    linkedin: identityValueOrEmpty('linkedin', profile.linkedin),
+    portfolio: identityValueOrEmpty('portfolio', profile.portfolio)
+  };
+  const linkedin = values.linkedin ? (values.linkedin.startsWith('http') ? values.linkedin : 'https://' + values.linkedin) : '';
+  const portfolio = values.portfolio ? (values.portfolio.startsWith('http') ? values.portfolio : 'https://' + values.portfolio) : '';
+  const confidence = (field: IdentityField, value: string): ApplicationAnswer['confidence'] =>
+    value && !isSyntheticIdentityValue(field, value) ? 'high' : 'low';
   return [
-    { id: 'name', label: 'Full name', value: profile.name, source: 'profile', confidence: 'high', sensitive: false, requiresApproval: true, approved: false },
-    { id: 'email', label: 'Email', value: profile.email, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false },
-    { id: 'phone', label: 'Phone', value: profile.phone, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false },
-    { id: 'location', label: 'Current location', value: profile.location, source: 'profile', confidence: 'high', sensitive: true, requiresApproval: true, approved: false },
-    { id: 'linkedin', label: 'LinkedIn', value: linkedin, source: 'profile', confidence: 'high', sensitive: false, requiresApproval: true, approved: false },
-    { id: 'portfolio', label: 'Portfolio / Website', value: portfolio, source: 'profile', confidence: 'medium', sensitive: false, requiresApproval: true, approved: false }
+    { id: 'name', label: 'Full name', value: values.name, source: 'profile', confidence: confidence('name', values.name), sensitive: false, requiresApproval: true, approved: false },
+    { id: 'email', label: 'Email', value: values.email, source: 'profile', confidence: confidence('email', values.email), sensitive: true, requiresApproval: true, approved: false },
+    { id: 'phone', label: 'Phone', value: values.phone, source: 'profile', confidence: confidence('phone', values.phone), sensitive: true, requiresApproval: true, approved: false },
+    { id: 'location', label: 'Current location', value: values.location, source: 'profile', confidence: confidence('location', values.location), sensitive: true, requiresApproval: true, approved: false },
+    { id: 'linkedin', label: 'LinkedIn', value: linkedin, source: 'profile', confidence: confidence('linkedin', values.linkedin), sensitive: false, requiresApproval: true, approved: false },
+    { id: 'portfolio', label: 'Portfolio / Website', value: portfolio, source: 'profile', confidence: confidence('portfolio', values.portfolio), sensitive: false, requiresApproval: true, approved: false }
   ];
 }
-
 function check(key: ApplicationCheck['key'], label: string, status: ApplicationCheck['status'], detail: string, required = true): ApplicationCheck {
   return { key, label, status, detail, required };
 }
