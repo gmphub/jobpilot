@@ -210,6 +210,12 @@ export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' 
 }
 
 export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'tags'>, profile: Pick<Profile, 'excludeKeywords'>): boolean {
+  // Sales is outside the owner's target role family. Match it in the title only:
+  // a genuine LXD role may mention a sales team in its description without being
+  // a sales vacancy.
+  const title = normalize(job.title ?? '');
+  if (/\\bsales?\\b/.test(title)) return true;
+
   // Persisted/imported shapes may lack tags or carry non-string keywords; a bad
   // entry must never crash the filter or silently switch the exclusion off.
   const text = normalize(`${job.title ?? ''}\n${job.description ?? ''}\n${(job.tags ?? []).join(' ')}`).replace(/\s+/g, ' ');
@@ -311,10 +317,11 @@ export function availableJobs(
   jobs: Job[],
   profile: Profile,
   feedback: RelevanceFeedback[],
-  options: { includeClosed?: boolean; includeCountryLimited?: boolean; includeUnknownRemote?: boolean } = {}
+  options: { includeClosed?: boolean; includeCountryLimited?: boolean; includeUnknownRemote?: boolean; minScore?: number } = {}
 ): Job[] {
   return jobs.filter((job) => {
     if (job.active === false) return false;
+    if ((job.score?.total ?? 0) < (options.minScore ?? 0)) return false;
     if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
     if (!isItalyEligibleRemote(job)) {
       const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
