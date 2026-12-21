@@ -667,7 +667,7 @@ const batchManifest = {
   ownerId: 'owner-1',
   createdAt: older,
   items: [{
-    jobId: 'batch-job-1', employer: 'Example Learning', title: 'Learning Designer',
+    jobId: 'batch-job-1', draftId: 'application:batch-job-1', employer: 'Example Learning', title: 'Learning Designer',
     sourceUrl: 'https://jobs.example.test/1', employerUrl: 'https://jobs.lever.co/example/1',
     employerUrlVerified: true, cvAssetId: 'cv-1', cvSha256: 'a'.repeat(64),
     coverLetterSha256: 'b'.repeat(64), answers: [{ question: 'Why?', answer: 'Evidence-backed', source: 'cv' as const, confidence: 'high' as const }],
