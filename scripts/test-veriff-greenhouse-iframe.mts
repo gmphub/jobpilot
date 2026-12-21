@@ -101,7 +101,7 @@ try {
 
   const frame = page.frames().find((item) => item.url() === greenhouseUrl);
   assert.ok(frame, 'the real Greenhouse form iframe was loaded');
-  assert.equal(await frame.locator('#first_name').inputValue(), 'Test', 'first name filled in iframe');
+  assert.equal(await frame.locator('#first_name').inputValue(), 'Verified', 'first name filled in iframe');
   assert.equal(await frame.locator('#last_name').inputValue(), 'Candidate', 'last name filled in iframe');
   assert.equal(await frame.locator('#email').inputValue(), 'verified.person@fixturelabs.org', 'email filled in iframe');
   assert.equal(await frame.locator('#phone').inputValue(), '+39 333 123 4567', 'phone filled in iframe');
