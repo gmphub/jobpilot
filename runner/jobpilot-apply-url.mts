@@ -36,7 +36,7 @@ export function jobIdFromUrl(raw: string): string | undefined {
   try {
     const url = new URL(raw.trim());
     if (url.protocol !== 'jobpilot-runner:') return undefined;
-    if ((url.host || url.pathname.replace(/^\\/+/, '')).toLowerCase() !== 'apply') return undefined;
+    if ((url.host || url.pathname.replace(/^\/+/, '')).toLowerCase() !== 'apply') return undefined;
     return url.searchParams.get('job')?.trim() || undefined;
   } catch {
     return undefined;
@@ -48,7 +48,7 @@ export function nonceFromUrl(raw: string): string | undefined {
   try {
     const url = new URL(raw.trim());
     if (url.protocol !== 'jobpilot-runner:') return undefined;
-    if ((url.host || url.pathname.replace(/^\\/+/, '')).toLowerCase() !== 'apply') return undefined;
+    if ((url.host || url.pathname.replace(/^\/+/, '')).toLowerCase() !== 'apply') return undefined;
     const nonce = url.searchParams.get('nonce')?.trim() || '';
     return /^[a-zA-Z0-9-]{8,120}$/.test(nonce) ? nonce : undefined;
   } catch {
