@@ -214,7 +214,7 @@ export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'ta
   // a genuine LXD role may mention a sales team in its description without being
   // a sales vacancy.
   const title = normalize(job.title ?? '');
-  if (/\\bsales?\\b/.test(title)) return true;
+  if (/\bsales?\b/.test(title)) return true;
 
   // Persisted/imported shapes may lack tags or carry non-string keywords; a bad
   // entry must never crash the filter or silently switch the exclusion off.
