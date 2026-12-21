@@ -311,10 +311,11 @@ export function availableJobs(
   jobs: Job[],
   profile: Profile,
   feedback: RelevanceFeedback[],
-  options: { includeClosed?: boolean; includeCountryLimited?: boolean } = {}
+  options: { includeClosed?: boolean; includeCountryLimited?: boolean; includeUnknownRemote?: boolean } = {}
 ): Job[] {
   return jobs.filter((job) => {
     if (job.active === false) return false;
+    if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
     if (!isItalyEligibleRemote(job)) {
       const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
       if (!options.includeCountryLimited || !countryLimited) return false;
