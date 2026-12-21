@@ -28,6 +28,8 @@ assert.equal(await verifyBatchApproval(changed,approval,'owner-1'),false);
 assert.equal((await eligibleApprovedItems(changed,approval,'owner-1')).length,0);
 const changedCv=structuredClone(manifest); changedCv.items[0].cvSha256='d'.repeat(64);
 assert.equal(await verifyBatchApproval(changedCv,approval,'owner-1'),false);
+const unconfirmedOptional=structuredClone(manifest); unconfirmedOptional.items[0].eligibility.push({key:'demographic',value:'',source:'owner-entered',confirmed:false});
+assert.ok(validateBatchManifest(unconfirmedOptional).some((e)=>e.includes('unconfirmed eligibility, demographic, or consent')));
 const blocked=structuredClone(manifest); blocked.items[0].eligible=false; blocked.items[0].blockers=['Voice interview required'];
 const blockedApproval=await approveBatch(blocked,'owner-1');
 assert.equal((await eligibleApprovedItems(blocked,blockedApproval,'owner-1')).length,0);
