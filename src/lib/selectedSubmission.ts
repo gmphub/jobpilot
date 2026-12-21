@@ -1,6 +1,7 @@
 import { posting } from './posting';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
-import { draftReady, findDuplicateApplication } from './applicationAssistant';
+import { draftReady, findDuplicateApplication, isUploadablePdfAsset } from './applicationAssistant';
+import { identityPlaceholderLabel, isSyntheticIdentityValue, type IdentityField } from './identity';
 import { employerApplicationTargetUrl } from './verifiedEmployerLinks';
 
 export interface ProfessionalContext {
@@ -84,18 +85,30 @@ export function selectionBlock(
     findDuplicateApplication(job, jobs)
   )
     return 'Check the Pipeline for an existing application.';
-  if (!cv?.active || !cv.fileName || cv.id !== draft.cvAssetId) return 'Choose an active résumé with a file name.';
+  if (!isUploadablePdfAsset(cv) || cv.id !== draft.cvAssetId) return 'No real PDF CV is available for this application. Upload or reconnect an actual PDF in CV Studio; the built-in profile placeholder cannot be uploaded.';
   if (
     !['approved', 'prepared', 'ready-for-approval'].includes(draft.state) ||
     // Clicking Apply is the owner's approval of the answers; it is recorded in the draft when they click.
     !draftReady({ ...draft, state: 'ready-for-approval', answers: draft.answers.map((a) => ({ ...a, approved: true })) })
   )
     return 'Confirm the answers and resolve all required checks first.';
+  const identityFields: { id: string; field: IdentityField }[] = [
+    { id: 'name', field: 'name' },
+    { id: 'email', field: 'email' },
+    { id: 'phone', field: 'phone' },
+    { id: 'location', field: 'location' },
+    { id: 'linkedin', field: 'linkedin' }
+  ];
+  for (const item of identityFields) {
+    const value = draft.answers.find((answer) => answer.id === item.id)?.value ?? '';
+    if (isSyntheticIdentityValue(item.field, value))
+      return 'The saved ' + identityPlaceholderLabel(item.field) + ' is demo/fixture data. Correct it in CV Studio before autofilling; no form fields will be filled.';
+  }
   if (
     !draft.answers.find((a) => a.id === 'name')?.value.trim() ||
     !draft.answers.find((a) => a.id === 'email')?.value.includes('@')
   )
-    return 'Complete your name and email first.';
+    return 'Complete your real name and email in CV Studio first.';
 }
 
 declare global {
