@@ -16,8 +16,6 @@ try {
       <label>Last name<input name="lastName"></label>
       <label>Preferred First Name<input name="preferredFirstName"></label>
       <label>Phone country code<select name="phoneCountryCode"><option value="+1" selected>United States +1</option><option value="+39">Italy +39</option></select></label>
-      <label>Preferred First Name<input name="preferredFirstName"></label>
-      <label>Phone country code<select name="phoneCountryCode"><option value="+1">United States +1</option><option value="+39">Italy +39</option></select></label>
       <label>Phone number<input type="tel" name="phone"></label>
 
       <fieldset>
