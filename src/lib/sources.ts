@@ -1,6 +1,7 @@
 import type { Job, RemoteScope, Settings } from '../types';
+import { RELEVANCE_CORE_TITLE_PATTERNS, RELEVANCE_TITLE_EXCLUSIONS } from './constants';
 import { detectRemoteScope } from './scoring';
-import { normalize, stripHtml } from './text';
+import { includesPhrase, normalize, stripHtml } from './text';
 
 interface SourceResult {
   name: string;
@@ -551,10 +552,26 @@ async function fetchRemoteLeaf(terms: string[], proxyUrl: string): Promise<Job[]
 
 const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
 
+function hasCoreLearningTitle(title: string): boolean {
+  const t = normalize(title);
+  return RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(t, pattern));
+}
+
+/** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
+function hasOffFamilyTitle(title: string): boolean {
+  const t = normalize(title);
+  if (hasCoreLearningTitle(title)) return false;
+  if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
+  // "Enablement" is a learning term only next to learning/education wording;
+  // alone it is sales, partner or revenue enablement.
+  return includesPhrase(t, 'enablement') && !/(learning|education|curriculum|instructional|training)/.test(t);
+}
+
 export function isRelevantTitle(title: string): boolean {
   const t = normalize(title);
-  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course|l&d|l and d)/.test(t);
-  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|enablement|strategist|coach|analyst|designer)/.test(t);
+  if (hasOffFamilyTitle(title)) return false;
+  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d)/.test(t);
+  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer)/.test(t);
   return learningFamily && roleFamily;
 }
 
@@ -666,12 +683,17 @@ export function dedupeJobs(jobs: Job[]): Job[] {
   return [...seen.values()];
 }
 
+// Only role-defining LXD/ID phrases rescue a non-matching title. Weak body
+// words ("enablement", "customer education") appear in unrelated postings.
+const STRONG_DESCRIPTION_RELEVANCE = /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b/i;
+const STRONG_TAG_RELEVANCE = /instructional|learning design|e-?learning|curriculum|customer education|learning and development|l&d/i;
+
 export function filterRelevant(jobs: Job[]): Job[] {
-  return jobs.filter(
-    (job) =>
-      Boolean(job.manualImportAt) ||
-      isRelevantTitle(job.title) ||
-      job.tags.some((tag) => /instructional|learning design|e-learning|customer education|enablement|curriculum|training/i.test(tag)) ||
-      /\binstructional design\b|\blearning experience\b|\blearning designer\b|\be-?learning\b|\bcurriculum design\b|\bcourse design\b|\blearning design\b|\blearning content\b|\blearning solutions\b|\blearning architect\b|\btraining design\b|\bcustomer education\b|\benablement\b|\bpartner enablement\b|\bcustomer education\b/i.test(job.description)
-  );
+  return jobs.filter((job) => {
+    if (job.manualImportAt) return true;
+    if (isRelevantTitle(job.title)) return true;
+    if (hasOffFamilyTitle(job.title)) return false;
+    if ((job.tags ?? []).some((tag) => STRONG_TAG_RELEVANCE.test(tag))) return true;
+    return STRONG_DESCRIPTION_RELEVANCE.test(job.description ?? '');
+  });
 }

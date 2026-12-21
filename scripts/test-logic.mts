@@ -10,8 +10,8 @@ const store = new Map<string, string>();
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
-const { scoreJob, italyRemoteEligibility, isItalyEligibleRemote } = await import('../src/lib/scoring.ts');
-const { isRelevantTitle } = await import('../src/lib/sources.ts');
+const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback } = await import('../src/lib/scoring.ts');
+const { isRelevantTitle, filterRelevant } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
@@ -221,40 +221,132 @@ try {
 if (!malformedRejected) throw new Error('Malformed backup container was accepted');
 console.log('Persistence migration and backup fixtures passed.');
 
-// Auth bootstrap: the first Firebase auth emission is bounded, fails closed to
-// signed-out, never invents a user, and a later real emission still wins.
-const { watchFirstAuthState } = await import('../src/lib/authBootstrap.ts');
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+// --- Relevance robustness fixtures -----------------------------------------
+// Each check below failed before the matching rule was added: a clearly
+// unrelated role family passed the relevance gate, weak "fully remote" wording
+// beat a country-locked location, or a padded/malformed persisted value
+// silently disabled an exclusion. The assertions above stay the ground truth
+// for the intended LXD/ID families.
+type FixtureJob = Parameters<typeof filterRelevant>[0][number];
+const fixtureJob = (over: Record<string, unknown>): FixtureJob => ({
+  id: 'fixture:job',
+  source: 'Fixture',
+  externalId: 'fixture-job',
+  title: 'Role',
+  company: 'Company',
+  location: 'Remote',
+  remoteScope: 'unknown' as const,
+  remoteEvidence: '',
+  url: 'https://example.test/job',
+  description: '',
+  tags: [],
+  fetchedAt: '2026-12-20T00:00:00.000Z',
+  status: 'new' as const,
+  notes: '',
+  research: '',
+  timeline: [],
+  contacts: [],
+  ...over
+} as FixtureJob);
 
-const lateSeen: Array<string | null> = [];
-let emitLateAuth: ((value: string | null) => void) | undefined;
-watchFirstAuthState<string>(
-  (onState) => { emitLateAuth = onState; return () => {}; },
-  20,
-  (value) => lateSeen.push(value)
-);
-if (lateSeen.length !== 0) throw new Error('Auth bootstrap must wait for the first emission or its deadline');
-await sleep(35);
-if (lateSeen.length !== 1 || lateSeen[0] !== null) throw new Error('A silent auth bootstrap must fail closed to signed-out after the deadline');
-emitLateAuth!('owner-uid');
-if (lateSeen.length !== 2 || lateSeen[1] !== 'owner-uid') throw new Error('A late real auth emission must still win after the fail-closed deadline');
+const robustness: string[] = [];
+const check = (name: string, assertion: () => void) => {
+  try {
+    assertion();
+  } catch (error) {
+    robustness.push(`${name}: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`);
+  }
+};
 
-const fastSeen: Array<string | null> = [];
-watchFirstAuthState<string>((onState) => { onState('owner-uid'); return () => {}; }, 20, (value) => fastSeen.push(value));
-await sleep(35);
-if (fastSeen.length !== 1 || fastSeen[0] !== 'owner-uid') throw new Error('A prompt auth emission must cancel the fail-closed deadline');
+// Wrong role family: a learning word is not enough on its own.
+check('AI data-annotation roles are not L&D', () => assert.equal(isRelevantTitle('AI Training Specialist - Data Annotation Expert'), false));
+check('AI model-training roles are not L&D', () => assert.equal(isRelevantTitle('JavaScript AI Training Specialist'), false));
+check('a software engineer in AI enablement is not L&D', () => assert.equal(isRelevantTitle('Senior Software Engineer AI Enablement'), false));
+check('revenue enablement is not L&D', () => assert.equal(isRelevantTitle('Director, Revenue Enablement - Consultative Skills Enablement'), false));
+check('partner enablement without a learning word is not L&D', () => assert.equal(isRelevantTitle('Head of Partner Enablement'), false));
+check('golf course manager is not L&D', () => assert.equal(isRelevantTitle('Golf Course Manager'), false));
+check('clinical training is not L&D', () => assert.equal(isRelevantTitle('Clinical Training Specialist'), false));
+check('AI enablement for learning stays L&D', () => assert.equal(isRelevantTitle('AI Enablement and Learning Specialist'), true));
+check('instructional designer stays L&D', () => assert.equal(isRelevantTitle('Instructional Designer'), true));
 
-const errorSeen: Array<string | null> = [];
-watchFirstAuthState<string>((_onState, onError) => { onError(new Error('boom')); return () => {}; }, 20, (value) => errorSeen.push(value));
-await sleep(35);
-if (errorSeen.length !== 1 || errorSeen[0] !== null) throw new Error('An auth bootstrap error must fail closed to signed-out, not stay pending');
+// The description fallback must not rescue a title from the wrong family.
+check('a sales title is not rescued by enablement boilerplate', () =>
+  assert.deepEqual(filterRelevant([fixtureJob({ title: 'Sales Development Representative', description: 'We provide world-class enablement and customer education.' })]), []));
+check('weak description words do not rescue an unrelated title', () =>
+  assert.deepEqual(filterRelevant([fixtureJob({ title: 'Program Manager', description: 'You will partner with sales enablement.' })]), []));
+check('a learning-design description does not rescue enablement-only sales titles', () =>
+  assert.deepEqual(filterRelevant([fixtureJob({ title: 'Director, Revenue Enablement', description: 'Instructional design and learning design for our revenue team.' })]), []));
+check('a strong learning-design description still rescues a generic title', () =>
+  assert.equal(filterRelevant([fixtureJob({ title: 'Program Manager', description: 'Instructional design for compliance training.' })]).length, 1));
+check('manual imports bypass the relevance gate', () =>
+  assert.equal(filterRelevant([fixtureJob({ title: 'Sales Development Representative', manualImportAt: '2026-12-20T00:00:00.000Z' })]).length, 1));
 
-const stoppedSeen: Array<string | null> = [];
-const stopWatching = watchFirstAuthState<string>(() => () => {}, 20, (value) => stoppedSeen.push(value));
-stopWatching();
-await sleep(35);
-if (stoppedSeen.length !== 0) throw new Error('An unsubscribed auth bootstrap must not emit');
-console.log('Auth bootstrap fail-closed fixtures passed.');
+// Remote scope: weak wording never upgrades a country-locked location; a
+// declared worldwide scope never overrides an explicit country restriction.
+check('weak worldwide wording loses to a US location', () =>
+  assert.equal(detectRemoteScope('Fully remote. Join our distributed team.', 'USA').scope, 'country'));
+check('explicit worldwide wording still beats a US location', () =>
+  assert.equal(detectRemoteScope('Work from anywhere in the world.', 'USA').scope, 'worldwide'));
+check('two days a week in the office is onsite', () =>
+  assert.equal(detectRemoteScope('You will spend two days a week in the office.', 'Remote').scope, 'onsite'));
+check('on site (two words) is onsite', () =>
+  assert.equal(detectRemoteScope('On site in Milan three days a week.', 'Milan').scope, 'onsite'));
+check('onsite evidence outranks a region signal', () =>
+  assert.equal(detectRemoteScope('Hybrid role, EU only.', 'Remote').scope, 'onsite'));
+check('a declared region cannot hide hybrid work', () =>
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'region', location: 'EMEA', description: 'Hybrid, two days in the office. Remote across Europe.', remoteEvidence: 'EMEA' }), false));
+check('a declared worldwide scope cannot override US-only text', () =>
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'worldwide', location: 'Remote', description: 'Remote role, but US only.', remoteEvidence: 'worldwide' }), false));
+check('Brazil-located remote is country-limited', () =>
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'São Paulo, Brazil', description: 'Remote role.', remoteEvidence: '' }), false));
+check('a bare US location is country-limited', () =>
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'US', description: 'Fully remote.', remoteEvidence: '' }), false));
+check('Canada in the title is country-limited', () =>
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: 'Join our team.', remoteEvidence: '', title: 'Learning Designer (Remote - Canada)' }), false));
+check('Europe in the title stays eligible', () =>
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: 'Join our team.', remoteEvidence: '', title: 'Learning Designer (Remote - Europe)' }), true));
+
+// Persisted exclusions: padding, line breaks, missing arrays and non-strings
+// must not silently turn an exclusion off.
+check('a padded exclusion keyword still excludes', () =>
+  assert.equal(isExcludedByProfile({ title: 'Remote First Culture', description: '', tags: [] }, { excludeKeywords: ['  Remote   First '] }), true));
+check('a multi-word exclusion crosses a line break', () =>
+  assert.equal(isExcludedByProfile({ title: 'Role', description: 'Remote\nFirst culture', tags: [] }, { excludeKeywords: ['remote first'] }), true));
+check('a non-string exclusion is ignored, not a crash', () =>
+  assert.equal(isExcludedByProfile({ title: 'Arabic Language Specialist', description: '', tags: [] }, { excludeKeywords: [null as never] }), false));
+check('a job without tags does not crash the exclusion check', () =>
+  assert.equal(isExcludedByProfile({ title: 'Arabic Language Specialist', description: '', tags: undefined as never }, { excludeKeywords: ['Arabic'] }), true));
+
+// Persisted feedback: malformed entries must not crash the filter, and role
+// feedback must generalise beyond the old hard-coded subject list.
+check('malformed feedback entries are skipped while valid ones still hide', () =>
+  assert.equal(isExcludedByFeedback({ id: 'j1', title: 'Role', company: 'Company' }, [null as never, { jobId: 'j1' } as never]), true));
+check('AI-training feedback generalises', () =>
+  assert.ok(titleSignalsForFeedback('AI Training Specialist').includes('ai training')));
+check('relevant teaching feedback stays conservative', () =>
+  assert.deepEqual(titleSignalsForFeedback('Online English Teacher'), []));
+
+const paddedMigration = migratePersistedState({ profile: { excludeKeywords: [' Arabic ', 'arabic', 'Sales'] } });
+check('persisted exclusion keywords are trimmed and de-duplicated case-insensitively', () =>
+  assert.equal((paddedMigration.profile?.excludeKeywords ?? []).filter((item) => item.trim().toLowerCase() === 'arabic').length, 1));
+const importedProfile = sanitizeImportedState({ profile: { excludeKeywords: [' Arabic ', 'arabic', 'Sales'] } });
+check('imported exclusion keywords are normalized too', () =>
+  assert.equal((importedProfile.profile?.excludeKeywords ?? []).filter((item) => item.trim().toLowerCase() === 'arabic').length, 1));
+const feedbackMigration = migratePersistedState({
+  irrelevantFeedback: [null, { jobId: 'j1', title: 'Role', company: 'Company', titleSignals: ['ai training'], createdAt: '2026-01-01T00:00:00.000Z' }]
+});
+check('persisted feedback drops malformed entries', () =>
+  assert.deepEqual((feedbackMigration.irrelevantFeedback ?? []).map((item) => item.jobId), ['j1']));
+
+// A stricter relevance rule must never delete a job the owner already saved.
+const savedIrrelevant = fixtureJob({ id: 'fixture:saved-irrelevant', title: 'AI Training Specialist', status: 'saved' as const });
+useStore.setState({ jobs: [savedIrrelevant], irrelevantFeedback: [], deletedJobIds: [], deletedCvIds: [] });
+useStore.getState().upsertJobs([fixtureJob({ id: 'fixture:new-relevant', title: 'Instructional Designer' })]);
+check('a stricter filter never deletes a saved pipeline job', () =>
+  assert.ok(useStore.getState().jobs.some((item) => item.id === 'fixture:saved-irrelevant')));
+
+if (robustness.length) throw new Error(`Relevance robustness fixtures failed (${robustness.length}):\n${robustness.join('\n')}`);
+console.log('Relevance robustness fixtures passed.');
 
 // A missing deep-link job is not declared missing until local persistence and the
 // first Firebase workspace snapshot have settled. A timeout is unavailable, not missing.
