@@ -15,6 +15,7 @@ try {
       <label>First name<input name="firstName"></label>
       <label>Last name<input name="lastName"></label>
       <label>Phone number<input type="tel" name="phone"></label>
+      <label>Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)<textarea name="referral"></textarea></label>
 
       <fieldset>
         <legend>Are you authorized to work?</legend>
@@ -65,7 +66,8 @@ try {
     [
       { question: 'Are you authorized to work?', answer: 'No' },
       { question: 'Country of residence', answer: 'Italy' },
-      { question: 'Describe relevant experience', answer: 'I design and evaluate digital learning.' }
+      { question: 'Describe relevant experience', answer: 'I design and evaluate digital learning.' },
+      { question: 'Full name', answer: 'Test Person' }
     ],
     {
       fileName: 'owner-cv.pdf',
@@ -80,7 +82,8 @@ try {
   assert.equal(await page.locator('input[name=auth][value=No]').isChecked(), true);
   assert.equal(await page.locator('input[name=auth][value=Yes]').isChecked(), false);
   assert.equal(await page.locator('select[name=country]').inputValue(), 'Italy');
-  assert.equal(await page.locator('textarea').inputValue(), 'I design and evaluate digital learning.');
+  assert.equal(await page.locator('textarea[aria-labelledby]').inputValue(), 'I design and evaluate digital learning.');
+  assert.equal(await page.locator('textarea[name=referral]').inputValue(), '', 'full-name answer must not be reused for a colleague question');
   assert.deepEqual(
     await page.locator('input[type=file]').evaluate(el =>
       Array.from((el as HTMLInputElement).files ?? [], file => file.name)
