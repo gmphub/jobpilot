@@ -39,8 +39,8 @@ assert.deepEqual(Object.keys(globalThis).sort(), globalsBefore, 'importing the m
 
 useStore.getState().resetAll();
 const defaultSettings = useStore.getState().settings;
-const profile: Profile = { ...useStore.getState().profile, name: 'Test Owner', email: 'owner@example.test' };
-const cvs: CVAsset[] = [defaultCv];
+const profile: Profile = { ...useStore.getState().profile, name: 'Test Owner', email: 'owner@company.org' };
+const cvs: CVAsset[] = [{ ...defaultCv, id: 'cv:standing-test', label: 'standing-test.pdf', fileName: 'standing-test.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', active: true, category: 'lxd', defaultForCategories: ['lxd'] } as CVAsset];
 // The Apply page prepares drafts with exactly this normalization of the stored settings.
 const standing = standingAnswersOf(defaultSettings);
 
