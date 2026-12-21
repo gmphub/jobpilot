@@ -27,7 +27,8 @@ export function isSyntheticIdentityValue(field: IdentityField, value: string | u
     return !digits
       || /^(\d)\1{5,}$/.test(digits)
       || /^1?55501\d{2}$/.test(digits)
-      || /^1?0000000+$/.test(digits);
+      || /^1?0000000+$/.test(digits)
+      || /0{6,}$/.test(digits);
   }
 
   if (field === 'location') {
