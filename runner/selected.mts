@@ -292,8 +292,7 @@ export async function submitSelected(
     confirmation: 30_000
   },
   getFile?: () => Promise<string | undefined>,
-  batchAuthorization?: BatchSubmissionAuthorization,
-  stillSelected: () => Promise<boolean> = async () => true
+  batchAuthorization?: BatchSubmissionAuthorization
 ): Promise<Receipt> {
   // Single-job mode remains supervised. Only the verified immutable-batch path may
   // authorize the final click, and it passes a cryptographic owner/digest binding.
@@ -724,8 +723,8 @@ async function clickSink(page: Page): Promise<{ current: () => void }> {
 }
 
 /**
- * Supervised hand-over. The form is filled and every pre-send check has passed. The final button is
- * highlighted and the window brought to the front, but it is NEVER clicked here. The owner reviews and clicks.
+ * Final hand-over. Single-job mode highlights the final button for the owner. Immutable-batch mode
+ * clicks only after the owner/digest authorization and live selection have been independently reverified.
  * The attempt lock is written only once something suggests the owner did click, so a form that is simply
  * closed leaves no lock and can be prepared again.
  *
@@ -744,7 +743,8 @@ async function handOver(
   uncertain: Receipt,
   humanWait: number,
   note?: string,
-  batchAuthorization?: BatchSubmissionAuthorization
+  batchAuthorization?: BatchSubmissionAuthorization,
+  stillSelected: () => Promise<boolean> = async () => true
 ): Promise<Receipt> {
   // Another process may have reserved this posting while this one was preparing it.
   if (existsSync(lock))
