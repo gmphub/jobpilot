@@ -77,7 +77,7 @@ export function BatchReview() {
           fileBytes = tailored.bytes;
         }
         const fresh = await buildBatchCandidate({ job, draft, cv, cvs: current.cvs, settings: current.settings });
-        if (!fresh.item || fresh.item.cvSha256 !== item.cvSha256 ||
+        if (!fresh.item || !fresh.item.readyForApproval || fresh.item.postingStatus !== item.postingStatus || fresh.item.postingFreshness !== item.postingFreshness || fresh.item.employerUrl !== item.employerUrl || fresh.item.sourceUrl !== item.sourceUrl || fresh.item.cvSha256 !== item.cvSha256 ||
             fresh.item.tailoredCvSha256 !== item.tailoredCvSha256 ||
             fresh.item.coverLetterSha256 !== item.coverLetterSha256 ||
             JSON.stringify(fresh.item.answers) !== JSON.stringify(item.answers) ||
