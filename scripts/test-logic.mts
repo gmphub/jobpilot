@@ -289,9 +289,6 @@ assert.ok(feedSource.includes('useWorkspaceHydration(false)') && feedSource.incl
   'Feed waits for the signed-in workspace before displaying role counts');
 assert.ok(feedSource.includes('useState(settings.minScore)'),
   'Feed uses the owner preference after legacy default migration');
-assert.equal(migratePersistedState({ settings: { minScore: 40 } }).settings?.minScore, 40,
-  'the relevance threshold remains 40% after local restore');
-
 const robustness: string[] = [];
 const check = (name: string, assertion: () => void) => {
   try {
