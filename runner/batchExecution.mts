@@ -87,6 +87,15 @@ export async function runApprovedBatch(
 
   for (const item of verified.eligibleItems) {
     let current = execution[item.jobId];
+    if (!current) {
+      const held = executionItem(item.jobId, 'uncertain', now, {
+        blocker: 'The approved item has no persisted queue state. Rebuild the batch state before execution.'
+      });
+      execution[item.jobId] = held;
+      await dependencies.persist(held);
+      uncertain.push(item.jobId);
+      continue;
+    }
     if (current?.status === 'confirmed') {
       confirmed.push(item.jobId);
       skipped.push(item.jobId);
@@ -181,7 +190,7 @@ export async function runApprovedBatch(
     else uncertain.push(item.jobId);
   }
 
-  const allEligibleConfirmed = verified.eligibleItems.every((item) => execution[item.jobId]?.status === 'confirmed');
+  const allEligibleConfirmed = verified.eligibleItems.length > 0 && verified.eligibleItems.every((item) => execution[item.jobId]?.status === 'confirmed');
   const hasOpenWork = Object.values(execution).some((item) =>
     ['queued', 'running', 'prepared', 'submitted', 'uncertain'].includes(item.status)
   );

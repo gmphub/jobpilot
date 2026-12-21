@@ -156,5 +156,10 @@ export async function verifyStoredApplicationBatch(
     }
   }
   const eligibleItems = await eligibleApprovedItems(batch.manifest, batch.approval, authenticatedOwnerId);
+  for (const item of eligibleItems) {
+    if (!batch.execution?.[item.jobId]) {
+      return { ok: false, reason: `Eligible application ${item.jobId} has no persisted queue state; execution is refused.` };
+    }
+  }
   return { ok: true, digest, eligibleItems };
 }
