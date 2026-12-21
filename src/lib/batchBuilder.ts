@@ -49,6 +49,13 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
   if (job.id !== draft.jobId || !cv.active || draft.cvAssetId !== cv.id) return { excludedReason: 'The application draft and selected active CV do not match.' };
 
   const blockers: string[] = [...(draft.blockers ?? [])];
+  const postingStatus = job.active === true ? 'active' as const : job.active === false ? 'closed' as const : 'unknown' as const;
+  const postingDate = job.postedAt || job.fetchedAt;
+  const postingAge = Date.now() - Date.parse(postingDate);
+  const postingFreshness = Number.isFinite(postingAge) && postingAge >= -7 * 86400000 && postingAge <= 30 * 86400000
+    ? 'fresh' as const : Number.isFinite(postingAge) ? 'stale' as const : 'unknown' as const;
+  if (postingStatus !== 'active') blockers.push(postingStatus === 'closed' ? 'The source marks this posting as inactive or closed.' : 'The source does not confirm that this posting is active.');
+  if (postingFreshness !== 'fresh') blockers.push(postingFreshness === 'stale' ? 'The posting is older than the 30-day freshness window.' : 'The posting date could not be verified.');
   const targetUrl = applicationTargetUrl(job);
   const target = posting(targetUrl);
   const employerUrlVerified = !!target && target.site !== 'wwr' &&
@@ -147,8 +154,34 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
     employerUrl: sourceTarget,
     employerUrlVerified,
     cvAssetId: cv.id,
+    cvFileName: tailoredCvSha256 ? (draft.tailoredApproval?.fileName ?? cv.fileName) : cv.fileName,
     cvSha256,
+    postingStatus,
+    postingFreshness,
+    ownerIdentity: {
+      name: cv.profile.name,
+      email: cv.profile.email,
+      phone: cv.profile.phone,
+      location: cv.profile.location,
+      linkedin: cv.profile.linkedin,
+      portfolio: cv.profile.portfolio
+    },
+    professionalContext: {
+      summary: cv.profile.summary,
+      skills: cv.profile.skills,
+      tools: cv.profile.tools,
+      languages: cv.profile.languages.map((language) => ({ name: language.name, level: language.level })),
+      experiences: cv.profile.experiences.map((experience) => ({ role: experience.role, organisation: experience.organisation, period: experience.period, bullets: experience.bullets })),
+      education: cv.profile.education.map((education) => ({ degree: education.degree, institution: education.institution, period: education.period })),
+      certifications: cv.profile.certifications,
+      portfolio: cv.profile.portfolio,
+      linkedin: cv.profile.linkedin,
+      targetRole: job.title,
+      company: job.company,
+      jobDescription: job.description
+    },
     ...(tailoredCvSha256 ? { tailoredCvSha256 } : {}),
+    coverLetterText: coverLetter,
     coverLetterSha256,
     answers,
     answersComplete,
