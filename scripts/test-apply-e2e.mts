@@ -323,7 +323,7 @@ try {
   assert.equal(await desk.evaluate(() => typeof window.jobPilotSend), 'function', 'desk bridge bound window.jobPilotSend');
   assert.equal(await desk.locator('section[aria-label="Selected application"]').getAttribute('data-runner-availability'), 'ready');
   const connectedApply = desk.locator('button[data-jobpilot-send]');
-  const [formPage] = await Promise.all([ctx.waitForEvent('page'), connectedApply.click()]);
+  const [formPage] = await Promise.all([ctx.waitForEvent('page', { timeout: 20_000 }), connectedApply.click()]);
   formPage.on('pageerror', (error) => console.error('form pageerror:', error.message));
 
   // The attempt id is the pending marker React keeps for the whole run; its receipt file starts as blocked
