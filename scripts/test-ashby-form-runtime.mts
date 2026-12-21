@@ -15,6 +15,8 @@ try {
       <label>First name<input name="firstName"></label>
       <label>Last name<input name="lastName"></label>
       <label>Preferred First Name<input name="preferredFirstName"></label>
+      <label>Phone country code<select name="phoneCountryCode"><option value="+1" selected>United States +1</option><option value="+39">Italy +39</option></select></label>
+      <label>Preferred First Name<input name="preferredFirstName"></label>
       <label>Phone country code<select name="phoneCountryCode"><option value="+1">United States +1</option><option value="+39">Italy +39</option></select></label>
       <label>Phone number<input type="tel" name="phone"></label>
 
@@ -122,7 +124,6 @@ try {
     { name: 'New Person', email: 'new@example.org' },
     [
       { question: 'First name', answer: 'New' },
-      { question: 'Country of residence', answer: 'Italy' },
       { question: 'Are you authorized to work?', answer: 'No' }
     ],
     {
