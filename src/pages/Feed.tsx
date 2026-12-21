@@ -91,10 +91,10 @@ export function Feed() {
     const q = query.trim().toLowerCase();
     const list = availableJobs(jobs, profile, irrelevantFeedback, {
       includeClosed: showClosed,
-      includeCountryLimited: showLimited
+      includeCountryLimited: showLimited,
+      includeUnknownRemote: settings.includeUnknownRemote
     }).filter((job) => {
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
-      if (!settings.includeUnknownRemote && job.remoteScope === 'unknown') return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
       if ((job.score?.total ?? 0) < minScore) return false;
       if (source !== 'all' && job.source !== source) return false;
