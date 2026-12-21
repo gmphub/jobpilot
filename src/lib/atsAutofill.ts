@@ -59,7 +59,7 @@ export function scoreField(meta: {
   const label = (meta.label ?? meta.placeholder ?? '').replace(/[*✱]/g, '').replace(/\\s+/g, ' ').trim().toLowerCase();
   const identifier = [meta.name, meta.id, meta.testid].filter(Boolean).join(' ').toLowerCase().replace(/[-_]/g, ' ').trim();
   const patterns: Record<FieldKind, RegExp[]> = {
-    name: [/full.?name/, /legal.?name/, /first.?last/, /your.?name/, /candidate.?name/, /applicant.?name/],
+    name: [/full.?name/, /legal.?name/, /first.?last/, /^name$/, /your.?name/, /candidate.?name/, /applicant.?name/],
     firstName: [/first.?name/, /given.?name/],
     lastName: [/last.?name/, /family.?name/, /surname/],
     email: [/\\be ?mail\\b/, /email address/],
@@ -73,7 +73,7 @@ export function scoreField(meta: {
     const exactIdentifier = /^(?:name|full name|applicant name)$/.test(identifier);
     if ((!exactLabel && !exactIdentifier) || label.length > 90 || /previously worked|worked with|please specify|name and role|colleague|referral|anyone from|someone from/.test(label)) return 0;
   }
-  let score = 0;
+  let score = kind === 'name' && (exactLabel || exactIdentifier) ? 1 : 0;
   for (const rx of patterns[kind]) if (rx.test(hay)) score += 1;
   if (meta.type === 'email' && kind === 'email') score += 2;
   if (meta.type === 'tel' && kind === 'phone') score += 2;
@@ -123,7 +123,7 @@ export function buildFillScript(payload: FillPayload): string {
 var RX={name:[/full.?name/,/legal.?name/,/your.?name/,/candidate.?name/,/applicant.?name/],firstName:[/first.?name/,/given.?name/],lastName:[/last.?name/,/family.?name/,/surname/],email:[/e ?mail/,/email address/],phone:[/phone/,/mobile/,/tel\\b/],location:[/location/,/city/,/where.*based/,/current.*location/],linkedin:[/linkedin/],portfolio:[/portfolio/,/website/,/github/]};
 var KINDS=['name','firstName','lastName','email','phone','location','linkedin','portfolio'];
 var meta=function(el){return {name:el.name||'',id:el.id||'',testid:el.getAttribute('data-testid')||'',placeholder:el.placeholder||'',label:el.getAttribute('aria-label')||[...(el.labels||[])].map(function(l){return l.textContent;}).join(' '),type:el.type||''};};
-var best=function(kind,els){var top=null,topS=0;for(var e of els){var hay=((e.name||'')+' '+(e.id||'')+' '+(e.getAttribute('data-testid')||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+[...(e.labels||[])].map(function(l){return l.textContent;}).join(' ')).toLowerCase().replace(/[-_]/g,' ');var s=0;for(var r of RX[kind]){if(r.test(hay))s++;}if(kind==='portfolio'&&s>0&&/github/.test(hay)&&!/portfolio|website/.test(hay)&&!/github/.test((d.fields.portfolio||'').toLowerCase()))continue;var ty=e.type||'';if(ty==='email'&&kind==='email')s+=2;if(ty==='tel'&&kind==='phone')s+=2;if(kind==='name'&&(hay.length>90||/company|organization|file ?name|user ?name|recaptcha|first|last|surname|given|family|previously worked|worked with|please specify|name and role|colleague|referral|anyone from|someone from/.test(hay)))s=0;if(s>topS){topS=s;top=e;}}return topS>0?top:null;};
+var best=function(kind,els){var top=null,topS=0;for(var e of els){var hay=((e.name||'')+' '+(e.id||'')+' '+(e.getAttribute('data-testid')||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+[...(e.labels||[])].map(function(l){return l.textContent;}).join(' ')).toLowerCase().replace(/[-_]/g,' ');var s=0;for(var r of RX[kind]){if(r.test(hay))s++;}if(kind==='portfolio'&&s>0&&/github/.test(hay)&&!/portfolio|website/.test(hay)&&!/github/.test((d.fields.portfolio||'').toLowerCase()))continue;var ty=e.type||'';if(ty==='email'&&kind==='email')s+=2;if(ty==='tel'&&kind==='phone')s+=2;if(kind==='name'){var labelText=([...(e.labels||[])].map(function(l){return l.textContent||'';}).join(' ')||e.getAttribute('aria-label')||e.placeholder||'').replace(/[*✱]/g,'').replace(/\\s+/g,' ').trim().toLowerCase();var idText=(e.name||'').toLowerCase().replace(/[-_]/g,' ').trim();var exactLabel=/^(?:full name|legal name|your name|candidate name|applicant name|name)$/.test(labelText);var exactIdentifier=/^(?:name|full name|applicant name)$/.test(idText);if(labelText.length>90||(!exactLabel&&!exactIdentifier)||/company|organization|file ?name|user ?name|recaptcha|previously worked|worked with|please specify|name and role|colleague|referral|anyone from|someone from/.test(labelText))s=0;else if(exactLabel||exactIdentifier)s=Math.max(s,1);}if(s>topS){topS=s;top=e;}}return topS>0?top:null;};
 var urlVal=function(val){var t=String(val).trim().split(/\\s+/)[0]||'';if(!t)return'';if(!/^https?:\\/\\//i.test(t))t='https://'+t;try{var u=new URL(t);return u.hostname.indexOf('.')>0?u.href:'';}catch(e){return'';}};
 var set=function(el,val){if(!el||!val)return;if((el.type||'')==='url'){val=urlVal(val);if(!val)return;}var proto=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;var s=Object.getOwnPropertyDescriptor(proto,'value');if(s&&s.set)s.set.call(el,val);else el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
 var fillDoc=function(doc){var out={filled:[],missing:[],available:[]};var inputs=[...doc.querySelectorAll('input,textarea')].filter(function(x){return !/file|checkbox|radio|submit|hidden/i.test(x.type||'text');});
