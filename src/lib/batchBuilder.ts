@@ -94,7 +94,7 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
     (draft.formAnswers ?? []).every((answer) => !!answer.question.trim() && !!answer.answer.trim());
   if (!answersComplete) blockers.push('One or more application answers are empty, unresolved, or not owner-approved.');
   const identityAnswer = (id: string) => draft.answers.find(answer => answer.id === id)?.value.trim() ?? '';
-  if (!identityAnswer('name') || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(identityAnswer('email')) || !identityAnswer('phone')) {
+  if (!identityAnswer('name') || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(identityAnswer('email')) || !identityAnswer('phone')) {
     blockers.push('Owner name, valid email and phone number must be complete before batch approval.');
   }
   if (draft.answers.some((answer) => answer.sensitive && answer.approved !== true)) blockers.push('A sensitive or demographic answer has not been explicitly confirmed by the owner.');
