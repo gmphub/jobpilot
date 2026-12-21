@@ -1101,12 +1101,17 @@ async function runApprovedBatches(desk: Page, directory: string) {
             }
             const page = await desk.context().newPage();
             const receipt = await submitSelected(
-              page, prepared.selection, directory, async () => desk.evaluate(async ({ batchId, jobId, digest, selectionId }) => {
-                return window.jobPilotVerifyBatchItem?.(batchId, jobId, digest, selectionId) ?? false;
-              }, { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256, selectionId: prepared.selection.id }),
+              page, prepared.selection, directory, async () => desk.evaluate(async ({ batchId, jobId, digest }) => {
+                const batches = await window.jobPilotBatchSnapshot?.() ?? [];
+                const live = batches.find(entry => entry.id === batchId);
+                return !!live && live.manifestSha256 === digest && live.manifest.items.some(entry => entry.jobId === jobId && entry.eligible);
+              }, { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256 }),
               { ...bridgeSubmitLimits(), humanWait: 30_000 },
               async () => prepared.fileBase64,
-              authorization
+              authorization,
+              async () => desk.evaluate(({ batchId, jobId, digest, selectionId }) =>
+                window.jobPilotVerifyBatchItem?.(batchId, jobId, digest, selectionId) ?? false,
+                { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256, selectionId: prepared.selection.id })
             );
             saveReceipt(directory, receipt);
             await desk.evaluate((value) => window.jobPilotRecordBatchReceipt?.(value), receipt);

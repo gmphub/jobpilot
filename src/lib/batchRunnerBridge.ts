@@ -208,6 +208,24 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
     if (snapshot !== item.jobSnapshotSha256) return false;
     if (JSON.stringify(currentDraftAnswers(draft)) !== JSON.stringify(item.answers)) return false;
     if (await sha256Hex(new TextEncoder().encode((draft.coverLetter ?? '').trim())) !== item.coverLetterSha256) return false;
+    const standing = standingAnswersOf(state.settings);
+    const eligibilityValue = (key: string) => item.eligibility.find(decision => decision.key === key)?.value ?? '';
+    if (standing.locationEligibility !== 'pass' ||
+        eligibilityValue('location') !== `Owner standing decision: eligible for remote scope. Posting location: ${job.location || 'not stated'}.` ||
+        eligibilityValue('workAuthorization') !== `Owner-confirmed work authorisation: ${standing.workAuthorisation}.` ||
+        eligibilityValue('sponsorship') !== (standing.sponsorshipRequired ? 'Owner confirms sponsorship is required.' : 'Owner confirms sponsorship is not required.')) return false;
+    const availabilityFromDraft = (draft.formAnswers ?? []).some(answer => /availability|start date|when can you start/i.test(answer.question) && answer.answer.trim());
+    if (!availabilityFromDraft && (standing.availability !== 'immediate' || eligibilityValue('availability') !== 'Owner standing decision: available to start immediately.')) return false;
+    const salaryFromDraft = (draft.formAnswers ?? []).some(answer => /salary|compensation|pay expectation|desired pay/i.test(answer.question) && answer.answer.trim());
+    if (!salaryFromDraft && (standing.salaryNotStated !== 'proceed' || !!job.salary || eligibilityValue('salary') !== 'Owner standing decision: proceed when the posting does not state a salary.')) return false;
+    const downloaded = await downloadCv(cv);
+    if (!downloaded.ok || !downloaded.blob) return false;
+    const originalHash = await sha256Hex(new Uint8Array(await downloaded.blob.arrayBuffer()));
+    if (originalHash !== item.cvSha256) return false;
+    if (item.tailoredCvSha256) {
+      const tailored = await verifyApprovedTailored(job, cv, draft.tailoredApproval);
+      if (!tailored.ok || tailored.sha256 !== item.tailoredCvSha256) return false;
+    }
     return true;
   } catch {
     return false;
