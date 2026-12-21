@@ -8,7 +8,8 @@ import { isExcludedByFeedback, isPipelineJob, rescoreJobs, sanitizeRelevanceFeed
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
-import type { BatchApproval, BatchExecutionItem, StoredApplicationBatch } from '../lib/batchApproval';
+import { batchManifestItemSha256, type BatchApproval, type BatchExecutionItem, type StoredApplicationBatch } from '../lib/batchApproval';
+import type { Receipt } from '../lib/selectedSubmission';
 import { isAutoDraftEvent, isEmptyCoverLetter, letterWinner, withAutoDraftAt, withLetterBookkeeping } from '../lib/autoDraft';
 
 const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
@@ -457,6 +458,7 @@ interface StoreActions {
   approveApplicationBatch: (id: string, approval: BatchApproval) => boolean;
   updateApplicationBatchState: (id: string, state: StoredApplicationBatch['state']) => void;
   updateApplicationBatchItem: (id: string, item: BatchExecutionItem) => void;
+  recordBatchReceipt: (receipt: Receipt) => Promise<boolean>;
   getPrep: (jobId: string) => InterviewPrep;
   updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
   recordScan: (report: ScanReport) => void;
@@ -798,6 +800,73 @@ export const useStore = create<Store>()(
         if (!batch || !batch.approval || batch.approval.manifestSha256 !== batch.manifestSha256 || !batch.manifest.items.some((entry) => entry.jobId === item.jobId)) return state;
         return { applicationBatches: { ...state.applicationBatches, [id]: { ...batch, execution: { ...batch.execution, [item.jobId]: item }, updatedAt: item.updatedAt } } };
       }),
+
+      recordBatchReceipt: async (receipt) => {
+        const batchId = receipt.batchId;
+        if (!batchId || !receipt.batchManifestSha256 || !receipt.batchItemSha256) return false;
+        const batch = get().applicationBatches[batchId];
+        if (!batch?.approval || batch.approval.manifestSha256 !== batch.manifestSha256 ||
+            receipt.batchManifestSha256 !== batch.manifestSha256 ||
+            batch.approval.ownerId !== batch.manifest.ownerId) return false;
+        const item = batch.manifest.items.find((entry) => entry.jobId === receipt.jobId);
+        if (!item || batch.itemDigests[receipt.jobId] !== receipt.batchItemSha256) return false;
+        if (await batchManifestItemSha256(item) !== receipt.batchItemSha256) return false;
+        const current = get();
+        const draft = current.applicationDrafts[receipt.draftId];
+        const job = current.jobs.find((entry) => entry.id === receipt.jobId);
+        if (!draft || !job || draft.jobId !== receipt.jobId || applicationTargetUrl(job) !== receipt.url) return false;
+        const status: BatchExecutionItem['status'] = receipt.result === 'confirmed' ? 'confirmed'
+          : receipt.result === 'uncertain' ? 'uncertain'
+            : receipt.result === 'blocked' ? 'blocked' : 'running';
+        const updatedAt = receipt.at;
+        const executionItem: BatchExecutionItem = {
+          jobId: receipt.jobId, status, updatedAt, receiptId: receipt.id, receiptMessage: receipt.message,
+          ...(status === 'blocked' || status === 'uncertain' ? { blocker: receipt.message } : {})
+        };
+        set((state) => {
+          const latest = state.applicationBatches[batchId];
+          if (!latest || latest.manifestSha256 !== receipt.batchManifestSha256 || latest.itemDigests[receipt.jobId] !== receipt.batchItemSha256) return state;
+          const execution = { ...latest.execution, [receipt.jobId]: executionItem };
+          const terminal = Object.values(execution).filter((entry) => ['blocked', 'confirmed', 'uncertain', 'submitted'].includes(entry.status));
+          const allDone = terminal.length >= latest.manifest.items.length;
+          const confirmed = terminal.filter((entry) => entry.status === 'confirmed').length;
+          const stateName: StoredApplicationBatch['state'] = !allDone ? 'running'
+            : confirmed === latest.manifest.items.length ? 'completed'
+              : confirmed > 0 ? 'partial'
+                : terminal.every((entry) => entry.status === 'blocked') ? 'blocked' : 'partial';
+          const confirmedJob = receipt.result === 'confirmed';
+          const updatedDraft: ApplicationDraft = {
+            ...draft,
+            sendAttempt: { id: receipt.id, url: receipt.url, status: receipt.result, message: receipt.message },
+            state: confirmedJob ? 'confirmed' : receipt.result === 'uncertain' ? 'submission-uncertain' : draft.state,
+            updatedAt,
+            evidence: [
+              ...draft.evidence,
+              ...(receipt.answerEvidence ?? []).map((answer, index) => ({
+                id: `batch-answer:${receipt.id}:${index}`, kind: 'field' as const, source: 'browser' as const,
+                confidence: answer.confidence, capturedAt: updatedAt,
+                label: `${answer.question} · ${answer.source}`, value: answer.answer, reference: receipt.url
+              })),
+              { id: receipt.id, kind: receipt.result === 'blocked' ? 'browser' : 'confirmation', source: 'browser',
+                confidence: confirmedJob ? 'high' : 'low', capturedAt: updatedAt,
+                label: confirmedJob ? 'Application confirmed by employer site' : receipt.result === 'uncertain' ? 'Submission uncertain — verify before retrying' : 'Stopped before submission',
+                value: receipt.message, reference: receipt.url }
+            ]
+          };
+          const jobs = confirmedJob ? state.jobs.map((entry) => entry.id !== receipt.jobId ? entry : withUserJobMutation(entry, updatedAt, {
+            status: ['interview', 'offer', 'rejected'].includes(entry.status) ? entry.status : 'applied',
+            applicationUrl: receipt.url, applicationUpdatedAt: updatedAt,
+            followUpAt: entry.followUpAt ?? new Date(Date.parse(updatedAt) + 14 * 86400000).toISOString(),
+            timeline: [...entry.timeline, { id: receipt.id, date: updatedAt, label: 'Application confirmed by employer site' }]
+          })) : state.jobs;
+          return {
+            applicationBatches: { ...state.applicationBatches, [batchId]: { ...latest, execution, state: stateName, updatedAt } },
+            applicationDrafts: { ...state.applicationDrafts, [receipt.draftId]: updatedDraft },
+            jobs
+          };
+        });
+        return true;
+      },
 
       getPrep: (jobId) => get().preps[jobId] ?? emptyPrep(jobId),
 
