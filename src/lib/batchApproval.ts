@@ -84,7 +84,7 @@ export async function eligibleApprovedItems(manifest: BatchManifest, approval: B
     HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256));
 }
 
-export type BatchExecutionStatus = 'queued' | 'running' | 'blocked' | 'submitted' | 'confirmed' | 'uncertain';
+export type BatchExecutionStatus = 'queued' | 'running' | 'blocked' | 'prepared' | 'submitted' | 'confirmed' | 'uncertain';
 export interface BatchExecutionItem {
   jobId: string;
   status: BatchExecutionStatus;
@@ -110,4 +110,51 @@ export function storedBatchApprovalMatches(batch: StoredApplicationBatch, ownerI
     batch.approval.ownerId === ownerId &&
     batch.manifest.ownerId === ownerId &&
     batch.approval.manifestSha256 === batch.manifestSha256;
+}
+
+
+export type VerifiedBatchResult =
+  | { ok: true; digest: string; eligibleItems: BatchManifestItem[] }
+  | { ok: false; reason: string };
+
+/**
+ * Runner-side verification. The stored digest is not trusted: recompute it from
+ * the complete canonical manifest and compare it independently with both stored
+ * digest fields and the authenticated workspace owner.
+ */
+export async function verifyStoredApplicationBatch(
+  batch: StoredApplicationBatch,
+  authenticatedOwnerId: string
+): Promise<VerifiedBatchResult> {
+  if (!authenticatedOwnerId.trim()) return { ok: false, reason: 'Authenticated owner identity is missing.' };
+  if (!batch || !batch.id || !batch.manifest || !batch.approval) {
+    return { ok: false, reason: 'The stored batch or its owner approval is missing.' };
+  }
+  if (!['approved', 'running', 'partial'].includes(batch.state)) {
+    return { ok: false, reason: 'The batch is not in an executable or recoverable state.' };
+  }
+  if (batch.manifest.ownerId !== authenticatedOwnerId || batch.approval.ownerId !== authenticatedOwnerId) {
+    return { ok: false, reason: 'The authenticated owner does not match the manifest and approval owner.' };
+  }
+  let digest: string;
+  try {
+    digest = await batchManifestSha256(batch.manifest);
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : 'The manifest is invalid.' };
+  }
+  if (digest !== batch.manifestSha256 || digest !== batch.approval.manifestSha256) {
+    return { ok: false, reason: 'The manifest changed after approval. Rebuild and approve a new batch.' };
+  }
+  const knownJobs = new Set(batch.manifest.items.map((item) => item.jobId));
+  for (const [jobId, execution] of Object.entries(batch.execution ?? {})) {
+    if (!knownJobs.has(jobId) || execution.jobId !== jobId) {
+      return { ok: false, reason: 'Execution state contains a job outside the approved manifest.' };
+    }
+    if (!Number.isFinite(Date.parse(execution.updatedAt)) ||
+        !['queued', 'running', 'blocked', 'prepared', 'submitted', 'confirmed', 'uncertain'].includes(execution.status)) {
+      return { ok: false, reason: 'Execution state contains an invalid status or timestamp.' };
+    }
+  }
+  const eligibleItems = await eligibleApprovedItems(batch.manifest, batch.approval, authenticatedOwnerId);
+  return { ok: true, digest, eligibleItems };
 }
