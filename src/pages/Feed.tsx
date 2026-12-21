@@ -40,7 +40,9 @@ export function Feed() {
 
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [scope, setScope] = useState<ScopeFilter>('all');
-  const [minScore, setMinScore] = useState(settings.minScore);
+  // Show every eligible role by default so the feed count matches the dashboard's open-role count.
+  // The score floor remains an optional manual filter, not a hidden default exclusion.
+  const [minScore, setMinScore] = useState(0);
   const [source, setSource] = useState(params.get('source') ?? 'all');
   const [sort, setSort] = useState<'score' | 'date'>('score');
   const [seniority, setSeniority] = useState<SeniorityCategory[]>(() =>
