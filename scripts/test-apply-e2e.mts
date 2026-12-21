@@ -276,7 +276,7 @@ try {
   await row.waitFor();
   assert.match(await row.innerText(), /Learning Designer/);
   assert.match(await row.innerText(), /Fixture Labs/);
-  await row.getByRole('button', { name: 'Apply', exact: true }).click();
+  await row.getByRole('button', { name: 'Prepare application', exact: true }).click();
   await desk.waitForURL((url) => url.pathname === '/jobpilot/apply/' + encodeURIComponent(jobId));
   const section = desk.locator('section[aria-label="Selected application"]');
   await section.waitFor();
