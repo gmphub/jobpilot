@@ -334,8 +334,6 @@ export interface Settings {
   enabledSources: Record<string, boolean>;
   scanOnOpen: boolean;
   minScore: number;
-  /** Timestamp only when the owner explicitly changes the minimum feed score. */
-  minScoreUpdatedAt?: string;
   searchTerms: string[];
   proxyUrl: string;
   digestEmail: string;
