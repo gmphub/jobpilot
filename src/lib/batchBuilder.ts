@@ -122,7 +122,7 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
     decision('sponsorship', sponsorshipValue, 'owner-profile', !!sponsorshipValue),
     decision('salary', salaryValue, salaryAnswer ? 'owner-entered' : 'owner-profile', !!salaryValue),
     decision('availability', availabilityValue, availabilityAnswer ? 'owner-entered' : 'owner-profile', !!availabilityValue),
-    decision('consent', 'Awaiting the owner's explicit approval of this exact immutable batch.', 'owner-entered', false)
+    decision('consent', "Awaiting the owner's explicit approval of this exact immutable batch.", 'owner-entered', false)
   ];
 
   if (!locationValue) blockers.push('Location eligibility is not explicitly confirmed in Settings.');
