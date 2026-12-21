@@ -5,6 +5,7 @@ import { SubmitSelection } from '../components/SubmitSelection';
 import { toast } from '../components/Toast';
 import { markSubmissionOutcome, markSubmissionSent, prepareApplicationDraft, retryAllowed, timelineEvent } from '../lib/applicationAssistant';
 import { shouldRepointDraftCv } from '../lib/draftRepair';
+import { tailoredApprovalIssue } from '../lib/tailoredReview';
 import { standingAnswersOf } from '../lib/standingAnswers';
 import { useStore } from '../store/useStore';
 import type { ApplicationDraft } from '../types';
@@ -67,6 +68,12 @@ export function ApplicationAssistant() {
       patch.checks = fresh.checks;
       patch.blockers = fresh.blockers;
       patch.state = fresh.state;
+    }
+    // An approval is only valid for the exact job + CV inputs it was made on. When those changed,
+    // drop it so the owner must review the newly generated PDF; never carry it forward silently.
+    if (unsent && draft.tailoredApproval) {
+      const approvalCv = cvs.find((item) => item.id === (patch.cvAssetId ?? draft.cvAssetId));
+      if (approvalCv && tailoredApprovalIssue(job, approvalCv, draft.tailoredApproval)) patch.tailoredApproval = undefined;
     }
     if (Object.keys(patch).length) updateDraft(draft.id, patch);
   }, [job, draft, cvs, profile, rules, applicationAssetConfig, jobs, standing, updateDraft]);

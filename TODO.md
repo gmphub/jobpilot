@@ -70,6 +70,7 @@ Items 1–10 are implemented and verified with the typecheck, logic, relevance-f
 - [x] Owner decision for #44: stay public and plan coordinated history cleanup. Execution requires separate approval.
 - [x] Project 4 write access confirmed. PR #176 and #116 are Done.
 - [ ] Verify the signed-in production app after browser access is granted. Do not use real applications for test writes.
+- [ ] P0 Apply-to-final-review live acceptance: deployed Edge/live-employer check of availability states, same-window form fill, tailored CV attach, multi-step stop at Submit, and owner-click confirmation. Automated intercepted fixtures pass; see `docs/visual-verification.md` (PENDING).
 - [ ] Follow the approved cutover process for #44 only after the owner authorizes a maintenance window and exact ref changes.
 
 

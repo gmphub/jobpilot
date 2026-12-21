@@ -1,7 +1,7 @@
 import { posting } from './posting';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { draftReady, findDuplicateApplication } from './applicationAssistant';
-import { verifiedEmployerApplicationUrl } from './verifiedEmployerLinks';
+import { employerApplicationTargetUrl } from './verifiedEmployerLinks';
 
 export interface Selection {
   id: string;
@@ -11,6 +11,8 @@ export interface Selection {
   title: string;
   company: string;
   file: string;
+  /** SHA-256 of the exact approved PDF bytes; the runner verifies the served payload before upload. */
+  fileSha256?: string;
   name: string;
   email: string;
   phone: string;
@@ -32,8 +34,8 @@ export type Receipt = {
   message: string;
 };
 
-export function applicationTargetUrl(job: Pick<Job, 'id' | 'source' | 'url' | 'title' | 'company' | 'applyUrl'>): string {
-  return job.applyUrl?.trim() || verifiedEmployerApplicationUrl(job) || job.url;
+export function applicationTargetUrl(job: Pick<Job, 'id' | 'source' | 'url' | 'title' | 'company' | 'applyUrl' | 'externalId' | 'description'>): string {
+  return employerApplicationTargetUrl(job);
 }
 
 export function selectionBlock(
@@ -72,8 +74,6 @@ export function selectionBlock(
 declare global {
   interface Window {
     jobPilotFile?: (id: string) => Promise<string | undefined>;
-    /** True when the runner stops before the final Submit button and leaves that click to the owner. */
-    jobPilotSupervised?: boolean;
     jobPilotSend?: (selection: Selection) => Promise<Receipt>;
     jobPilotReceipt?: (id: string) => Promise<Receipt | null>;
   }

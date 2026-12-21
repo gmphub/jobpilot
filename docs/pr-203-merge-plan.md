@@ -14,8 +14,7 @@ returns `"mergeable":"MERGEABLE"`, `"mergeStateStatus":"CLEAN"`, with the single
   before the final button (src/components/SubmitSelection.tsx:17, :121-123, :140).
 - The job moves to Applied only after JobPilot detects the employer's confirmation message; a form
   you close sends nothing, locks nothing, and can be prepared again (runner/README.md:16).
-- Automatic submission still exists but is off: it returns only with `JOBPILOT_AUTO_SUBMIT=1`
-  (runner/README.md:23; default at runner/selected.mts:80).
+- Automatic submission does not exist: the final Submit is always the owner's click.
 
 ## The two limits
 

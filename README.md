@@ -6,7 +6,7 @@ Built for a Europe-based, fully remote Learning Experience Design search — loc
 
 ## One-job submission
 
-Launch the [desktop runner](runner/README.md) with `pnpm run selected`. In its JobPilot tab, **Select & submit** authorizes one named application. The runner sends automatically when ready and records a confirmed receipt in Pipeline. A missing receipt never triggers an automatic retry. Browser-only sessions can still prepare applications. Use automation only where the site permits it.
+Launch the [desktop runner](runner/README.md) with `pnpm run selected`. In its JobPilot tab, **Apply** prepares one named application. The runner fills the form and stops before Submit; you review and click Submit yourself, and the confirmed receipt is recorded in Pipeline. A missing receipt never triggers an automatic retry. Browser-only sessions can still prepare applications. Use automation only where the site permits it.
 
 ## What it does
 

@@ -298,6 +298,16 @@ export function mergeJobState(local: Job, remote: Job): Job {
   return withLetterBookkeeping(merged, letter);
 }
 
+/**
+ * Auto-submit was removed from the product: a persisted rule that asked for it keeps its data
+ * but falls back to the stricter explicit approval, never to a looser mode.
+ */
+function humanApprovalMode<T extends { approvalMode?: string }>(item: T): T {
+  return item.approvalMode === 'prepare-only' || item.approvalMode === 'approval-required'
+    ? item
+    : { ...item, approvalMode: 'approval-required' };
+}
+
 /** Convert the versioned Zustand payload into the current persisted shape. */
 export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const saved = asRecord(persisted) ?? {};
@@ -307,6 +317,17 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const cleanedSettings = { ...(savedSettings ?? {}) };
   delete cleanedSettings.dailyScanEnabled;
   delete cleanedSettings.dailyScanTime;
+  const savedRules = (Array.isArray(saved.applicationRules) && saved.applicationRules.length
+    ? saved.applicationRules as ApplicationRule[]
+    : DEFAULT_APPLICATION_RULES).map(humanApprovalMode);
+  const savedAssetConfig: ApplicationAssetConfig = (asRecord(saved.applicationAssetConfig) as unknown as ApplicationAssetConfig | undefined) ?? {
+    ...DEFAULT_APPLICATION_ASSET_CONFIG,
+    assets: {
+      ...DEFAULT_APPLICATION_ASSET_CONFIG.assets,
+      cvIds: Array.isArray(saved.cvs) ? (saved.cvs as CVAsset[]).map((cv) => cv.id) : DEFAULT_APPLICATION_ASSET_CONFIG.assets.cvIds
+    }
+  };
+  const savedAssetDefaults = humanApprovalMode(savedAssetConfig.defaults);
 
   return {
     profile: savedProfile
@@ -330,8 +351,8 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     lastScan: asRecord(saved.lastScan) as ScanReport | undefined,
     cvs: withoutSyntheticCv(Array.isArray(saved.cvs) ? saved.cvs as CVAsset[] : []),
     applicationDrafts: asRecord(saved.applicationDrafts) as AppState['applicationDrafts'] ?? {},
-    applicationRules: Array.isArray(saved.applicationRules) && saved.applicationRules.length ? saved.applicationRules as ApplicationRule[] : DEFAULT_APPLICATION_RULES,
-    applicationAssetConfig: asRecord(saved.applicationAssetConfig) as unknown as ApplicationAssetConfig ?? { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: Array.isArray(saved.cvs) ? (saved.cvs as CVAsset[]).map((cv) => cv.id) : DEFAULT_APPLICATION_ASSET_CONFIG.assets.cvIds } },
+    applicationRules: savedRules,
+    applicationAssetConfig: { ...savedAssetConfig, defaults: savedAssetDefaults },
     irrelevantFeedback: Array.isArray(saved.irrelevantFeedback) ? saved.irrelevantFeedback as RelevanceFeedback[] : [],
     deletedJobIds: Array.isArray(saved.deletedJobIds)
       ? saved.deletedJobIds.filter((item): item is string => typeof item === 'string')
