@@ -22,7 +22,7 @@ export function Dashboard() {
   const workspaceGate = useWorkspaceHydration(false);
   const workspaceReady = workspaceGate.state !== 'loading';
 
-  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote]);
+  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
