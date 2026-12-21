@@ -7,7 +7,7 @@ import type { Profile, ATSPlatform } from '../types';
  * ALWAYS stops short of submitting — the human reviews and clicks Submit.
  */
 
-export type FieldKind = 'name' | 'firstName' | 'lastName' | 'email' | 'phone' | 'location' | 'linkedin' | 'portfolio';
+export type FieldKind = 'name' | 'firstName' | 'lastName' | 'preferredFirstName' | 'email' | 'phone' | 'location' | 'linkedin' | 'portfolio';
 
 function siteBase(): string {
   const env = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
@@ -60,6 +60,7 @@ export function scoreField(meta: {
   const patterns: Record<FieldKind, RegExp[]> = {
     name: [/full.?name/, /first.?last/, /^name$/, /your.?name/, /candidate.?name/, /(^|\s)name(\s|$)/],
     firstName: [/first.?name/, /given.?name/],
+    preferredFirstName: [/preferred.?first.?name/],
     lastName: [/last.?name/, /family.?name/, /surname/],
     email: [/\be ?mail\b/, /email address/],
     phone: [/\bphone\b/, /mobile/, /\btel\b/],
@@ -74,6 +75,7 @@ export function scoreField(meta: {
   if (meta.type === 'email' && kind === 'email') score += 2;
   if (meta.type === 'tel' && kind === 'phone') score += 2;
   if (kind === 'name' && /company|organization|file ?name|user ?name|recaptcha|first|last|surname|given|family/.test(hay)) score = 0;
+  if (kind === 'firstName' && /preferred/.test(hay)) score = 0;
   return score;
 }
 
@@ -112,19 +114,37 @@ export function buildFillScript(payload: FillPayload): string {
 
   return `(function(d){
 var RX={name:[/full.?name/,/^name$/,/your.?name/,/candidate.?name/,/(^|\\s)name(\\s|$)/],firstName:[/first.?name/,/given.?name/],lastName:[/last.?name/,/family.?name/,/surname/],email:[/e ?mail/,/email address/],phone:[/phone/,/mobile/,/tel\\b/],location:[/location/,/city/,/where.*based/,/current.*location/],linkedin:[/linkedin/],portfolio:[/portfolio/,/website/,/github/]};
-var KINDS=['name','firstName','lastName','email','phone','location','linkedin','portfolio'];
+var KINDS=['name','firstName','lastName','preferredFirstName','email','phone','location','linkedin','portfolio'];
 var meta=function(el){return {name:el.name||'',id:el.id||'',testid:el.getAttribute('data-testid')||'',placeholder:el.placeholder||'',label:el.getAttribute('aria-label')||[...(el.labels||[])].map(function(l){return l.textContent;}).join(' '),type:el.type||''};};
-var best=function(kind,els){var top=null,topS=0;for(var e of els){var hay=((e.name||'')+' '+(e.id||'')+' '+(e.getAttribute('data-testid')||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+[...(e.labels||[])].map(function(l){return l.textContent;}).join(' ')).toLowerCase().replace(/[-_]/g,' ');var s=0;for(var r of RX[kind]){if(r.test(hay))s++;}if(kind==='portfolio'&&s>0&&/github/.test(hay)&&!/portfolio|website/.test(hay)&&!/github/.test((d.fields.portfolio||'').toLowerCase()))continue;var ty=e.type||'';if(ty==='email'&&kind==='email')s+=2;if(ty==='tel'&&kind==='phone')s+=2;if(kind==='name'&&/company|organization|file ?name|user ?name|recaptcha|first|last|surname|given|family/.test(hay))s=0;if(s>topS){topS=s;top=e;}}return topS>0?top:null;};
+var best=function(kind,els){var top=null,topS=0;for(var e of els){var hay=((e.name||'')+' '+(e.id||'')+' '+(e.getAttribute('data-testid')||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+[...(e.labels||[])].map(function(l){return l.textContent;}).join(' ')).toLowerCase().replace(/[-_]/g,' ');var s=0;for(var r of RX[kind]){if(r.test(hay))s++;}if(kind==='portfolio'&&s>0&&/github/.test(hay)&&!/portfolio|website/.test(hay)&&!/github/.test((d.fields.portfolio||'').toLowerCase()))continue;var ty=e.type||'';if(ty==='email'&&kind==='email')s+=2;if(ty==='tel'&&kind==='phone')s+=2;if(kind==='name'&&/company|organization|file ?name|user ?name|recaptcha|first|last|surname|given|family/.test(hay))s=0;if(kind==='firstName'&&/preferred/.test(hay))s=0;if(s>topS){topS=s;top=e;}}return topS>0?top:null;};
 var urlVal=function(val){var t=String(val).trim().split(/\\s+/)[0]||'';if(!t)return'';if(!/^https?:\\/\\//i.test(t))t='https://'+t;try{var u=new URL(t);return u.hostname.indexOf('.')>0?u.href:'';}catch(e){return'';}};
 var set=function(el,val){if(!el||!val)return;if((el.type||'')==='url'){val=urlVal(val);if(!val)return;}var proto=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;var s=Object.getOwnPropertyDescriptor(proto,'value');if(s&&s.set)s.set.call(el,val);else el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
 var fillDoc=function(doc){var out={filled:[],missing:[],available:[]};var inputs=[...doc.querySelectorAll('input,textarea')].filter(function(x){return !/file|checkbox|radio|submit|hidden/i.test(x.type||'text');});
 for(var k of KINDS){var el=best(k,inputs);if(el){out.available.push(k);if(d.fields[k]){set(el,d.fields[k]);out.filled.push(k);}else{out.missing.push(k);}}}
 return out;};
+var fillCountrySelects=function(doc,out){
+var selects=[...doc.querySelectorAll('select')];
+for(var sel of selects){
+var label=[sel.getAttribute('aria-label')||'',...(sel.getAttribute('aria-labelledby')||'').split(/\s+/).map(function(id){return doc.getElementById(id)?.textContent||'';}),...[...(sel.labels||[])].map(function(l){return l.textContent||'';}),sel.name||'',sel.id||''].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
+var phoneCode=/phone country|country code|calling code|dial code/.test(label);
+var country=/^(?:country|country of residence|current country)(?:\s|$)/.test(label);
+if(!phoneCode&&!country)continue;
+var kind=phoneCode?'phone country code':'country';
+out.available.push(kind);
+var wanted=phoneCode?((d.fields.phone||'').match(/^\s*(\+\d{1,4})/)||[])[1]:(d.fields.country||'');
+var current=sel.options[sel.selectedIndex];
+if((sel.value||'').trim()&&(!phoneCode||!wanted||((current?.textContent||'').indexOf(wanted)>=0||sel.value===wanted)))continue;
+if(!wanted){out.missing.push(kind);continue;}
+var options=[...sel.options].filter(function(o){return o.value&&!o.disabled;});
+var matches=options.filter(function(o){return phoneCode?o.textContent.indexOf(wanted)>=0||o.value===wanted:(o.textContent||'').trim().toLowerCase()===wanted.toLowerCase()||o.value.toLowerCase()===wanted.toLowerCase();});
+if(matches.length===1){var setter=Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value')?.set;if(setter)setter.call(sel,matches[0].value);else sel.value=matches[0].value;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));out.filled.push(kind);}else out.missing.push(kind);
+}
+};
 var docs=[document];
 try{if(window.self===window.top&&window.frames.length){for(var i=0;i<window.frames.length;i++){try{var fd=window.frames[i].document;if(fd&&fd!==document)docs.push(fd);}catch(e){}}}}
 catch(e){}
 var report={filled:[],missing:[],available:[]};
-for(var di=0;di<docs.length;di++){try{var r=fillDoc(docs[di]);report.filled=report.filled.concat(r.filled);report.missing=report.missing.concat(r.missing);report.available=report.available.concat(r.available);}catch(e){}}
+for(var di=0;di<docs.length;di++){try{var r=fillDoc(docs[di]);fillCountrySelects(docs[di],r);report.filled=report.filled.concat(r.filled);report.missing=report.missing.concat(r.missing);report.available=report.available.concat(r.available);}catch(e){}}
 report.filled=report.filled.filter(function(k,i){return report.filled.indexOf(k)===i;});
 report.available=report.available.filter(function(k,i){return report.available.indexOf(k)===i;});
 report.missing=report.missing.filter(function(k){return report.filled.indexOf(k)===-1;}).filter(function(k,i,a){return a.indexOf(k)===i;});
@@ -149,10 +169,12 @@ export function buildAtsAutofillBookmarklet(jobId: string, profile: Profile, opt
     fields: {
       name: profile.name,
       firstName: profile.name.split(/\s+/).slice(0, -1).join(' '),
+      preferredFirstName: profile.name.split(/\s+/)[0] ?? '',
       lastName: profile.name.split(/\s+/).slice(-1)[0] ?? '',
       email: profile.email,
       phone: profile.phone,
       location: profile.location,
+      country: profile.location?.split(',').pop()?.trim() ?? '',
       linkedin: profile.linkedin ? withProtocol(profile.linkedin) : '',
       portfolio: opts?.portfolio ? withProtocol(opts.portfolio) : ''
     },
