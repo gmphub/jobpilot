@@ -126,13 +126,13 @@ return out;};
 var fillCountrySelects=function(doc,out){
 var selects=[...doc.querySelectorAll('select')];
 for(var sel of selects){
-var label=[sel.getAttribute('aria-label')||'',...(sel.getAttribute('aria-labelledby')||'').split(/\s+/).map(function(id){return doc.getElementById(id)?.textContent||'';}),...[...(sel.labels||[])].map(function(l){return l.textContent||'';}),sel.name||'',sel.id||''].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
+var label=[sel.getAttribute('aria-label')||'',...(sel.getAttribute('aria-labelledby')||'').split(/\\s+/).map(function(id){return doc.getElementById(id)?.textContent||'';}),...[...(sel.labels||[])].map(function(l){return l.textContent||'';}),sel.name||'',sel.id||''].join(' ').replace(/\\s+/g,' ').trim().toLowerCase();
 var phoneCode=/phone country|country code|calling code|dial code/.test(label);
-var country=/^(?:country|country of residence|current country)(?:\s|$)/.test(label);
+var country=/^(?:country|country of residence|current country)(?:\\s|$)/.test(label);
 if(!phoneCode&&!country)continue;
 var kind=phoneCode?'phone country code':'country';
 out.available.push(kind);
-var wanted=phoneCode?((d.fields.phone||'').match(/^\s*(\+\d{1,4})/)||[])[1]:(d.fields.country||'');
+var wanted=phoneCode?((d.fields.phone||'').match(/^\\s*(\\+\\d{1,4})/)||[])[1]:(d.fields.country||'');
 var current=sel.options[sel.selectedIndex];
 if((sel.value||'').trim()&&(!phoneCode||!wanted||((current?.textContent||'').indexOf(wanted)>=0||sel.value===wanted)))continue;
 if(!wanted){out.missing.push(kind);continue;}
