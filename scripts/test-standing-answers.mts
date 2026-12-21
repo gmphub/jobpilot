@@ -154,7 +154,7 @@ for (const scope of ['country', 'onsite'] as const) {
   assert.deepEqual(advisory.blockers, [], `${scope} location warning does not block the application workflow`);
   assert.equal(advisory.state, 'ready-for-approval', `${scope} role can reach the employer form`);
   assert.equal(draftReady({ ...advisory, answers: advisory.answers.map((answer) => ({ ...answer, approved: true })) }), true, `${scope} role can pass the Apply readiness check after owner approval`);
-  assert.equal(selectionBlock(job({ remoteScope: scope }), advisory, defaultCv, []), undefined, `${scope} location must not prevent the one-click Apply action`);
+  assert.equal(selectionBlock(job({ remoteScope: scope }), advisory, cvs[0], []), undefined, `${scope} location must not prevent the one-click Apply action`);
 }
 
 // A saved 'blocker' location answer blocks even a worldwide posting, and says so.
