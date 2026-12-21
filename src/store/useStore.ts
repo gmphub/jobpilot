@@ -49,7 +49,7 @@ const defaultProfile: Profile = {
     'E-Learning Designer',
     'Curriculum Designer'
   ],
-  excludeKeywords: ['Arabic'],
+  excludeKeywords: ['Arabic', 'Sales'],
   timezone: 'Europe/Rome',
   remoteOnly: true,
   experiences: [
@@ -134,7 +134,7 @@ function withCurrentContent(profile: Profile): Profile {
       bullet.includes('Selected projects on Behance') ? PORTFOLIO_BULLET : bullet
     )
   }));
-  return { ...withPortfolioLinks(profile), experiences };
+  return { ...withPortfolioLinks(profile), excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords), experiences };
 }
 
 function withCurrentCv(cv: CVAsset): CVAsset {
@@ -310,7 +310,7 @@ function humanApprovalMode<T extends { approvalMode?: string }>(item: T): T {
 
 /** Keep the owner's exclusions usable: trim, collapse whitespace and de-duplicate case-insensitively. */
 function mergeExcludeKeywords(value: unknown): string[] {
-  const merged = ['Arabic', ...(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])];
+  const merged = ['Arabic', 'Sales', ...(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])];
   const seen = new Set<string>();
   const result: string[] = [];
   for (const raw of merged) {
