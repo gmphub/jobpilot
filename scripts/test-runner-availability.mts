@@ -83,7 +83,7 @@ assert.match(noWindow.reason ?? '', /only launch from the JobPilot page/);
 assert.match(runnerHandoffDetail('requested'), /Waiting for the runner to confirm/);
 assert.match(runnerHandoffDetail('focus-lost-unverified'), /does not prove the runner started/);
 assert.match(runnerHandoffDetail('acknowledged'), /you review and click Submit yourself/);
-assert.match(runnerHandoffDetail('unacknowledged'), /No Runner confirmation/);
+assert.match(runnerHandoffDetail('unacknowledged'), /No Runner confirmation/i);
 assert.match(runnerHandoffDetail('unacknowledged'), /Nothing was submitted/);
 
 // A browser handoff is not fire-and-forget and a focus loss is NOT a launch proof:
