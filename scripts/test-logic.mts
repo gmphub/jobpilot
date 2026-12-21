@@ -258,30 +258,32 @@ const fixtureJob = (over: Record<string, unknown>): FixtureJob => ({
   ...over
 } as FixtureJob);
 
-// Dashboard, Feed and the navigation badge must share one available-role baseline.
-// Dashboard counts the 50 eligible roles; Feed shows the 4 that meet the intentional 40% relevance floor.
-const availableFixtureJobs = Array.from({ length: 50 }, (_, index) => fixtureJob({
+// Dashboard, Feed and navigation must count only roles matching the owner's
+// preferences: relevant title family, exclusions, location and the 40% score floor.
+const availableFixtureJobs = Array.from({ length: 51 }, (_, index) => fixtureJob({
   id: `fixture:available-${index}`,
-  title: 'Instructional Designer',
+  title: index === 4 ? 'Sales Executive' : 'Instructional Designer',
   remoteScope: 'worldwide' as const,
   remoteEvidence: 'Worldwide remote',
-  score: { total: index < 4 ? 60 : 20 }
+  score: { total: index < 4 || index === 4 ? 60 : 20 }
 }));
-assert.equal(availableJobs(availableFixtureJobs, defaultProfile, []).length, 50,
-  'Dashboard reports the 50 roles eligible for the owner profile');
-assert.equal(availableFixtureJobs.filter((job) => (job.score?.total ?? 0) >= 40).length, 4,
-  'Feed reports only the 4 roles meeting the intentional 40% relevance floor');
+assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).length, 4,
+  'only four roles meet the owner profile and 40% relevance threshold');
+assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).some((job) => /\\bsales?\\b/i.test(job.title)), false,
+  'sales vacancies are excluded even when their score is high');
+assert.equal(availableFixtureJobs.length, 51,
+  'the broader scanned dataset remains intact; filtering does not delete jobs');
 assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as { minScore: number }).minScore, 40,
   'local persisted workspaces preserve the owner relevance threshold');
 
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
-assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
+assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'Dashboard uses the canonical available-role selector');
 assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
   'Feed uses the same canonical available-role selector');
-assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
+assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'navigation badge uses the canonical available-role selector');
 assert.ok(dashboardSource.includes('useWorkspaceHydration(false)') && dashboardSource.includes('workspaceReady ? open.length :'),
   'Dashboard waits for the signed-in workspace before displaying role counts');
