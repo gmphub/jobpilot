@@ -14,7 +14,7 @@ const server = createServer((_req, res) => {
       <script>
       const dialog = document.querySelector('[role=dialog]');
       dialog.onclick = event => {
-        if (event.target.innerText === 'Next' && dialog.querySelector('input').value === 'test@example.invalid') {
+        if (event.target.innerText === 'Next' && dialog.querySelector('input').value === 'runner-test@company.org') {
           dialog.innerHTML = '<h2>Resume</h2><button type="button">Next step</button>';
         } else if (event.target.innerText === 'Next step') {
           dialog.innerHTML = '<h2>Questions</h2><button type="button">Review</button>';
@@ -43,7 +43,7 @@ const addr = server.address();
 if (!addr || typeof addr === 'string') throw new Error('Test server did not start');
 const url = `http://127.0.0.1:${addr.port}/`;
 const backup = join(dir, 'backup.json');
-await writeFile(backup, JSON.stringify({ profile: { name: 'Test Applicant', email: 'test@example.invalid' }, jobs: [{ id: 'test', url }] }));
+await writeFile(backup, JSON.stringify({ profile: { name: 'Test Applicant', email: 'runner-test@company.org' }, jobs: [{ id: 'test', url }] }));
 function run(args: string[]) {
   return new Promise<{ code: number | null; output: string }>((resolve, reject) => {
     const child = spawn(process.execPath, ['--import', 'tsx', 'runner/apply.mts', ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
