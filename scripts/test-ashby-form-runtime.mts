@@ -14,6 +14,8 @@ try {
       </div>
       <label>First name<input name="firstName"></label>
       <label>Last name<input name="lastName"></label>
+      <label>Preferred First Name<input name="preferredFirstName"></label>
+      <label>Phone country code<select name="phoneCountryCode"><option value="+1" selected>United States +1</option><option value="+39">Italy +39</option></select></label>
       <label>Phone number<input type="tel" name="phone"></label>
 
       <fieldset>
@@ -56,6 +58,10 @@ try {
     page,
     {
       name: 'Test Person',
+      firstName: 'Test',
+      lastName: 'Person',
+      preferredFirstName: 'Test',
+      country: 'Italy',
       email: 'test@example.org',
       phone: '+39 333 000 0000',
       location: 'Italy',
@@ -64,7 +70,6 @@ try {
     },
     [
       { question: 'Are you authorized to work?', answer: 'No' },
-      { question: 'Country of residence', answer: 'Italy' },
       { question: 'Describe relevant experience', answer: 'I design and evaluate digital learning.' }
     ],
     {
@@ -76,6 +81,8 @@ try {
   assert.equal(await page.locator('input[type=email]').inputValue(), 'test@example.org');
   assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Test');
   assert.equal(await page.locator('input[name=lastName]').inputValue(), 'Person');
+  assert.equal(await page.locator('input[name=preferredFirstName]').inputValue(), 'Test');
+  assert.equal(await page.locator('select[name=phoneCountryCode]').inputValue(), '+39');
   assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 000 0000');
   assert.equal(await page.locator('input[name=auth][value=No]').isChecked(), true);
   assert.equal(await page.locator('input[name=auth][value=Yes]').isChecked(), false);
