@@ -32,5 +32,5 @@ const blocked=structuredClone(manifest); blocked.items[0].eligible=false; blocke
 const blockedApproval=await approveBatch(blocked,'owner-1');
 assert.equal((await eligibleApprovedItems(blocked,blockedApproval,'owner-1')).length,0);
 const unknown=structuredClone(manifest); unknown.items[0].eligibility[0].confirmed=false;
-assert.ok(validateBatchManifest(unknown).some((e)=>e.includes('unconfirmed')));
+assert.ok(validateBatchManifest(unknown).some((e)=>e.includes('missing confirmed eligibility')));
 console.log('Batch approval checks passed: deterministic digest, owner binding, exact manifest invalidation, verified assets, and per-item eligibility isolation.');
