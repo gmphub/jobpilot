@@ -1118,6 +1118,11 @@ async function runApprovedBatches(desk: Page, directory: string) {
                 const receipt = JSON.parse(readFileSync(join(directory, previous.receiptId + '.json'), 'utf8')) as Receipt;
                 if (receipt.result === 'confirmed') return { outcome: 'confirmed', authoritative: true, receipt, message: receipt.message };
                 if (receipt.result === 'blocked') return { outcome: 'blocked', authoritative: true, receipt, message: receipt.message };
+                if (receipt.result === 'ready') {
+                  const key = posting(item.employerUrl)?.key;
+                  const lock = key ? join(directory, createHash('sha256').update(key).digest('hex') + '.attempt') : '';
+                  if (!lock || !existsSync(lock)) return { outcome: 'not-found', authoritative: true, receipt, message: 'A ready receipt exists but no final-submit lock was created; the employer action did not start.' };
+                }
                 return { outcome: 'unknown', authoritative: false, receipt, message: receipt.message };
               } catch { /* Continue with the durable attempt lock check below. */ }
             }
