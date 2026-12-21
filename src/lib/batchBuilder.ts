@@ -148,6 +148,7 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
   const readyForApproval = readyBlockers.length === 0;
   const item: BatchManifestItem = {
     jobId: job.id,
+    draftId: draft.id,
     employer: job.company,
     title: job.title,
     sourceUrl: job.url,
