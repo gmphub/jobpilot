@@ -1021,11 +1021,17 @@ export async function connectDesk(desk: Page, directory: string) {
           const authorization = selection.batchAuthorization;
           if (!authorization || authorization.batchId !== batch.id || authorization.ownerId !== ownerId ||
               authorization.manifestSha256 !== digest || authorization.itemSha256 !== itemDigest ||
+              batch.itemDigests[item.jobId] !== itemDigest || selection.draftId !== item.draftId ||
               selection.url !== item.employerUrl || selection.title !== item.title || selection.company !== item.employer ||
               selection.file !== item.cvFileName || selection.fileSha256 !== (item.tailoredCvSha256 ?? item.cvSha256) ||
               selection.coverLetter !== item.coverLetterText ||
               selection.name !== item.ownerIdentity?.name || selection.email !== item.ownerIdentity?.email ||
+              selection.phone !== (item.ownerIdentity?.phone ?? '') || selection.location !== item.ownerIdentity?.location ||
+              selection.linkedin !== item.ownerIdentity?.linkedin || selection.portfolio !== item.ownerIdentity?.portfolio ||
+              JSON.stringify(selection.professionalContext) !== JSON.stringify(item.professionalContext) ||
               JSON.stringify(selection.formAnswers ?? []) !== JSON.stringify(item.answers.map((answer) => ({
+                question: answer.question, answer: answer.answer, source: answer.source, confidence: answer.confidence
+              }))) || JSON.stringify(selection.answerEvidence ?? []) !== JSON.stringify(item.answers.map((answer) => ({
                 question: answer.question, answer: answer.answer, source: answer.source, confidence: answer.confidence
               })))) {
             throw Error('A selected application does not match the approved manifest item ' + item.jobId + '.');
