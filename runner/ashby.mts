@@ -33,12 +33,12 @@ export async function fillAshbyForm(
   const result: AshbyFillResult = { filled: [], unanswered: [], uploads: [], warnings: [] };
   const safeIdentity = {
     ...identity,
-    name: identityValueOrEmpty('name', safeIdentity.name),
-    email: identityValueOrEmpty('email', safeIdentity.email),
-    phone: identityValueOrEmpty('phone', safeIdentity.phone),
-    location: identityValueOrEmpty('location', safeIdentity.location),
-    linkedin: identityValueOrEmpty('linkedin', safeIdentity.linkedin),
-    portfolio: identityValueOrEmpty('portfolio', safeIdentity.portfolio)
+    name: identityValueOrEmpty('name', identity.name),
+    email: identityValueOrEmpty('email', identity.email),
+    phone: identityValueOrEmpty('phone', identity.phone),
+    location: identityValueOrEmpty('location', identity.location),
+    linkedin: identityValueOrEmpty('linkedin', identity.linkedin),
+    portfolio: identityValueOrEmpty('portfolio', identity.portfolio)
   };
   const labels = await page.locator('label').evaluateAll((els) => els.map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
   const controls = page.locator('input:visible:not([type=hidden]):not([type=submit]), textarea:visible, [role=combobox]:visible, select:visible');
