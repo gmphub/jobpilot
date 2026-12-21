@@ -26,16 +26,12 @@ export function BatchReview() {
   const [activeBatchId, setActiveBatchId] = useState('');
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
 
-  const candidates = useMemo(() => jobs
-    .filter((job) => ['saved', 'tailoring'].includes(job.status) && !job.applicationUrl)
-    .map((job) => {
-      const draft = drafts[job.applicationDraftId ?? `application:${job.id}`];
-      const cv = cvs.find((item) => item.id === draft?.cvAssetId);
-      return { job, draft, cv };
-    })
-    .filter((item): item is { job: typeof jobs[number]; draft: NonNullable<typeof item.draft>; cv: NonNullable<typeof item.cv> } => !!item.draft && !!item.cv && !item.draft.sendAttempt),
-    [jobs, drafts, cvs]
-  );
+  const candidates = useMemo(() => jobs.flatMap((job) => {
+    if (!['saved', 'tailoring'].includes(job.status) || job.applicationUrl) return [];
+    const draft = drafts[job.applicationDraftId ?? `application:${job.id}`];
+    const cv = cvs.find((item) => item.id === draft?.cvAssetId);
+    return draft && cv && !draft.sendAttempt ? [{ job, draft, cv }] : [];
+  }), [jobs, drafts, cvs]);
 
   const activeBatch = activeBatchId ? batches[activeBatchId] : undefined;
   const eligibleCount = activeBatch?.manifest.items.filter((item) => item.readyForApproval || item.eligible).length ?? 0;
