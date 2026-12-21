@@ -97,7 +97,7 @@ try {
     window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
   });
   await page.waitForFunction(() => {
-    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Eligible roles'));
+    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Matching roles'));
     return stat?.querySelector('.stat-value')?.textContent === '4';
   });
   assert.equal(await openRoles.textContent(), '4', 'Dashboard shows only the four preference-matching roles after workspace hydration');
