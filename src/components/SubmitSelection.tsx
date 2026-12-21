@@ -13,7 +13,7 @@ import {
 } from '../lib/tailoredReview';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
-import { launchRunner, runnerAvailability } from '../lib/runnerLaunch';
+import { applyCardOffer, launchRunner, runnerAvailability } from '../lib/runnerLaunch';
 import { buildStandingFormAnswers } from '../lib/formAnswers';
 import { TailoredReviewPanel } from './TailoredReviewPanel';
 
@@ -51,6 +51,10 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     selectionReason: reason,
     topLevel: window.top === window.self
   });
+  // The promise and the Apply action are only truthful when the runner can start; every other
+  // state shows its explicit availability reason instead (applied to every card state below).
+  const offer = applyCardOffer(availability);
+  const findLink = availability.action === 'find-link';
   function saveEmployerUrl() {
     const value = applicationUrlInput.trim();
     if (!posting(value)) {
@@ -323,9 +327,17 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           : ' Sent as your stored PDF.'}
       </p>
       <p className="hint mt-8">{draft.answers.find((a) => a.id === 'email')?.value}</p>
-      {attempt && (
+      {/* A pending attempt's stored message starts as the Apply promise; it may only stand
+          while the availability state is ready. Outcome messages always stand. */}
+      {attempt && (offer.ready || attempt.status !== 'pending') && (
         <p role="status" className="small mt-16">
           {attempt.message}
+        </p>
+      )}
+      {/* One availability answer on every card state, including a pending attempt. */}
+      {offer.notice && attempt?.status !== 'confirmed' && (
+        <p className="hint mt-8" role="status" data-runner-availability={availability.code}>
+          {offer.notice}
         </p>
       )}
       {attempt?.status === 'confirmed' ? (
@@ -334,32 +346,28 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         </Link>
       ) : !attempt || attempt.status === 'blocked' ? (
         <>
-          <p className="hint mt-8">
-            {needsEmployerUrl
-              ? 'Open the original listing, find the employer’s application form and save its direct ATS URL above. The original listing stays unchanged.'
-              : applyMessage}
-          </p>
-          {needsEmployerUrl ? null : connected ? (
-            <p className="hint mt-8">Runner connected in this window: the form opens here, gets filled, and stops before Submit for your review.</p>
-          ) : availability.action === 'launch' ? (
+          {offer.showPromise && (
             <>
-              <p className="hint mt-8" data-runner-availability="launch">
-                {availability.detail}
-              </p>
-              <p className="hint mt-8" role="status">
-                Runner not connected in this window. Apply hands off to the JobPilot Runner app (<code>jobpilot-runner://</code>) and opens the form in Edge.
-                If nothing opens, launch JobPilot Runner (or the browser with the debugging port) and retry. Automation does not start until the runner is attached.
-              </p>
-              <p className="hint mt-8">
-                No runner window? Run <code>runner/install-runner-app.command</code> once, then click Apply again.
-              </p>
+              <p className="hint mt-8">{applyMessage}</p>
+              {connected ? (
+                <p className="hint mt-8">Runner connected in this window: the form opens here, gets filled, and stops before Submit for your review.</p>
+              ) : (
+                <>
+                  <p className="hint mt-8" data-runner-availability="launch">
+                    {availability.detail}
+                  </p>
+                  <p className="hint mt-8" role="status">
+                    Runner not connected in this window. Apply hands off to the JobPilot Runner app (<code>jobpilot-runner://</code>) and opens the form in Edge.
+                    If nothing opens, launch JobPilot Runner (or the browser with the debugging port) and retry. Automation does not start until the runner is attached.
+                  </p>
+                  <p className="hint mt-8">
+                    No runner window? Run <code>runner/install-runner-app.command</code> once, then click Apply again.
+                  </p>
+                </>
+              )}
             </>
-          ) : (
-            <p className="hint mt-8" role="status" data-runner-availability={availability.code}>
-              {availability.detail}
-            </p>
           )}
-          {reason && (
+          {reason && reason !== offer.notice && (
             <p
               className="hint mt-8"
               role={availability.action === 'blocked' ? 'status' : undefined}
@@ -368,13 +376,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               {reason}
             </p>
           )}
-          {availability.action === 'blocked' && availability.code === 'unsupported-context' && (
-            <p className="hint mt-8" role="status" data-runner-blocked={availability.code}>
-              {availability.detail}
-            </p>
-          )}
           {tailoredBlock && <p className="hint mt-8" role="status" data-tailored-block>{tailoredBlock}</p>}
-          {!cv && <p className="hint mt-8">An active PDF CV is required before the runner can start.</p>}
           {tailored && cv && (
             <TailoredReviewPanel
               review={review ?? null}
@@ -389,17 +391,19 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           <button
             type="button"
             className="btn btn-primary mt-16"
-            data-jobpilot-send={draft.id}
+            data-jobpilot-send={findLink ? undefined : draft.id}
             disabled={
-              (!!reason && !needsEmployerUrl) ||
-              (!!tailoredBlock && !needsEmployerUrl) ||
-              availability.code === 'unsupported-context' ||
-              (tailored && !!approvalIssue)
+              findLink
+                ? false
+                : !!reason ||
+                  !!tailoredBlock ||
+                  availability.code === 'unsupported-context' ||
+                  (tailored && !!approvalIssue)
             }
             title={availability.detail}
             onClick={(event) => {
               if (!event.isTrusted || window.top !== window.self) return;
-              if (needsEmployerUrl) {
+              if (findLink) {
                 openOriginalListing();
                 return;
               }
@@ -411,7 +415,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               }
             }}
           >
-            {needsEmployerUrl ? 'Find employer application link' : 'Apply'}
+            {findLink ? 'Find employer application link' : 'Apply'}
           </button>
         </>
       ) : null}

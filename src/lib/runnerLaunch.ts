@@ -128,3 +128,24 @@ export function runnerAvailability(input: RunnerAvailabilityInput): RunnerAvaila
         detail: 'The runner opens in your Edge window.'
       };
 }
+
+export interface ApplyCardOffer {
+  /** True only when the runner can actually start for this job. */
+  ready: boolean;
+  /** Whether the card may promise the run and offer the Apply action. */
+  showPromise: boolean;
+  /** The explicit reason to show instead of the promise; undefined only when ready. */
+  notice?: string;
+}
+
+/**
+ * One truthful decision for the Apply card: the promise ("opens the form, fills it and stops
+ * before Submit") and the Apply action exist only when the runner can start. Every other
+ * availability state contributes its explicit reason, which the card shows even while an
+ * earlier attempt is still pending.
+ */
+export function applyCardOffer(availability: RunnerAvailability): ApplyCardOffer {
+  return availability.available
+    ? { ready: true, showPromise: true }
+    : { ready: false, showPromise: false, notice: availability.detail };
+}

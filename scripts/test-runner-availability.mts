@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { launchRunner, runnerAvailability, runnerLaunchUrl } from '../src/lib/runnerLaunch';
+import { applyCardOffer, launchRunner, runnerAvailability, runnerLaunchUrl } from '../src/lib/runnerLaunch';
 
 assert.equal(runnerLaunchUrl('jobicy:900001'), 'jobpilot-runner://apply?job=jobicy%3A900001');
 assert.equal(runnerLaunchUrl('test'), 'jobpilot-runner://apply?job=test');
@@ -37,10 +37,28 @@ assert.equal(
 assert.equal(runnerAvailability({ ...ready, topLevel: false }).code, 'unsupported-context');
 assert.equal(runnerAvailability({ ...ready, topLevel: false }).available, false);
 
+// The Apply card may only promise a run when the runner can start; every other state
+// contributes its explicit reason instead of the promise.
+assert.deepEqual(applyCardOffer(runnerAvailability(ready)), { ready: true, showPromise: true });
+for (const blocked of [
+  runnerAvailability({ ...ready, needsEmployerUrl: true, verifiableTarget: false }),
+  runnerAvailability({ ...ready, verifiableTarget: false }),
+  runnerAvailability({ ...ready, cvReady: false }),
+  runnerAvailability({ ...ready, selectionReason: 'Check the Pipeline for an existing application.' }),
+  runnerAvailability({ ...ready, topLevel: false })
+]) {
+  assert.deepEqual(applyCardOffer(blocked), { ready: false, showPromise: false, notice: blocked.detail });
+  assert.equal(blocked.available, false);
+}
+assert.equal(
+  applyCardOffer(runnerAvailability({ ...ready, cvReady: false })).notice,
+  'An active PDF CV is required before the runner can start.'
+);
+
 // In Node there is no window: launching reports an explicit blocked result instead of throwing.
 const noWindow = launchRunner('test');
 assert.equal(noWindow.ok, false);
 assert.equal(noWindow.url, 'jobpilot-runner://apply?job=test');
 assert.match(noWindow.reason ?? '', /only launch from the JobPilot page/);
 
-console.log('Runner availability passed: explicit launch/send/find-link/blocked reasons and safe non-browser launch result.');
+console.log('Runner availability passed: explicit launch/send/find-link/blocked reasons, safe non-browser launch result, and the Apply card promise only in a ready state.');
