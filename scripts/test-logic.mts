@@ -10,7 +10,7 @@ const store = new Map<string, string>();
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
-const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback } = await import('../src/lib/scoring.ts');
+const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle, filterRelevant } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
@@ -257,6 +257,30 @@ const fixtureJob = (over: Record<string, unknown>): FixtureJob => ({
   contacts: [],
   ...over
 } as FixtureJob);
+
+// Dashboard, Feed and the navigation badge must share one available-role baseline.
+// Fifty worldwide LXD roles stay visible even when their relevance scores are below
+// the old hidden default floor of 40.
+const availableFixtureJobs = Array.from({ length: 50 }, (_, index) => fixtureJob({
+  id: `fixture:available-${index}`,
+  title: 'Instructional Designer',
+  remoteScope: 'worldwide' as const,
+  remoteEvidence: 'Worldwide remote',
+  score: { total: 20 }
+}));
+assert.equal(availableJobs(availableFixtureJobs, defaultProfile, []).length, 50,
+  'all 50 eligible roles belong to the same Dashboard/Feed baseline');
+const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
+const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
+const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
+assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback)'),
+  'Dashboard uses the canonical available-role selector');
+assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
+  'Feed uses the same canonical available-role selector');
+assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback)'),
+  'navigation badge uses the canonical available-role selector');
+assert.ok(feedSource.includes('useState(0)'),
+  'Feed has no hidden minimum-score exclusion on first load');
 
 const robustness: string[] = [];
 const check = (name: string, assertion: () => void) => {
