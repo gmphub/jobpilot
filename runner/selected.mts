@@ -1085,6 +1085,32 @@ async function runApprovedBatches(desk: Page, directory: string) {
         const result = await runApprovedBatch(batch, {
           ownerId,
           execute: async (item, authorization) => {
+            const retry = authorization.batch.execution[item.jobId];
+            if (retry?.status === 'queued' && retry.retryAuthorizedBy === authorization.ownerId &&
+                retry.retryAuthorizedAt && Number.isFinite(Date.parse(retry.retryAuthorizedAt))) {
+              const key = posting(item.employerUrl)?.key;
+              const lock = key ? join(directory, createHash('sha256').update(key).digest('hex') + '.attempt') : '';
+              if (lock && existsSync(lock)) {
+                let marker: { selectionId?: string; pid?: number; state?: string };
+                try { marker = JSON.parse(readFileSync(lock, 'utf8')); }
+                catch { throw new Error('The previous attempt lock is legacy or unreadable. It was kept; close the Runner and inspect the lock before retrying.'); }
+                if (!retry.receiptId || marker.selectionId !== retry.receiptId) {
+                  throw new Error('The owner retry authorization does not match the previous attempt lock. No lock was removed.');
+                }
+                let releasable = marker.state === 'finished';
+                if (!releasable && Number.isInteger(marker.pid)) {
+                  try {
+                    process.kill(marker.pid as number, 0);
+                    throw new Error('The previous Runner process still owns this attempt lock. Retry is paused until it exits.');
+                  } catch (error) {
+                    if ((error as NodeJS.ErrnoException).code === 'ESRCH') releasable = true;
+                    else throw error;
+                  }
+                }
+                if (!releasable) throw new Error('The previous attempt lock is still active or cannot be verified. No retry was made.');
+                unlinkSync(lock);
+              }
+            }
             let prepared: import('../src/lib/batchRunnerBridge').PreparedBatchSelection;
             try {
               prepared = await desk.evaluate(async ({ batchId, jobId }) => {

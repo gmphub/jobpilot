@@ -865,7 +865,7 @@ export const useStore = create<Store>()(
           };
           const execution = {
             ...batch.execution,
-            [jobId]: { jobId, status: 'queued' as const, updatedAt: at, receiptMessage: message }
+            [jobId]: { jobId, status: 'queued' as const, updatedAt: at, receiptId: current.receiptId, retryAuthorizedBy: ownerId, retryAuthorizedAt: at, receiptMessage: message }
           };
           resolved = true;
           return {

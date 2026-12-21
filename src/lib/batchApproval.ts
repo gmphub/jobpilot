@@ -103,6 +103,8 @@ export interface BatchExecutionItem {
   receiptId?: string;
   receiptMessage?: string;
   blocker?: string;
+  retryAuthorizedBy?: string;
+  retryAuthorizedAt?: string;
 }
 export interface StoredApplicationBatch {
   id: string;
@@ -162,7 +164,9 @@ export async function verifyStoredApplicationBatch(
       return { ok: false, reason: 'Execution state contains a job outside the approved manifest.' };
     }
     if (!Number.isFinite(Date.parse(execution.updatedAt)) ||
-        !['queued', 'running', 'blocked', 'prepared', 'submitted', 'confirmed', 'uncertain'].includes(execution.status)) {
+        !['queued', 'running', 'blocked', 'prepared', 'submitted', 'confirmed', 'uncertain'].includes(execution.status) ||
+        ((execution.retryAuthorizedBy || execution.retryAuthorizedAt) &&
+          (execution.retryAuthorizedBy !== authenticatedOwnerId || !Number.isFinite(Date.parse(execution.retryAuthorizedAt ?? ''))))) {
       return { ok: false, reason: 'Execution state contains an invalid status or timestamp.' };
     }
   }

@@ -65,5 +65,7 @@ useStore.setState({ jobs: [jobB], applicationDrafts: { [draftB.id]: draftB }, ap
 assert.equal(useStore.getState().resolveApplicationBatchItem(batchB.id, 'job-b', 'owner-1', 'not-submitted'), true);
 assert.equal(useStore.getState().applicationDrafts[draftB.id].sendAttempt, undefined);
 assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'].status, 'queued');
+assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'].retryAuthorizedBy, 'owner-1');
+assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'].receiptId, 'receipt-job-b');
 assert.equal(useStore.getState().applicationBatches[batchB.id].state, 'approved');
 console.log('Batch store reconciliation checks passed: owner-bound manual confirmation and explicit no-submit retry.');
