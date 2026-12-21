@@ -286,13 +286,13 @@ const projected = leanJobsForSync([newJob, pipelineJob, dismissedJob], []);
 const [leanNew, leanPipeline, leanDismissed] = projected;
 
 // A plain 'new' job is reduced to what another device needs to filter and display it.
-assert.deepEqual(Object.keys(leanNew).sort(), feedFields, 'non-application job keeps exactly the feed allowlist');
+assert.deepEqual(Object.keys(leanNew).sort(), [...feedFields, 'coverLetter', 'timeline'].sort(), 'non-application job keeps exactly the feed allowlist');
 assert.equal(leanNew.title, newJob.title);
 assert.equal(leanNew.company, newJob.company);
 assert.equal(leanNew.url, newJob.url);
 assert.equal(leanNew.status, 'new');
 assert.equal(leanNew.userStateUpdatedAt, newJob.userStateUpdatedAt);
-for (const field of ['notes', 'research', 'coverLetter', 'contacts', 'timeline', 'score', 'tags', 'description', 'remoteEvidence'] as const) {
+for (const field of ['notes', 'research', 'contacts', 'score', 'tags', 'description', 'remoteEvidence'] as const) {
   assert.equal((leanNew as Record<string, unknown>)[field], undefined, `non-application job drops ${field}`);
 }
 assert.equal(newJob.notes, 'unfinished thought', 'sync projection must not mutate local data');
@@ -327,7 +327,8 @@ const freshJob = useStore.getState().jobs[0];
 assert.ok(scoreSingle(freshJob).score);
 assert.deepEqual(freshJob.tags, []);
 assert.deepEqual(freshJob.contacts, []);
-assert.deepEqual(freshJob.timeline, []);
+assert.deepEqual(freshJob.timeline, newJob.timeline);
+assert.equal(freshJob.coverLetter, newJob.coverLetter);
 assert.equal(freshJob.description, '');
 assert.equal(freshJob.location, newJob.location);
 assert.equal(freshJob.applyUrl, newJob.applyUrl);

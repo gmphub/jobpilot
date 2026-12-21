@@ -81,6 +81,12 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
       for (const field of FEED_JOB_FIELDS) {
         if (record[field] !== undefined) compact[field] = record[field];
       }
+      // A letter or activity can predate pipeline entry. Keep both on cold reload.
+      if (job.status === 'new') {
+        if (typeof record.coverLetter === 'string') compact.coverLetter = record.coverLetter;
+        if (record.coverLetterTone !== undefined) compact.coverLetterTone = record.coverLetterTone;
+        if (Array.isArray(record.timeline) && record.timeline.length) compact.timeline = record.timeline;
+      }
       return compact as T;
     }
     const pruned = { ...job, description: '' } as Record<string, unknown>;
