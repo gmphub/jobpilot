@@ -26,7 +26,7 @@ function explicitAnswer(label: string, answers: AshbyAnswer[]): string | undefin
 /** Fills Ashby text/select/radio/checkbox controls only from explicit approved answers or identity data. */
 export async function fillAshbyForm(
   page: Page,
-  identity: { name: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
+  identity: { name: string; firstName?: string; lastName?: string; preferredFirstName?: string; country?: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
   answers: AshbyAnswer[] = [],
   pdf?: { fileName: string; buffer: Buffer; approved?: boolean }
 ): Promise<AshbyFillResult> {
@@ -60,10 +60,16 @@ export async function fillAshbyForm(
     let value: string | undefined;
     const nameParts = identity.name.trim().split(/\s+/).filter(Boolean);
     if (meta.type === 'email' || /email address|email/.test(qn)) value = identity.email;
-    else if (/legal first and last name|full name|your name|^name$|preferred name/.test(qn)) value = identity.name;
-    else if (/first name|given name/.test(qn)) value = nameParts[0] || undefined;
-    else if (/last name|family name|surname/.test(qn)) value = nameParts.length > 1 ? nameParts.slice(1).join(' ') : undefined;
+    else if (/legal first and last name|full name|your name|^name$/.test(qn)) value = identity.name;
+    else if (/preferred first name/.test(qn)) value = identity.preferredFirstName || identity.firstName || nameParts[0] || undefined;
+    else if (/first name|given name/.test(qn)) value = identity.firstName || nameParts[0] || undefined;
+    else if (/last name|family name|surname/.test(qn)) value = identity.lastName || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : undefined);
+    else if (/country of residence|current country|^country$/.test(qn)) value = identity.country;
     else if (meta.type === 'tel' || /phone number|mobile|telephone/.test(qn)) value = identity.phone;
+    else if (/phone country|country code|calling code|dial code/.test(qn)) {
+      const dialCode = identity.phone?.match(/^\\s*(\\+\\d{1,4})/)?.[1];
+      value = dialCode;
+    }
     else if (/linkedin/.test(qn)) value = identity.linkedin;
     else if (/portfolio|personal website/.test(qn)) value = identity.portfolio;
     else if (/^location$|current location|where.*located/.test(qn)) value = identity.location;
@@ -81,11 +87,11 @@ export async function fillAshbyForm(
           continue;
         }
         const options = await control.locator('option').allTextContents();
-        const match = options.filter((x) => norm(x) === norm(value!));
+        const match = options.filter((x) => norm(x) === norm(value!) || (/^\\+\\d/.test(value!) && x.includes(value!)));
         if (match.length === 1) {
           await control.selectOption({ label: match[0] });
           result.filled.push(q);
-        } else result.warnings.push(`No exact option match for ${q}: ${value}`);
+        } else result.warnings.push(`No unique option match for ${q}: ${value}`);
       } else {
         const type = await control.getAttribute('type');
         const role = await control.getAttribute('role');
@@ -118,9 +124,15 @@ export async function fillAshbyForm(
             continue;
           }
           await control.click();
-          const options = page.getByRole('option', { name: value, exact: true });
-          if (await options.count() === 1) {
-            await options.click();
+          const options = page.getByRole('option');
+          const optionCount = await options.count();
+          const matching: number[] = [];
+          for (let oi = 0; oi < optionCount; oi++) {
+            const optionText = await options.nth(oi).innerText().catch(() => '');
+            if (norm(optionText) === norm(value) || (/^\\+\\d/.test(value) && optionText.includes(value))) matching.push(oi);
+          }
+          if (matching.length === 1) {
+            await options.nth(matching[0]).click();
             result.filled.push(q);
           } else result.warnings.push(`No unique exact combobox option for ${q}: ${value}`);
         } else {
