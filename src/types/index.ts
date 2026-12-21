@@ -91,7 +91,7 @@ export interface CVAsset {
 export type ATSPlatform = 'greenhouse' | 'lever' | 'ashby' | 'workable' | 'smartrecruiters' | 'linkedin' | 'generic';
 export type ApplicationDraftState = 'created' | 'assets-selected' | 'prepared' | 'needs-user-input' | 'ready-for-approval' | 'approved' | 'submitted' | 'confirmed' | 'blocked-by-login' | 'captcha-required' | 'unsupported-form' | 'duplicate-suspected' | 'submission-uncertain';
 
-export type ApplicationApprovalMode = 'prepare-only' | 'approval-required' | 'trusted-auto-submit';
+export type ApplicationApprovalMode = 'prepare-only' | 'approval-required';
 export type ApplicationCheckKey = 'location' | 'salary' | 'workAuthorization' | 'availability' | 'duplicateApplication';
 
 export interface ApplicationRuleMatch {
@@ -207,13 +207,13 @@ export interface TailoredCvApproval {
   createdAt: string;
   fileId: string;
   approvedAt: string;
-  atsScore?: number;
-  atsVerdict?: 'ready' | 'review' | 'risky';
+  atsScore: number;
+  atsVerdict: 'ready' | 'review' | 'risky';
 }
 
 export interface ApplicationDraft {
   sendAttempt?: { id: string; url: string; status: 'pending' | 'blocked' | 'confirmed' | 'uncertain'; message: string };
-  /** Explicit owner approval of the pre-Apply tailored PDF reviewed for this application. */
+  /** Owner approval for the exact pre-Apply tailored PDF bytes reviewed for this application. Optional for older drafts. */
   tailoredApproval?: TailoredCvApproval;
   id: string;
   jobId: string;

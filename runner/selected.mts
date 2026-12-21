@@ -1,12 +1,13 @@
 import { resolveWwr, employerMatches } from './wwr.mts';
 import { fillVeriff } from './veriff.mts';
-import { chromium, type Page, type Locator, type Frame } from 'playwright';
+import { type Page, type Locator, type Frame } from 'playwright';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { posting } from '../src/lib/posting';
+import { atsLabel, detectATSFromPage } from '../src/lib/applicationAssistant';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
@@ -17,7 +18,7 @@ import { fieldsFromProfile } from './input.mts';
 import { autofillReportProblem, type AutofillReport } from './autofillReport.mts';
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
-import { attachToBrowser, JOBPILOT_HOME } from './launcher.mts';
+import { attachToBrowser, JOBPILOT_HOME, launchPersistentRunnerContext, withTimeout } from './launcher.mts';
 
 const home = JOBPILOT_HOME;
 const uuid = /^[a-f0-9-]{36}$/;
@@ -37,6 +38,23 @@ function pdfHashProblem(s: Selection, buffer: Buffer): string | undefined {
     return 'The CV bytes provided do not match the owner-approved SHA-256. Nothing sent.';
   return undefined;
 }
+
+/** HTTP status of the page the runner is on: closed postings, refusals and auth walls never advance. */
+function statusGuard(status: number | undefined): string | undefined {
+  if (status === undefined) return undefined;
+  if (status === 404 || status === 410)
+    return `The employer posting is closed or removed (${status}). Mark the job as closed in JobPilot; nothing was sent.`;
+  if (status === 403) return 'The employer site refused access (403). Nothing was sent.';
+  if (status === 401) return 'The employer page requires sign-in (401). Nothing was sent.';
+  if (status === 429) return 'The employer site is rate-limiting requests (429). Nothing was sent; try again later.';
+  if (status >= 500) return `The employer site returned a server error (${status}). Nothing was sent.`;
+  return undefined;
+}
+
+const CHALLENGE_TEXT =
+  /just a moment|checking your browser|verify you are human|unusual traffic|attention required|human verification|are you a robot|cf-chl|complete the security check/i;
+const CLOSED_TEXT =
+  /job posting.{0,40}(?:closed|removed)|couldn.t find anything here|position (?:is )?(?:no longer|already) (?:available|filled)|this job (?:is )?(?:no longer|has been) (?:available|closed|removed|filled)|posting (?:is )?(?:closed|expired|no longer (?:available|open))|no longer accepting applications|applications? (?:are|is) (?:now )?closed|job (?:not found|does not exist|has expired)|vacancy (?:is )?(?:closed|filled)/i;
 const finalLabel = /^(submit application|submit my application|send application|finish application)$/i;
 const success =
   /^(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?[.!]?$|^thank you for applying[.!]?$|^we(?:'ve| have) received your application[.!]?$/i;
@@ -239,19 +257,28 @@ async function applicationFormFrame(page: Page, ats: string): Promise<Frame | un
   return undefined;
 }
 
+/**
+ * Limits for the app-driven desk bridge. The final submission is always the owner's:
+ * there is no environment variable or option that lets the runner click it.
+ */
+export function bridgeSubmitLimits(): { preparation: number; confirmation: number } {
+  return { preparation: 600_000, confirmation: 30_000 };
+}
+
 export async function submitSelected(
   page: Page,
   s: Selection,
   directory: string,
   stillSelected: () => Promise<boolean>,
-  limits: { preparation: number; confirmation: number; autoSubmit?: boolean; humanWait?: number } = {
+  limits: { preparation: number; confirmation: number; humanWait?: number; challengeWait?: number } = {
     preparation: 600_000,
     confirmation: 30_000
   },
   getFile?: () => Promise<string | undefined>
 ): Promise<Receipt> {
-  // Default: supervised. The runner fills and checks everything, then stops at the final button and the
-  // OWNER clicks it. Automatic clicking exists only behind an explicit opt-in.
+  // Supervised, always: the runner fills and checks everything, then stops at the final button
+  // and the OWNER clicks it. No option or environment variable can make it click for them.
+  const challengeWait = limits.challengeWait ?? 30_000;
   const source = posting(s.url);
   const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
   if (
@@ -270,7 +297,6 @@ export async function submitSelected(
   )
     return blocked('Unsupported target or incomplete identity. Nothing sent.');
   const wwr = source.site === 'wwr';
-  const autoSubmit = !wwr && (limits.autoSubmit ?? process.env.JOBPILOT_AUTO_SUBMIT === '1');
   const destination = wwr ? await resolveWwr(page, s, stillSelected, message => {
     console.log(message);
     saveReceipt(directory, receiptFor(s, 'ready', message));
@@ -291,17 +317,24 @@ export async function submitSelected(
       'uncertain',
       'A previous attempt is recorded for this posting. Verify the employer record before taking further action.'
     );
-  let attempted = false;
   try {
-    const nav = await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    // A closed/removed posting (e.g. Lever 404) must be an explicit blocker,
-    // not a stall that burns the preparation deadline.
+    const opening = await page.goto(destination.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    // HTTP status first: closed postings, refusals and auth walls never advance.
+    const statusProblem = statusGuard(opening?.status());
+    if (statusProblem) return blocked(statusProblem);
+    // A closed/removed posting can also return 200 with a "not found" body (e.g. Lever).
+    // It must be an explicit blocker, not a stall that burns the preparation deadline.
     const closedText = norm(await page.innerText('body').catch(() => ''));
-    if (
-      (nav && nav.status() === 404) ||
-      /job posting.{0,40}(closed|removed)|couldn.t find anything here|position (is )?no longer available/i.test(closedText)
-    )
-      return blocked('The employer posting is closed or removed (404). Mark the job as closed in JobPilot; nothing was sent.');
+    if (CLOSED_TEXT.test(closedText))
+      return blocked('The employer posting is closed or no longer accepting applications. Nothing sent.');
+    // Page-based ATS evidence: a branded/custom careers URL can render a different embedded ATS.
+    // If the rendered page clearly embeds another supported vendor, stop rather than filling the
+    // wrong system; absence of embedded signals is fine and never blocks.
+    const renderedAts = detectATSFromPage({ url: page.url(), html: await page.content().catch(() => '') });
+    if (renderedAts !== 'generic' && renderedAts !== target.site && target.site !== 'linkedin')
+      return blocked(
+        `The page loads a different applicant system (${atsLabel(renderedAts)}) than the verified destination. Nothing sent.`
+      );
     const deadline = Date.now() + limits.preparation;
     const advanced = new Set<string>();
     let opened = false;
@@ -321,11 +354,21 @@ export async function submitSelected(
         return blocked('Posting changed or interview detected. Nothing sent.');
       const body = page.locator('body');
       const text = norm(await body.innerText());
+      // A bot-check interstitial can replace the posting entirely, so it is checked before
+      // the title/company evidence, with a bounded human window then an explicit report.
+      if (CHALLENGE_TEXT.test(text)) {
+        challengeSince ??= Date.now();
+        if (Date.now() - challengeSince > challengeWait)
+          return blocked('The employer page is showing a bot-check/security interstitial. Complete it in the browser window, then retry. Nothing sent.');
+        continue;
+      }
       if (wwr && !(await employerMatches(page, destination.title, s.company))) continue;
       if (!text.includes(norm(destination.title)) || !text.includes(norm(s.company))) continue;
       if (linkedIn && !norm(await page.title()).includes(norm(s.title))) continue;
       if (/already applied|you applied (?:on|for)|application already sent/i.test(text))
         return blocked('Previous application detected. Nothing sent.');
+      if (CLOSED_TEXT.test(text))
+        return blocked('The employer posting is closed or no longer accepting applications. Nothing sent.');
       if (await confirmation(page, s.company)) return blocked('Existing confirmation detected. Nothing sent.');
       const dialog = page.getByRole('dialog').filter({ visible: true });
       const formFrame = linkedIn || wwr ? undefined : await applicationFormFrame(page, target.site);
@@ -354,13 +397,13 @@ export async function submitSelected(
         // A bot check is on screen: give the human a bounded window to solve it, then
         // report it explicitly instead of silently burning the preparation deadline.
         challengeSince ??= Date.now();
-        if (Date.now() - challengeSince > 30_000)
+        if (Date.now() - challengeSince > challengeWait)
           return blocked('Bot check (CAPTCHA/Turnstile) is waiting for human verification. Solve it in the browser window, then retry. Nothing sent.');
         continue;
       }
       if (/just a moment|checking your browser|verify you are human|unusual traffic/i.test(formText)) {
         challengeSince ??= Date.now();
-        if (Date.now() - challengeSince > 30_000)
+        if (Date.now() - challengeSince > challengeWait)
           return blocked('The employer page is showing a bot-check/security interstitial. Complete it in the browser window, then retry. Nothing sent.');
         continue;
       }
@@ -612,46 +655,40 @@ export async function submitSelected(
         !finalLabel.test((await button.innerText()).trim())
       )
         return blocked('Selection or page changed. Nothing sent.');
-      if (!autoSubmit) {
-        const notes = [
-          attached ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".` : '',
-          unansweredQuestions.size
-            ? `Questions left for your review: ${[...unansweredQuestions].slice(0, 5).map((label) => `"${label}"`).join(', ')}${unansweredQuestions.size > 5 ? ` and ${unansweredQuestions.size - 5} more` : ''}.`
-            : ''
-        ].filter(Boolean).join(' ');
-        return await handOver(
-          page, button, s, directory, lock, submit, uncertain,
-          limits.humanWait ?? 1_800_000, notes || undefined
-        );
-      }
-      try {
-        writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
-      } catch {
-        return receiptFor(
-          s,
-          'uncertain',
-          'An attempt already exists or could not be recorded. Check the employer site.'
-        );
-      }
-      attempted = true;
-      saveReceipt(directory, uncertain);
-      await button.click({ timeout: 4000 });
-      const until = Date.now() + limits.confirmation;
-      while (!page.isClosed() && Date.now() < until) {
-        await page.waitForTimeout(300);
-        const url = new URL(page.url());
-        if (url.origin !== new URL(s.url).origin || (posting(url.href) && !sameJob())) break;
-        const evidence = await confirmation(page, s.company);
-        if (evidence && !(await submit.count())) return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
-      }
-      return uncertain;
+      const notes = [
+        attached ? `Attached the saved LinkedIn resume "${attached}"; none is saved there as "${s.file}".` : '',
+        unansweredQuestions.size
+          ? `Questions left for your review: ${[...unansweredQuestions].slice(0, 5).map((label) => `"${label}"`).join(', ')}${unansweredQuestions.size > 5 ? ` and ${unansweredQuestions.size - 5} more` : ''}.`
+          : ''
+      ].filter(Boolean).join(' ');
+      return await handOver(
+        page, button, s, directory, lock, submit, uncertain,
+        limits.humanWait ?? 1_800_000, notes || undefined
+      );
     }
     return blocked(
       'Timed out waiting for the selected posting, matching identity, CV or required answers. Nothing sent.'
     );
   } catch {
-    return attempted ? uncertain : blocked('Runner stopped before sending. Check the form and connection.');
+    return existsSync(lock)
+      ? uncertain
+      : blocked('Runner stopped before sending. Check the form and connection.');
   }
+}
+
+/**
+ * One click binding per page. A page can host several hand-overs (one per prepared posting), and
+ * `exposeFunction` refuses a second registration with the same name; without this the later runs
+ * would silently have no sink. The entry routes clicks to the current hand-over.
+ */
+const clickSinks = new WeakMap<Page, { current: () => void }>();
+async function clickSink(page: Page): Promise<{ current: () => void }> {
+  const existing = clickSinks.get(page);
+  if (existing) return existing;
+  const entry = { current: () => {} };
+  clickSinks.set(page, entry);
+  await page.exposeFunction('jobpilotSubmitClick', () => entry.current()).catch(() => {});
+  return entry;
 }
 
 /**
@@ -659,6 +696,11 @@ export async function submitSelected(
  * highlighted and the window brought to the front, but it is NEVER clicked here. The owner reviews and clicks.
  * The attempt lock is written only once something suggests the owner did click, so a form that is simply
  * closed leaves no lock and can be prepared again.
+ *
+ * Only a click on the exact handed-over button counts as evidence (an unrelated "Confirm email" or
+ * "Apply filter" click must never lock the posting), and once such a click is seen the outcome can
+ * never be "nothing was sent": a timeout or a vanished button reserves the attempt and reports
+ * uncertain instead, so the posting cannot be sent a second time.
  */
 async function handOver(
   page: Page,
@@ -671,15 +713,13 @@ async function handOver(
   humanWait: number,
   note?: string
 ): Promise<Receipt> {
-  saveReceipt(
-    directory,
-    receiptFor(
+  // Another process may have reserved this posting while this one was preparing it.
+  if (existsSync(lock))
+    return receiptFor(
       s,
-      'ready',
-      'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
-        (note ? ' ' + note : '')
-    )
-  );
+      'uncertain',
+      'A previous attempt is recorded for this posting. Verify the employer record before taking further action.'
+    );
   await button
     .evaluate((el) => {
       const node = el as HTMLElement;
@@ -689,73 +729,124 @@ async function handOver(
     })
     .catch(() => {});
   await page.bringToFront().catch(() => {});
-  // Watch the owner's own submit click. The flag is recorded in the runner at click time, so it survives a
-  // tab that closes immediately afterwards — the race where "the tab closed" and "the form was sent" look
-  // identical to a poll that only checks isClosed().
+  // Two independent pieces of evidence, because a tab can close right after the click:
+  // - the handed-over button is marked, so only ITS click counts (never "Confirm email" etc.);
+  // - any non-GET request or document navigation after hand-over also means a send may have
+  //   happened, and that event is delivered before the page can close.
+  const FINAL_MARK = 'data-jobpilot-final-submit';
+  await button.evaluate((el, mark) => (el as HTMLElement).setAttribute(mark, '1'), FINAL_MARK).catch(() => {});
   let ownerSubmitClick = false;
-  const watchSubmitClick = () => {
-    const sink = (window as Window & { jobpilotSubmitClick?: () => void }).jobpilotSubmitClick;
+  const sink = await clickSink(page);
+  sink.current = () => {
+    ownerSubmitClick = true;
+  };
+  let possibleSend = false;
+  const noteRequest = (request: import('playwright').Request) => {
+    if (request.method() !== 'GET' || request.isNavigationRequest()) possibleSend = true;
+  };
+  page.on('request', noteRequest);
+  const watchSubmitClick = (finalSource: string) => {
+    const final = new RegExp(finalSource, 'i');
+    const textOf = (el: Element) =>
+      (((el as HTMLElement).innerText || (el as HTMLInputElement).value || el.getAttribute('aria-label') || '') + '').trim();
+    // The marked button, or the one unambiguous control with the exact final label. An unrelated
+    // "Confirm email" or "Apply filter" is neither, so it can never lock the posting.
+    const isFinal = (el: Element) => {
+      if (el.closest('[data-jobpilot-final-submit]')) return true;
+      if (!final.test(textOf(el))) return false;
+      return [...document.querySelectorAll('button,[role=button],input[type=submit],input[type=button]')]
+        .filter((candidate) => (candidate as HTMLElement).getClientRects().length > 0 && final.test(textOf(candidate)))
+        .length === 1;
+    };
     document.addEventListener(
       'click',
       (event) => {
-        const el = event.target instanceof Element ? event.target.closest('button,[role=button],input[type=submit]') : null;
-        const text = el ? `${el.textContent ?? ''} ${el.getAttribute('aria-label') ?? ''} ${(el as HTMLInputElement).value ?? ''}` : '';
-        if (el && /submit|send|apply|finish|confirm/i.test(text)) sink?.();
+        if (!event.isTrusted || !(event.target instanceof Element)) return;
+        const el = event.target.closest('button,[role=button],input[type=submit],input[type=button]');
+        if (!el || !isFinal(el)) return;
+        const call = (window as Window & { jobpilotSubmitClick?: () => Promise<void> }).jobpilotSubmitClick;
+        void call?.();
       },
       true
     );
   };
-  await page.exposeFunction('jobpilotSubmitClick', () => {
-    ownerSubmitClick = true;
-  }).catch(() => {});
   const submitFrame = await button.ownerFrame().catch(() => null);
-  if (submitFrame) await submitFrame.evaluate(watchSubmitClick).catch(() => {});
-  else await page.evaluate(watchSubmitClick).catch(() => {});
-  await page.addInitScript(watchSubmitClick).catch(() => {});
+  if (submitFrame) await submitFrame.evaluate(watchSubmitClick, finalLabel.source).catch(() => {});
+  else await page.evaluate(watchSubmitClick, finalLabel.source).catch(() => {});
+  await page.addInitScript(watchSubmitClick, finalLabel.source).catch(() => {});
+  // The ready receipt is written only once the owner's click can be observed: it is the signal
+  // every caller (and the owner) waits for before acting.
+  saveReceipt(
+    directory,
+    receiptFor(
+      s,
+      'ready',
+      'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
+        (note ? ' ' + note : '')
+    )
+  );
   const until = Date.now() + humanWait;
   let goneSince = 0;
-  const reserve = () => {
+  /** Record the attempt; only a fresh lock can carry a confirmed outcome. */
+  const reserve = (): 'created' | 'exists' | 'failed' => {
     try {
       writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
-    } catch {
-      /* an earlier attempt is already recorded */
+      return 'created';
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === 'EEXIST' ? 'exists' : 'failed';
     }
+  };
+  const reserveUncertain = (message?: string): Receipt => {
+    reserve();
+    const receipt = message ? receiptFor(s, 'uncertain', message) : uncertain;
+    saveReceipt(directory, receipt);
+    return receipt;
+  };
+  /** The employer confirmed it: confirmed only when this attempt owns a recorded lock. */
+  const confirmedOutcome = (evidence: string): Receipt => {
+    const reserved = reserve();
+    if (reserved === 'created') return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+    return receiptFor(
+      s,
+      'uncertain',
+      `The employer page showed a confirmation (${evidence}) but ${
+        reserved === 'exists' ? 'an attempt was already recorded' : 'the attempt could not be recorded'
+      } for this posting. Verify the employer record before retrying.`
+    );
   };
   // The tab can close inside a poll right after the owner clicked Submit. isClosed() alone cannot tell a
-  // cancelled preparation from a sent one, so one final confirmation read is attempted; when the owner did
-  // click, the attempt is reserved and the outcome is uncertain instead of "nothing was sent", so the posting
-  // can never be prepared and sent a second time.
+  // cancelled preparation from a sent one, so one final confirmation read is attempted; when there is
+  // evidence of a send, the attempt is reserved and the outcome is uncertain instead of "nothing was
+  // sent", so the posting can never be prepared and sent a second time.
   const closedOutcome = async (): Promise<Receipt> => {
     const evidence = await confirmation(page, s.company).catch(() => undefined);
-    if (evidence) {
-      reserve();
-      return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
-    }
-    if (ownerSubmitClick) {
-      reserve();
-      saveReceipt(directory, uncertain);
-      return uncertain;
-    }
+    if (evidence) return confirmedOutcome(evidence);
+    // The click flag travels over an async binding: give an in-flight call a moment to arrive.
+    for (let wait = 0; wait < 6 && !ownerSubmitClick; wait += 1)
+      await new Promise((done) => setTimeout(done, 125));
+    if (ownerSubmitClick || possibleSend) return reserveUncertain();
     return receiptFor(s, 'blocked', 'The form was closed before you submitted. Nothing was sent.');
   };
-  while (Date.now() < until) {
-    if (page.isClosed()) return await closedOutcome();
-    await page.waitForTimeout(500).catch(() => {});
-    if (page.isClosed()) return await closedOutcome();
-    const evidence = await confirmation(page, s.company).catch(() => undefined);
-    if (evidence) {
-      reserve();
-      return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+  try {
+    while (Date.now() < until) {
+      if (page.isClosed()) return await closedOutcome();
+      await page.waitForTimeout(500).catch(() => {});
+      if (page.isClosed()) return await closedOutcome();
+      const evidence = await confirmation(page, s.company).catch(() => undefined);
+      if (evidence) return confirmedOutcome(evidence);
+      const present = await submit.count().catch(() => 1);
+      if (present) goneSince = 0;
+      else if (!goneSince) goneSince = Date.now();
+      else if (Date.now() - goneSince > 30_000)
+        return ownerSubmitClick || possibleSend
+          ? reserveUncertain()
+          : receiptFor(s, 'blocked', 'The form changed before you submitted. Nothing was sent.');
     }
-    const present = await submit.count().catch(() => 1);
-    if (present) goneSince = 0;
-    else if (!goneSince) goneSince = Date.now();
-    else if (Date.now() - goneSince > 30_000) {
-      reserve();
-      saveReceipt(directory, uncertain);
-      return uncertain;
-    }
+  } finally {
+    page.off('request', noteRequest);
   }
+  // A click or a request was seen, so the send may have happened even without a recognised confirmation.
+  if (ownerSubmitClick || possibleSend) return reserveUncertain();
   return receiptFor(s, 'blocked', waitMessage(humanWait));
 }
 
@@ -770,17 +861,23 @@ export async function connectDesk(desk: Page, directory: string) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   let active: string | undefined;
   const valid = (frame: import('playwright').Frame) => frame === desk.mainFrame() && frame.url().startsWith(home);
-  await desk.exposeBinding('jobPilotReceipt', ({ frame }, id: string) => {
-    if (!valid(frame) || !uuid.test(id)) return null;
-    try {
-      const receipt = JSON.parse(readFileSync(join(directory, id + '.json'), 'utf8'));
-      // While a send is running only progress may be read; an outcome is returned by the send itself.
-      return active === id && receipt.result !== 'ready' ? null : receipt;
-    } catch {
-      return null;
-    }
-  });
-  await desk.exposeBinding('__sendOne', async ({ frame }, s: Selection) => {
+  const bindingTimeout = 10_000;
+  await withTimeout(
+    desk.exposeBinding('jobPilotReceipt', ({ frame }, id: string) => {
+      if (!valid(frame) || !uuid.test(id)) return null;
+      try {
+        const receipt = JSON.parse(readFileSync(join(directory, id + '.json'), 'utf8'));
+        // While a send is running only progress may be read; an outcome is returned by the send itself.
+        return active === id && receipt.result !== 'ready' ? null : receipt;
+      } catch {
+        return null;
+      }
+    }),
+    bindingTimeout,
+    'Connecting the JobPilot desk receipt bridge timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
+  );
+  await withTimeout(
+    desk.exposeBinding('__sendOne', async ({ frame }, s: Selection) => {
     if (
       !valid(frame) ||
       !uuid.test(s.id) ||
@@ -816,7 +913,7 @@ export async function connectDesk(desk: Page, directory: string) {
         return stopped;
       }
       page = await desk.context().newPage();
-      const receipt = await submitSelected(page, s, directory, selected, undefined, () =>
+      const receipt = await submitSelected(page, s, directory, selected, bridgeSubmitLimits(), () =>
         desk.evaluate((id) => window.jobPilotFile?.(id), s.id)
       );
       saveReceipt(directory, receipt);
@@ -825,10 +922,13 @@ export async function connectDesk(desk: Page, directory: string) {
     } finally {
       active = undefined;
     }
-  });
-  await desk.addInitScript((supervised: boolean) => {
+    }),
+    bindingTimeout,
+    'Connecting the JobPilot send bridge timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
+  );
+  await withTimeout(
+    desk.addInitScript(() => {
     if (window !== window.top || !location.href.startsWith('https://gmphub.github.io/jobpilot/')) return;
-    window.jobPilotSupervised = supervised;
     const w = window as Window & { __sendOne?: (s: Selection) => Promise<Receipt> };
     const send = w.__sendOne;
     if (!send) return;
@@ -852,7 +952,10 @@ export async function connectDesk(desk: Page, directory: string) {
       allowed = undefined;
       return send(s);
     };
-  }, process.env.JOBPILOT_AUTO_SUBMIT !== '1');
+    }),
+    bindingTimeout,
+    'Installing the JobPilot desk guard timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
+  );
 }
 
 /**
@@ -880,7 +983,7 @@ export async function start() {
   if (attached) {
     const { desk, port, reused } = attached;
     await connectDesk(desk, join(profile, 'jobpilot-receipts'));
-    await desk.goto(home, { waitUntil: 'domcontentloaded' });
+    await desk.goto(home, { waitUntil: 'domcontentloaded', timeout: 20_000 });
     await announce(desk, false);
     await desk.bringToFront();
     console.log(
@@ -891,14 +994,10 @@ export async function start() {
     console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
     return;
   }
-  const context = await chromium.launchPersistentContext(profile, {
-    channel: 'msedge',
-    headless: false,
-    viewport: null
-  });
+  const context = await launchPersistentRunnerContext(profile);
   const desk = await context.newPage();
   await connectDesk(desk, join(profile, 'jobpilot-receipts'));
-  await desk.goto(home, { waitUntil: 'domcontentloaded' });
+  await desk.goto(home, { waitUntil: 'domcontentloaded', timeout: 20_000 });
   await announce(desk, true);
   for (const blank of context.pages()) if (blank !== desk && blank.url() === 'about:blank') await blank.close();
   await desk.bringToFront();

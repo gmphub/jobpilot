@@ -55,6 +55,17 @@ fi
 # --- the one window the owner works in -------------------------------------------
 
 PORT="${JOBPILOT_CDP_PORT:-9222}"
+# The same resolution as runner/launcher.mts: an explicit endpoint wins over the port, so the
+# preflight below checks the window the runner will actually attach to.
+if [ -n "${JOBPILOT_CDP_ENDPOINT:-}" ]; then
+  rest="${JOBPILOT_CDP_ENDPOINT#*:}"
+  rest="${rest#//}"
+  rest="${rest%%/*}"
+  case "$rest" in
+    *:*) PORT="${rest##*:}" ;;
+    *) case "$JOBPILOT_CDP_ENDPOINT" in https://*) PORT=443 ;; *) PORT=80 ;; esac ;;
+  esac
+fi
 listening() {
   (exec 3<>"/dev/tcp/127.0.0.1/${PORT}") >/dev/null 2>&1
 }

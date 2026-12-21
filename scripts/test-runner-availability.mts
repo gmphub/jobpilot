@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { launchRunner, runnerAvailability, runnerLaunchUrl } from '../src/lib/runnerLaunch';
+
+assert.equal(runnerLaunchUrl('jobicy:900001'), 'jobpilot-runner://apply?job=jobicy%3A900001');
+assert.equal(runnerLaunchUrl('test'), 'jobpilot-runner://apply?job=test');
+
+const ready = { connected: false, needsEmployerUrl: false, verifiableTarget: true, cvReady: true };
+assert.deepEqual(runnerAvailability(ready), {
+  code: 'ready',
+  available: true,
+  action: 'launch',
+  detail: 'The runner opens in your Edge window.'
+});
+assert.equal(runnerAvailability({ ...ready, connected: true }).action, 'send');
+assert.equal(runnerAvailability({ ...ready, connected: true }).available, true);
+
+assert.deepEqual(runnerAvailability({ ...ready, needsEmployerUrl: true, verifiableTarget: false }), {
+  code: 'missing-employer-url',
+  available: false,
+  action: 'find-link',
+  detail: 'No verified employer application destination yet. Open the original listing and save its direct HTTPS ATS URL.'
+});
+assert.equal(
+  runnerAvailability({ ...ready, verifiableTarget: false }).code,
+  'unsupported-employer-url'
+);
+assert.equal(runnerAvailability({ ...ready, cvReady: false }).code, 'missing-cv');
+assert.equal(runnerAvailability({ ...ready, cvReady: false }).action, 'blocked');
+assert.equal(
+  runnerAvailability({ ...ready, selectionReason: 'Check the Pipeline for an existing application.' }).code,
+  'selection-blocked'
+);
+assert.equal(
+  runnerAvailability({ ...ready, selectionReason: 'Check the Pipeline for an existing application.' }).detail,
+  'Check the Pipeline for an existing application.'
+);
+assert.equal(runnerAvailability({ ...ready, topLevel: false }).code, 'unsupported-context');
+assert.equal(runnerAvailability({ ...ready, topLevel: false }).available, false);
+
+// In Node there is no window: launching reports an explicit blocked result instead of throwing.
+const noWindow = launchRunner('test');
+assert.equal(noWindow.ok, false);
+assert.equal(noWindow.url, 'jobpilot-runner://apply?job=test');
+assert.match(noWindow.reason ?? '', /only launch from the JobPilot page/);
+
+console.log('Runner availability passed: explicit launch/send/find-link/blocked reasons and safe non-browser launch result.');

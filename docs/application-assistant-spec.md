@@ -57,7 +57,7 @@ A configuration can be stored as JSON or YAML. The following schema is the imple
         "coverLetterId": { "type": "string" },
         "approvalMode": {
           "type": "string",
-          "enum": ["prepare-only", "approval-required", "trusted-auto-submit"]
+          "enum": ["prepare-only", "approval-required"]
         },
         "generateTailoredCoverLetter": { "type": "boolean", "default": true },
         "allowTailoredCv": { "type": "boolean", "default": false }
@@ -130,7 +130,7 @@ A configuration can be stored as JSON or YAML. The following schema is the imple
         "cvId": { "type": "string" },
         "coverLetterId": { "type": "string" },
         "generateTailoredCoverLetter": { "type": "boolean" },
-        "approvalMode": { "enum": ["prepare-only", "approval-required", "trusted-auto-submit"] },
+        "approvalMode": { "enum": ["prepare-only", "approval-required"] },
         "requiredChecks": { "type": "array", "items": { "enum": ["location", "salary", "workAuthorization", "availability", "duplicateApplication"] } }
       }
     }
@@ -465,4 +465,4 @@ If confirmation is uncertain, show **Submission status uncertain — do not retr
 6. Add persistent browser-session handling and re-authentication notices.
 7. Add approval-gated final submission.
 8. Add confirmation detection, duplicate protection, and application timeline entries.
-9. Add trusted auto-submit only as an explicit per-source/per-user opt-in after the approval workflow is reliable.
+9. Trusted auto-submit is not a future slice: the final Submit is always the owner's click.

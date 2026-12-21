@@ -74,6 +74,15 @@ try {
   assert.ok(!/Not connected\. Start the runner/.test(body), 'the long connection instructions are gone');
   assert.ok(/Runner not connected in this window\./.test(body), 'the truthful disconnected state is shown');
   assert.ok(/Automation does not start until the runner is attached\./.test(body), 'the no-automation promise is explicit');
+  const card = desk.locator('section[aria-label="Selected application"]');
+  assert.equal(await card.getAttribute('data-runner-availability'), 'ready', 'the card reports the runner availability state');
+  const launchLine = desk.locator('[data-runner-availability="launch"]');
+  assert.equal(
+    (await launchLine.innerText()).trim(),
+    'The runner opens in your Edge window.',
+    'the launch availability detail is shown'
+  );
+  assert.match(body, /runner\/install-runner-app\.command/, 'the one-time runner install hint is shown');
 
   // A programmatic click is NOT trusted: it must never trigger the launch (the same guard the
   // connected send path has). Only the trusted click does.

@@ -31,7 +31,7 @@ try {
     return route.abort();
   });
   const result = submitSelected(page, s, dir, async () => true,
-    { preparation: 12000, confirmation: 500, autoSubmit: true, humanWait: 600 },
+    { preparation: 12000, confirmation: 500, humanWait: 600 },
     async () => Buffer.from('%PDF-1.4 fixture').toString('base64'));
   await page.waitForURL(url);
   await page.waitForTimeout(1100);

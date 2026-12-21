@@ -38,8 +38,12 @@ assert.ok(runner.includes('const report = await fillAshbyForm('), 'Runner invoke
 assert.ok(runner.includes('s.formAnswers ?? []'), 'approved question answers reach the adapter');
 assert.ok(runner.includes("return await handOver("), 'supervised handover remains implemented');
 assert.ok(
-  runner.includes("process.env.JOBPILOT_AUTO_SUBMIT === '1'"),
-  'automatic submission remains explicitly opt-in'
+  !runner.includes('JOBPILOT_AUTO_SUBMIT'),
+  'no environment variable can make the runner click the final Submit'
+);
+assert.ok(
+  !/button\.click\(\{ timeout: 4000 \}\)/.test(runner),
+  'the Ashby path shares the human-only handover, never the runner click'
 );
 
 // Approved answer data must travel from the UI through the Runner request contract.
