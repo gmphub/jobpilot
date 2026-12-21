@@ -19,6 +19,13 @@ import { BACKUP_PAYLOAD_VERSION, buildBackupPayload, leanJobsForSync } from './b
 import { defaultProfile, jobChangedAt, useStore } from '../store/useStore';
 import type { AppState, Job, RelevanceFeedback } from '../types';
 
+declare global {
+  interface Window {
+    __jobPilotFirebaseStatus?: 'signed-out' | 'connecting' | 'saving' | 'synced' | 'offline' | 'error';
+    __jobPilotWorkspaceHydrated?: boolean;
+  }
+}
+
 const provider = new GoogleAuthProvider();
 // Always show the account chooser — never silently reuse whatever Google account the browser happens to have active.
 provider.setCustomParameters({ prompt: 'select_account' });
@@ -51,7 +58,14 @@ function notify(name: string, detail?: unknown) {
 }
 
 function status(status: 'signed-out' | 'connecting' | 'saving' | 'synced' | 'offline' | 'error', message?: string) {
+  if (typeof window !== 'undefined') window.__jobPilotFirebaseStatus = status;
   notify('jobpilot:firebase-status', { status, message, at: new Date().toISOString() });
+}
+
+function markWorkspaceHydrated() {
+  if (typeof window === 'undefined') return;
+  window.__jobPilotWorkspaceHydrated = true;
+  notify('jobpilot:workspace-hydrated', { at: new Date().toISOString() });
 }
 
 function isTransientSyncError(error: unknown): boolean {
@@ -241,10 +255,12 @@ function stopWorkspaceSync() {
 
 function startWorkspaceSync(user: User) {
   stopWorkspaceSync();
+  window.__jobPilotWorkspaceHydrated = false;
   status('connecting');
   stopWorkspace = onSnapshot(workspaceRef(user), (snapshot) => {
     if (snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists()) {
+      markWorkspaceHydrated();
       queueSave(user);
       return;
     }
@@ -255,6 +271,7 @@ function startWorkspaceSync(user: User) {
       notify('jobpilot:firebase-error', message);
       return;
     }
+    markWorkspaceHydrated();
     const before = comparableWorkspace();
     suppressSave = true;
     try {
