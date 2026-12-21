@@ -4,7 +4,7 @@ import { CheckCircle2, FileCheck2, LockKeyhole, RefreshCw, ShieldAlert } from 'l
 import { firebaseAuth } from '../lib/firebase';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import { useStore } from '../store/useStore';
-import { buildBatchManifest, authorizeReadyBatchItems } from '../lib/batchBuilder';
+import { buildBatchCandidate, buildBatchManifest, authorizeReadyBatchItems } from '../lib/batchBuilder';
 import { approveBatch, batchManifestItemSha256, batchManifestSha256, eligibleApprovedItems, storedBatchApprovalMatches, validateBatchManifest, type StoredApplicationBatch } from '../lib/batchApproval';
 import { applicationTargetUrl } from '../lib/selectedSubmission';
 import type { BatchCandidateInput } from '../lib/batchBuilder';
@@ -75,6 +75,17 @@ export function BatchReview() {
           const tailored = await verifyApprovedTailored(job, cv, draft.tailoredApproval);
           if (!tailored.ok || tailored.sha256 !== item.tailoredCvSha256) throw new Error(`The approved tailored CV changed for ${item.jobId}: ${tailored.ok ? 'hash mismatch' : tailored.reason}`);
           fileBytes = tailored.bytes;
+        }
+        const fresh = await buildBatchCandidate({ job, draft, cv, cvs: current.cvs, settings: current.settings });
+        if (!fresh.item || fresh.item.cvSha256 !== item.cvSha256 ||
+            fresh.item.tailoredCvSha256 !== item.tailoredCvSha256 ||
+            fresh.item.coverLetterSha256 !== item.coverLetterSha256 ||
+            JSON.stringify(fresh.item.answers) !== JSON.stringify(item.answers) ||
+            JSON.stringify(fresh.item.ownerIdentity) !== JSON.stringify(item.ownerIdentity) ||
+            JSON.stringify(fresh.item.professionalContext) !== JSON.stringify(item.professionalContext) ||
+            JSON.stringify(fresh.item.eligibility.filter((entry) => entry.key !== 'consent')) !==
+              JSON.stringify(item.eligibility.filter((entry) => entry.key !== 'consent'))) {
+          throw new Error(`The job, answers, profile evidence or eligibility decisions changed after approval for ${item.jobId}. Rebuild and re-approve the batch.`);
         }
         const itemSha256 = await batchManifestItemSha256(item);
         const selectionId = crypto.randomUUID();
