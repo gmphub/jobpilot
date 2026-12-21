@@ -31,6 +31,15 @@ export async function fillAshbyForm(
   pdf?: { fileName: string; buffer: Buffer; approved?: boolean }
 ): Promise<AshbyFillResult> {
   const result: AshbyFillResult = { filled: [], unanswered: [], uploads: [], warnings: [] };
+  const safeIdentity = {
+    ...identity,
+    name: identityValueOrEmpty('name', safeIdentity.name),
+    email: identityValueOrEmpty('email', safeIdentity.email),
+    phone: identityValueOrEmpty('phone', safeIdentity.phone),
+    location: identityValueOrEmpty('location', safeIdentity.location),
+    linkedin: identityValueOrEmpty('linkedin', safeIdentity.linkedin),
+    portfolio: identityValueOrEmpty('portfolio', safeIdentity.portfolio)
+  };
   const labels = await page.locator('label').evaluateAll((els) => els.map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
   const controls = page.locator('input:visible:not([type=hidden]):not([type=submit]), textarea:visible, [role=combobox]:visible, select:visible');
   const count = await controls.count();
@@ -58,15 +67,15 @@ export async function fillAshbyForm(
     const qn = norm(q);
     if (!qn || /resume|curriculum vitae|cv upload|cover letter/.test(qn)) continue;
     let value: string | undefined;
-    const nameParts = identity.name.trim().split(/\s+/).filter(Boolean);
-    if (meta.type === 'email' || /email address|email/.test(qn)) value = identity.email;
-    else if (/legal first and last name|full name|your name|^name$|preferred name/.test(qn)) value = identity.name;
+    const nameParts = safeIdentity.name.trim().split(/\s+/).filter(Boolean);
+    if (meta.type === 'email' || /email address|email/.test(qn)) value = safeIdentity.email;
+    else if (/legal first and last name|full name|your name|^name$|preferred name/.test(qn)) value = safeIdentity.name;
     else if (/first name|given name/.test(qn)) value = nameParts[0] || undefined;
     else if (/last name|family name|surname/.test(qn)) value = nameParts.length > 1 ? nameParts.slice(1).join(' ') : undefined;
-    else if (meta.type === 'tel' || /phone number|mobile|telephone/.test(qn)) value = identity.phone;
-    else if (/linkedin/.test(qn)) value = identity.linkedin;
-    else if (/portfolio|personal website/.test(qn)) value = identity.portfolio;
-    else if (/^location$|current location|where.*located/.test(qn)) value = identity.location;
+    else if (meta.type === 'tel' || /phone number|mobile|telephone/.test(qn)) value = safeIdentity.phone;
+    else if (/linkedin/.test(qn)) value = safeIdentity.linkedin;
+    else if (/portfolio|personal website/.test(qn)) value = safeIdentity.portfolio;
+    else if (/^location$|current location|where.*located/.test(qn)) value = safeIdentity.location;
     value ??= explicitAnswer(q, answers);
     if (!value) {
       if (/text|textarea|email|tel|combobox|select/.test(meta.type)) result.unanswered.push(q);
