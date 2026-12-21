@@ -313,6 +313,14 @@ console.log('Apply runner checks passed: field mapping, CV selection, data-URL p
 // awaiting forever (observed live: the runner exited silently after "preparing…").
 {
   const originalConnect = chromium.connectOverCDP;
+  const server = createServer();
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
+  });
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('The local fixture server did not bind.');
+  const endpoint = `http://127.0.0.1:${address.port}`;
   let attempted = false;
   chromium.connectOverCDP = async () => ({
     isConnected: () => true,
@@ -322,12 +330,13 @@ console.log('Apply runner checks passed: field mapping, CV selection, data-URL p
   const watchdog = setTimeout(() => process.exit(1), 15_000);
   try {
     const started = Date.now();
-    await assert.rejects(attachToBrowser('synthetic://fixture'), (error: unknown) =>
-      error instanceof Error && /^[^\r\n]+$/.test(error.message));
+    await assert.rejects(attachToBrowser(endpoint, { pageTimeoutMs: 10_000, contextWaitMs: 100 }), (error: unknown) =>
+      error instanceof Error && error.message.includes('opened no tab'));
     assert.ok(attempted, 'the stalled tab creation was attempted');
     assert.ok(Date.now() - started >= 9_900, 'the bound waited for the timeout');
   } finally {
     clearTimeout(watchdog);
     chromium.connectOverCDP = originalConnect;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 }
