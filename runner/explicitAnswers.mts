@@ -103,7 +103,7 @@ const ownerDecisionQuestion =
 
 export interface ContextualProfessionalAnswer {
   answer: string;
-  source: 'cv' | 'profile' | 'jobpilot-generated';
+  source: 'cv' | 'profile' | 'generated' | 'jobpilot-generated';
   confidence: 'high' | 'medium';
 }
 
