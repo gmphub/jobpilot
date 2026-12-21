@@ -275,6 +275,13 @@ const pipelineJob = job({
 });
 const dismissedJob = job({ ...newJob, id: 'board:dismissed', status: 'dismissed', title: 'Old role', company: 'Old co' });
 
+// Hydrated older clients can send an empty source ID at the same fetch time.
+const blankSource = { ...newJob, externalId: '' };
+for (const [left, right] of [[newJob, blankSource], [blankSource, newJob]]) {
+  assert.equal(mergeJobState(left, right).externalId, newJob.externalId);
+  assert.equal(mergeJobs([left], [right])[0].externalId, newJob.externalId);
+}
+
 // A draft can exist before a job enters the pipeline. A fresh client needs its exact CV.
 const linkedFeedJob = { ...newJob, applicationDraftId: 'draft:custom', selectedCvId: 'cv:custom' };
 const [linkedCopy] = leanJobsForSync([linkedFeedJob]);
