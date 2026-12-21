@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { autofillReportProblem } from '../runner/autofillReport.mts';
 import type { RunnerFields } from '../runner/input.mts';
-const fields={name:'Candidate Name',firstName:'Candidate',lastName:'Name',email:'candidate@fixturelabs.org'} as RunnerFields;
+const fields={name:'Verified Candidate',firstName:'Verified',lastName:'Candidate',email:'candidate@fixturelabs.org'} as RunnerFields;
 assert.equal(autofillReportProblem({filled:['name','email'],missing:[],available:['name','email']},fields),undefined);
 assert.equal(autofillReportProblem({filled:['firstName','lastName','email'],missing:[],available:['firstName','lastName','email']},fields),undefined);
 assert.match(autofillReportProblem({filled:['email'],missing:['name'],available:['name','email']},fields)??'',/full name/);
