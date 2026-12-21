@@ -15,6 +15,7 @@ export function Dashboard() {
   const profile = useStore((state) => state.profile);
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const includeUnknownRemote = useStore((state) => state.settings.includeUnknownRemote);
+  const minScore = useStore((state) => state.settings.minScore);
   const lastScan = useStore((state) => state.lastScan);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const { run, busy } = useScan();
@@ -74,7 +75,7 @@ export function Dashboard() {
         <div className="stat">
           <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
           <div className="stat-label">Eligible roles</div>
-          <div className="stat-note">{workspaceReady ? `${open.length} pass profile, location and status checks. Feed applies your ${useStore.getState().settings.minScore}% relevance threshold and other filters.` : workspaceGate.detail}</div>
+          <div className="stat-note">{workspaceReady ? `${open.length} pass profile, location and status checks. Feed applies your ${minScore}% relevance threshold and other filters.` : workspaceGate.detail}</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
