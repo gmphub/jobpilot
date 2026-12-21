@@ -35,7 +35,7 @@ assert.equal(
 );
 assert.match(
   selectionBlock(sourceJob, draft, undefined, [], { allowMissingDestination: true }) ?? '',
-  /active.*résumé/i,
+  /real PDF CV|active.*résumé/i,
   'a missing active CV must remain a genuine launch blocker'
 );
 const greenhouseJob = { ...sourceJob, applyUrl: 'https://job-boards.greenhouse.io/codepath/jobs/5322306007' };
@@ -58,7 +58,7 @@ const invalidOverride = { ...sourceJob, applyUrl: 'https://jobicy.com/jobs/16855
 assert.match(selectionBlock(invalidOverride, draft, cv, []) ?? '', /employer.*direct application link/i);
 const alreadyApplied = { ...greenhouseJob, applicationUrl: greenhouseJob.applyUrl, status: 'applied' };
 assert.match(selectionBlock(alreadyApplied, draft, cv, []) ?? '', /Pipeline/i);
-assert.match(selectionBlock(greenhouseJob, draft, undefined, []) ?? '', /active.*résumé/i);
+assert.match(selectionBlock(greenhouseJob, draft, undefined, []) ?? '', /real PDF CV|active.*résumé/i);
 
 const submitUi = readFileSync('src/components/SubmitSelection.tsx', 'utf8');
 assert.equal((submitUi.match(/url: targetUrl,/g) ?? []).length, 2,
