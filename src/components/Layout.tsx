@@ -52,10 +52,11 @@ export function Layout() {
   const profile = useStore((state) => state.profile);
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const includeUnknownRemote = useStore((state) => state.settings.includeUnknownRemote);
+  const minScore = useStore((state) => state.settings.minScore);
   // The same predicate the job feed applies, so the count in the header is exactly what you can open.
   const available = useMemo(
-    () => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }).length,
-    [jobs, profile, irrelevantFeedback, includeUnknownRemote]
+    () => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).length,
+    [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]
   );
   const settings = useStore((state) => state.settings);
   const lastScan = useStore((state) => state.lastScan);
