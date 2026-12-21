@@ -181,3 +181,35 @@ export function persistRunnerBatchExecution(batchId: string, item: BatchExecutio
 export function recordRunnerBatchReceipt(receipt: Receipt) { useStore.getState().recordReceipt(receipt); }
 
 export function persistRunnerBatchState(batchId: string, state: StoredApplicationBatch['state']) { useStore.getState().updateApplicationBatchState(batchId, state); }
+
+
+/** Last-moment guard: a changed posting, draft, destination or approval cancels the final click. */
+export async function verifyRunnerBatchItem(batchId: string, jobId: string, digest: string, selectionId: string): Promise<boolean> {
+  try {
+    const ownerId = firebaseAuth.currentUser?.uid ?? '';
+    if (!ownerId || !selectionId) return false;
+    const state = useStore.getState();
+    const batch = state.applicationBatches[batchId];
+    if (!batch) return false;
+    const verified = await verifyStoredApplicationBatch(batch, ownerId);
+    if (!verified.ok || verified.digest !== digest) return false;
+    const item = verified.eligibleItems.find(entry => entry.jobId === jobId);
+    const job = state.jobs.find(entry => entry.id === jobId);
+    const draft = job ? state.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+    const cv = item ? state.cvs.find(entry => entry.id === item.cvAssetId) : undefined;
+    if (!item || !job || !draft || !cv || !cv.active || draft.cvAssetId !== item.cvAssetId ||
+        draft.sendAttempt?.id !== selectionId || draft.sendAttempt.status !== 'pending' ||
+        applicationTargetUrl(job) !== item.employerUrl) return false;
+    const snapshot = await batchJobSnapshotSha256({
+      jobId: job.id, title: job.title, employer: job.company, sourceUrl: job.url, employerUrl: applicationTargetUrl(job),
+      description: job.description ?? '', salary: job.salary ?? '', location: job.location ?? '',
+      postedAt: job.postedAt ?? '', fetchedAt: job.fetchedAt ?? '', status: job.status
+    });
+    if (snapshot !== item.jobSnapshotSha256) return false;
+    if (JSON.stringify(currentDraftAnswers(draft)) !== JSON.stringify(item.answers)) return false;
+    if (await sha256Hex(new TextEncoder().encode((draft.coverLetter ?? '').trim())) !== item.coverLetterSha256) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
