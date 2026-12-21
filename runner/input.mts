@@ -1,4 +1,5 @@
 import type { CVAsset, Profile } from '../src/types';
+import { identityValueOrEmpty, isSyntheticIdentityValue } from '../src/lib/identity';
 
 /** The subset of the profile the autofill script consumes. */
 export interface RunnerFields {
@@ -26,17 +27,19 @@ export function fieldsFromProfile(
   profile: Partial<Profile>,
   overrides: Partial<RunnerFields> = {}
 ): RunnerFields {
-  const name = clean(overrides.name ?? profile.name);
+  const name = identityValueOrEmpty('name', overrides.name ?? profile.name);
   const parts = name.split(/\s+/).filter(Boolean);
+  const firstName = clean(overrides.firstName ?? (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0] ?? ''));
+  const lastName = clean(overrides.lastName ?? (parts.length > 1 ? parts[parts.length - 1] : ''));
   return {
     name,
-    firstName: clean(overrides.firstName ?? (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0] ?? '')),
-    lastName: clean(overrides.lastName ?? (parts.length > 1 ? parts[parts.length - 1] : '')),
-    email: clean(overrides.email ?? profile.email),
-    phone: clean(overrides.phone ?? profile.phone),
-    location: clean(overrides.location ?? profile.location),
-    linkedin: clean(overrides.linkedin ?? profile.linkedin),
-    portfolio: clean(overrides.portfolio ?? profile.portfolio)
+    firstName: isSyntheticIdentityValue('name', firstName) ? '' : firstName,
+    lastName: isSyntheticIdentityValue('name', lastName) ? '' : lastName,
+    email: identityValueOrEmpty('email', overrides.email ?? profile.email),
+    phone: identityValueOrEmpty('phone', overrides.phone ?? profile.phone),
+    location: identityValueOrEmpty('location', overrides.location ?? profile.location),
+    linkedin: identityValueOrEmpty('linkedin', overrides.linkedin ?? profile.linkedin),
+    portfolio: identityValueOrEmpty('portfolio', overrides.portfolio ?? profile.portfolio)
   };
 }
 
