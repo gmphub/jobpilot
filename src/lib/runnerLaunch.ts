@@ -27,6 +27,12 @@ export function runnerLaunchUrl(jobId: string, nonce?: string): string {
   return nonce ? `${base}&nonce=${encodeURIComponent(nonce)}` : base;
 }
 
+export function batchRunnerLaunchUrl(batchId: string, nonce?: string): string {
+  const base = `jobpilot-runner://batch?batch=${encodeURIComponent(batchId)}`;
+  return nonce ? `${base}&nonce=${encodeURIComponent(nonce)}` : base;
+}
+
+
 function handoffNonce(): string {
   try {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -269,6 +275,24 @@ export function launchRunner(jobId: string, options: { onUpdate?: (handoff: Runn
     try {
       window.location.href = url;
     } catch {
+      handoff.cancel();
+      return { ok: false, url, reason: 'The browser refused the jobpilot-runner:// handoff. Install the runner app and retry.' };
+    }
+  }
+  return { ok: true, url, handoff };
+}
+
+export function launchBatchRunner(batchId: string, options: { onUpdate?: (handoff: RunnerHandoff) => void } = {}): RunnerLaunchResult {
+  const nonce = handoffNonce();
+  const url = batchRunnerLaunchUrl(batchId, nonce);
+  if (!batchId.trim()) return { ok: false, url, reason: 'The batch ID is missing; the runner was not launched.' };
+  if (typeof window === 'undefined') return { ok: false, url, reason: 'The batch runner can only launch from the JobPilot page.' };
+  if (window.top !== window.self) return { ok: false, url, reason: 'The batch runner can only launch from the top-level JobPilot tab.' };
+  const handoff = watchRunnerHandoff('batch:' + batchId, url, nonce, options);
+  if (window.__jobPilotRunnerLaunches) window.__jobPilotRunnerLaunches.push(url);
+  else {
+    try { window.location.href = url; }
+    catch {
       handoff.cancel();
       return { ok: false, url, reason: 'The browser refused the jobpilot-runner:// handoff. Install the runner app and retry.' };
     }
