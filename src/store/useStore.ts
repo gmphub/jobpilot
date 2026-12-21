@@ -837,7 +837,7 @@ export const useStore = create<Store>()(
           const confirmedJob = receipt.result === 'confirmed';
           const updatedDraft: ApplicationDraft = {
             ...draft,
-            sendAttempt: { id: receipt.id, url: receipt.url, status: receipt.result, message: receipt.message },
+            sendAttempt: { id: receipt.id, url: receipt.url, status: receipt.result === 'ready' ? 'pending' : receipt.result, message: receipt.message },
             state: confirmedJob ? 'confirmed' : receipt.result === 'uncertain' ? 'submission-uncertain' : draft.state,
             updatedAt,
             evidence: [
