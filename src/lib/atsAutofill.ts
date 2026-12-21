@@ -128,7 +128,7 @@ var selects=[...doc.querySelectorAll('select')];
 for(var sel of selects){
 var label=[sel.getAttribute('aria-label')||'',...(sel.getAttribute('aria-labelledby')||'').split(/\\s+/).map(function(id){return doc.getElementById(id)?.textContent||'';}),...[...(sel.labels||[])].map(function(l){return l.textContent||'';}),sel.name||'',sel.id||''].join(' ').replace(/\\s+/g,' ').trim().toLowerCase();
 var phoneCode=/phone country|country code|calling code|dial code/.test(label);
-var country=/^(?:country|country of residence|current country)(?:\\s|$)/.test(label);
+var country=/(?:^|\\s)(?:country of residence|current country|country)(?:\\s|$)/.test(label)&&!/citizenship|nationality|country of birth/.test(label);
 if(!phoneCode&&!country)continue;
 var kind=phoneCode?'phone country code':'country';
 out.available.push(kind);
