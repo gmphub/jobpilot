@@ -269,6 +269,12 @@ const availableFixtureJobs = Array.from({ length: 51 }, (_, index) => fixtureJob
 }));
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).length, 4,
   'only four roles meet the owner profile and 40% relevance threshold');
+const highScoringOffTarget = [
+  fixtureJob({ id: 'fixture:ai-training', title: 'AI Training Specialist', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 95 } }),
+  fixtureJob({ id: 'fixture:revenue-enablement', title: 'Director, Revenue Enablement', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 95 } })
+];
+assert.equal(availableJobs(highScoringOffTarget, defaultProfile, [], { minScore: 40 }).length, 0,
+  'high keyword scores cannot admit AI training or revenue-enablement roles outside target titles');
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).some((job) => /\bsales?\b/i.test(job.title)), false,
   'sales vacancies are excluded even when their score is high');
 assert.ok(defaultProfile.excludeKeywords.some((keyword) => keyword.toLowerCase() === 'sales'),
