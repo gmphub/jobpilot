@@ -1,6 +1,6 @@
 GMP JOBPILOT — SHARED AGENT RULES
-Version: 1.1
-Updated: 2026-12-13
+Version: 1.2
+Updated: 2026-12-21
 
 PURPOSE
 This repository is a local-first job-search workspace for the owner. Agents improve the same codebase sequentially or through isolated branches. The repository is the source of truth; do not exchange ZIP files for ordinary code handoffs.
@@ -65,15 +65,17 @@ Add browser, accessibility, and migration tests before calling ATS automation pr
 
 5. PRODUCT BOUNDARIES
 
-- Preserve the local-first privacy model. Browser storage remains the working copy. Candidate CVs, application history, notes, and drafts leave the browser only when the user deliberately exports them, uses an explicitly configured external runner, or signs in to the approved private Firebase workspace.
+- Preserve the local-first privacy model. Browser storage remains the working copy. Candidate CVs, application history, notes, and drafts leave the browser only when the user deliberately exports them, uses the explicitly configured dedicated Runner, or signs in to the approved private Firebase workspace.
 - Firebase Google sign-in and Firestore are the explicit account-sync decision. Sync only the documented privacy-scoped projection to `users/{uid}/workspace/main` under owner-only rules. Omit CV binary data from Firestore. Explicit CV uploads use the authenticated R2 Worker for original bytes. Never put service-account credentials in the client or backups.
 - Do not add telemetry, job-board credentials, a second account system, or another workspace backend without an explicit product decision.
-- JobPilot discovers and ranks jobs; it does not mass-apply.
-- Never submit an application automatically by default.
-- Keep the final ATS submission behind an explicit, application-specific user approval.
-- Never guess work authorisation, sponsorship, demographic information, disability status, criminal history, salary expectations, availability, or other legally sensitive answers.
-- Stop on ambiguity, missing required fields, login expiry, CAPTCHA, unsupported form controls, employer/title mismatch, duplicate suspicion, or uncertain submission.
-- Never retry an uncertain submission automatically.
+- JobPilot may submit applications automatically only after the owner explicitly approves one immutable batch manifest. This supersedes the older per-application final-click contract.
+- The batch manifest must bind the owner identity and a deterministic SHA-256 digest of the exact job list, verified employer ATS destinations, selected CV versions and byte hashes, tailored CV hashes, cover-letter hashes, answer values and provenance, eligibility decisions, consent values, and blockers.
+- Any material change to a job, destination, document, answer, eligibility decision, or consent invalidates the batch approval and requires a fresh owner review.
+- After approval, submit all and only complete, eligible applications in that exact batch. Process each application independently; a blocked application must not stop unrelated eligible items.
+- Record an application as submitted only after reliable employer receipt/confirmation. Ambiguous outcomes become submission-uncertain; reconcile before any retry. Never blindly retry.
+- Never guess work authorisation, sponsorship, demographic information, disability status, criminal history, salary expectations, availability, or legally significant consent. Unknown owner decisions remain blocked.
+- Detect CAPTCHA, Turnstile, Cloudflare and other anti-bot challenges and pause with the specific blocker. Never bypass, evade, outsource, or automate solving them.
+- Voice/AI interview gates pause that application and notify the owner with the exact blocker. Do not start, record, or conduct an interview automatically; voice participation remains at the owner's discretion.
 - Do not rely on undocumented private ATS APIs when visible browser interaction is appropriate.
 
 6. APPLICATION ASSISTANT CONTRACT
@@ -83,12 +85,13 @@ The Application Assistant must remain explainable and evidence-based:
 - Normalise the job before making an application decision.
 - Evaluate enabled rules in descending priority; the first complete match wins.
 - Record the matched rule, rule score, reasons, warnings, and fallback state.
-- Record selected CV and cover-letter asset IDs.
-- Run required checks for location, salary, work authorisation, availability, and duplicate application.
-- Every prepared answer must record its source, confidence, sensitivity, and approval state.
-- Every upload must record its asset ID, label, MIME type, and readiness state.
-- Record evidence for decisions, fields, uploads, browser preparation, approval, and confirmation with timestamps.
-- Approval must remain disabled while blockers exist, required checks have not passed, or required answers are unconfirmed.
+- Record selected CV and cover-letter asset IDs and exact byte hashes.
+- Every prepared answer must record its value, source, confidence, sensitivity, and approval state.
+- Every upload must record its asset ID, label, MIME type, exact hash, and readiness state.
+- Record evidence for decisions, fields, uploads, browser preparation, batch approval, per-application execution, receipt, and confirmation with timestamps.
+- Batch approval must be disabled while the manifest is incomplete, a direct employer ATS destination is unverified, required eligibility/consent decisions are unknown, required answers are unresolved, or any eligible item has a blocker.
+- The Runner must verify the approved manifest digest and each document hash before any employer interaction.
+- Keep per-application runner state, blockers, receipts, and uncertain outcomes isolated. A failure in one item must not corrupt or halt unrelated items.
 - Do not copy unnecessary third-party page content or store raw credentials.
 
 7. DATA AND MIGRATIONS
@@ -150,26 +153,38 @@ A change is done only when:
 - The UI explains uncertainty and user responsibility clearly.
 - The agent leaves a concise handoff for the next agent.
 
-Runner workflow (PR #174, 2026-12-13)
-- Keep supervised Next attempts, observed page transitions, and confirmed submissions separate. Log progress in the terminal without form contents or URLs in the progress events.
-- Avoid repeated clicks on an unchanged form. Leave ambiguous controls and interviews to the applicant. Validate with test-runner-browser.mts and test-runner-cli.mts before handoff.
+Runner workflow (updated 2026-12-21)
+- Keep runner launch requested, runner started, signed-in, acknowledged, prepared, submitted, confirmed, blocked, and uncertain states distinct.
+- A lost browser focus is not proof of Runner launch. Only a matching job ID and one-time nonce from the dedicated Runner can acknowledge the handoff.
+- Keep the dedicated Runner profile and receipts private. Do not expose credentials, form contents, or unnecessary employer data in progress logs.
+- The Runner may execute a batch only after it verifies the owner-bound immutable manifest approval and every required document hash. A browser click or stale approval is not batch authorization.
+- Stop on ambiguity, missing required fields, login expiry, CAPTCHA/anti-bot challenge, unsupported form controls, employer/title mismatch, duplicate suspicion, or uncertain submission.
+- Voice/AI interviews always pause and notify the owner; never start an interview automatically.
 
-Runner review regression: pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts (four-page local fixture, no live submission).
+Runner regressions: `pnpm exec tsx scripts/test-runner-browser.mts`, `pnpm exec tsx scripts/test-runner-cli.mts`, `pnpm exec tsx scripts/test-runner-availability.mts`, and `pnpm exec tsx scripts/test-runner-launch.mts`. All employer network traffic in automated fixtures must be intercepted; no live applications are submitted by tests.
 
-Run pnpm exec tsx scripts/test-runner-browser.mts to verify same-URL dialog counters and unchanged-page validation.
+13. CURRENT IMPLEMENTATION AND OPEN-PR STATUS — 2026-12-21
 
-2026-12-14 — Start the selected-job desktop runner with pnpm run selected. Only Select & submit grants one job-specific authorization. Run pnpm exec tsx scripts/test-selected.mts with simulated employers. Keep the dedicated profile and receipts private.
+Current production main: `cec233230630e44c120f49e052d0b73dc6b6c720`.
 
-13. CURRENT IMPLEMENTATION AND OPEN-PR STATUS — 2026-12-16
+Integrated:
+- #332 merged: reconciles #294 (hash-bound tailored CV review) and #302 (ATS detection and challenge blockers) with the Apply contract.
+- #333 merged: Firebase authentication root-cause fix; #307 closed as superseded.
+- #340 merged: includes the Apply workspace-hydration foundation from #338 and evidence-grounded generic professional answers. CI and Pages deployment passed.
+- #339 merged: nonce-bound local Runner handoff acknowledgement; connected Runner state, handoff polling, and explicit launch blockers. CI passed.
+- #341 merged: immutable batch-manifest primitives, canonical SHA-256 digest, owner binding, verified employer destination requirement, complete-answer requirement, explicit eligibility/consent validation, and per-item blocker isolation. This is a foundation only, not the completed batch workflow.
+- #338 closed as superseded by #340. #294 and #302 are superseded by #332. #307 is superseded by #333.
 
-- Checked main snapshot: b054bb3afaf57af57a371503191996c3577a8f57; always fetch origin/main before code changes.
-- Merged: #245 (one-click jobpilot-runner:// launch), #244 (standing-answer regression coverage), #247 (R2 CV byte-integrity verification), #236 (standing-answer reconciliation/runner-mode visibility).
-- Open: #248 (Audit CV auto-run; CI passed), #254 (per-CV one/two-column PDF profile import; CI passed), #255 (Apply evidence HTML cleanup; CI passed), #246 (employer ATS applyUrl; draft), #242 (approved Lever answers), #243 (runner employer form answers).
-- #242/#243 overlap; reconcile together. Preserve #243 external-agent branch unchanged. No hardcoded personal/demographic defaults in public source; voluntary demographic and unknown answers remain blank unless owner explicitly supplies application-specific answers.
-- `src/lib/cvChoice.ts` recognises Learning Architect as LXD; use the LXD CV for Learning Architect. Keep Teacher and Instructional Design CVs distinct.
-- Tailoring uses only facts from the selected CV's own confirmed profile. Never invent skills, tools, qualifications, outcomes or eligibility answers. Create a separate ATS-safe PDF, audit it, obtain owner approval, then send those exact bytes. Never overwrite the original/master.
-- #254 PDF import is pending; owner must inspect and confirm each CV's imported profile.
-- Owner verification pending: all three production R2 PDFs and second-browser downloads; Audit CV auto-run; per-CV profile import; macOS Runner URL-scheme installation and supervised stop-before-Submit test.
+Current open integration work:
+- #331 remains P0: the reviewable batch manifest UI, authenticated persistent approval, approval invalidation, post-approval batch runner orchestration, per-application receipts/reconciliation, and owner notifications still need implementation and end-to-end verification.
+- #336 contains #334 plus the scheduled-automation mirror of hardened relevance and remote-scope rules. It is being reconciled with current main and must pass full CI before merge.
+- #337 adds a bounded Runner tab-start regression test. The current main Runner already contains the timeout implementation; its test is being reconciled and verified.
+- No job applications have been submitted by these changes.
+- No CAPTCHA or anti-bot challenge has been bypassed.
+- Production Pages deployment after #341 succeeded; the matching main Quality gates run was still in progress at the time of this update. Check GitHub Actions before claiming the latest main fully green.
+- Live Edge/owner-account visual acceptance remains a separate requirement. Automated browser fixtures do not prove a live employer application or owner workspace flow.
+
+Do not mark #331 complete until the owner can review and approve the immutable manifest, the Runner verifies the exact digest and bytes, all and only eligible entries execute independently, and receipt/uncertain-state recovery passes the full intercepted browser suite.
 
 14. CV TAILORING AND APPLICATION APPROVAL CONTRACT — 2026-12-16
 
@@ -177,6 +192,24 @@ For each job: classify and select the correct CV (Learning Architect -> LXD; Ins
 
 The checked-in GitHub Actions workflow is authoritative for the complete quality-gate list. Relevant focused tests include CV choice/import, ATS audit, tailored CV, explicit form answers and runner form answers.
 
-15. P0 APPLY-TO-FINAL-REVIEW — 2026-12-20
+15. P0 APPLY AND RUNNER HANDOFF — 2026-12-21
 
-Branch `fix/p0-apply-final-review` (base `c9111d5`) contains the P0 launcher/availability/employer-link and ATS page-detection work plus the intercepted e2e fixture through final review. Local focused and CI-equivalent checks pass; see HANDOFF.md for the exact batch and log path. Live deployed Edge/live-employer visual acceptance remains PENDING in `docs/visual-verification.md` — automated tests are prerequisites, not proof. No real application was submitted, and no push/merge/deploy was performed from this worktree.
+- #340 and #339 are merged. The Apply route waits for local and Firebase workspace hydration, distinguishes missing from unavailable jobs, and does not promise a launch without a real path.
+- Runner handoff uses a one-time nonce bound to the exact job. The web page distinguishes requested, focus-lost-unverified, started, sign-in-required, acknowledged, missing-job, error, and unacknowledged states.
+- The connected Runner may proceed after handoff acknowledgement; the web page does not infer success from blur or focus changes.
+- The deployed app is available at `https://gmphub.github.io/jobpilot/`. Verify the live signed-in Edge workflow visually before declaring owner-account acceptance complete.
+- No real application was submitted during these changes.
+
+16. P0 BATCH APPROVAL — 2026-12-21
+
+- #341 supplies tested manifest primitives only. It does not yet provide the owner-facing review UI, persistent authenticated approval, batch execution orchestration, or complete receipt-backed automatic submission.
+- #331 remains open and is the authoritative P0 requirement. Do not revert to per-application final-click language, but do not submit any application until the owner explicitly approves the exact immutable batch.
+- After approval, execute all and only complete eligible entries, independently. Keep CAPTCHA detect-and-pause, voice-interview pause-and-notify, legal/consent unknowns blocked, and no blind retry on uncertain outcomes.
+- The six eligibility/consent decision keys required by the current manifest validator are location, work authorisation, sponsorship, salary, availability, and consent. Each eligible item needs confirmed values, complete answers, verified direct employer ATS destination, and byte-verified CV/cover-letter assets.
+
+17. CURRENT VERIFICATION SNAPSHOT — 2026-12-21
+
+- Main after #341: `cec233230630e44c120f49e052d0b73dc6b6c720`.
+- #340 Quality gates and Pages deployment passed. #339 Quality gates passed before merge; Pages deployment after #339/#341 was successful. The latest main Quality gates run must be checked before release sign-off.
+- #336 relevance/remote-scope integration and #337 Runner timeout regression test are still in CI/reconciliation; do not merge until their current heads pass.
+- GitHub Project 4 status synchronization remains pending because the connected GitHub tools available in this session expose repository/PR/issue operations but no Project board write operation. Do not claim Project 4 was updated.
