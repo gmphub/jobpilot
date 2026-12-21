@@ -235,7 +235,7 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
 /** Cheap per-poll guard; cryptographic and document re-verification runs before the final click. */
 export function isRunnerBatchLive(batchId: string, jobId: string, digest: string): boolean {
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
-  if (!ownerId || !useStore.persist.hasHydrated() || !window.__jobPilotWorkspaceHydrated) return false;
+  if (!ownerId || !useStore.persist.hasHydrated()) return false;
   const batch = useStore.getState().applicationBatches[batchId];
   return !!batch && ['approved', 'running', 'partial'].includes(batch.state) &&
     batch.manifest.ownerId === ownerId && batch.approval?.ownerId === ownerId &&
