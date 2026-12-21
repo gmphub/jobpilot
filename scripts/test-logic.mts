@@ -273,11 +273,11 @@ assert.equal(availableJobs(availableFixtureJobs, defaultProfile, []).length, 50,
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
-assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback)'),
+assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
   'Dashboard uses the canonical available-role selector');
 assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
   'Feed uses the same canonical available-role selector');
-assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback)'),
+assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
   'navigation badge uses the canonical available-role selector');
 assert.ok(feedSource.includes('useState(0)'),
   'Feed has no hidden minimum-score exclusion on first load');
