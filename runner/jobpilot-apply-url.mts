@@ -43,12 +43,23 @@ export function jobIdFromUrl(raw: string): string | undefined {
   }
 }
 
+/** The ID of a batch handoff URL, or undefined when it is not one. */
+export function batchIdFromUrl(raw: string): string | undefined {
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol !== 'jobpilot-runner:' || url.host.toLowerCase() !== 'batch') return undefined;
+    const id = url.searchParams.get('batch')?.trim() || '';
+    return /^[a-f0-9-]{36}$/i.test(id) ? id : undefined;
+  } catch { return undefined; }
+}
+
 /** The one-time handoff code carried by the same custom URL. */
 export function nonceFromUrl(raw: string): string | undefined {
   try {
     const url = new URL(raw.trim());
     if (url.protocol !== 'jobpilot-runner:') return undefined;
-    if ((url.host || url.pathname.replace(/^\/+/, '')).toLowerCase() !== 'apply') return undefined;
+    const kind = (url.host || url.pathname.replace(/^\\/+/, '')).toLowerCase();
+    if (kind !== 'apply' && kind !== 'batch') return undefined;
     const nonce = url.searchParams.get('nonce')?.trim() || '';
     return /^[a-zA-Z0-9-]{8,120}$/.test(nonce) ? nonce : undefined;
   } catch {
@@ -162,6 +173,64 @@ async function publishHandoff(jobId: string, nonce: string | undefined, state: R
   catch (error) { console.warn('Could not publish JobPilot Runner handoff status:', (error as Error).message); }
 }
 
+export async function startBatch(batchId: string, nonce?: string) {
+  const handoffId = 'batch:' + batchId;
+  handoffServer = createRunnerHandoffServer();
+  await handoffServer.ready;
+  await publishHandoff(handoffId, nonce, 'started', 'The dedicated Runner started and is opening the approved batch in JobPilot.');
+  const receiptsDir = join(profileDir(), 'jobpilot-receipts');
+  if (!(await endpointIsOpen())) {
+    console.log('No runner window is open. Opening Edge with the debugging port…');
+    startBrowser();
+    if (!(await waitForPort())) throw new Error(`Edge did not open the debugging port ${cdpPort()} within 20s.`);
+  }
+  const attached = await attachToBrowser();
+  if (!attached) throw new Error(`No browser is listening on port ${cdpPort()}. The runner did not open a second profile.`);
+  const desk = attached.desk;
+  console.log(`Attached to the signed-in browser window on port ${attached.port}.`);
+  await connectDesk(desk, receiptsDir);
+  await desk.goto(JOBPILOT_HOME + 'batch?run=' + encodeURIComponent(batchId), { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  await desk.bringToFront().catch(() => {});
+  const button = desk.locator('button[data-jobpilot-batch-send][data-batch-id="' + batchId + '"]');
+  const login = desk.getByRole('button', { name: 'Continue with Google', exact: true });
+  const deadline = Date.now() + 180_000;
+  let announced = false;
+  while (Date.now() < deadline) {
+    if (await button.isVisible().catch(() => false) && await button.isEnabled().catch(() => false)) break;
+    if (await login.isVisible().catch(() => false) && !announced) {
+      announced = true;
+      console.log('Sign in to JobPilot with the authorized Google account in this Edge window. The approved batch will continue automatically.');
+      await publishHandoff(handoffId, nonce, 'signin-required', 'Sign in to the authorized JobPilot workspace in this Edge window.');
+    }
+    await desk.waitForTimeout(500);
+  }
+  if (!(await button.isVisible().catch(() => false)) || !(await button.isEnabled().catch(() => false))) {
+    await publishHandoff(handoffId, nonce, 'error', 'The approved batch was not ready in the signed-in workspace. No employer form was opened.');
+    throw new Error('The approved batch is unavailable or not eligible in the signed-in JobPilot workspace. No employer form was opened.');
+  }
+  const ownerBatch = await desk.evaluate(async (id) => window.jobPilotReadBatch?.(id), batchId).catch(() => null);
+  if (!ownerBatch?.batch?.approval || ownerBatch.ownerId !== ownerBatch.batch.manifest.ownerId ||
+      ownerBatch.batch.approval.manifestSha256 !== ownerBatch.batch.manifestSha256) {
+    await publishHandoff(handoffId, nonce, 'error', 'The stored owner approval could not be verified. No employer form was opened.');
+    throw new Error('The stored batch approval is missing or invalid.');
+  }
+  await publishHandoff(handoffId, nonce, 'acknowledged', 'The Runner verified the stored owner approval and is starting the approved batch.');
+  await button.click();
+  console.log('The approved batch was handed to the Runner. Each eligible item is verified and processed independently.');
+  const finishDeadline = Date.now() + 45 * 60_000;
+  let finalState = '';
+  while (Date.now() < finishDeadline) {
+    finalState = await desk.locator('[data-batch-id="' + batchId + '"]').getAttribute('data-batch-state').catch(() => '') ?? '';
+    if (['completed', 'partial', 'blocked'].includes(finalState)) break;
+    await desk.waitForTimeout(1000);
+  }
+  if (!['completed', 'partial', 'blocked'].includes(finalState)) {
+    await publishHandoff(handoffId, nonce, 'error', 'The Runner stopped waiting before batch receipts reached a final state. Check each item receipt; do not retry uncertain items.');
+    throw new Error('Batch execution did not reach a final state before the Runner wait expired.');
+  }
+  console.log('Approved batch finished with state: ' + finalState + '. Check per-job receipts in Batch Review.');
+}
+
 export async function startApply(jobId: string, nonce?: string) {
   handoffServer = createRunnerHandoffServer();
   await handoffServer.ready;
@@ -267,18 +336,24 @@ export async function startApply(jobId: string, nonce?: string) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const rawUrl = process.argv[2] ?? '';
   const jobId = rawUrl ? jobIdFromUrl(rawUrl) : undefined;
+  const batchId = rawUrl ? batchIdFromUrl(rawUrl) : undefined;
   const nonce = rawUrl ? nonceFromUrl(rawUrl) : undefined;
-  if (!jobId) {
-    console.error(
-      'Usage: jobpilot-apply-url.mts "jobpilot-runner://apply?job=<id>" — the URL the web app hands over.'
-    );
-    process.exitCode = 1;
-  } else {
+  if (batchId) {
+    console.log(`JobPilot runner: verifying the approved batch ${batchId}…`);
+    startBatch(batchId, nonce).catch(async (error) => {
+      console.error(`JobPilot batch runner could not start: ${error.message}`);
+      await publishHandoff('batch:' + batchId, nonce, 'error', `Batch Runner failed: ${error.message}`);
+      process.exitCode = 1;
+    });
+  } else if (jobId) {
     console.log(`JobPilot runner: preparing the application for job ${jobId}…`);
     startApply(jobId, nonce).catch(async (error) => {
       console.error(`JobPilot runner could not start: ${error.message}`);
       await publishHandoff(jobId, nonce, 'error', `Runner startup failed: ${error.message}`);
       process.exitCode = 1;
     });
+  } else {
+    console.error('Usage: jobpilot-runner://apply?job=<id> or jobpilot-runner://batch?batch=<uuid>.');
+    process.exitCode = 1;
   }
 }
