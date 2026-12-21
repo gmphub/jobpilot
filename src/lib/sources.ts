@@ -256,11 +256,18 @@ function classifyRemoteRequirement(requiredLocation: string | null | undefined, 
   return 'unknown';
 }
 
+export const DEFAULT_SOURCE_RELAY_URL = 'https://jobpilot-relay.cyclicgmp.workers.dev';
+
+/** Resolve the CORS relay without requiring a one-time manual setting on GitHub Pages. */
+export function resolveRelayBase(proxyUrl: string, browser = typeof window !== 'undefined'): string {
+  const configuredBase = proxyUrl.trim().replace(/\/+$/, '');
+  if (configuredBase) return configuredBase;
+  return browser ? DEFAULT_SOURCE_RELAY_URL : 'http://127.0.0.1:3000';
+}
+
 async function fetchRelay<T>(path: string, terms: string[], proxyUrl = ''): Promise<T> {
   const query = terms.map((term) => `term=${encodeURIComponent(term)}`).join('&');
-  const configuredBase = proxyUrl.trim().replace(/\/+$/, '');
-  const runtimeBase = typeof window === 'undefined' ? 'http://127.0.0.1:3000' : '';
-  return getJson<T>(`${configuredBase || runtimeBase}/api/relay/${path}?${query}`);
+  return getJson<T>(`${resolveRelayBase(proxyUrl)}/api/relay/${path}?${query}`);
 }
 
 async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]> {
