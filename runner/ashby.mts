@@ -92,7 +92,7 @@ export async function fillAshbyForm(
         if (match.length === 1) {
           await control.selectOption({ label: match[0] });
           result.filled.push(q);
-        } else result.warnings.push(`No exact option match for ${q}: ${value}`);
+        } else result.warnings.push(`No unique option match for ${q}: ${value}`);
       } else {
         const type = await control.getAttribute('type');
         const role = await control.getAttribute('role');
