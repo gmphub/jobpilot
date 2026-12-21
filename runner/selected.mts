@@ -551,6 +551,18 @@ export async function submitSelected(
         answerEvidence.push(...answerPass.answerEvidence);
         s.answerEvidence = answerEvidence;
       }
+      if (s.coverLetter?.trim()) {
+        const labelledLetter = scope.getByLabel(/cover letter/i);
+        const placeholderLetter = scope.locator('textarea[placeholder*="cover letter" i],textarea[name*="cover" i],textarea[aria-label*="cover letter" i]');
+        const labelledCount = await labelledLetter.count();
+        const placeholderCount = await placeholderLetter.count();
+        if (labelledCount + placeholderCount > 1) return blocked('The cover-letter field is ambiguous. Nothing sent.');
+        const letterField = labelledCount === 1 ? labelledLetter : placeholderLetter;
+        if (labelledCount + placeholderCount === 1) {
+          await letterField.fill(s.coverLetter, { timeout: 3000 });
+          if ((await letterField.inputValue()) !== s.coverLetter) return blocked('The employer form did not retain the approved cover letter. Nothing sent.');
+        }
+      }
       const submit = scope.getByRole('button', { name: finalLabel }).filter({ visible: true });
       const count = await submit.count();
       if (count > 1) return blocked('Ambiguous submission controls. Nothing sent.');
