@@ -125,6 +125,8 @@ export interface StoredApplicationBatch {
   id: string;
   manifest: BatchManifest;
   manifestSha256: string;
+  /** Per-item canonical digests used to reject stale or cross-batch receipts. */
+  itemDigests: Record<string, string>;
   approval?: BatchApproval;
   state: 'draft' | 'approved' | 'running' | 'completed' | 'partial' | 'blocked';
   execution: Record<string, BatchExecutionItem>;
