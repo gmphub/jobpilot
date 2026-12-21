@@ -17,7 +17,7 @@ import {
 import { firebaseAuth, firebaseDb } from './firebase';
 import { BACKUP_PAYLOAD_VERSION, buildBackupPayload, leanJobsForSync } from './backup';
 import { sanitizeRelevanceFeedback } from './scoring';
-import { defaultProfile, jobChangedAt, useStore } from '../store/useStore';
+import { defaultProfile, jobChangedAt, normalizeLegacyMinimumScore, useStore } from '../store/useStore';
 import type { AppState, Job, RelevanceFeedback } from '../types';
 
 declare global {
@@ -164,12 +164,13 @@ export function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> |
   const applicationDrafts = mergeApplicationDrafts(local.applicationDrafts ?? {}, remote.applicationDrafts ?? {});
   const preps = newestByTimestamp(local.preps ?? {}, remote.preps ?? {});
   const ruleMap = new Map([...(local.applicationRules ?? []), ...(remote.applicationRules ?? [])].map((rule) => [rule.id, rule]));
+  const remoteSettings = normalizeLegacyMinimumScore(remote.settings);
   const settings = remote.settings &&
-    (remote.settings.settingsUpdatedAt ?? '') >= (local.settings.settingsUpdatedAt ?? '')
+    (remoteSettings.settingsUpdatedAt ?? '') >= (local.settings.settingsUpdatedAt ?? '')
     ? {
         ...local.settings,
-        ...remote.settings,
-        enabledSources: { ...local.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) }
+        ...remoteSettings,
+        enabledSources: { ...local.settings.enabledSources, ...(remoteSettings.enabledSources ?? {}) }
       }
     : local.settings;
   return {
