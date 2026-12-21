@@ -330,7 +330,14 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               ? 'Open the original listing, find the employer’s application form and save its direct ATS URL above. The original listing stays unchanged.'
               : applyMessage}
           </p>
-          {!connected && !needsEmployerUrl && <p className="hint mt-8">The runner opens in your Edge window.</p>}
+          {needsEmployerUrl ? null : connected ? (
+            <p className="hint mt-8">Runner connected in this window: the form opens here, gets filled, and stops before Submit for your review.</p>
+          ) : (
+            <p className="hint mt-8" role="status">
+              Runner not connected in this window. Apply hands off to the JobPilot Runner app (<code>jobpilot-runner://</code>) and opens the form in Edge.
+              If nothing opens, launch JobPilot Runner (or the browser with the debugging port) and retry. Automation does not start until the runner is attached.
+            </p>
+          )}
           {reason && <p className="hint mt-8">{reason}</p>}
           {tailoredBlock && <p className="hint mt-8" role="status" data-tailored-block>{tailoredBlock}</p>}
           {!cv && <p className="hint mt-8">An active PDF CV is required before the runner can start.</p>}

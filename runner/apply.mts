@@ -18,7 +18,7 @@ import { homedir } from 'node:os';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
-import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
+import { atsFromUrl, buildFillScript, detectATSFromPage } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, selectDefaultsFromProfile, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
@@ -28,6 +28,7 @@ import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitText
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
 import { applyOutcomeToBackup, type RunnerOutcome } from './outcome.mts';
 import { hostOf, upsertSiteEntry, type SiteEntry, type SiteRegistry } from './sites.mts';
+import type { ATSPlatform } from '../src/types';
 import type { ApplicationDraft, CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
@@ -452,7 +453,8 @@ async function main(): Promise<void> {
     if (asset && !cv) console.warn(`CV "${asset.label}" has no local bytes (cloud-only). Pass --cv <path-to-pdf>.`);
   }
 
-  const ats = atsFromUrl(url);
+  // Initial URL-based ATS detection (will be refined after page load)
+  let ats: ATSPlatform = atsFromUrl(url);
   console.log(
     JSON.stringify(
       {
@@ -468,6 +470,7 @@ async function main(): Promise<void> {
       2
     )
   );
+
   if (args.dryRun) return;
 
 
@@ -586,6 +589,22 @@ async function main(): Promise<void> {
       await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
       }
     }
+
+    // Page-based ATS detection (after login/navigation is complete)
+    let atsResult = await detectATSFromPage(page);
+    let ats = atsResult.platform;
+    console.log(
+      JSON.stringify(
+        {
+          url,
+          ats,
+          atsConfidence: atsResult.confidence,
+          atsSignals: atsResult.signals
+        },
+        null,
+        2
+      )
+    );
 
     const finalGate = await page.evaluate(() => ({ text: document.body?.innerText ?? '', password: Boolean(document.querySelector('input[type=password]')) }));
     if (finalGate.password || looksLikeLoginWall(finalGate.text)) {
