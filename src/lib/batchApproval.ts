@@ -1,6 +1,6 @@
 import { posting } from './posting';
 export type BatchAnswerSource = 'profile' | 'cv' | 'user-entered' | 'generated' | 'jobpilot-generated' | 'linkedin' | 'website';
-export type BatchEligibilityKey = 'location' | 'workAuthorization' | 'sponsorship' | 'salary' | 'availability' | 'consent' | 'other';
+export type BatchEligibilityKey = 'location' | 'workAuthorization' | 'sponsorship' | 'salary' | 'availability' | 'consent' | 'demographic' | 'other';
 export interface BatchAnswer { question: string; answer: string; source: BatchAnswerSource; confidence: 'high' | 'medium' | 'low'; }
 export interface BatchEligibilityDecision { key: BatchEligibilityKey; value: string; source: 'owner-profile' | 'owner-entered' | 'employer-posting'; confirmed: boolean; }
 export interface BatchManifestItem {
@@ -53,6 +53,7 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
       return !decision || !decision.confirmed || !clean(decision.value);
     });
     if (item.eligible && missingDecisions.length) errors.push(`Application ${item.jobId} is missing confirmed eligibility or consent decisions: ${missingDecisions.join(', ')}.`);
+    if (item.eligible && item.eligibility.some((d) => !d.confirmed || !clean(d.value))) errors.push(`Application ${item.jobId} contains an unconfirmed eligibility, demographic, or consent decision.`);
     if (item.eligible && !item.answersComplete) errors.push(`Application ${item.jobId} has unresolved employer answers.`);
     if (item.eligible && item.blockers.length) errors.push(`Application ${item.jobId} is eligible despite blockers.`);
     if (!item.eligible && !item.blockers.length) errors.push(`Application ${item.jobId} is blocked but has no recorded blocker reason.`);
