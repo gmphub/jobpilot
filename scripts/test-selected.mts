@@ -500,7 +500,7 @@ try {
   const running = submitSelected(humanPage, humanReq, supDir, async () => true, sup(), pdf);
   await waitUntilReady(supDir, humanReq.id);
   assert.equal(directSends, supervisedBefore, 'supervised mode must not click Submit');
-  assert.ok(!readdirSync(supDir).some((name) => name.endsWith('.attempt')), 'no attempt lock supervisedBefore the owner clicks');
+  assert.ok(!readdirSync(supDir).some((name) => name.endsWith('.attempt')), 'no attempt lock before the owner clicks');
   assert.match(await humanPage.getByRole('button', { name: 'Submit application' }).evaluate((el) => (el as HTMLElement).style.outline), /solid/, 'final button is highlighted');
   await humanPage.getByRole('button', { name: 'Submit application' }).click(); // the owner
   const confirmedByHuman = await running;
@@ -509,7 +509,7 @@ try {
   assert.ok(readdirSync(supDir).some((name) => name.endsWith('.attempt')), 'lock is recorded once a submission happened');
   await humanPage.close();
 
-  // 2) Closing the form supervisedBefore submitting sends nothing and leaves no lock, so it can be prepared again.
+  // 2) Closing the form before submitting sends nothing and leaves no lock, so it can be prepared again.
   const cancelDir = mkdtempSync(join(dir, 'supervised-'));
   const cancelPage = await ctx.newPage();
   const cancelReq = { ...req, id: randomUUID(), url: direct[1] };
@@ -518,7 +518,7 @@ try {
   await cancelPage.close();
   const closed = await cancelRun;
   assert.equal(closed.result, 'blocked');
-  assert.match(closed.message, /closed supervisedBefore you submitted/);
+  assert.match(closed.message, /closed before you submitted/);
   assert.equal(directSends, supervisedBefore + 1, 'closing the form sent nothing');
   assert.ok(!readdirSync(cancelDir).some((name) => name.endsWith('.attempt')), 'no lock after a cancelled preparation');
 
