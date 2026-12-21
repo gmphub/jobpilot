@@ -4,7 +4,7 @@ export type BatchEligibilityKey = 'location' | 'workAuthorization' | 'sponsorshi
 export interface BatchAnswer { question: string; answer: string; source: BatchAnswerSource; confidence: 'high' | 'medium' | 'low'; }
 export interface BatchEligibilityDecision { key: BatchEligibilityKey; value: string; source: 'owner-profile' | 'owner-entered' | 'employer-posting'; confirmed: boolean; }
 export interface BatchManifestItem {
-  jobId: string; employer: string; title: string; sourceUrl: string; employerUrl: string;
+  jobId: string; draftId: string; employer: string; title: string; sourceUrl: string; employerUrl: string;
   /** True only after the direct employer ATS destination has been verified, not copied from the source listing. */
   employerUrlVerified: boolean;
   cvAssetId: string; cvFileName?: string; cvSha256: string; tailoredCvSha256?: string;
@@ -48,7 +48,7 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
   if (!Array.isArray(manifest.items) || !manifest.items.length) errors.push('The batch must contain at least one application.');
   const seen = new Set<string>();
   for (const item of manifest.items ?? []) {
-    if (!clean(item.jobId)) errors.push('Every application needs a stable job ID.');
+    if (!clean(item.jobId) || !clean(item.draftId)) errors.push('Every application needs stable job and draft IDs.');
     if (seen.has(item.jobId)) errors.push(`Duplicate job ID: ${item.jobId}`);
     seen.add(item.jobId);
     if (!clean(item.employer) || !clean(item.title)) errors.push(`Application ${item.jobId} is missing employer or title.`);
