@@ -55,16 +55,15 @@ export async function fillAshbyForm(
       const optionLabel = e.labels ? Array.from(e.labels).map((x) => x.textContent || '').join(' ') : '';
       const group = e.closest('fieldset, [role="group"], [data-testid*="question"], [class*="Field-module"], [class*="field-container"]');
       const legend = group?.querySelector('legend, [data-testid*="question-title"], [class*="question-title"]')?.textContent || '';
-      const parent = group?.textContent || '';
-      // Native Ashby fields often expose their question only through an associated <label>.
-      // Keep that label in the question text, with name/id as reliable fallbacks.
-      const text = [labelled, byId, optionLabel, legend, parent, e.name, e.id]
-        .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+      // Keep question labels separate from help text, option labels and the whole parent
+      // container. Exact answer matching must not compare a question with its answer options.
+      const text = [labelled, ...ids.map((id) => document.getElementById(id)?.textContent || ''), legend, optionLabel, e.name, e.id]
+        .map((value) => value.replace(/\s+/g, ' ').trim()).filter(Boolean);
       return { type: e.type || e.tagName.toLowerCase(), name: e.name || '', id: e.id || '', text, optionText: optionLabel.replace(/\s+/g, ' ').trim() };
     });
     // Some ATS forms (and our Ashby fixture) render an email input without an associated
     // label, name or id. Preserve its semantic type so the identity mapper still fills it.
-    const q = meta.text || meta.name || meta.id || meta.type;
+    const q = meta.text.find((candidate: string) => candidate.trim()) || meta.name || meta.id || meta.type;
     const qn = norm(q);
     if (!qn || /resume|curriculum vitae|cv upload|cover letter/.test(qn)) continue;
     let value: string | undefined;
