@@ -5,6 +5,8 @@ import type { ProfessionalContext } from '../src/lib/selectedSubmission';
 export interface ExplicitFormAnswer {
   question: string;
   answer: string;
+  source?: 'profile' | 'cv' | 'user-entered' | 'generated' | 'jobpilot-generated';
+  confidence?: 'high' | 'medium' | 'low';
 }
 
 const normalize = (text: string) =>
@@ -101,7 +103,7 @@ const ownerDecisionQuestion =
 
 export interface ContextualProfessionalAnswer {
   answer: string;
-  source: 'cv' | 'profile' | 'generated';
+  source: 'cv' | 'profile' | 'jobpilot-generated';
   confidence: 'high' | 'medium';
 }
 
@@ -133,7 +135,7 @@ export function contextualProfessionalAnswer(
     const evidence = skills.length ? ` My relevant strengths include ${skills.slice(0, 4).join(', ')}.` : '';
     return {
       answer: `I am interested in the ${role} opportunity at ${company} because it aligns with my experience in education, information design and creating clear, useful learning experiences. I enjoy turning complex information into practical experiences that help people make progress, and I bring a structured, learner-centred approach that I refine through feedback.${evidence}`,
-      source: 'generated',
+      source: 'jobpilot-generated',
       confidence: 'medium'
     };
   }
@@ -228,10 +230,10 @@ export function contextualProfessionalAnswer(
 export async function fillContextualProfessionalAnswers(
   scope: Locator,
   context: ProfessionalContext
-): Promise<{ question: string; source: ContextualProfessionalAnswer['source'] }[]> {
+): Promise<{ question: string; source: ContextualProfessionalAnswer['source']; confidence: ContextualProfessionalAnswer['confidence'] }[]> {
   const fields = scope.locator('textarea:visible');
   const count = await fields.count().catch(() => 0);
-  const filled: { question: string; source: ContextualProfessionalAnswer['source'] }[] = [];
+  const filled: { question: string; source: ContextualProfessionalAnswer['source']; confidence: ContextualProfessionalAnswer['confidence'] }[] = [];
   for (let index = 0; index < count; index += 1) {
     const field = fields.nth(index);
     if (!(await field.isEnabled().catch(() => false))) continue;
@@ -253,7 +255,7 @@ export async function fillContextualProfessionalAnswers(
     if (!result) continue;
     await field.fill(result.answer).catch(() => {});
     if ((await field.inputValue().catch(() => '')).trim() === result.answer) {
-      filled.push({ question: label, source: result.source });
+      filled.push({ question: label, source: result.source, confidence: result.confidence });
     }
   }
   return filled;
