@@ -682,7 +682,7 @@ const batchManifest = {
   }]
 };
 const batchRecord: StoredApplicationBatch = {
-  id: 'batch-1', manifest: batchManifest, manifestSha256: 'c'.repeat(64),
+  id: 'batch-1', manifest: batchManifest, manifestSha256: 'c'.repeat(64), itemDigests: {},
   state: 'draft', execution: {}, createdAt: older, updatedAt: older
 };
 const remoteBatch = { ...batchRecord, state: 'approved' as const, updatedAt: newer, approval: { manifestSha256: 'c'.repeat(64), ownerId: 'owner-1', approvedAt: newer } };
