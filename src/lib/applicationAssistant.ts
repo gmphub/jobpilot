@@ -376,6 +376,7 @@ export function profileForApplication(cvProfile: Profile | undefined, workspaceP
     location: identity('location', workspaceProfile.location, cvProfile?.location),
     linkedin: identity('linkedin', workspaceProfile.linkedin, cvProfile?.linkedin),
     portfolio: identity('portfolio', workspaceProfile.portfolio, cvProfile?.portfolio),
+    timezone: workspaceProfile.timezone?.trim() || cvProfile?.timezone || '',
     summary: cvProfile?.summary?.trim() || workspaceProfile.summary,
     skills: list(cvProfile?.skills, workspaceProfile.skills),
     tools: list(cvProfile?.tools, workspaceProfile.tools),
