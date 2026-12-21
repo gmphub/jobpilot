@@ -250,7 +250,7 @@ const largeScore = {
   verdict: 'Strong match'
 };
 
-const feedFields = ['active', 'applyUrl', 'company', 'fetchedAt', 'id', 'location', 'manualImportAt', 'remoteScope', 'source', 'status', 'title', 'url', 'userStateUpdatedAt'];
+const feedFields = ['active', 'applyUrl', 'company', 'externalId', 'fetchedAt', 'id', 'location', 'manualImportAt', 'remoteScope', 'source', 'status', 'title', 'url', 'userStateUpdatedAt'];
 
 const newJob = job({
   id: 'board:new',
@@ -275,6 +275,13 @@ const pipelineJob = job({
 });
 const dismissedJob = job({ ...newJob, id: 'board:dismissed', status: 'dismissed', title: 'Old role', company: 'Old co' });
 
+// A draft can exist before a job enters the pipeline. A fresh client needs its exact CV.
+const linkedFeedJob = { ...newJob, applicationDraftId: 'draft:custom', selectedCvId: 'cv:custom' };
+const [linkedCopy] = leanJobsForSync([linkedFeedJob]);
+assert.equal(linkedCopy.externalId, newJob.externalId);
+assert.equal(linkedCopy.applicationDraftId, linkedFeedJob.applicationDraftId);
+assert.equal(linkedCopy.selectedCvId, linkedFeedJob.selectedCvId);
+
 const projected = leanJobsForSync([newJob, pipelineJob, dismissedJob], []);
 const [leanNew, leanPipeline, leanDismissed] = projected;
 
@@ -285,7 +292,7 @@ assert.equal(leanNew.company, newJob.company);
 assert.equal(leanNew.url, newJob.url);
 assert.equal(leanNew.status, 'new');
 assert.equal(leanNew.userStateUpdatedAt, newJob.userStateUpdatedAt);
-for (const field of ['notes', 'research', 'coverLetter', 'contacts', 'timeline', 'score', 'tags', 'description', 'externalId', 'remoteEvidence'] as const) {
+for (const field of ['notes', 'research', 'coverLetter', 'contacts', 'timeline', 'score', 'tags', 'description', 'remoteEvidence'] as const) {
   assert.equal((leanNew as Record<string, unknown>)[field], undefined, `non-application job drops ${field}`);
 }
 assert.equal(newJob.notes, 'unfinished thought', 'sync projection must not mutate local data');
