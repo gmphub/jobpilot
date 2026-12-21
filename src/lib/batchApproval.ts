@@ -1,3 +1,4 @@
+import { posting } from './posting';
 export type BatchAnswerSource = 'profile' | 'cv' | 'user-entered' | 'generated' | 'jobpilot-generated' | 'linkedin' | 'website';
 export type BatchEligibilityKey = 'location' | 'workAuthorization' | 'sponsorship' | 'salary' | 'availability' | 'consent' | 'other';
 export interface BatchAnswer { question: string; answer: string; source: BatchAnswerSource; confidence: 'high' | 'medium' | 'low'; }
@@ -40,6 +41,9 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
     if (!clean(item.employer) || !clean(item.title)) errors.push(`Application ${item.jobId} is missing employer or title.`);
     if (!HTTPS.test(item.sourceUrl) || !HTTPS.test(item.employerUrl)) errors.push(`Application ${item.jobId} needs HTTPS source and employer URLs.`);
     if (item.eligible && !item.employerUrlVerified) errors.push(`Application ${item.jobId} cannot be eligible without a verified direct employer ATS destination.`);
+    const employerTarget = posting(item.employerUrl);
+    if (item.eligible && (!employerTarget || employerTarget.site === 'wwr')) errors.push(`Application ${item.jobId} does not have a supported direct employer ATS destination.`);
+    if (item.eligible && item.sourceUrl.trim() === item.employerUrl.trim() && employerTarget?.site !== 'linkedin') errors.push(`Application ${item.jobId} cannot use its source listing URL as the employer destination.`);
     if (!clean(item.cvAssetId) || !SHA256.test(item.cvSha256) || !SHA256.test(item.coverLetterSha256)) errors.push(`Application ${item.jobId} needs byte-verified CV and cover letter hashes.`);
     if (item.tailoredCvSha256 && !SHA256.test(item.tailoredCvSha256)) errors.push(`Application ${item.jobId} has an invalid tailored CV hash.`);
     const keys = item.eligibility.map((d) => d.key);
@@ -75,5 +79,6 @@ export async function eligibleApprovedItems(manifest: BatchManifest, approval: B
   if (!await verifyBatchApproval(manifest, approval, ownerId)) return [];
   return manifest.items.filter((item) => item.eligible && item.blockers.length === 0 && item.employerUrlVerified && item.answersComplete &&
     REQUIRED_ELIGIBILITY.every((key) => item.eligibility.some((d) => d.key === key && d.confirmed && clean(d.value))) &&
+    !!posting(item.employerUrl) && posting(item.employerUrl)?.site !== 'wwr' &&
     HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256));
 }
