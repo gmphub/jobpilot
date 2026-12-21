@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-21T07:18:07.003Z",
-  "count": 25,
+  "generatedAt": "2026-12-21T08:32:09.240Z",
+  "count": 24,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -16,7 +16,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 5
+      "count": 4
     },
     {
       "name": "Remote OK",
@@ -439,36 +439,6 @@
       "missingKeywords": []
     },
     {
-      "id": "jobicy:168876",
-      "source": "Jobicy",
-      "title": "Head of Partner Enablement",
-      "company": "Latent",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/168876-head-of-partner-enablement",
-      "postedAt": "2026-12-14T08:25:09+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "About Latent \n\n Latent is the enterprise pharmacy intelligence platform, powered by a clinical agentic engine, that enables health systems to grow their pharmacy operations and serve more patients. One engine works across the pharmacy journey to identify patients who qualify for care, improve medication access, capture eligible prescriptions and support patients throughout treatment.\n\n Latent’s platform enables more than 60+ leading health systems that collectively serve an estimated 70 million people. Founded by Sri Somasundaram and Rishabh Jain, Latent has raised $80 million from Transformation Capital, Spark Capital, Conviction, General Catalyst, Y Combinator, and others.\n\n The Role \n\n The Head of Partner Enablement will own and scale Latent's training and enablement function, evolving it from a single trainer role into a world-class program that supports our expanding partner and health system network. This leader will build and manage a team of trainers, design a scalable enablement infrastructure (including an LLM-powered training portal, self-serve customer materials, and role-based curricula), and ensure every clinician, pharmacist, and operational user can adopt Latent quickly and confidently. This role sits at the intersection of Product, Implementation, Account Management, Sales/Partnerships, and Clinical, and reports into SVP of Partner Experience.\n\n What You'll Do \n\n \n• \n Define the enablement strategy and 12-month roadmap, prioritizing the workflows and partner segments where training moves the needle most.\n\n• \n Hire, coach, and develop a team of trainers, setting clear role definitions, playbooks, and quality standards.\n\n• \n Establish the metrics that matter, including time-to-value, proficiency scores, and adoption, and report on them to leadership.\n\n• \n Launch the first version of a self-serve training resource for at least one customer segment, then expand it based on usage and feedback.\n\n• \n Embed with Product to ensure training content, release notes, and materials are ready before new features ship.\n\n• \n Work with Implementation and Account Management to build enablement into every partner's onboarding and expansion journey.\n\n• \n Collaborate with Clinical leaders to make sure training reflects real clinical and pharmacy workflows and earns credibility with end users.\n\n• \n Support Sales and Partnerships by contributing enablement plans to deals and showing prospective partners how they'll get their teams up to speed.\n\n• \n Create feedback loops from trainers and end users back to Product and Partner Experience to surface friction points early.\n\n• \n Build the business case for enablement investment, demonstrating its impact on retention, expansion, and partner satisfaction.\n\n \n What You Bring (Qualifications & Skills) \n\n \n• \n 7+ years in customer enablement, training, or L&D within SaaS, healthcare technology, digital health, or clinical operations, including experience managing or leading a team of trainers\n\n• \n Track record of building a training/enablement function from the ground up, not just running an existing one\n\n• \n Experience designing scalable training infrastructure, such as learning portals, LMS platforms, or AI/LLM-powered enablement tools\n\n• \n Strong instructional design and curriculum development expertise across live, virtual, and asynchronous formats (decks, quick-start guides, videos, e-learning modules, job aids)\n\n• \n Experience training clinicians, pharmacists, or healthcare operational users not required but strongly preferred",
-      "remoteScope": "country",
-      "remoteEvidence": "Location outside Europe: USA.",
-      "score": 77,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Curriculum design",
-        "LMS",
-        "AI-assisted learning",
-        "Onboarding",
-        "Customer education",
-        "training",
-        "customer",
-        "design"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "jobicy:163384",
       "source": "Jobicy",
       "title": "Instructional Designer I",
@@ -548,7 +518,7 @@
         "engineer",
         "digital nomad"
       ],
-      "description": "About us\nNinjaOne unifies IT to simplify work for nearly 40,000 customers in 140+ countries\n\nThe NinjaOne Unified IT Operations Platform delivers endpoint management, autonomous patching, backup, and remote access in a single console to improve efficiency, increase resilience, and reduce spend. By automating IT and managing all endpoints, organizations give employees a great technology experience at work.\n\nNinjaOne is obsessed with customer success and has retained a 98% customer satisfaction score for more than 5 years.\n\nAbout the Role\n\nIn this role, you will help design, build, and run a shared AI platform, so engineering teams can spend their time building useful AI workflows instead of rebuilding the same foundations. You will play a critical role in improving delivery speed, release quality, and trust in AI-assisted engineering across NinjaOne. We track progress through usage, cost, and quality measures, including a weekly scorecard of pull requests opened by AI agents.\nLocation - We are flexible on remote working from home if you are located in the USA and reside in one of the following states: CA, CO, CT, FL, GA, *IL, KS, MA, MD, ME, NJ, NC, NY, OH, OR, TN, TX, VA, and WA. We have physical offices in Austin, TX and Tampa, FL if you prefer a hybrid option.\n**Onsite interviews may be required for this role.\n\nWhat you'll do\n- Shared AI runtime and foundations: The skills, rules, tools, and MCP servers every repo uses, plus RAG and retrieval pipelines. You'll also own context-window management (truncation, summarization, and handing state off to disk between steps), so agents stay accurate and don't suffer from context rot or tool overload.\n- Development sandboxes: Isolated, short-lived environments where agents can do real work without putting anything else at risk.\n- Safety by design: Isolation, cost limits, controlled network access, secrets protection, and defenses against malicious input such as prompt injection. These are built in from the start, not added later.\n- Measurement, evals, and trust: Usage and cost telemetry, a weekly scorecard of pull requests opened by AI agents, and an eval platform that shows whether agent outcomes can be trusted.\n- Support for internal teams: SDKs, APIs, CLIs, templates, and documentation, plus an onboarding kit and a clear contribution path, so teams can ship quickly and safely.\n- Contribution model: Review changes from engineers across NinjaOne who extend the platform, coach them on the platform's patterns, and set clear standards so it stays reliable as more teams build on it.\n- Running what you build: Monitor the platform, respond when it breaks, and keep it dependable for the teams that rely on it.\n- Design and decision-making: Write clear design documents and arch\n\nPlease mention the word **SPOTLESS** and tag RMy40Mi4xNTcuOTE= when applying to show you read the job post completely (#RMy40Mi4xNTcuOTE=). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
+      "description": "About us\nNinjaOne unifies IT to simplify work for nearly 40,000 customers in 140+ countries\n\nThe NinjaOne Unified IT Operations Platform delivers endpoint management, autonomous patching, backup, and remote access in a single console to improve efficiency, increase resilience, and reduce spend. By automating IT and managing all endpoints, organizations give employees a great technology experience at work.\n\nNinjaOne is obsessed with customer success and has retained a 98% customer satisfaction score for more than 5 years.\n\nAbout the Role\n\nIn this role, you will help design, build, and run a shared AI platform, so engineering teams can spend their time building useful AI workflows instead of rebuilding the same foundations. You will play a critical role in improving delivery speed, release quality, and trust in AI-assisted engineering across NinjaOne. We track progress through usage, cost, and quality measures, including a weekly scorecard of pull requests opened by AI agents.\nLocation - We are flexible on remote working from home if you are located in the USA and reside in one of the following states: CA, CO, CT, FL, GA, *IL, KS, MA, MD, ME, NJ, NC, NY, OH, OR, TN, TX, VA, and WA. We have physical offices in Austin, TX and Tampa, FL if you prefer a hybrid option.\n**Onsite interviews may be required for this role.\n\nWhat you'll do\n- Shared AI runtime and foundations: The skills, rules, tools, and MCP servers every repo uses, plus RAG and retrieval pipelines. You'll also own context-window management (truncation, summarization, and handing state off to disk between steps), so agents stay accurate and don't suffer from context rot or tool overload.\n- Development sandboxes: Isolated, short-lived environments where agents can do real work without putting anything else at risk.\n- Safety by design: Isolation, cost limits, controlled network access, secrets protection, and defenses against malicious input such as prompt injection. These are built in from the start, not added later.\n- Measurement, evals, and trust: Usage and cost telemetry, a weekly scorecard of pull requests opened by AI agents, and an eval platform that shows whether agent outcomes can be trusted.\n- Support for internal teams: SDKs, APIs, CLIs, templates, and documentation, plus an onboarding kit and a clear contribution path, so teams can ship quickly and safely.\n- Contribution model: Review changes from engineers across NinjaOne who extend the platform, coach them on the platform's patterns, and set clear standards so it stays reliable as more teams build on it.\n- Running what you build: Monitor the platform, respond when it breaks, and keep it dependable for the teams that rely on it.\n- Design and decision-making: Write clear design documents and arch\n\nPlease mention the word **SPOTLESS** and tag RMjAuODEuMTgzLjM1 when applying to show you read the job post completely (#RMjAuODEuMTgzLjM1). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.",
       "remoteScope": "onsite",
       "remoteEvidence": "Hybrid",
       "score": 66,
