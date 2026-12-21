@@ -126,6 +126,7 @@ export function Settings() {
                 value={settings.minScore}
                 onChange={(event) => updateSettings({ minScore: Number(event.target.value) })}
               />
+              <p className="hint">0 shows every eligible role. Increase this only when you deliberately want to hide lower-scoring matches.</p>
             </div>
             <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
               <span>Show roles whose remote scope is unclear</span>
