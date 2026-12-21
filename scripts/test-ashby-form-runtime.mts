@@ -57,7 +57,7 @@ try {
     page,
     {
       name: 'Test Person',
-      email: 'test@fixturelabs.org',
+      email: 'person@fixturelabs.org',
       phone: '+39 333 123 4567',
       location: 'Italy',
       linkedin: 'https://www.linkedin.com/in/test',
@@ -75,7 +75,7 @@ try {
     }
   );
 
-  assert.equal(await page.locator('input[type=email]').inputValue(), 'test@fixturelabs.org');
+  assert.equal(await page.locator('input[type=email]').inputValue(), 'person@fixturelabs.org');
   assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Test');
   assert.equal(await page.locator('input[name=lastName]').inputValue(), 'Person');
   assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 123 4567');
