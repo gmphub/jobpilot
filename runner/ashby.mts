@@ -67,7 +67,7 @@ export async function fillAshbyForm(
     else if (/country of residence|current country|^country$/.test(qn)) value = identity.country;
     else if (meta.type === 'tel' || /phone number|mobile|telephone/.test(qn)) value = identity.phone;
     else if (/phone country|country code|calling code|dial code/.test(qn)) {
-      const dialCode = identity.phone?.match(/^\\s*(\\+\\d{1,4})/)?.[1];
+      const dialCode = identity.phone?.match(/^\s*(\+\d{1,4})/)?.[1];
       value = dialCode;
     }
     else if (/linkedin/.test(qn)) value = identity.linkedin;
@@ -88,7 +88,7 @@ export async function fillAshbyForm(
           continue;
         }
         const options = await control.locator('option').allTextContents();
-        const match = options.filter((x) => norm(x) === norm(value!) || (/^\\+\\d/.test(value!) && x.includes(value!)));
+        const match = options.filter((x) => norm(x) === norm(value!) || (/^\+\d/.test(value!) && x.includes(value!)));
         if (match.length === 1) {
           await control.selectOption({ label: match[0] });
           result.filled.push(q);
@@ -131,7 +131,7 @@ export async function fillAshbyForm(
           const matching: number[] = [];
           for (let oi = 0; oi < optionCount; oi++) {
             const optionText = await options.nth(oi).innerText().catch(() => '');
-            if (norm(optionText) === norm(value) || (/^\\+\\d/.test(value) && optionText.includes(value))) matching.push(oi);
+            if (norm(optionText) === norm(value) || (/^\+\d/.test(value) && optionText.includes(value))) matching.push(oi);
           }
           if (matching.length === 1) {
             await options.nth(matching[0]).click();
