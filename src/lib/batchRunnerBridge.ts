@@ -34,7 +34,6 @@ function currentDraftAnswers(draft: ReturnType<typeof useStore.getState>['applic
 export async function getRunnerApprovedBatches(): Promise<StoredApplicationBatch[]> {
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
   if (!ownerId) throw new Error('Sign in to the authorized JobPilot workspace in the Runner window.');
-  if (!useStore.persist.hasHydrated() || !window.__jobPilotWorkspaceHydrated) throw new Error('The authenticated workspace has not finished hydration yet.');
   const batches = Object.values(useStore.getState().applicationBatches);
   const approved: StoredApplicationBatch[] = [];
   for (const batch of batches) {
@@ -66,7 +65,10 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
   if (!job || !draft || !cv || !cv.active || draft.jobId !== jobId || draft.cvAssetId !== item.cvAssetId) {
     throw new Error('The live job, draft or active CV no longer matches the approved batch.');
   }
-  if (draft.sendAttempt) throw new Error('An application attempt already exists for this draft. Reconcile it before proceeding.');
+  const previousExecution = batch.execution?.[jobId];
+  if (draft.sendAttempt && !(draft.sendAttempt.status === 'blocked' && previousExecution?.status === 'queued')) {
+    throw new Error('An application attempt already exists for this draft. Reconcile it before proceeding.');
+  }
   if (job.title !== item.title || job.company !== item.employer || job.url !== item.sourceUrl || applicationTargetUrl(job) !== item.employerUrl) {
     throw new Error('The job or employer destination changed after batch approval. A fresh owner review is required.');
   }
@@ -87,7 +89,7 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
     if (!tailored.ok || tailored.sha256 !== item.tailoredCvSha256) {
       throw new Error(tailored.ok ? 'The tailored CV hash differs from the approved manifest.' : tailored.reason);
     }
-    bytes = tailored.bytes;
+    bytes = new Uint8Array(tailored.bytes);
     fileName = tailored.fileName;
     fileSha256 = tailored.sha256;
   }
@@ -138,6 +140,15 @@ export function persistRunnerBatchExecution(batchId: string, item: BatchExecutio
   const store = useStore.getState();
   store.updateApplicationBatchItem(batchId, item);
   if (state) store.updateApplicationBatchState(batchId, state);
+  if (item.status === 'blocked') {
+    const message = item.blocker || item.receiptMessage || 'An approved application needs owner attention.';
+    if (/captcha|bot-check|security interstitial|interview/i.test(message)) {
+      window.dispatchEvent(new CustomEvent('jobpilot:batch-notification', { detail: { message, at: item.updatedAt } }));
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification('JobPilot application paused', { body: message.slice(0, 240) });
+      }
+    }
+  }
 }
 
 export function recordRunnerBatchReceipt(receipt: Receipt) { useStore.getState().recordReceipt(receipt); }

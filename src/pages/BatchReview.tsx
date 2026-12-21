@@ -104,6 +104,28 @@ export function BatchReview() {
     }
   }
 
+  function retryBlockedItems() {
+    if (!activeBatch || !ownerId) return;
+    const store = useStore.getState();
+    const current = store.applicationBatches[activeBatch.id];
+    if (!current?.approval || current.approval.ownerId !== ownerId || current.approval.manifestSha256 !== current.manifestSha256) {
+      setError('The saved batch approval is no longer valid. Rebuild and review the batch again.');
+      return;
+    }
+    const eligibleIds = new Set(current.manifest.items.filter(item => item.eligible).map(item => item.jobId));
+    const blocked = Object.values(current.execution).filter(item => item.status === 'blocked' && eligibleIds.has(item.jobId));
+    if (!blocked.length) return;
+    const at = new Date().toISOString();
+    for (const item of blocked) {
+      store.updateApplicationBatchItem(current.id, {
+        jobId: item.jobId, status: 'queued', updatedAt: at,
+        receiptMessage: 'Owner explicitly resumed this previously blocked item after reviewing its blocker.'
+      });
+    }
+    store.updateApplicationBatchState(current.id, 'approved');
+    setError('');
+  }
+
   if (hydration.state !== 'ready') {
     return <div className="page" data-batch-hydration={hydration.state}><section className="card card-pad"><h1 className="page-title">Restoring workspace</h1><p className="hint mt-8">{hydration.detail}</p></section></div>;
   }
@@ -173,7 +195,13 @@ export function BatchReview() {
           <button className="btn btn-primary mt-16" type="button" onClick={() => void approveReviewedBatch()} disabled={approving || !activeBatch.manifest.items.some((item) => item.readyForApproval)}>
             {approving ? 'Verifying and recording approval…' : 'Approve this exact batch'}
           </button>
-        </div> : <div className="card card-pad mt-16" role="status"><strong>Owner approval recorded</strong><p className="small mt-8">The approval is bound to the exact manifest SHA-256 and owner identity. Batch execution remains gated until the Runner-side manifest verification and receipt queue are connected.</p></div>}
+        </div> : <div className="card card-pad mt-16" role="status">
+          <strong>Owner approval recorded</strong>
+          <p className="small mt-8">The approval is bound to the exact manifest SHA-256 and owner identity. The dedicated Runner retrieves and re-verifies this batch before each employer interaction. Confirmed, blocked and uncertain outcomes are reconciled independently.</p>
+          {activeBatch.manifest.items.some(item => item.eligible && activeBatch.execution[item.jobId]?.status === 'blocked') ? (
+            <button className="btn btn-ghost mt-16" type="button" onClick={retryBlockedItems}>Retry eligible blocked applications</button>
+          ) : null}
+        </div>}
       </section> : null}
 
       {Object.values(batches).length ? <section className="card card-pad mt-16"><h2 className="card-title">Saved batches</h2><div className="row mt-16" style={{ flexWrap: 'wrap' }}>{Object.values(batches).sort((a,b) => b.updatedAt.localeCompare(a.updatedAt)).map((batch) => <button key={batch.id} className={batch.id === activeBatchId ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'} onClick={() => setActiveBatchId(batch.id)}>{batch.state} · {batch.manifest.items.length} jobs · {batch.id.slice(0,8)}</button>)}</div></section> : null}

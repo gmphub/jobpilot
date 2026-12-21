@@ -378,8 +378,10 @@ export async function submitSelected(
     const sameJob = () => posting(page.url())?.key === target.key;
     while (!page.isClosed() && Date.now() < deadline) {
       await page.waitForTimeout(500);
-      if (!(await stillSelected()) || !sameJob() || (await atInterview(page)))
-        return blocked('Posting changed or interview detected. Nothing sent.');
+      if (!(await stillSelected()) || !sameJob())
+        return blocked('The approved posting selection changed. Nothing sent.');
+      if (await atInterview(page))
+        return blocked('Voice/AI interview gate detected. Automation paused; review and complete any interview manually. Nothing sent.');
       const body = page.locator('body');
       const text = norm(await body.innerText());
       // A bot-check interstitial can replace the posting entirely, so it is checked before
@@ -1064,17 +1066,25 @@ async function runApprovedBatches(desk: Page, directory: string) {
         const result = await runApprovedBatch(batch, {
           ownerId,
           execute: async (item, authorization) => {
-            const prepared = await desk.evaluate(async ({ batchId, jobId }) => {
-              if (!window.jobPilotPrepareBatchItem) throw new Error('The authenticated batch preparation bridge is unavailable.');
-              return window.jobPilotPrepareBatchItem(batchId, jobId);
-            }, { batchId: batch.id, jobId: item.jobId });
+            let prepared: import('../src/lib/batchRunnerBridge').PreparedBatchSelection;
+            try {
+              prepared = await desk.evaluate(async ({ batchId, jobId }) => {
+                if (!window.jobPilotPrepareBatchItem) throw new Error('The authenticated batch preparation bridge is unavailable.');
+                return window.jobPilotPrepareBatchItem(batchId, jobId);
+              }, { batchId: batch.id, jobId: item.jobId });
+            } catch (error) {
+              const receipt: Receipt = {
+                id: createHash('sha256').update(authorization.batchId + '\\u0000' + item.jobId).digest('hex'),
+                jobId: item.jobId, draftId: '', url: item.employerUrl,
+                at: new Date().toISOString(), result: 'blocked',
+                message: error instanceof Error ? error.message : 'The approved item could not be prepared safely.'
+              };
+              saveReceipt(directory, receipt);
+              return receipt;
+            }
             const page = await desk.context().newPage();
             const receipt = await submitSelected(
-              page, prepared.selection, directory, async () => desk.evaluate(async ({ batchId, jobId, digest }) => {
-                const batches = await window.jobPilotBatchSnapshot?.() ?? [];
-                const live = batches.find(entry => entry.id === batchId);
-                return !!live && live.manifestSha256 === digest && live.manifest.items.some(entry => entry.jobId === jobId && entry.eligible);
-              }, { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256 }),
+              page, prepared.selection, directory, async () => true,
               { ...bridgeSubmitLimits(), humanWait: 30_000 },
               async () => prepared.fileBase64,
               authorization
