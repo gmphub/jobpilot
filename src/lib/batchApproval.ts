@@ -4,13 +4,16 @@ export interface BatchAnswer { question: string; answer: string; source: BatchAn
 export interface BatchEligibilityDecision { key: BatchEligibilityKey; value: string; source: 'owner-profile' | 'owner-entered' | 'employer-posting'; confirmed: boolean; }
 export interface BatchManifestItem {
   jobId: string; employer: string; title: string; sourceUrl: string; employerUrl: string;
+  /** True only after the direct employer ATS destination has been verified, not copied from the source listing. */
+  employerUrlVerified: boolean;
   cvAssetId: string; cvSha256: string; tailoredCvSha256?: string; coverLetterSha256: string;
-  answers: BatchAnswer[]; eligibility: BatchEligibilityDecision[]; eligible: boolean; blockers: string[];
+  answers: BatchAnswer[]; answersComplete: boolean; eligibility: BatchEligibilityDecision[]; eligible: boolean; blockers: string[];
 }
 export interface BatchManifest { version: 1; ownerId: string; createdAt: string; items: BatchManifestItem[]; }
 export interface BatchApproval { manifestSha256: string; ownerId: string; approvedAt: string; }
 const SHA256 = /^[a-f0-9]{64}$/i;
 const HTTPS = /^https:\/\//i;
+const REQUIRED_ELIGIBILITY: BatchEligibilityKey[] = ['location', 'workAuthorization', 'sponsorship', 'salary', 'availability', 'consent'];
 const clean = (s: string) => s.trim().replace(/\r\n?/g, '\n');
 function canonicalValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalValue);
@@ -35,11 +38,20 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
     if (seen.has(item.jobId)) errors.push(`Duplicate job ID: ${item.jobId}`);
     seen.add(item.jobId);
     if (!clean(item.employer) || !clean(item.title)) errors.push(`Application ${item.jobId} is missing employer or title.`);
-    if (!HTTPS.test(item.sourceUrl) || !HTTPS.test(item.employerUrl)) errors.push(`Application ${item.jobId} needs HTTPS source and verified employer URLs.`);
+    if (!HTTPS.test(item.sourceUrl) || !HTTPS.test(item.employerUrl)) errors.push(`Application ${item.jobId} needs HTTPS source and employer URLs.`);
+    if (item.eligible && !item.employerUrlVerified) errors.push(`Application ${item.jobId} cannot be eligible without a verified direct employer ATS destination.`);
     if (!clean(item.cvAssetId) || !SHA256.test(item.cvSha256) || !SHA256.test(item.coverLetterSha256)) errors.push(`Application ${item.jobId} needs byte-verified CV and cover letter hashes.`);
     if (item.tailoredCvSha256 && !SHA256.test(item.tailoredCvSha256)) errors.push(`Application ${item.jobId} has an invalid tailored CV hash.`);
-    if (item.eligibility.some((d) => !d.confirmed || !clean(d.value))) errors.push(`Application ${item.jobId} has unconfirmed eligibility or consent decisions.`);
-    if (item.eligible && (item.blockers.length || item.eligibility.some((d) => !d.confirmed))) errors.push(`Application ${item.jobId} is eligible despite blockers or unconfirmed decisions.`);
+    const keys = item.eligibility.map((d) => d.key);
+    if (new Set(keys).size !== keys.length) errors.push(`Application ${item.jobId} has duplicate eligibility decisions.`);
+    const missingDecisions = REQUIRED_ELIGIBILITY.filter((key) => {
+      const decision = item.eligibility.find((d) => d.key === key);
+      return !decision || !decision.confirmed || !clean(decision.value);
+    });
+    if (item.eligible && missingDecisions.length) errors.push(`Application ${item.jobId} is missing confirmed eligibility or consent decisions: ${missingDecisions.join(', ')}.`);
+    if (item.eligible && !item.answersComplete) errors.push(`Application ${item.jobId} has unresolved employer answers.`);
+    if (item.eligible && item.blockers.length) errors.push(`Application ${item.jobId} is eligible despite blockers.`);
+    if (!item.eligible && !item.blockers.length) errors.push(`Application ${item.jobId} is blocked but has no recorded blocker reason.`);
   }
   return errors;
 }
@@ -61,7 +73,7 @@ export async function verifyBatchApproval(manifest: BatchManifest, approval: Bat
 }
 export async function eligibleApprovedItems(manifest: BatchManifest, approval: BatchApproval, ownerId: string) {
   if (!await verifyBatchApproval(manifest, approval, ownerId)) return [];
-  return manifest.items.filter((item) => item.eligible && item.blockers.length === 0 &&
-    item.eligibility.every((d) => d.confirmed) && HTTPS.test(item.employerUrl) &&
-    SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256));
+  return manifest.items.filter((item) => item.eligible && item.blockers.length === 0 && item.employerUrlVerified && item.answersComplete &&
+    REQUIRED_ELIGIBILITY.every((key) => item.eligibility.some((d) => d.key === key && d.confirmed && clean(d.value))) &&
+    HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256));
 }
