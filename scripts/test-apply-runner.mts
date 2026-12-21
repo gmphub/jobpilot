@@ -49,6 +49,8 @@ assert.equal(fields.lastName, 'Mario');
 assert.equal(fields.email, 'override@x');
 assert.equal(fields.phone, '1');
 assert.equal(fields.portfolio, 'p');
+const fixtureFields = fieldsFromProfile({ name: 'Riley Example', email: 'riley.example@example.com', phone: '+1 555 0199', location: 'Springfield, Example State', linkedin: 'https://www.linkedin.com/in/riley-example' });
+assert.deepEqual(fixtureFields, { name: '', firstName: '', lastName: '', email: '', phone: '', location: '', linkedin: '', portfolio: '' }, 'native runner must never fill synthetic fixture identity values');
 
 assert.equal(toBase64(new Uint8Array([65, 66, 67])), 'QUJD');
 
