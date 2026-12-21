@@ -4,6 +4,7 @@ import { buildBackupPayload, leanJobsForSync, SYNC_DRAFT_BYTE_CAP } from '../src
 import { mergeApplicationDrafts } from '../src/lib/workspaceData.ts';
 import { mergeJobs, mergeSyncPayload } from '../src/lib/firebaseSync.ts';
 import type { CVAsset, InterviewPrep, Job, Profile, ScanReport } from '../src/types/index.ts';
+import type { StoredApplicationBatch } from '../src/lib/batchApproval.ts';
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: 'board:role-1',
@@ -656,7 +657,51 @@ assert.equal(reconciled.preps[prepLocal.jobId].notes, 'local notes', 'firebase: 
 assert.deepEqual(reconciled.preps[prepLocal.jobId].stories, prepLocal.stories, 'firebase: sparse newer prep keeps local stories');
 assert.deepEqual(reconciled.preps[prepLocal.jobId].questionsToAsk, ['remote question'], 'firebase: defined newer prep field wins');
 assert.deepEqual(reconciled.lastScan?.sources, scanLocal.sources, 'firebase: sparse newer scan keeps local sources');
+
 assert.equal(reconciled.lastScan?.fetched, 9, 'firebase: defined newer scan field wins');
+
+// Immutable batch records sync as owner data, and an approval is accepted only
+// when it binds to the exact stored manifest digest and owner identity.
+const batchManifest = {
+  version: 1 as const,
+  ownerId: 'owner-1',
+  createdAt: older,
+  items: [{
+    jobId: 'batch-job-1', employer: 'Example Learning', title: 'Learning Designer',
+    sourceUrl: 'https://jobs.example.test/1', employerUrl: 'https://jobs.lever.co/example/1',
+    employerUrlVerified: true, cvAssetId: 'cv-1', cvSha256: 'a'.repeat(64),
+    coverLetterSha256: 'b'.repeat(64), answers: [{ question: 'Why?', answer: 'Evidence-backed', source: 'cv' as const, confidence: 'high' as const }],
+    answersComplete: true, eligibility: [
+      { key: 'location' as const, value: 'Worldwide remote', source: 'employer-posting' as const, confirmed: true },
+      { key: 'workAuthorization' as const, value: 'Owner confirmed yes', source: 'owner-profile' as const, confirmed: true },
+      { key: 'sponsorship' as const, value: 'No sponsorship required', source: 'owner-profile' as const, confirmed: true },
+      { key: 'salary' as const, value: 'Owner salary decision confirmed', source: 'owner-entered' as const, confirmed: true },
+      { key: 'availability' as const, value: 'Immediate', source: 'owner-profile' as const, confirmed: true },
+      { key: 'consent' as const, value: 'Owner approved exact batch', source: 'owner-entered' as const, confirmed: true }
+    ], eligible: true, readyForApproval: true, blockers: []
+  }]
+};
+const batchRecord: StoredApplicationBatch = {
+  id: 'batch-1', manifest: batchManifest, manifestSha256: 'c'.repeat(64),
+  state: 'draft', execution: {}, createdAt: older, updatedAt: older
+};
+const remoteBatch = { ...batchRecord, state: 'approved' as const, updatedAt: newer, approval: { manifestSha256: 'c'.repeat(64), ownerId: 'owner-1', approvedAt: newer } };
+const firebaseBatchMerge = mergeSyncPayload(
+  { ...buildBackupPayload({ sync: true }), applicationBatches: { 'batch-1': batchRecord } },
+  { applicationBatches: { 'batch-1': remoteBatch } }
+);
+assert.equal(firebaseBatchMerge.applicationBatches['batch-1'].state, 'approved', 'firebase: newer batch execution state wins');
+useStore.getState().resetAll();
+useStore.setState({ applicationBatches: { 'batch-1': batchRecord } });
+useStore.getState().mergeRemoteState({ applicationBatches: { 'batch-1': remoteBatch } });
+assert.equal(useStore.getState().applicationBatches['batch-1'].state, 'approved', 'store: newer batch execution state wins');
+useStore.getState().resetAll();
+useStore.getState().createApplicationBatch(batchRecord);
+assert.equal(useStore.getState().approveApplicationBatch('batch-1', { manifestSha256: 'wrong', ownerId: 'owner-1', approvedAt: newer }), false, 'wrong digest cannot approve a batch');
+assert.equal(useStore.getState().approveApplicationBatch('batch-1', { manifestSha256: 'c'.repeat(64), ownerId: 'other-owner', approvedAt: newer }), false, 'another owner cannot approve a batch');
+assert.equal(useStore.getState().approveApplicationBatch('batch-1', { manifestSha256: 'c'.repeat(64), ownerId: 'owner-1', approvedAt: newer }), true, 'the manifest owner can approve the exact digest');
+assert.equal(useStore.getState().applicationBatches['batch-1'].state, 'approved');
+
 
 // Nested plain objects merge one level deeper in both merge paths: a newer
 // sparse record that defines a nested object keeps the sibling nested fields
