@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { approveBatch, batchManifestSha256, canonicalBatchManifest, eligibleApprovedItems, validateBatchManifest, verifyBatchApproval, type BatchManifest } from '../src/lib/batchApproval.ts';
 const manifest: BatchManifest = {
  version:1, ownerId:'owner-1', createdAt:'2026-12-21T12:00:00.000Z',
  items:[{jobId:'scheduled:linkedin:4504337640',employer:'Example Employer',title:'Learning Experience Designer',
  sourceUrl:'https://www.linkedin.com/jobs/view/4504337640',employerUrl:'https://boards.greenhouse.io/example/jobs/123',employerUrlVerified:true,
- cvAssetId:'cv-lxd',cvSha256:'a'.repeat(64),tailoredCvSha256:'b'.repeat(64),coverLetterSha256:'c'.repeat(64),
+ cvAssetId:'cv-lxd',cvFileName:'CV.pdf',cvSha256:'a'.repeat(64),tailoredCvSha256:'b'.repeat(64),
+ coverLetterText:'A tailored cover letter',coverLetterSha256:createHash('sha256').update('A tailored cover letter').digest('hex'),
+ postingStatus:'active',postingFreshness:'fresh',ownerIdentity:{name:'Owner Name',email:'owner@example.test'},
+ professionalContext:{summary:'Learning designer',skills:['Design'],tools:['Figma'],languages:[],experiences:[],education:[],certifications:[],portfolio:'',linkedin:'',targetRole:'Learning Experience Designer',company:'Example Employer',jobDescription:'Remote role'},
  answers:[{question:'Why this role?',answer:'I design clear learning experiences.',source:'cv',confidence:'high'}],answersComplete:true,
  eligibility:[
   {key:'location',value:'Remote from Italy accepted',source:'employer-posting',confirmed:true},
