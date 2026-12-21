@@ -129,8 +129,9 @@ var country=/^(?:country|country of residence|current country)(?:\s|$)/.test(lab
 if(!phoneCode&&!country)continue;
 var kind=phoneCode?'phone country code':'country';
 out.available.push(kind);
-if((sel.value||'').trim())continue;
 var wanted=phoneCode?((d.fields.phone||'').match(/^\s*(\+\d{1,4})/)||[])[1]:(d.fields.country||'');
+var current=sel.options[sel.selectedIndex];
+if((sel.value||'').trim()&&(!phoneCode||!wanted||((current?.textContent||'').indexOf(wanted)>=0||sel.value===wanted)))continue;
 if(!wanted){out.missing.push(kind);continue;}
 var options=[...sel.options].filter(function(o){return o.value&&!o.disabled;});
 var matches=options.filter(function(o){return phoneCode?o.textContent.indexOf(wanted)>=0||o.value===wanted:(o.textContent||'').trim().toLowerCase()===wanted.toLowerCase()||o.value.toLowerCase()===wanted.toLowerCase();});
