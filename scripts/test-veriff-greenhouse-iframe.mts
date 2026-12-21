@@ -81,7 +81,7 @@ try {
     company: 'Veriff',
     file: 'Veriff-CV.pdf',
     name: 'Verified Candidate',
-    email: 'candidate@fixturelabs.org',
+    email: 'verified.person@fixturelabs.org',
     phone: '+39 333 123 4567',
     location: 'Sample City, Country',
     linkedin: 'https://www.linkedin.com/in/test-candidate',
@@ -103,7 +103,7 @@ try {
   assert.ok(frame, 'the real Greenhouse form iframe was loaded');
   assert.equal(await frame.locator('#first_name').inputValue(), 'Test', 'first name filled in iframe');
   assert.equal(await frame.locator('#last_name').inputValue(), 'Candidate', 'last name filled in iframe');
-  assert.equal(await frame.locator('#email').inputValue(), 'candidate@fixturelabs.org', 'email filled in iframe');
+  assert.equal(await frame.locator('#email').inputValue(), 'verified.person@fixturelabs.org', 'email filled in iframe');
   assert.equal(await frame.locator('#phone').inputValue(), '+39 333 123 4567', 'phone filled in iframe');
   assert.equal(await frame.locator('#location').inputValue(), 'Sample City, Country', 'location filled in iframe');
   assert.equal(await frame.locator('#visa').inputValue(), 'Yes');
