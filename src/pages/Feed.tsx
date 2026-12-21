@@ -43,8 +43,8 @@ export function Feed() {
 
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [scope, setScope] = useState<ScopeFilter>('all');
-  // Use the owner's explicit preference; legacy default 40 is migrated to 0 so
-  // eligible roles are not silently hidden from the Feed on a fresh/restored workspace.
+  // Keep the owner's relevance threshold: the feed should contain only roles
+  // that meet the profile and score preferences.
   const [minScore, setMinScore] = useState(settings.minScore);
   const [source, setSource] = useState(params.get('source') ?? 'all');
   const [sort, setSort] = useState<'score' | 'date'>('score');
@@ -94,9 +94,10 @@ export function Feed() {
     () => availableJobs(jobs, profile, irrelevantFeedback, {
       includeClosed: showClosed,
       includeCountryLimited: showLimited,
-      includeUnknownRemote: settings.includeUnknownRemote
+      includeUnknownRemote: settings.includeUnknownRemote,
+      minScore
     }).length,
-    [jobs, profile, irrelevantFeedback, showClosed, showLimited, settings.includeUnknownRemote]
+    [jobs, profile, irrelevantFeedback, showClosed, showLimited, settings.includeUnknownRemote, minScore]
   );
 
   const filtered = useMemo(() => {
@@ -104,11 +105,11 @@ export function Feed() {
     const list = availableJobs(jobs, profile, irrelevantFeedback, {
       includeClosed: showClosed,
       includeCountryLimited: showLimited,
-      includeUnknownRemote: settings.includeUnknownRemote
+      includeUnknownRemote: settings.includeUnknownRemote,
+      minScore
     }).filter((job) => {
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
-      if ((job.score?.total ?? 0) < minScore) return false;
       if (source !== 'all' && job.source !== source) return false;
       if (seniority.length && !seniority.includes(seniorityCategory(job.title))) return false;
       return true;
@@ -240,7 +241,7 @@ export function Feed() {
       <div className="feed-layout">
         <div>
           <div className="mono mb-16">
-            {workspaceReady ? `${filtered.length} matching · ${eligibleTotal} eligible · score ≥${minScore}%` : 'Restoring your synced workspace…'}
+            {workspaceReady ? `${filtered.length} shown · ${eligibleTotal} match your preferences (score ≥${minScore}%)` : 'Restoring your synced workspace…'}
           </div>
           <div className="row wrap mb-16" style={{ alignItems: 'center', gap: 8 }}>
             <label className="row small">
