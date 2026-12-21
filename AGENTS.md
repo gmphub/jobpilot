@@ -13,6 +13,10 @@ Para auditorias, correções ou deploys envolvendo estado entre navegadores, aut
 
 Não pule a skill porque a mudança parece pequena ou porque testes estáticos já passam. A validação deve incluir runtime real quando o pedido envolver comportamento de sistema, autenticação ou sincronização.
 
+## Execução autônoma é obrigatória (2026-12-21)
+
+Para qualquer tarefa de várias etapas (desenvolvimento, auditorias, correções, acompanhamento de board/issues/PRs do GitHub Project 4), leia e siga `skills/autonomous-execution/SKILL.md` antes de começar. Nunca encerre um turno apenas para dar status ou pedir decisões de rotina: reconstrua o estado atual, avance todo o trabalho alcançável dentro do escopo autorizado, verifique antes de declarar pronto e registre um handoff antes do contexto acabar. Esta preferência não concede autoridade nova — permissões, segurança e restrições do projeto prevalecem. Nunca envie candidatura sem autorização explícita; mantenha a entrevista de voz da Rise adiada até o usuário retomar; preserve o perfil de runner separado e os dados ao vivo do workspace.
+
 ## Verificação visual é obrigatória (2026-12-11)
 
 Nenhuma correção pode ser declarada pronta com base apenas em código, testes ou CI. Antes de dizer "pronto", o agente deve abrir o app publicado em navegador real, executar a ação do usuário e ver o resultado com os próprios olhos — ou dizer explicitamente que a verificação está pendente. Registre no `skills/visual-verify/SKILL.md` ou siga-o em toda tarefa com resultado visível. Nunca chame de sucesso algo que não foi visto funcionando.
