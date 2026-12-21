@@ -267,6 +267,8 @@ export function mergeJobState(local: Job, remote: Job): Job {
   const source = (remote.fetchedAt ?? '') >= (local.fetchedAt ?? '') ? remote : local;
   const user = jobChangedAt(remote) >= jobChangedAt(local) ? remote : local;
   const merged = { ...local };
+  // A compact record from an older client can carry an empty source ID.
+  merged.externalId = source.externalId || local.externalId || remote.externalId || '';
   for (const field of SOURCE_JOB_FIELDS) {
     // Skip undefined/empty so a leaned-down sync payload (descriptions blanked to fit
     // the Firestore document limit) never erases locally held text.

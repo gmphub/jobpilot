@@ -97,6 +97,8 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
     const source = (incoming.fetchedAt ?? '') >= (current.fetchedAt ?? '') ? incoming : current;
     const user = jobChangedAt(incoming) >= jobChangedAt(current) ? incoming : current;
     const merged = { ...current, ...source };
+    // A compact record from an older client can carry an empty source ID.
+    merged.externalId = source.externalId || current.externalId || incoming.externalId || '';
     const mergedRecord = merged as Record<string, unknown>;
     const userRecord = user as unknown as Record<string, unknown>;
     for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
