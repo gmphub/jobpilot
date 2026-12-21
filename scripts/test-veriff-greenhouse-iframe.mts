@@ -80,7 +80,7 @@ try {
     title: 'Senior Director of Product Marketing',
     company: 'Veriff',
     file: 'Veriff-CV.pdf',
-    name: 'Test Candidate',
+    name: 'Verified Candidate',
     email: 'candidate@fixturelabs.org',
     phone: '+39 333 123 4567',
     location: 'Sample City, Country',
