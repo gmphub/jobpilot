@@ -11,7 +11,7 @@ import { atsLabel, detectATSFromPage } from '../src/lib/applicationAssistant';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
-import { fillExplicitLeverAnswers } from './explicitAnswers.mts';
+import { fillContextualProfessionalAnswers, fillExplicitLeverAnswers } from './explicitAnswers.mts';
 import { fillExtras } from './apply.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { fieldsFromProfile } from './input.mts';
@@ -207,9 +207,10 @@ function receiptFor(s: Selection, result: Receipt['result'], message: string): R
 async function fillPreparedAnswers(
   page: Page,
   answers: { question: string; answer: string }[],
-  ats: string
+  ats: string,
+  professionalContext?: Selection['professionalContext']
 ): Promise<{ filled: string[]; unanswered: string[] }> {
-  if (!answers.length) return { filled: [], unanswered: [] };
+  if (!answers.length && !professionalContext) return { filled: [], unanswered: [] };
   const map: Record<string, string> = {};
   for (const item of answers) {
     if (item.question.trim() && item.answer.trim()) map[item.question.trim()] = item.answer.trim();
@@ -219,10 +220,18 @@ async function fillPreparedAnswers(
     : 0;
   const extras = await fillExtras(page, map).catch(() => undefined);
   const widgets = await fillWidgetsWithPlaywright(page, map).catch(() => undefined);
+  const contextual: { question: string; source: string }[] = [];
+  if (professionalContext) {
+    for (const frame of page.frames()) {
+      const result = await fillContextualProfessionalAnswers(frame.locator('body'), professionalContext).catch(() => []);
+      contextual.push(...result);
+    }
+  }
   const filled = [
     ...(exact ? [`Lever exact matches: ${exact}`] : []),
     ...(extras?.filled ?? []).map((item) => `${item.label} → ${item.value}`),
-    ...(widgets?.filled ?? []).map((item) => `${item.label} → ${item.value}`)
+    ...(widgets?.filled ?? []).map((item) => `${item.label} → ${item.value}`),
+    ...contextual.map((item) => `${item.question} → contextual answer (${item.source})`)
   ];
   const unanswered = (extras?.unanswered ?? [])
     .map((item) => item.label)
@@ -527,8 +536,8 @@ export async function submitSelected(
         const count = await fillExplicitLeverAnswers(scope, s.formAnswers);
         if (count) console.log(`JobPilot Lever: filled ${count} explicitly approved application answer(s).`);
       }
-      if (!wwr && s.formAnswers?.length) {
-        const answerPass = await fillPreparedAnswers(page, s.formAnswers, target.site);
+      if (!wwr && (s.formAnswers?.length || s.professionalContext)) {
+        const answerPass = await fillPreparedAnswers(page, s.formAnswers ?? [], target.site, s.professionalContext);
         for (const label of answerPass.unanswered) unansweredQuestions.add(label);
       }
       const submit = scope.getByRole('button', { name: finalLabel }).filter({ visible: true });
