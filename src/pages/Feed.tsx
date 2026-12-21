@@ -10,7 +10,7 @@ import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
-import { eligibilityExplanation, isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob, italyRemoteEligibility } from '../lib/scoring';
+import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import type { Job, NotRelevantReason, RemoteScope } from '../types';
@@ -89,16 +89,10 @@ export function Feed() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = jobs.filter((job) => {
-      if (job.active === false) return false;
-      if (!isItalyEligibleRemote(job)) {
-        const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
-        if (!showLimited || !countryLimited) return false;
-      }
-      if (isExcludedByProfile(job, profile)) return false;
-      if (isExcludedByFeedback(job, irrelevantFeedback)) return false;
-      if (isPipelineJob(job)) return false;
-      if (!showClosed && (job.status === 'dismissed' || job.status === 'rejected')) return false;
+    const list = availableJobs(jobs, profile, irrelevantFeedback, {
+      includeClosed: showClosed,
+      includeCountryLimited: showLimited
+    }).filter((job) => {
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (!settings.includeUnknownRemote && job.remoteScope === 'unknown') return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
