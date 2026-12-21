@@ -48,7 +48,7 @@ assert.ok(
 
 // Approved answer data must travel from the UI through the Runner request contract.
 assert.ok(
-  contract.includes('formAnswers?: { question: string; answer: string }[]'),
+  contract.includes("formAnswers?: { question: string; answer: string; source?: AnswerEvidence['source']; confidence?: AnswerEvidence['confidence'] }[]"),
   'Selection contract carries prepared form answers'
 );
 assert.ok(
