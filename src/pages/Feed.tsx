@@ -91,8 +91,12 @@ export function Feed() {
   );
 
   const eligibleTotal = useMemo(
-    () => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote: settings.includeUnknownRemote }).length,
-    [jobs, profile, irrelevantFeedback, settings.includeUnknownRemote]
+    () => availableJobs(jobs, profile, irrelevantFeedback, {
+      includeClosed: showClosed,
+      includeCountryLimited: showLimited,
+      includeUnknownRemote: settings.includeUnknownRemote
+    }).length,
+    [jobs, profile, irrelevantFeedback, showClosed, showLimited, settings.includeUnknownRemote]
   );
 
   const filtered = useMemo(() => {
