@@ -8,6 +8,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { availableJobs } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
+import { useWorkspaceHydration } from '../lib/workspaceHydration';
 
 export function Dashboard() {
   const jobs = useStore((state) => state.jobs);
@@ -17,6 +18,8 @@ export function Dashboard() {
   const lastScan = useStore((state) => state.lastScan);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const { run, busy } = useScan();
+  const workspaceGate = useWorkspaceHydration(false);
+  const workspaceReady = workspaceGate.state !== 'loading';
 
   const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }), [jobs, profile, irrelevantFeedback, includeUnknownRemote]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
@@ -30,11 +33,13 @@ export function Dashboard() {
     .slice(0, 4);
 
   const today = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  const headline = strong.length
-    ? `${strong.length} role${strong.length === 1 ? '' : 's'} worth your morning.`
-    : open.length
-      ? `${open.length} roles on the desk.`
-      : 'Start with a clean desk.';
+  const headline = !workspaceReady
+    ? 'Restoring your synced workspace…'
+    : strong.length
+      ? `${strong.length} role${strong.length === 1 ? '' : 's'} worth your morning.`
+      : open.length
+        ? `${open.length} roles on the desk.`
+        : 'Start with a clean desk.';
 
   return (
     <div className="page">
@@ -42,7 +47,7 @@ export function Dashboard() {
         <div>
           <div className="eyebrow">{today} · {profile?.location ?? 'Remote'}</div>
           <h1 className="page-title">
-            {strong.length ? (
+            {workspaceReady && strong.length ? (
               <>
                 {strong.length} role{strong.length === 1 ? '' : 's'} worth <em>your morning.</em>
               </>
@@ -67,22 +72,22 @@ export function Dashboard() {
 
       <div className="stat-grid mb-16">
         <div className="stat">
-          <div className="stat-value">{open.length}</div>
+          <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
           <div className="stat-label">Open roles</div>
           <div className="stat-note">{jobs.length - open.length} not on the desk: dismissed, closed or in the pipeline</div>
         </div>
         <div className="stat">
-          <div className="stat-value">{strong.length}</div>
+          <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
           <div className="stat-label">Strong fits</div>
           <div className="stat-note">Score 80 or above</div>
         </div>
         <div className="stat">
-          <div className="stat-value">{pipeline.length}</div>
+          <div className="stat-value">{workspaceReady ? pipeline.length : '—'}</div>
           <div className="stat-label">In pipeline</div>
           <div className="stat-note">{jobs.filter((job) => job.status === 'applied').length} applications sent</div>
         </div>
         <div className="stat">
-          <div className="stat-value">{interviews.length}</div>
+          <div className="stat-value">{workspaceReady ? interviews.length : '—'}</div>
           <div className="stat-label">Interviews</div>
           <div className="stat-note">{jobs.filter((job) => job.status === 'offer').length} offers</div>
         </div>
@@ -95,7 +100,9 @@ export function Dashboard() {
           <span className="section-rule" />
         </div>
 
-        {top.length ? (
+        {!workspaceReady ? (
+          <div className="card card-pad"><p className="hint">{workspaceGate.detail}</p></div>
+        ) : top.length ? (
           <div className="job-list">
             {top.map((job, index) => (
               <JobRow key={job.id} job={job} compact position={index + 1} onNotRelevant={markJobNotRelevant} />
