@@ -36,6 +36,10 @@ function canonicalValue(value: unknown): unknown {
 export function canonicalBatchManifest(manifest: BatchManifest): string {
   return JSON.stringify(canonicalValue(manifest));
 }
+
+export function canonicalBatchManifestItem(item: BatchManifestItem): string {
+  return JSON.stringify(canonicalValue(item));
+}
 export function validateBatchManifest(manifest: BatchManifest): string[] {
   const errors: string[] = [];
   if (manifest.version !== 1) errors.push('Unsupported batch manifest version.');
@@ -73,7 +77,7 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
 }
 export async function batchManifestItemSha256(item: BatchManifestItem): Promise<string> {
   if (!globalThis.crypto?.subtle) throw new Error('Secure SHA-256 is unavailable.');
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonicalValue(item))));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalBatchManifestItem(item)));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
