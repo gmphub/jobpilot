@@ -44,7 +44,7 @@ export interface RunnerLaunchResult {
   handoff?: RunnerHandoffWatch;
 }
 
-export type RunnerHandoffState = 'requested' | 'focus-lost-unverified' | 'acknowledged' | 'unacknowledged';
+export type RunnerHandoffState = 'requested' | 'focus-lost-unverified' | 'runner-started' | 'signin-required' | 'acknowledged' | 'missing-job' | 'error' | 'unacknowledged';
 
 export interface RunnerHandoff {
   jobId: string;
@@ -59,7 +59,7 @@ export interface RunnerHandoff {
 export interface RunnerHandoffWatch {
   /** The record at launch time. */
   handoff: RunnerHandoff;
-  /** Resolves only at a final state: acknowledged or unacknowledged. */
+  /** Resolves at a final state: acknowledged, missing-job, error or unacknowledged. */
   done: Promise<RunnerHandoff>;
   cancel(): void;
 }
@@ -70,7 +70,9 @@ export interface RunnerAckDetail {
   nonce: string;
 }
 
-export const RUNNER_ACK_TIMEOUT_MS = 8000;
+export const RUNNER_ACK_TIMEOUT_MS = 15_000;
+export const RUNNER_DESK_TIMEOUT_MS = 180_000;
+export const RUNNER_STATUS_URL = 'http://127.0.0.1:32177/jobpilot-runner/status';
 export const RUNNER_ACK_EVENT = 'jobpilot:runner-ack';
 const HANDOFF_PREFIX = 'jobpilot:runner-handoff:';
 
@@ -85,9 +87,17 @@ export function runnerHandoffDetail(state: RunnerHandoffState): string {
     return 'The runner handoff was requested. Waiting for the runner to confirm this job…';
   if (state === 'focus-lost-unverified')
     return 'This window lost focus after the handoff, which does not prove the runner started. Waiting for a runner confirmation carrying this job’s one-time code…';
+  if (state === 'runner-started')
+    return 'The dedicated Runner started and is opening its signed-in JobPilot workspace…';
+  if (state === 'signin-required')
+    return 'The dedicated Edge Runner is open. Sign in to JobPilot there; the application will continue automatically after authentication.';
   if (state === 'acknowledged')
-    return 'The runner confirmed this handoff with its one-time code. The form opens in Edge, gets filled, and stops before Submit; you review and click Submit yourself.';
-  return 'No runner confirmation arrived within the time limit. The jobpilot-runner:// handler may not be installed, or the runner did not start. Nothing was submitted.';
+    return 'The dedicated Runner confirmed this job and is attached to the signed-in JobPilot desk. It will prepare the form and stop before Submit; you review and click Submit yourself.';
+  if (state === 'missing-job')
+    return 'The Runner opened, but this job is not present in the signed-in workspace. Nothing was opened at the employer.';
+  if (state === 'error')
+    return 'The Runner started but could not prepare the JobPilot desk. Check the dedicated Edge window and Runner log. Nothing was submitted.';
+  return 'No Runner confirmation arrived within the time limit. The jobpilot-runner:// handler may not be installed, or the Runner did not start. Nothing was submitted.';
 }
 
 function handoffStorage(): Storage | undefined {
@@ -112,7 +122,7 @@ export function readRunnerHandoff(jobId: string): RunnerHandoff | undefined {
   try {
     const saved = JSON.parse(raw) as Partial<RunnerHandoff>;
     if (saved.jobId !== jobId || typeof saved.nonce !== 'string' || typeof saved.url !== 'string') return undefined;
-    if (saved.state !== 'requested' && saved.state !== 'focus-lost-unverified' && saved.state !== 'acknowledged' && saved.state !== 'unacknowledged') return undefined;
+    if (!['requested', 'focus-lost-unverified', 'runner-started', 'signin-required', 'acknowledged', 'missing-job', 'error', 'unacknowledged'].includes(saved.state ?? '')) return undefined;
     return { jobId, url: saved.url, nonce: saved.nonce, state: saved.state, at: saved.at ?? new Date().toISOString(), detail: runnerHandoffDetail(saved.state) };
   } catch {
     return undefined;
@@ -156,7 +166,11 @@ export function watchRunnerHandoff(
     window.removeEventListener(RUNNER_ACK_EVENT, onRunnerAck as EventListener);
     if (timer !== undefined) window.clearTimeout(timer);
   };
-  const settle = (next: 'acknowledged' | 'unacknowledged') => {
+  const armTimeout = (ms: number) => {
+    if (timer !== undefined) window.clearTimeout(timer);
+    timer = window.setTimeout(() => settle('unacknowledged'), ms);
+  };
+  const settle = (next: 'acknowledged' | 'missing-job' | 'error' | 'unacknowledged') => {
     if (!active) return;
     active = false;
     cleanup();
@@ -179,7 +193,45 @@ export function watchRunnerHandoff(
   window.addEventListener('pagehide', onFocusLost);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener(RUNNER_ACK_EVENT, onRunnerAck as EventListener);
-  timer = window.setTimeout(() => settle('unacknowledged'), timeoutMs);
+  armTimeout(timeoutMs);
+  // The Runner publishes status from a loopback-only server after the custom URL
+  // handler starts. The one-time job+nonce pair prevents stale processes from
+  // acknowledging a later launch. A blur alone never changes this to acknowledged.
+  const pollLoopback = async () => {
+    while (active) {
+      try {
+        const url = new URL(RUNNER_STATUS_URL);
+        url.searchParams.set('jobId', jobId);
+        url.searchParams.set('nonce', nonce);
+        const response = await fetch(url.toString(), { cache: 'no-store', mode: 'cors' });
+        if (response.ok) {
+          const status = await response.json() as { jobId?: string; nonce?: string; state?: string; detail?: string };
+          if (status.jobId === jobId && status.nonce === nonce) {
+            if (status.state === 'started' && state !== 'runner-started') {
+              record('runner-started');
+              armTimeout(RUNNER_DESK_TIMEOUT_MS);
+            } else if (status.state === 'signin-required' && state !== 'signin-required') {
+              record('signin-required');
+              armTimeout(RUNNER_DESK_TIMEOUT_MS);
+            } else if (status.state === 'acknowledged') {
+              settle('acknowledged');
+              return;
+            } else if (status.state === 'missing-job') {
+              settle('missing-job');
+              return;
+            } else if (status.state === 'error') {
+              settle('error');
+              return;
+            }
+          }
+        }
+      } catch {
+        // The loopback server may not exist yet; keep polling until the bounded timeout.
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 400));
+    }
+  };
+  void pollLoopback();
   saveRunnerHandoff(handoff);
   const watch: RunnerHandoffWatch = {
     handoff,
@@ -208,16 +260,18 @@ export function launchRunner(jobId: string, options: { onUpdate?: (handoff: Runn
   if (typeof window === 'undefined') return { ok: false, url, reason: 'The runner can only launch from the JobPilot page.' };
   if (window.top !== window.self)
     return { ok: false, url, reason: 'The runner can only launch from the top-level JobPilot tab.' };
+  const handoff = watchRunnerHandoff(jobId, url, nonce, options);
   if (window.__jobPilotRunnerLaunches) {
     window.__jobPilotRunnerLaunches.push(url);
   } else {
     try {
       window.location.href = url;
     } catch {
+      handoff.cancel();
       return { ok: false, url, reason: 'The browser refused the jobpilot-runner:// handoff. Install the runner app and retry.' };
     }
   }
-  return { ok: true, url, handoff: watchRunnerHandoff(jobId, url, nonce, options) };
+  return { ok: true, url, handoff };
 }
 
 export type RunnerAvailabilityCode =
