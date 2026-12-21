@@ -178,7 +178,7 @@ const defaultSettings: Settings = {
     'Remote Leaf': true // now served via sitemap scrape (see sources.ts)
   },
   scanOnOpen: true,
-  minScore: 0,
+  minScore: 40,
   searchTerms: [
     'instructional designer',
     'learning experience designer',
@@ -198,17 +198,6 @@ const defaultSettings: Settings = {
     salaryNotStated: 'proceed'
   }
 };
-
-/**
- * The old shipped default of 40 hid eligible roles from Feed while Dashboard
- * counted them. Treat an unversioned 40 as that legacy default, not an explicit
- * owner preference. New explicit choices carry minScoreUpdatedAt and survive.
- */
-export function normalizeLegacyMinimumScore(settings: Partial<Settings> | undefined): Partial<Settings> {
-  const normalized = { ...(settings ?? {}) };
-  if (normalized.minScore === 40 && !normalized.minScoreUpdatedAt) normalized.minScore = 0;
-  return normalized;
-}
 
 export const defaultCv: CVAsset = {
   id: 'cv-master-default',
@@ -340,7 +329,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const savedProfile = asRecord(saved.profile);
   const savedSettings = asRecord(saved.settings);
   const savedSources = asRecord(savedSettings?.enabledSources);
-  const cleanedSettings = normalizeLegacyMinimumScore(savedSettings as Partial<Settings>) as Record<string, unknown>;
+  const cleanedSettings = { ...(savedSettings ?? {}) };
   delete cleanedSettings.dailyScanEnabled;
   delete cleanedSettings.dailyScanTime;
   const savedRules = (Array.isArray(saved.applicationRules) && saved.applicationRules.length
@@ -504,17 +493,9 @@ export const useStore = create<Store>()(
 
       setProfile: (profile) => set({ profile }),
 
-      updateSettings: (patch) => set((state) => {
-        const updatedAt = new Date().toISOString();
-        return {
-          settings: {
-            ...state.settings,
-            ...patch,
-            ...(patch.minScore !== undefined ? { minScoreUpdatedAt: updatedAt } : {}),
-            settingsUpdatedAt: updatedAt
-          }
-        };
-      }),
+      updateSettings: (patch) => set((state) => ({
+        settings: { ...state.settings, ...patch, settingsUpdatedAt: new Date().toISOString() }
+      })),
 
       upsertJobs: (incoming) => {
         const state = get();
@@ -902,13 +883,12 @@ export const useStore = create<Store>()(
 
           // Settings: the newest explicit preference mutation wins. This prevents
           // a stale browser snapshot from reverting a freshly selected theme.
-          const remoteSettings = normalizeLegacyMinimumScore(remote.settings);
           const settings = remote.settings &&
-            (remoteSettings.settingsUpdatedAt ?? '') >= (state.settings.settingsUpdatedAt ?? '')
+            (remote.settings.settingsUpdatedAt ?? '') >= (state.settings.settingsUpdatedAt ?? '')
             ? {
                 ...state.settings,
-                ...remoteSettings,
-                enabledSources: withoutRetiredSources({ ...state.settings.enabledSources, ...(remoteSettings.enabledSources ?? {}) })
+                ...remote.settings,
+                enabledSources: withoutRetiredSources({ ...state.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) })
               }
             : state.settings;
 
