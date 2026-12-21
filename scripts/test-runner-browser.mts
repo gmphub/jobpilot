@@ -92,6 +92,17 @@ try {
   await page.setContent('<input placeholder="First name">');
   await page.evaluate(buildFillScript({ ats: 'generic', fields: { firstName: 'Test' }, showBanner: false }));
   assert.equal(await page.locator('input').inputValue(), 'Test');
+  await page.setContent(`<form>
+    <label>Full name<input name="name"></label>
+    <label>Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)<textarea name="cards[field5]"></textarea></label>
+  </form>`);
+  await page.evaluate(buildFillScript({ ats: 'generic', fields: { name: 'Verified Candidate' }, showBanner: false }));
+  assert.equal(await page.locator('input[name=name]').inputValue(), 'Verified Candidate');
+  assert.equal(await page.locator('textarea[name="cards[field5]"]').inputValue(), '', 'applicant name must not answer a question about a previous colleague');
+  await page.setContent('<label>Full name<input name="name"></label><label>Email<input name="email" type="email"></label>');
+  await page.evaluate(buildFillScript({ ats: 'generic', fields: { name: 'Riley Example', email: 'riley.example@example.com' }, showBanner: false }));
+  assert.equal(await page.locator('input[name=name]').inputValue(), '', 'synthetic names are stripped before autofill');
+  assert.equal(await page.locator('input[name=email]').inputValue(), '', 'example-domain emails are stripped before autofill');
   assert.equal(await page.getByText('JobPilot autofill').count(), 0, 'runner does not cover the application');
   assert.ok(await page.evaluate(() => (window as any).__jobpilotAutofillReport), 'report remains available');
   await page.setContent('<h1>Profile</h1><input placeholder="Name"><button disabled>Next</button>');
