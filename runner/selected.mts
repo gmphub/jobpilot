@@ -300,9 +300,15 @@ export async function submitSelected(
   if (batchAuthorization) {
     const verifiedBatch = await verifyStoredApplicationBatch(batchAuthorization.batch, batchAuthorization.ownerId);
     const approvedItem = verifiedBatch.ok ? verifiedBatch.eligibleItems.find(item => item.jobId === s.jobId) : undefined;
+    const manifestAnswers = approvedItem?.answers.map(answer => [answer.question, answer.answer]) ?? [];
+    const selectedAnswers = (s.formAnswers ?? []).map(answer => [answer.question, answer.answer]);
+    const approvedCvSha256 = approvedItem?.tailoredCvSha256 ?? approvedItem?.cvSha256;
     if (!verifiedBatch.ok || verifiedBatch.digest !== batchAuthorization.manifestSha256 ||
-        batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem || approvedItem.employerUrl !== s.url) {
-      return receiptFor(s, 'blocked', 'Independent Runner verification of the owner-approved batch failed. Nothing sent.');
+        batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem ||
+        approvedItem.employerUrl !== s.url || approvedItem.title !== s.title || approvedItem.employer !== s.company ||
+        !approvedCvSha256 || approvedCvSha256 !== s.fileSha256 ||
+        JSON.stringify(manifestAnswers) !== JSON.stringify(selectedAnswers)) {
+      return receiptFor(s, 'blocked', 'Independent Runner verification of the owner-approved batch, destination, CV or answers failed. Nothing sent.');
     }
   }
   const challengeWait = limits.challengeWait ?? 30_000;
@@ -812,20 +818,38 @@ async function handOver(
   /** Reserve before an authorized batch click, so a crash can never trigger a blind retry. */
   const reserve = (): 'created' | 'exists' | 'failed' => {
     try {
-      writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
+      writeFileSync(lock, JSON.stringify({
+        selectionId: s.id, pid: process.pid, state: 'in-flight', createdAt: new Date().toISOString()
+      }), { flag: 'wx', mode: 0o600 });
       return 'created';
     } catch (error) {
       return (error as NodeJS.ErrnoException).code === 'EEXIST' ? 'exists' : 'failed';
     }
   };
   let autoLockOwned = false;
+  let lockOwned = false;
+  const markLockFinished = (outcome: 'confirmed' | 'uncertain') => {
+    if (!lockOwned) return;
+    try {
+      const marker = JSON.parse(readFileSync(lock, 'utf8')) as { selectionId?: string; pid?: number; state?: string; createdAt?: string };
+      if (marker.selectionId !== s.id) return;
+      writeFileSync(lock + '.tmp', JSON.stringify({ ...marker, state: 'finished', outcome, updatedAt: new Date().toISOString() }), { mode: 0o600 });
+      renameSync(lock + '.tmp', lock);
+    } catch { /* Preserve the original lock if its durable state cannot be updated. */ }
+  };
   if (batchAuthorization) {
     const verifiedBatch = await verifyStoredApplicationBatch(batchAuthorization.batch, batchAuthorization.ownerId);
     const approvedItem = verifiedBatch.ok ? verifiedBatch.eligibleItems.find(item => item.jobId === s.jobId) : undefined;
+    const manifestAnswers = approvedItem?.answers.map(answer => [answer.question, answer.answer]) ?? [];
+    const selectedAnswers = (s.formAnswers ?? []).map(answer => [answer.question, answer.answer]);
+    const approvedCvSha256 = approvedItem?.tailoredCvSha256 ?? approvedItem?.cvSha256;
     if (!verifiedBatch.ok || verifiedBatch.digest !== batchAuthorization.manifestSha256 ||
-        batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem || approvedItem.employerUrl !== s.url ||
+        batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem ||
+        approvedItem.employerUrl !== s.url || approvedItem.title !== s.title || approvedItem.employer !== s.company ||
+        !approvedCvSha256 || approvedCvSha256 !== s.fileSha256 ||
+        JSON.stringify(manifestAnswers) !== JSON.stringify(selectedAnswers) ||
         !await stillSelected() || !batchAuthorization.ownerId || !sha256Pattern.test(batchAuthorization.manifestSha256)) {
-      return receiptFor(s, 'blocked', 'Batch authorization is incomplete. Nothing sent.');
+      return receiptFor(s, 'blocked', 'Batch authorization, destination, CV or answers changed. Nothing sent.');
     }
   }
   saveReceipt(
@@ -878,26 +902,33 @@ async function handOver(
       return held;
     }
     autoLockOwned = true;
+    lockOwned = true;
     ownerSubmitClick = true;
     possibleSend = true;
     try {
       await button.click({ timeout: 5000 });
     } catch {
       const stopped = receiptFor(s, 'uncertain', 'The final submit action may have reached the employer, but confirmation was not observed. Reconcile before retrying.');
+      markLockFinished('uncertain');
       saveReceipt(directory, stopped);
       return stopped;
     }
   }
   const reserveUncertain = (message?: string): Receipt => {
-    if (!autoLockOwned) reserve();
+    if (!autoLockOwned) lockOwned = reserve() === 'created';
     const receipt = message ? receiptFor(s, 'uncertain', message) : uncertain;
+    markLockFinished('uncertain');
     saveReceipt(directory, receipt);
     return receipt;
   };
   /** The employer confirmed it: confirmed only when this attempt owns a recorded lock. */
   const confirmedOutcome = (evidence: string): Receipt => {
     const reserved = autoLockOwned ? 'created' : reserve();
-    if (reserved === 'created') return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+    if (reserved === 'created') {
+      lockOwned = true;
+      markLockFinished('confirmed');
+      return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+    }
     return receiptFor(
       s,
       'uncertain',

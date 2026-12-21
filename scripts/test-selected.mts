@@ -410,7 +410,7 @@ try {
     async () => Buffer.from('%PDF-1.4 fixture').toString('base64')
   );
   assert.equal(cancelled.result, 'blocked');
-  assert.match(cancelled.message, /Posting changed or interview detected/);
+  assert.match(cancelled.message, /approved posting selection changed|Posting changed or interview detected/);
   assert.equal(directSends, 3);
 
   // ---- Supervised mode: fill, stop, and let the OWNER click the final button -----------------------
@@ -480,6 +480,17 @@ try {
   assert.equal(denied.result, 'blocked', 'a mismatched approval digest is refused before navigation');
   assert.equal(directSends, before + 1, 'a mismatched digest cannot produce a second submission');
   await deniedPage.close();
+
+  const wrongCvPage = await ctx.newPage();
+  const wrongCv = await submitSelected(
+    wrongCvPage, { ...batchSelection, id: randomUUID(), fileSha256: 'c'.repeat(64) }, batchDir,
+    async () => true, sup({ humanWait: 1000 }), async () => pdfBytes.toString('base64'),
+    { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: approval.manifestSha256, batch: approvedBatch },
+    async () => true
+  );
+  assert.equal(wrongCv.result, 'blocked', 'a CV hash outside the approved manifest is refused');
+  assert.equal(directSends, before + 1, 'an unapproved CV cannot produce a submission');
+  await wrongCvPage.close();
 
   // 1) It stops at the button without clicking, then records the owner's own click as confirmed.
   const supDir = mkdtempSync(join(dir, 'supervised-'));
