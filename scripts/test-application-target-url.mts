@@ -17,7 +17,7 @@ const draft = {
   state: 'ready-for-approval', blockers: [],
   answers: [
     { id: 'name', label: 'Name', value: 'Verified Candidate', requiresApproval: false },
-    { id: 'email', label: 'Email', value: 'candidate@fixturelabs.org', requiresApproval: false }
+    { id: 'email', label: 'Email', value: 'verified.person@fixturelabs.org', requiresApproval: false }
   ],
   checks: [], evidence: []
 } as ApplicationDraft;
