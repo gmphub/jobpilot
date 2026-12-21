@@ -61,6 +61,10 @@ export function Feed() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
+  // A signed-in workspace can hydrate after this page mounts. Reconcile the
+  // local filter control with the owner's restored relevance preference.
+  useEffect(() => setMinScore(settings.minScore), [settings.minScore]);
+
   // Keep the clicked job in view instead of jumping to the top of the page.
   useEffect(() => {
     if (!activeId) return;
