@@ -5,6 +5,7 @@ import { sha256Hex, verifyApprovedTailored } from './tailoredReview';
 import { applicationTargetUrl, type Selection, type Receipt } from './selectedSubmission';
 import { batchJobSnapshotSha256, verifyStoredApplicationBatch, type BatchExecutionItem, type StoredApplicationBatch } from './batchApproval';
 import { buildStandingFormAnswers } from './formAnswers';
+import { standingAnswersOf } from './standingAnswers';
 
 export interface PreparedBatchSelection {
   selection: Selection;
@@ -12,6 +13,7 @@ export interface PreparedBatchSelection {
 }
 
 const answerSource = (source: string): import('./batchApproval').BatchAnswerSource => source === 'profile' ? 'profile' : source === 'jobpilot-generated' ? 'jobpilot-generated' : 'user-entered';
+const selectionAnswerSource = (source: string): NonNullable<Selection['formAnswers']>[number]['source'] => source === 'generated' ? 'generated' : source === 'cv' ? 'cv' : source === 'jobpilot-generated' ? 'jobpilot-generated' : source === 'profile' ? 'profile' : 'user-entered';
 const b64 = (bytes: Uint8Array) => {
   let binary = '';
   for (let offset = 0; offset < bytes.length; offset += 0x8000) {
@@ -83,7 +85,7 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
     throw new Error('The posting details or freshness changed after batch approval. A fresh owner review is required.');
   }
   const eligibilityValue = (key: string) => item.eligibility.find(decision => decision.key === key)?.value ?? '';
-  const standing = state.settings.standingAnswers;
+  const standing = standingAnswersOf(state.settings);
   if (eligibilityValue('location') !== `Owner standing decision: eligible for remote scope. Posting location: ${job.location || 'not stated'}.` ||
       eligibilityValue('workAuthorization') !== `Owner-confirmed work authorisation: ${standing.workAuthorisation}.` ||
       eligibilityValue('sponsorship') !== (standing.sponsorshipRequired ? 'Owner confirms sponsorship is required.' : 'Owner confirms sponsorship is not required.')) {
@@ -127,7 +129,7 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
     title: item.title, company: item.employer, file: fileName, fileSha256,
     name: value('name'), email: value('email'), phone: value('phone'),
     location: value('location'), linkedin: value('linkedin'), portfolio: value('portfolio'),
-    formAnswers: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'jobpilot-generated' ? 'jobpilot-generated' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
+    formAnswers: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: selectionAnswerSource(answer.source), confidence: answer.confidence })),
     answerEvidence: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'linkedin' ? 'profile' : answer.source === 'website' ? 'profile' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
     professionalContext: {
       summary: cv.profile.summary || state.profile.summary || '',
