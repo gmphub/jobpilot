@@ -1250,7 +1250,7 @@ export async function start() {
         reused ? '. Employer forms open as new tabs in this window.' : ' and opened the JobPilot tab in it.'
       }`
     );
-    console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
+    console.log('JobPilot runner ready. Owner-approved batches are checked automatically; single-job Apply remains supervised.');
     return;
   }
   const context = await launchPersistentRunnerContext(profile);
@@ -1261,7 +1261,7 @@ export async function start() {
   startApprovedBatchPolling(desk, join(profile, 'jobpilot-receipts'));
   for (const blank of context.pages()) if (blank !== desk && blank.url() === 'about:blank') await blank.close();
   await desk.bringToFront();
-  console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
+  console.log('JobPilot runner ready. Owner-approved batches are checked automatically; single-job Apply remains supervised.');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   start().catch((error) => {
