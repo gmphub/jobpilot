@@ -97,7 +97,7 @@ try {
     window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
   });
   await page.waitForFunction(() => {
-    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Open roles'));
+    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Eligible roles'));
     return stat?.querySelector('.stat-value')?.textContent === '50';
   });
   assert.equal(await openRoles.textContent(), '50', 'Dashboard shows all 50 eligible roles after workspace hydration');
