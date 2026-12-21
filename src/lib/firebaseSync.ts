@@ -17,6 +17,7 @@ import {
 import { firebaseAuth, firebaseDb } from './firebase';
 import { BACKUP_PAYLOAD_VERSION, buildBackupPayload, leanJobsForSync } from './backup';
 import { defaultProfile, jobChangedAt, useStore } from '../store/useStore';
+import { setRemoteWorkspaceState } from './workspaceHydration';
 import type { AppState, Job, RelevanceFeedback } from '../types';
 
 const provider = new GoogleAuthProvider();
@@ -242,14 +243,18 @@ function stopWorkspaceSync() {
 function startWorkspaceSync(user: User) {
   stopWorkspaceSync();
   status('connecting');
+  setRemoteWorkspaceState('waiting');
   stopWorkspace = onSnapshot(workspaceRef(user), (snapshot) => {
     if (snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists()) {
+      // No cloud workspace: the browser copy is the whole truth.
+      setRemoteWorkspaceState('settled');
       queueSave(user);
       return;
     }
     const remote = validateRemoteState(snapshot.data());
     if (!remote) {
+      setRemoteWorkspaceState('error');
       const message = 'Firebase workspace has an unsupported or malformed version';
       status('error', message);
       notify('jobpilot:firebase-error', message);
@@ -262,6 +267,7 @@ function startWorkspaceSync(user: User) {
     } finally {
       suppressSave = false;
     }
+    setRemoteWorkspaceState('settled');
     // A reload can interrupt the debounce timer. When the local edit wins
     // the merge, comparing local state before and after cannot detect it.
     const { profile, settings } = useStore.getState();
@@ -276,6 +282,7 @@ function startWorkspaceSync(user: User) {
     }
   }, (error) => {
     const transient = isTransientSyncError(error);
+    setRemoteWorkspaceState(transient ? 'waiting' : 'error');
     status(navigator.onLine === false ? 'offline' : transient ? 'connecting' : 'error', transient ? 'Reconnecting to Firebase…' : error.message);
     notify('jobpilot:firebase-error', error.message);
   });
@@ -284,6 +291,9 @@ function startWorkspaceSync(user: User) {
 export function startFirebaseSync() {
   if (started) return;
   started = true;
+  // The Apply route gate waits for the first snapshot when a signed-in sync is
+  // running; a signed-out emission below releases it to the browser copy.
+  setRemoteWorkspaceState('waiting');
   unsubscribeStore = useStore.subscribe(() => {
     if (suppressSave || !firebaseAuth.currentUser) return;
     queueSave(firebaseAuth.currentUser);
@@ -294,6 +304,7 @@ export function startFirebaseSync() {
       notify('jobpilot:firebase-connected', user.email ?? user.displayName ?? 'Signed in');
     } else {
       stopWorkspaceSync();
+      setRemoteWorkspaceState('signed-out');
       status('signed-out');
       notify('jobpilot:firebase-disconnected');
     }
@@ -324,5 +335,6 @@ export function stopFirebaseSync() {
   unsubscribeStore?.();
   unsubscribeStore = undefined;
   started = false;
+  setRemoteWorkspaceState('unknown');
   status('signed-out');
 }

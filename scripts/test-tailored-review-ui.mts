@@ -35,8 +35,12 @@ const result = await build({
     import {createRoot} from 'react-dom/client';
     import {MemoryRouter,Routes,Route} from 'react-router-dom';
     import {useStore} from './src/store/useStore';
+    import {setRemoteWorkspaceState} from './src/lib/workspaceHydration';
     import {ApplicationAssistant} from './src/pages/ApplicationAssistant';
     const h=React.createElement;
+    // The cloud snapshot is still on its way: a job already in the browser copy
+    // must render immediately instead of waiting behind the hydration barrier.
+    setRemoteWorkspaceState('waiting');
     window.__selections=[];
     window.jobPilotSend=async (s)=>{
       window.__selections.push(s);
@@ -85,6 +89,10 @@ try {
   desk.on('pageerror', (err) => console.error('pageerror:', err.message));
   desk.on('console', (message) => { if (message.type() === 'error' || message.type() === 'warning') console.error('console:', message.text()); });
   await desk.goto(home);
+
+  // The job is already in the browser copy: the hydration barrier must not hold
+  // the page back while the cloud snapshot is still pending.
+  assert.equal(await desk.locator('[data-apply-gate]').count(), 0, 'a present job renders without a hydration gate');
 
   const panel = desk.locator('[data-tailored-review]');
   await panel.waitFor();

@@ -7,6 +7,7 @@ import { markSubmissionOutcome, markSubmissionSent, prepareApplicationDraft, ret
 import { shouldRepointDraftCv } from '../lib/draftRepair';
 import { tailoredApprovalIssue } from '../lib/tailoredReview';
 import { standingAnswersOf } from '../lib/standingAnswers';
+import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import { useStore } from '../store/useStore';
 import type { ApplicationDraft } from '../types';
 
@@ -32,21 +33,25 @@ export function ApplicationAssistant() {
   const updateJob = useStore((state) => state.updateJob);
   const draft = job ? drafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
   const selectedCv = cvs.find((cv) => cv.id === draft?.cvAssetId);
+  // The route decides only after the browser copy and the first Firebase snapshot
+  // have resolved: a deep link must never render "no longer available" or the Apply
+  // promise while a remotely stored job is still on its way in.
+  const hydration = useWorkspaceHydration(!!job, id);
 
   const timelineMarked = useRef<string | null>(null);
   useEffect(() => {
-    if (!job || draft) return;
+    if (hydration.phase !== 'ready' || !job || draft) return;
     createDraft(prepareApplicationDraft(job, profile, cvs, rules, undefined, applicationAssetConfig, jobs, standing));
     if (timelineMarked.current !== job.id && !job.timeline.some((event) => event.label === 'Application draft prepared')) {
       timelineMarked.current = job.id;
       updateJob(job.id, { timeline: [...job.timeline, timelineEvent(`draft:${job.id}`, 'Application draft prepared')] });
     }
-  }, [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, standing, createDraft, updateJob]);
+  }, [hydration.phase, job, draft, profile, cvs, rules, applicationAssetConfig, jobs, standing, createDraft, updateJob]);
 
   // Keep an unsent draft in step with the CV choice and with your standing answers, so changing them in Settings
   // takes effect on drafts created earlier. Drafts that were already sent or are being sent are left alone.
   useEffect(() => {
-    if (!job || !draft) return;
+    if (hydration.phase !== 'ready' || !job || !draft) return;
     const fresh = prepareApplicationDraft(job, profile, cvs, rules, draft, applicationAssetConfig, jobs, standing);
     const patch: Partial<ApplicationDraft> = {};
     const unsent = !draft.sendAttempt && OPEN_STATES.includes(draft.state);
@@ -83,10 +88,47 @@ export function ApplicationAssistant() {
     [job, draft, profile, cvs, rules, applicationAssetConfig, jobs, standing]
   );
 
-  if (!job || !currentDraft)
+  if (hydration.phase === 'loading')
     return (
-      <div className="page">
-        <p className="hint">This job is no longer available.</p>
+      <div className="page" aria-busy="true" data-apply-gate="loading">
+        <div className="card card-pad" role="status">
+          <strong>Checking your workspace…</strong>
+          <p className="hint mt-8">{hydration.gate.state === 'loading' ? hydration.gate.detail : ''}</p>
+        </div>
+      </div>
+    );
+
+  if (hydration.phase === 'unavailable')
+    return (
+      <div className="page" data-apply-gate="unavailable">
+        <div className="card card-pad" style={{ borderColor: 'var(--red)' }} role="status">
+          <strong>JobPilot could not confirm this job</strong>
+          <p className="hint mt-8">{hydration.gate.state === 'unavailable' ? hydration.gate.detail : ''}</p>
+          <p className="hint mt-8">
+            Your saved workspace in this browser was kept. Reloading restarts the cloud snapshot; if the job is
+            gone from the workspace it will then be reported as no longer available.
+          </p>
+          <div className="row wrap mt-16">
+            <button className="btn btn-ghost btn-sm" onClick={hydration.retry}>
+              Check again
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={() => window.location.reload()}>
+              Reload workspace
+            </button>
+            <Link className="btn btn-ghost btn-sm" to="/feed">
+              <ArrowLeft size={14} /> Back to feed
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+
+  if (hydration.phase === 'missing' || !job || !currentDraft)
+    return (
+      <div className="page" data-apply-gate="missing">
+        <p className="hint">
+          {hydration.gate.state === 'missing' ? hydration.gate.detail : 'This job is no longer available.'}
+        </p>
         <Link className="btn btn-ghost mt-16" to="/feed">
           <ArrowLeft size={14} /> Back to feed
         </Link>

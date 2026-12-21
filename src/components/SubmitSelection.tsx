@@ -13,7 +13,15 @@ import {
 } from '../lib/tailoredReview';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
-import { applyCardOffer, launchRunner, runnerAvailability } from '../lib/runnerLaunch';
+import {
+  applyCardOffer,
+  launchRunner,
+  readRunnerHandoff,
+  resumeRunnerHandoff,
+  runnerAvailability,
+  type RunnerHandoff,
+  type RunnerHandoffWatch
+} from '../lib/runnerLaunch';
 import { buildStandingFormAnswers } from '../lib/formAnswers';
 import { TailoredReviewPanel } from './TailoredReviewPanel';
 
@@ -32,6 +40,21 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const [reviewError, setReviewError] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const [approvalError, setApprovalError] = useState('');
+  // Durable launch status: a handoff is never assumed to have worked. The panel
+  // keeps the last observed state (also after a reload) until a new launch.
+  const [handoff, setHandoff] = useState<RunnerHandoff | undefined>(() => readRunnerHandoff(job.id));
+  const handoffWatch = useRef<RunnerHandoffWatch | undefined>(undefined);
+  // A saved non-final handoff resumes its bounded, nonce-bound wait after a reload;
+  // nothing is relaunched and nothing is retried automatically.
+  useEffect(() => {
+    const saved = readRunnerHandoff(job.id);
+    if (!saved || saved.state === 'acknowledged' || saved.state === 'unacknowledged') return;
+    const watch = resumeRunnerHandoff(saved, setHandoff);
+    handoffWatch.current = watch;
+    void watch.done.then(setHandoff);
+    return () => watch.cancel();
+  }, [job.id]);
+  const launchInFlight = handoff?.state === 'requested' || handoff?.state === 'focus-lost-unverified';
   const liveInputs = useRef({ job, cv });
   liveInputs.current = { job, cv };
   const connected = !!window.jobPilotSend;
@@ -341,6 +364,33 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           {offer.notice}
         </p>
       )}
+      {/* A handoff is never assumed to have worked: the bounded acknowledgement
+          state stays visible on the page (and across a reload in this tab). */}
+      {!connected && handoff && (
+        <div
+          className="card card-pad mt-16"
+          role="status"
+          data-runner-handoff={handoff.state}
+          style={handoff.state === 'unacknowledged' ? { borderColor: 'var(--red)' } : undefined}
+        >
+          <strong>
+            {handoff.state === 'requested'
+              ? 'Runner handoff requested'
+              : handoff.state === 'focus-lost-unverified'
+                ? 'Focus lost · runner not confirmed'
+                : handoff.state === 'acknowledged'
+                  ? 'Runner confirmed the handoff'
+                  : 'Runner did not confirm the handoff'}
+          </strong>
+          <p className="hint mt-8">{handoff.detail}</p>
+          {handoff.state === 'unacknowledged' && (
+            <p className="hint mt-8">
+              No runner window? Run <code>runner/install-runner-app.command</code> once, then click Apply again.
+              Nothing was submitted.
+            </p>
+          )}
+        </div>
+      )}
       {attempt?.status === 'confirmed' ? (
         <Link className="btn mt-16" to="/pipeline">
           View Pipeline
@@ -399,6 +449,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
                 : !!reason ||
                   !!tailoredBlock ||
                   availability.code === 'unsupported-context' ||
+                  launchInFlight ||
                   (tailored && !!approvalIssue)
             }
             title={availability.detail}
@@ -411,8 +462,17 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               if (window.jobPilotSend) void send();
               else {
                 const launched = launchRunner(job.id);
-                if (launched.ok) toast('Starting the runner…');
-                else toast(launched.reason ?? 'The runner could not be launched.');
+                if (!launched.ok) {
+                  toast(launched.reason ?? 'The runner could not be launched.');
+                  return;
+                }
+                toast('Starting the runner…');
+                if (launched.handoff) {
+                  handoffWatch.current?.cancel();
+                  handoffWatch.current = launched.handoff;
+                  setHandoff(readRunnerHandoff(job.id));
+                  void launched.handoff.done.then(setHandoff);
+                }
               }
             }}
           >

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { applyCardOffer, launchRunner, runnerAvailability, runnerLaunchUrl } from '../src/lib/runnerLaunch';
+import { applyCardOffer, launchRunner, readRunnerHandoff, runnerAvailability, runnerHandoffDetail, runnerLaunchUrl } from '../src/lib/runnerLaunch';
 
 assert.equal(runnerLaunchUrl('jobicy:900001'), 'jobpilot-runner://apply?job=jobicy%3A900001');
 assert.equal(runnerLaunchUrl('test'), 'jobpilot-runner://apply?job=test');
@@ -76,7 +76,100 @@ assert.equal(
 // In Node there is no window: launching reports an explicit blocked result instead of throwing.
 const noWindow = launchRunner('test');
 assert.equal(noWindow.ok, false);
-assert.equal(noWindow.url, 'jobpilot-runner://apply?job=test');
+assert.match(noWindow.url, /^jobpilot-runner:\/\/apply\?job=test&nonce=/);
 assert.match(noWindow.reason ?? '', /only launch from the JobPilot page/);
 
-console.log('Runner availability passed: explicit launch/send/find-link/blocked reasons, safe non-browser launch result, and the Apply card promise only in a ready state.');
+// Handoff status copy stays owner-only about Submit until the batch contract lands.
+assert.match(runnerHandoffDetail('requested'), /Waiting for the runner to confirm/);
+assert.match(runnerHandoffDetail('focus-lost-unverified'), /does not prove the runner started/);
+assert.match(runnerHandoffDetail('acknowledged'), /you review and click Submit yourself/);
+assert.match(runnerHandoffDetail('unacknowledged'), /No runner confirmation/);
+assert.match(runnerHandoffDetail('unacknowledged'), /Nothing was submitted/);
+
+// A browser handoff is not fire-and-forget and a focus loss is NOT a launch proof:
+// only a runner callback carrying the matching one-time nonce acknowledges it.
+function fakeTarget() {
+  const listeners = new Map<string, Set<(event?: unknown) => void>>();
+  return {
+    addEventListener(type: string, fn: (event?: unknown) => void) {
+      const set = listeners.get(type) ?? new Set();
+      set.add(fn);
+      listeners.set(type, set);
+    },
+    removeEventListener(type: string, fn: (event?: unknown) => void) {
+      listeners.get(type)?.delete(fn);
+    },
+    dispatch(type: string, event: unknown = { type }) {
+      for (const fn of [...(listeners.get(type) ?? [])]) fn(event);
+    }
+  };
+}
+const windowTarget = fakeTarget();
+const documentTarget = fakeTarget();
+const session = new Map<string, string>();
+const fakeWindow: Record<string, unknown> = {
+  ...windowTarget,
+  top: undefined,
+  self: undefined,
+  setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+  clearTimeout: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+  sessionStorage: {
+    getItem: (key: string) => session.get(key) ?? null,
+    setItem: (key: string, value: string) => session.set(key, value),
+    removeItem: (key: string) => session.delete(key)
+  },
+  __jobPilotRunnerLaunches: [] as string[],
+  __jobPilotRunnerAckTimeoutMs: 500
+};
+fakeWindow.top = fakeWindow;
+fakeWindow.self = fakeWindow;
+(globalThis as Record<string, unknown>).window = fakeWindow;
+(globalThis as Record<string, unknown>).document = { ...documentTarget, visibilityState: 'visible' };
+
+const scheduledId = 'scheduled:linkedin:4504337640';
+const launched = launchRunner(scheduledId);
+assert.equal(launched.ok, true);
+const launchedHandoff = launched.handoff!;
+assert.equal(launchedHandoff.handoff.state, 'requested');
+const launchUrl = new URL(launchedHandoff.handoff.url);
+assert.equal(launchUrl.searchParams.get('job'), scheduledId, 'the handoff URL carries the job');
+const nonce = launchUrl.searchParams.get('nonce');
+assert.ok(nonce, 'the handoff URL carries a one-time nonce');
+
+// An unrelated blur (owner switches tab or app) is recorded as unverified, never acknowledged.
+windowTarget.dispatch('blur');
+assert.equal(readRunnerHandoff(scheduledId)?.state, 'focus-lost-unverified', 'a blur is not an acknowledgement');
+assert.notEqual(readRunnerHandoff(scheduledId)?.state, 'acknowledged');
+
+// A callback with a stale or wrong nonce is ignored.
+windowTarget.dispatch('jobpilot:runner-ack', { detail: { jobId: scheduledId, nonce: 'stale-nonce' } });
+assert.equal(readRunnerHandoff(scheduledId)?.state, 'focus-lost-unverified', 'a wrong nonce never confirms');
+// ... and so is a callback for another job.
+windowTarget.dispatch('jobpilot:runner-ack', { detail: { jobId: 'other-job', nonce } });
+assert.equal(readRunnerHandoff(scheduledId)?.state, 'focus-lost-unverified', 'another job never confirms this one');
+
+// The matching job id + nonce is the acknowledgement.
+windowTarget.dispatch('jobpilot:runner-ack', { detail: { jobId: scheduledId, nonce } });
+const acknowledged = await launchedHandoff.done;
+assert.equal(acknowledged.state, 'acknowledged');
+
+// One job, one live handoff: an old nonce cannot settle a newer launch.
+fakeWindow.__jobPilotRunnerAckTimeoutMs = 500;
+const first = launchRunner(scheduledId);
+const firstNonce = new URL(first.handoff!.handoff.url).searchParams.get('nonce');
+const second = launchRunner(scheduledId);
+windowTarget.dispatch('jobpilot:runner-ack', { detail: { jobId: scheduledId, nonce: firstNonce } });
+assert.equal(readRunnerHandoff(scheduledId)?.state, 'requested', 'the superseded nonce is ignored');
+windowTarget.dispatch('jobpilot:runner-ack', { detail: { jobId: scheduledId, nonce: new URL(second.handoff!.handoff.url).searchParams.get('nonce') } });
+assert.equal((await second.handoff!.done).state, 'acknowledged');
+
+// A silent handoff expires to unacknowledged and is not retried automatically.
+fakeWindow.__jobPilotRunnerAckTimeoutMs = 5;
+const launchesBefore = (fakeWindow.__jobPilotRunnerLaunches as string[]).length;
+const silent = launchRunner(scheduledId);
+assert.equal((await silent.handoff!.done).state, 'unacknowledged');
+assert.equal((fakeWindow.__jobPilotRunnerLaunches as string[]).length, launchesBefore + 1, 'no automatic retry launch');
+delete (globalThis as Record<string, unknown>).window;
+delete (globalThis as Record<string, unknown>).document;
+
+console.log('Runner availability passed: explicit launch/send/find-link/blocked reasons, safe non-browser launch result, nonce-bound handoff acknowledgement (blur is unverified, stale/wrong nonces ignored, one live handoff per job, no auto retry), and the Apply card promise only in a ready state.');

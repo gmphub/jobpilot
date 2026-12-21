@@ -255,3 +255,25 @@ stopWatching();
 await sleep(35);
 if (stoppedSeen.length !== 0) throw new Error('An unsubscribed auth bootstrap must not emit');
 console.log('Auth bootstrap fail-closed fixtures passed.');
+
+// Apply route hydration gate: a deep link must never decide "job missing" or
+// render the Apply promise before the browser copy and the first cloud snapshot
+// have resolved. Every branch keeps its exact verdict and reason.
+const { applyRouteGate } = await import('../src/lib/applyRouteGate.ts');
+const gateBase = { localReady: true, jobPresent: false, remote: 'unknown' as const, remoteProbeDone: true, timedOut: false };
+assert.equal(applyRouteGate({ ...gateBase, localReady: false }).state, 'loading', 'an unread browser copy is still loading');
+assert.equal(applyRouteGate({ ...gateBase, jobPresent: true }).state, 'ready', 'a present job wins over every pending sync state');
+assert.equal(applyRouteGate({ ...gateBase, jobPresent: true, remote: 'waiting' }).state, 'ready', 'a locally known job renders while sync is connecting');
+assert.equal(applyRouteGate({ ...gateBase, remote: 'waiting' }).state, 'loading', 'a signed-in first snapshot keeps the route loading');
+assert.equal(applyRouteGate({ ...gateBase, remote: 'unknown', remoteProbeDone: false }).state, 'loading', 'before the startup probe no remote decision is made');
+assert.equal(applyRouteGate(gateBase).state, 'missing', 'after the probe an absent job with no sync running is missing');
+assert.equal(applyRouteGate({ ...gateBase, remote: 'settled' }).state, 'missing', 'a settled snapshot with no job is missing');
+assert.equal(applyRouteGate({ ...gateBase, remote: 'signed-out' }).state, 'missing', 'signed out means the browser copy is the truth');
+const timedOutWaiting = applyRouteGate({ ...gateBase, remote: 'waiting', timedOut: true });
+assert.equal(timedOutWaiting.state, 'unavailable', 'a bounded wait that expires reports unavailable, never missing');
+assert.equal(timedOutWaiting.state === 'unavailable' && timedOutWaiting.retry, true, 'the unavailable state offers a recovery action');
+assert.match(timedOutWaiting.state === 'unavailable' ? timedOutWaiting.detail : '', /did not finish loading/, 'the timeout names its exact blocker');
+assert.equal(applyRouteGate({ ...gateBase, remote: 'error' }).state, 'unavailable', 'a cloud read error is not evidence of absence');
+assert.equal(applyRouteGate({ ...gateBase, remote: 'error', timedOut: true }).state, 'unavailable');
+assert.equal(applyRouteGate({ ...gateBase, remote: 'settled', timedOut: true }).state, 'missing', 'a settled snapshot stays missing even after the deadline');
+console.log('Apply route hydration gate fixtures passed: loading, ready, missing and unavailable are distinguished with exact reasons.');

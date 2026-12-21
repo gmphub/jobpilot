@@ -92,14 +92,37 @@ try {
 
   await send.click();
   await desk.waitForFunction(() => (window.__jobPilotRunnerLaunches ?? []).length > 0);
-  assert.deepEqual(
-    await desk.evaluate(() => window.__jobPilotRunnerLaunches),
-    ['jobpilot-runner://apply?job=test'],
-    'the trusted Apply click hands the job to the runner scheme'
-  );
+  const launches = await desk.evaluate(() => window.__jobPilotRunnerLaunches ?? []);
+  assert.equal(launches.length, 1, 'the trusted click hands the job over exactly once');
+  const launchUrl = new URL(launches[0]);
+  assert.equal(launchUrl.protocol, 'jobpilot-runner:');
+  assert.equal(launchUrl.searchParams.get('job'), 'test');
+  const nonce = launchUrl.searchParams.get('nonce');
+  assert.ok(nonce, 'the launch URL carries the one-time nonce');
   assert.equal(desk.url(), home, 'the test hook kept the page in place');
+
+  // A handoff is acknowledged only by a runner callback carrying the matching
+  // nonce. A blur is an unverified focus loss, and stale messages are ignored.
+  const handoff = desk.locator('[data-runner-handoff]');
+  await handoff.waitFor();
+  assert.equal(await handoff.getAttribute('data-runner-handoff'), 'requested', 'the handoff starts as requested');
+  await desk.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await desk.locator('[data-runner-handoff="focus-lost-unverified"]').waitFor();
+  assert.ok(!(await handoff.innerText()).includes('confirmed this handoff'), 'a blur never claims runner confirmation');
+  await desk.evaluate(() => window.dispatchEvent(new CustomEvent('jobpilot:runner-ack', { detail: { jobId: 'test', nonce: 'stale-nonce' } })));
+  await desk.waitForTimeout(100);
+  assert.equal(await handoff.getAttribute('data-runner-handoff'), 'focus-lost-unverified', 'a wrong nonce is ignored');
+  await desk.evaluate((value) => window.dispatchEvent(new CustomEvent('jobpilot:runner-ack', { detail: { jobId: 'test', nonce: value } })), nonce);
+  await desk.locator('[data-runner-handoff="acknowledged"]').waitFor();
+  assert.match(await handoff.innerText(), /click Submit yourself/, 'the acknowledged state keeps the owner-only Submit wording');
+
+  // With no token-bound acknowledgement the bounded wait expires explicitly.
+  await desk.evaluate(() => { window.__jobPilotRunnerAckTimeoutMs = 40; });
+  await send.click();
+  await desk.locator('[data-runner-handoff="unacknowledged"]').waitFor();
+  assert.match(await handoff.innerText(), /Nothing was submitted/, 'the unacknowledged state never implies a submission');
   assert.deepEqual(unexpected, []);
-  console.log('Apply click (trusted) launches the runner via jobpilot-runner://apply?job=test; untrusted clicks do nothing.');
+  console.log('Apply click (trusted) launches the runner via jobpilot-runner://apply?job=test; untrusted clicks do nothing; the handoff reports requested, acknowledged and unacknowledged states.');
 } finally {
   await browser.close();
   rmSync(dir, { recursive: true, force: true });

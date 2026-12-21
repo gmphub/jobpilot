@@ -906,7 +906,7 @@ export const useStore = create<Store>()(
         };
       },
       merge: (persisted, current) => {
-        const saved = persisted as Partial<AppState>;
+        const saved = (persisted ?? {}) as Partial<AppState>;
         const savedSettings = { ...(saved.settings ?? {}) } as Record<string, unknown>;
         delete savedSettings.dailyScanEnabled;
         delete savedSettings.dailyScanTime;

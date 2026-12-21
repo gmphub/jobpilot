@@ -2,9 +2,14 @@
  * One click on Apply starts the local runner.
  *
  * When the runner is not connected to the page (`window.jobPilotSend` missing), handing the URL to
- * the operating system is the whole launch: macOS routes `jobpilot-runner://apply?job=<id>` to the
+ * the operating system is part of the launch: macOS routes `jobpilot-runner://apply?job=<id>` to the
  * JobPilot Runner app installed once by runner/install-runner-app.command, which starts the runner
  * with that job. The handler lives on the owner's machine; nothing is sent anywhere by this.
+ *
+ * Navigation alone cannot prove the handler exists, so the handoff is bounded and acknowledged:
+ * the page watches for the runner taking over (the window blurs or becomes hidden) and otherwise
+ * reports an explicit unacknowledged state with a recovery path. The last observed state is kept
+ * for the job so it survives a reload.
  *
  * The `__jobPilotRunnerLaunches` array is a test hook: when a test pre-creates it, the URL is
  * recorded there instead of navigating, so automated runs never leave the page.
@@ -12,31 +17,206 @@
 declare global {
   interface Window {
     __jobPilotRunnerLaunches?: string[];
+    /** Test hook: shortens the bounded acknowledgement wait in browser fixtures. */
+    __jobPilotRunnerAckTimeoutMs?: number;
   }
 }
 
-export function runnerLaunchUrl(jobId: string): string {
-  return `jobpilot-runner://apply?job=${encodeURIComponent(jobId)}`;
+export function runnerLaunchUrl(jobId: string, nonce?: string): string {
+  const base = `jobpilot-runner://apply?job=${encodeURIComponent(jobId)}`;
+  return nonce ? `${base}&nonce=${encodeURIComponent(nonce)}` : base;
+}
+
+function handoffNonce(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  } catch {
+    // Fall through to a non-cryptographic id; the nonce binds a local handoff, it is not a secret.
+  }
+  return `nonce-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export interface RunnerLaunchResult {
   ok: boolean;
   url: string;
   reason?: string;
+  /** Bounded acknowledgement watch for a handoff that was actually requested. */
+  handoff?: RunnerHandoffWatch;
+}
+
+export type RunnerHandoffState = 'requested' | 'focus-lost-unverified' | 'acknowledged' | 'unacknowledged';
+
+export interface RunnerHandoff {
+  jobId: string;
+  url: string;
+  /** One-time code sent in the launch URL; only a matching callback may acknowledge. */
+  nonce: string;
+  state: RunnerHandoffState;
+  at: string;
+  detail: string;
+}
+
+export interface RunnerHandoffWatch {
+  /** The record at launch time. */
+  handoff: RunnerHandoff;
+  /** Resolves only at a final state: acknowledged or unacknowledged. */
+  done: Promise<RunnerHandoff>;
+  cancel(): void;
+}
+
+/** A local Runner confirmation. Anything without the matching job id AND nonce is ignored. */
+export interface RunnerAckDetail {
+  jobId: string;
+  nonce: string;
+}
+
+export const RUNNER_ACK_TIMEOUT_MS = 8000;
+export const RUNNER_ACK_EVENT = 'jobpilot:runner-ack';
+const HANDOFF_PREFIX = 'jobpilot:runner-handoff:';
+
+/**
+ * What the page actually observed. A lost focus is NOT a launch proof (the owner
+ * may switch tabs, another app may take focus); only the token-bound Runner
+ * callback turns a handoff into an acknowledgement. Submit wording stays
+ * owner-only until the batch contract (#331).
+ */
+export function runnerHandoffDetail(state: RunnerHandoffState): string {
+  if (state === 'requested')
+    return 'The runner handoff was requested. Waiting for the runner to confirm this job…';
+  if (state === 'focus-lost-unverified')
+    return 'This window lost focus after the handoff, which does not prove the runner started. Waiting for a runner confirmation carrying this job’s one-time code…';
+  if (state === 'acknowledged')
+    return 'The runner confirmed this handoff with its one-time code. The form opens in Edge, gets filled, and stops before Submit; you review and click Submit yourself.';
+  return 'No runner confirmation arrived within the time limit. The jobpilot-runner:// handler may not be installed, or the runner did not start. Nothing was submitted.';
+}
+
+function handoffStorage(): Storage | undefined {
+  try {
+    return typeof window === 'undefined' ? undefined : window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveRunnerHandoff(handoff: RunnerHandoff): void {
+  try {
+    handoffStorage()?.setItem(HANDOFF_PREFIX + handoff.jobId, JSON.stringify(handoff));
+  } catch {
+    // Private browsing can refuse storage; the on-page status still works.
+  }
+}
+
+export function readRunnerHandoff(jobId: string): RunnerHandoff | undefined {
+  const raw = handoffStorage()?.getItem(HANDOFF_PREFIX + jobId);
+  if (!raw) return undefined;
+  try {
+    const saved = JSON.parse(raw) as Partial<RunnerHandoff>;
+    if (saved.jobId !== jobId || typeof saved.nonce !== 'string' || typeof saved.url !== 'string') return undefined;
+    if (saved.state !== 'requested' && saved.state !== 'focus-lost-unverified' && saved.state !== 'acknowledged' && saved.state !== 'unacknowledged') return undefined;
+    return { jobId, url: saved.url, nonce: saved.nonce, state: saved.state, at: saved.at ?? new Date().toISOString(), detail: runnerHandoffDetail(saved.state) };
+  } catch {
+    return undefined;
+  }
+}
+
+// One live handoff per job: a new launch supersedes the old watch (the old
+// nonce can never acknowledge the new one), and nothing retries automatically.
+const activeHandoffs = new Map<string, RunnerHandoffWatch>();
+
+export function watchRunnerHandoff(
+  jobId: string,
+  url: string,
+  nonce: string,
+  options: { timeoutMs?: number; onUpdate?: (handoff: RunnerHandoff) => void } = {}
+): RunnerHandoffWatch {
+  const startedAt = new Date().toISOString();
+  if (typeof window === 'undefined') {
+    const handoff: RunnerHandoff = { jobId, url, nonce, state: 'unacknowledged', at: startedAt, detail: 'The runner handoff can only be acknowledged in the JobPilot page.' };
+    return { handoff, done: Promise.resolve(handoff), cancel: () => undefined };
+  }
+  activeHandoffs.get(jobId)?.cancel();
+  const timeoutMs = options.timeoutMs ?? window.__jobPilotRunnerAckTimeoutMs ?? RUNNER_ACK_TIMEOUT_MS;
+  let state: RunnerHandoffState = 'requested';
+  const handoff: RunnerHandoff = { jobId, url, nonce, state, at: startedAt, detail: runnerHandoffDetail(state) };
+  let resolveDone!: (value: RunnerHandoff) => void;
+  const done = new Promise<RunnerHandoff>((resolve) => { resolveDone = resolve; });
+  let timer: number | undefined;
+  let active = true;
+  const record = (next: RunnerHandoffState): RunnerHandoff => {
+    state = next;
+    const value: RunnerHandoff = { jobId, url, nonce, state, at: new Date().toISOString(), detail: runnerHandoffDetail(state) };
+    saveRunnerHandoff(value);
+    options.onUpdate?.(value);
+    return value;
+  };
+  const cleanup = () => {
+    window.removeEventListener('blur', onFocusLost);
+    window.removeEventListener('pagehide', onFocusLost);
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener(RUNNER_ACK_EVENT, onRunnerAck as EventListener);
+    if (timer !== undefined) window.clearTimeout(timer);
+  };
+  const settle = (next: 'acknowledged' | 'unacknowledged') => {
+    if (!active) return;
+    active = false;
+    cleanup();
+    resolveDone(record(next));
+  };
+  const onFocusLost = () => {
+    if (!active || state !== 'requested') return;
+    record('focus-lost-unverified');
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === 'hidden') onFocusLost();
+  };
+  const onRunnerAck = (event: Event) => {
+    const detail = (event as CustomEvent<Partial<RunnerAckDetail>>).detail;
+    // A stale nonce from an earlier launch, a wrong job, or a bare message never confirms.
+    if (!detail || detail.jobId !== jobId || detail.nonce !== nonce) return;
+    settle('acknowledged');
+  };
+  window.addEventListener('blur', onFocusLost);
+  window.addEventListener('pagehide', onFocusLost);
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener(RUNNER_ACK_EVENT, onRunnerAck as EventListener);
+  timer = window.setTimeout(() => settle('unacknowledged'), timeoutMs);
+  saveRunnerHandoff(handoff);
+  const watch: RunnerHandoffWatch = {
+    handoff,
+    done,
+    cancel: () => {
+      if (!active) return;
+      active = false;
+      cleanup();
+    }
+  };
+  activeHandoffs.set(jobId, watch);
+  return watch;
+}
+
+/** Re-arm the bounded wait for a saved non-final handoff (for example after a reload). */
+export function resumeRunnerHandoff(saved: RunnerHandoff, onUpdate?: (handoff: RunnerHandoff) => void): RunnerHandoffWatch {
+  return watchRunnerHandoff(saved.jobId, saved.url, saved.nonce, { onUpdate });
 }
 
 export function launchRunner(jobId: string): RunnerLaunchResult {
-  const url = runnerLaunchUrl(jobId);
-  if (!jobId.trim()) return { ok: false, url, reason: 'The job id is missing; the runner was not launched.' };
-  if (typeof window === 'undefined') return { ok: false, url, reason: 'The runner can only launch from the JobPilot page.' };
+  const plainUrl = runnerLaunchUrl(jobId);
+  if (!jobId.trim()) return { ok: false, url: plainUrl, reason: 'The job id is missing; the runner was not launched.' };
+  if (typeof window === 'undefined') return { ok: false, url: plainUrl, reason: 'The runner can only launch from the JobPilot page.' };
   if (window.top !== window.self)
-    return { ok: false, url, reason: 'The runner can only launch from the top-level JobPilot tab.' };
+    return { ok: false, url: plainUrl, reason: 'The runner can only launch from the top-level JobPilot tab.' };
+  const nonce = handoffNonce();
+  const url = runnerLaunchUrl(jobId, nonce);
   if (window.__jobPilotRunnerLaunches) {
     window.__jobPilotRunnerLaunches.push(url);
-    return { ok: true, url };
+  } else {
+    try {
+      window.location.href = url;
+    } catch {
+      return { ok: false, url, reason: 'The browser refused the jobpilot-runner:// handoff. Install the runner app and retry.' };
+    }
   }
-  window.location.href = url;
-  return { ok: true, url };
+  return { ok: true, url, handoff: watchRunnerHandoff(jobId, url, nonce) };
 }
 
 export type RunnerAvailabilityCode =
