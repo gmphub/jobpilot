@@ -1,0 +1,67 @@
+export type BatchAnswerSource = 'profile' | 'cv' | 'user-entered' | 'generated' | 'jobpilot-generated' | 'linkedin' | 'website';
+export type BatchEligibilityKey = 'location' | 'workAuthorization' | 'sponsorship' | 'salary' | 'availability' | 'consent' | 'other';
+export interface BatchAnswer { question: string; answer: string; source: BatchAnswerSource; confidence: 'high' | 'medium' | 'low'; }
+export interface BatchEligibilityDecision { key: BatchEligibilityKey; value: string; source: 'owner-profile' | 'owner-entered' | 'employer-posting'; confirmed: boolean; }
+export interface BatchManifestItem {
+  jobId: string; employer: string; title: string; sourceUrl: string; employerUrl: string;
+  cvAssetId: string; cvSha256: string; tailoredCvSha256?: string; coverLetterSha256: string;
+  answers: BatchAnswer[]; eligibility: BatchEligibilityDecision[]; eligible: boolean; blockers: string[];
+}
+export interface BatchManifest { version: 1; ownerId: string; createdAt: string; items: BatchManifestItem[]; }
+export interface BatchApproval { manifestSha256: string; ownerId: string; approvedAt: string; }
+const SHA256 = /^[a-f0-9]{64}$/i;
+const HTTPS = /^https:\/\//i;
+const clean = (s: string) => s.trim().replace(/\r\n?/g, '\n');
+function canonicalValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalValue);
+  if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(o).sort().map((key) => [key, canonicalValue(o[key])]));
+  }
+  return value;
+}
+export function canonicalBatchManifest(manifest: BatchManifest): string {
+  return JSON.stringify(canonicalValue(manifest));
+}
+export function validateBatchManifest(manifest: BatchManifest): string[] {
+  const errors: string[] = [];
+  if (manifest.version !== 1) errors.push('Unsupported batch manifest version.');
+  if (!clean(manifest.ownerId)) errors.push('Owner identity is required.');
+  if (!Number.isFinite(Date.parse(manifest.createdAt))) errors.push('Manifest creation time is invalid.');
+  if (!Array.isArray(manifest.items) || !manifest.items.length) errors.push('The batch must contain at least one application.');
+  const seen = new Set<string>();
+  for (const item of manifest.items ?? []) {
+    if (!clean(item.jobId)) errors.push('Every application needs a stable job ID.');
+    if (seen.has(item.jobId)) errors.push(`Duplicate job ID: ${item.jobId}`);
+    seen.add(item.jobId);
+    if (!clean(item.employer) || !clean(item.title)) errors.push(`Application ${item.jobId} is missing employer or title.`);
+    if (!HTTPS.test(item.sourceUrl) || !HTTPS.test(item.employerUrl)) errors.push(`Application ${item.jobId} needs HTTPS source and verified employer URLs.`);
+    if (!clean(item.cvAssetId) || !SHA256.test(item.cvSha256) || !SHA256.test(item.coverLetterSha256)) errors.push(`Application ${item.jobId} needs byte-verified CV and cover letter hashes.`);
+    if (item.tailoredCvSha256 && !SHA256.test(item.tailoredCvSha256)) errors.push(`Application ${item.jobId} has an invalid tailored CV hash.`);
+    if (item.eligibility.some((d) => !d.confirmed || !clean(d.value))) errors.push(`Application ${item.jobId} has unconfirmed eligibility or consent decisions.`);
+    if (item.eligible && (item.blockers.length || item.eligibility.some((d) => !d.confirmed))) errors.push(`Application ${item.jobId} is eligible despite blockers or unconfirmed decisions.`);
+  }
+  return errors;
+}
+export async function batchManifestSha256(manifest: BatchManifest): Promise<string> {
+  const errors = validateBatchManifest(manifest);
+  if (errors.length) throw new Error(errors.join(' '));
+  if (!globalThis.crypto?.subtle) throw new Error('Secure SHA-256 is unavailable.');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalBatchManifest(manifest)));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+export async function approveBatch(manifest: BatchManifest, ownerId: string, approvedAt = new Date().toISOString()): Promise<BatchApproval> {
+  if (clean(ownerId) !== clean(manifest.ownerId)) throw new Error('Only the manifest owner may approve this batch.');
+  if (!Number.isFinite(Date.parse(approvedAt))) throw new Error('Approval timestamp is invalid.');
+  return { manifestSha256: await batchManifestSha256(manifest), ownerId, approvedAt };
+}
+export async function verifyBatchApproval(manifest: BatchManifest, approval: BatchApproval, ownerId: string): Promise<boolean> {
+  if (clean(ownerId) !== clean(approval.ownerId) || clean(ownerId) !== clean(manifest.ownerId)) return false;
+  try { return await batchManifestSha256(manifest) === approval.manifestSha256; } catch { return false; }
+}
+export async function eligibleApprovedItems(manifest: BatchManifest, approval: BatchApproval, ownerId: string) {
+  if (!await verifyBatchApproval(manifest, approval, ownerId)) return [];
+  return manifest.items.filter((item) => item.eligible && item.blockers.length === 0 &&
+    item.eligibility.every((d) => d.confirmed) && HTTPS.test(item.employerUrl) &&
+    SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256));
+}
