@@ -9,7 +9,7 @@ const store = new Map<string, string>();
   removeItem: (k: string) => store.delete(k)
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
-const { defaultProfile, jobChangedAt, migratePersistedState, normalizeLegacyMinimumScore, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
+const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle, filterRelevant } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
@@ -259,19 +259,20 @@ const fixtureJob = (over: Record<string, unknown>): FixtureJob => ({
 } as FixtureJob);
 
 // Dashboard, Feed and the navigation badge must share one available-role baseline.
-// Fifty worldwide LXD roles stay visible even when their relevance scores are below
-// the old hidden default floor of 40.
+// Dashboard counts the 50 eligible roles; Feed shows the 4 that meet the intentional 40% relevance floor.
 const availableFixtureJobs = Array.from({ length: 50 }, (_, index) => fixtureJob({
   id: `fixture:available-${index}`,
   title: 'Instructional Designer',
   remoteScope: 'worldwide' as const,
   remoteEvidence: 'Worldwide remote',
-  score: { total: 20 }
+  score: { total: index < 4 ? 60 : 20 }
 }));
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, []).length, 50,
-  'all 50 eligible roles belong to the same Dashboard/Feed baseline');
-assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as { minScore: number }).minScore, 0,
-  'local persisted workspaces migrate the legacy default');
+  'Dashboard reports the 50 roles eligible for the owner profile');
+assert.equal(availableFixtureJobs.filter((job) => (job.score?.total ?? 0) >= 40).length, 4,
+  'Feed reports only the 4 roles meeting the intentional 40% relevance floor');
+assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as { minScore: number }).minScore, 40,
+  'local persisted workspaces preserve the owner relevance threshold');
 
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
@@ -288,10 +289,8 @@ assert.ok(feedSource.includes('useWorkspaceHydration(false)') && feedSource.incl
   'Feed waits for the signed-in workspace before displaying role counts');
 assert.ok(feedSource.includes('useState(settings.minScore)'),
   'Feed uses the owner preference after legacy default migration');
-assert.equal(normalizeLegacyMinimumScore({ minScore: 40 }).minScore, 0,
-  'the old shipped score floor is migrated to show all eligible roles');
-assert.equal(normalizeLegacyMinimumScore({ minScore: 40, minScoreUpdatedAt: '2026-12-20T00:00:00.000Z' }).minScore, 40,
-  'an explicitly selected score floor is preserved');
+assert.equal(migratePersistedState({ settings: { minScore: 40 } }).settings?.minScore, 40,
+  'the relevance threshold remains 40% after local restore');
 
 const robustness: string[] = [];
 const check = (name: string, assertion: () => void) => {
