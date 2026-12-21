@@ -13,7 +13,16 @@ import {
 } from '../lib/tailoredReview';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
-import { applyCardOffer, launchRunner, readRunnerHandoff, runnerAvailability, runnerHandoffDetail, type RunnerHandoff } from '../lib/runnerLaunch';
+import {
+  applyCardOffer,
+  launchRunner,
+  readRunnerHandoff,
+  resumeRunnerHandoff,
+  runnerAvailability,
+  runnerHandoffDetail,
+  type RunnerHandoff,
+  type RunnerHandoffWatch
+} from '../lib/runnerLaunch';
 import { buildStandingFormAnswers } from '../lib/formAnswers';
 import { TailoredReviewPanel } from './TailoredReviewPanel';
 
@@ -34,9 +43,19 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const [previewUrl, setPreviewUrl] = useState('');
   const [approvalError, setApprovalError] = useState('');
   const [handoff, setHandoff] = useState<RunnerHandoff | undefined>(() => readRunnerHandoff(job.id));
+  const handoffWatch = useRef<RunnerHandoffWatch | undefined>(undefined);
   const liveInputs = useRef({ job, cv });
   liveInputs.current = { job, cv };
   const connected = !!window.jobPilotSend;
+  useEffect(() => {
+    const saved = readRunnerHandoff(job.id);
+    if (!saved || saved.state === 'acknowledged' || saved.state === 'unacknowledged') return;
+    const watch = resumeRunnerHandoff(saved, setHandoff);
+    handoffWatch.current = watch;
+    void watch.done.then(setHandoff);
+    return () => watch.cancel();
+  }, [job.id]);
+  const launchInFlight = !connected && (handoff?.state === 'requested' || handoff?.state === 'focus-lost-unverified');
   useEffect(() => {
     setHandoff(readRunnerHandoff(job.id));
     const refreshHandoff = () => setHandoff(readRunnerHandoff(job.id));
@@ -428,6 +447,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
                 : !!reason ||
                   !!tailoredBlock ||
                   availability.code === 'unsupported-context' ||
+                  launchInFlight ||
                   (tailored && !!approvalIssue)
             }
             title={availability.detail}
