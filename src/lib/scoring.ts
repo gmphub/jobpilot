@@ -210,18 +210,17 @@ export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' 
 }
 
 export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'tags'>, profile: Pick<Profile, 'excludeKeywords'>): boolean {
-  // Sales is outside the owner's target role family. Match it in the title only:
-  // a genuine LXD role may mention a sales team in its description without being
-  // a sales vacancy.
-  const title = normalize(job.title ?? '');
-  if (/\bsales?\b/.test(title)) return true;
-
   // Persisted/imported shapes may lack tags or carry non-string keywords; a bad
   // entry must never crash the filter or silently switch the exclusion off.
+  const title = normalize(job.title ?? '');
   const text = normalize(`${job.title ?? ''}\n${job.description ?? ''}\n${(job.tags ?? []).join(' ')}`).replace(/\s+/g, ' ');
   return (profile.excludeKeywords ?? []).some((keyword) => {
     const needle = typeof keyword === 'string' ? normalize(keyword).replace(/\s+/g, ' ').trim() : '';
-    return Boolean(needle) && text.includes(needle);
+    if (!needle) return false;
+    // Sales is a role-family exclusion: match job titles only, not a genuine
+    // learning-design role that merely mentions a sales department in its copy.
+    if (needle === 'sales') return /\bsales?\b/.test(title);
+    return text.includes(needle);
   });
 }
 
