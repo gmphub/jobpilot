@@ -1,0 +1,144 @@
+import { firebaseAuth } from './firebase';
+import { useStore } from '../store/useStore';
+import { downloadCv } from './cvStorage';
+import { sha256Hex, verifyApprovedTailored } from './tailoredReview';
+import { applicationTargetUrl, type Selection, type Receipt } from './selectedSubmission';
+import { verifyStoredApplicationBatch, type BatchExecutionItem, type StoredApplicationBatch } from './batchApproval';
+
+export interface PreparedBatchSelection {
+  selection: Selection;
+  fileBase64: string;
+}
+
+const answerSource = (source: string): import('./batchApproval').BatchAnswerSource => source === 'profile' ? 'profile' : source === 'jobpilot-generated' ? 'jobpilot-generated' : 'user-entered';
+const b64 = (bytes: Uint8Array) => {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  }
+  return btoa(binary);
+};
+
+function currentDraftAnswers(draft: ReturnType<typeof useStore.getState>['applicationDrafts'][string]) {
+  return [
+    ...draft.answers.map(answer => ({
+      question: answer.label, answer: answer.value, source: answerSource(answer.source), confidence: answer.confidence
+    })),
+    ...(draft.formAnswers ?? []).map(answer => ({
+      question: answer.question, answer: answer.answer, source: 'user-entered', confidence: 'high'
+    }))
+  ];
+}
+
+/** Return only batches whose owner and immutable approval verify against the signed-in workspace. */
+export async function getRunnerApprovedBatches(): Promise<StoredApplicationBatch[]> {
+  const ownerId = firebaseAuth.currentUser?.uid ?? '';
+  if (!ownerId) throw new Error('Sign in to the authorized JobPilot workspace in the Runner window.');
+  const batches = Object.values(useStore.getState().applicationBatches);
+  const approved: StoredApplicationBatch[] = [];
+  for (const batch of batches) {
+    if (!['approved', 'running', 'partial'].includes(batch.state)) continue;
+    const verified = await verifyStoredApplicationBatch(batch, ownerId);
+    if (!verified.ok) {
+      console.warn('[JobPilot batch] Refused batch', batch.id, verified.reason);
+      continue;
+    }
+    approved.push(batch);
+  }
+  return approved;
+}
+
+/** Rebuild the exact selected documents and answers from the live owner workspace before opening an employer page. */
+export async function prepareRunnerBatchSelection(batchId: string, jobId: string): Promise<PreparedBatchSelection> {
+  const ownerId = firebaseAuth.currentUser?.uid ?? '';
+  if (!ownerId) throw new Error('Runner workspace is signed out.');
+  const state = useStore.getState();
+  const batch = state.applicationBatches[batchId];
+  if (!batch) throw new Error('Approved batch is no longer present in the workspace.');
+  const verified = await verifyStoredApplicationBatch(batch, ownerId);
+  if (!verified.ok) throw new Error('Batch verification failed: ' + verified.reason);
+  const item = verified.eligibleItems.find(entry => entry.jobId === jobId);
+  if (!item) throw new Error('This job is not eligible in the exact approved manifest.');
+  const job = state.jobs.find(entry => entry.id === jobId);
+  const draft = job ? state.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+  const cv = state.cvs.find(entry => entry.id === item.cvAssetId);
+  if (!job || !draft || !cv || !cv.active || draft.jobId !== jobId || draft.cvAssetId !== item.cvAssetId) {
+    throw new Error('The live job, draft or active CV no longer matches the approved batch.');
+  }
+  if (draft.sendAttempt) throw new Error('An application attempt already exists for this draft. Reconcile it before proceeding.');
+  if (job.title !== item.title || job.company !== item.employer || job.url !== item.sourceUrl || applicationTargetUrl(job) !== item.employerUrl) {
+    throw new Error('The job or employer destination changed after batch approval. A fresh owner review is required.');
+  }
+  const liveAnswers = currentDraftAnswers(draft);
+  if (JSON.stringify(liveAnswers) !== JSON.stringify(item.answers)) {
+    throw new Error('Application answers or provenance changed after approval. A fresh owner review is required.');
+  }
+  const coverLetterSha256 = await sha256Hex(new TextEncoder().encode((draft.coverLetter ?? '').trim()));
+  if (coverLetterSha256 !== item.coverLetterSha256) throw new Error('The cover letter changed after approval.');
+  const downloaded = await downloadCv(cv);
+  if (!downloaded.ok || !downloaded.blob) throw new Error('The selected CV bytes are unavailable.');
+  let bytes = new Uint8Array(await downloaded.blob.arrayBuffer());
+  let fileName = cv.fileName ?? '';
+  let fileSha256 = await sha256Hex(bytes);
+  if (fileSha256 !== item.cvSha256) throw new Error('The original CV bytes no longer match the approved SHA-256.');
+  if (item.tailoredCvSha256) {
+    const tailored = await verifyApprovedTailored(job, cv, draft.tailoredApproval);
+    if (!tailored.ok || tailored.sha256 !== item.tailoredCvSha256) {
+      throw new Error(tailored.ok ? 'The tailored CV hash differs from the approved manifest.' : tailored.reason);
+    }
+    bytes = tailored.bytes;
+    fileName = tailored.fileName;
+    fileSha256 = tailored.sha256;
+  }
+  if (!fileName || !/\.pdf$/i.test(fileName) || bytes.byteLength > 10 * 1024 * 1024) {
+    throw new Error('The approved CV must be a readable PDF no larger than 10 MB.');
+  }
+  const value = (id: string) => draft.answers.find(answer => answer.id === id)?.value.trim() ?? '';
+  const selection: Selection = {
+    id: crypto.randomUUID(), draftId: draft.id, jobId, url: item.employerUrl,
+    title: item.title, company: item.employer, file: fileName, fileSha256,
+    name: value('name'), email: value('email'), phone: value('phone'),
+    location: value('location'), linkedin: value('linkedin'), portfolio: value('portfolio'),
+    formAnswers: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'jobpilot-generated' ? 'jobpilot-generated' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
+    answerEvidence: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'linkedin' ? 'profile' : answer.source === 'website' ? 'profile' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
+    professionalContext: {
+      summary: cv.profile.summary || state.profile.summary || '',
+      skills: cv.profile.skills?.length ? cv.profile.skills : state.profile.skills,
+      tools: cv.profile.tools?.length ? cv.profile.tools : state.profile.tools,
+      languages: cv.profile.languages?.length ? cv.profile.languages : state.profile.languages,
+      experiences: cv.profile.experiences?.length ? cv.profile.experiences : state.profile.experiences,
+      education: cv.profile.education?.length ? cv.profile.education : state.profile.education,
+      certifications: cv.profile.certifications?.length ? cv.profile.certifications : state.profile.certifications,
+      portfolio: cv.profile.portfolio || state.profile.portfolio || '',
+      linkedin: cv.profile.linkedin || state.profile.linkedin || '',
+      targetRole: item.title, company: item.employer, jobDescription: job.description.slice(0, 6000)
+    }
+  };
+  if (!selection.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(selection.email) || !selection.phone.trim()) {
+    throw new Error('Owner identity details are incomplete; this application remains blocked.');
+  }
+  const at = new Date().toISOString();
+  useStore.getState().updateApplicationDraft(draft.id, {
+    state: 'approved',
+    answers: draft.answers.map(answer => ({ ...answer, approved: true })),
+    evidence: [...draft.evidence, {
+      id: `batch-approval:${batch.id}:${selection.id}`, kind: 'decision',
+      label: 'Owner approved this exact immutable application batch',
+      source: 'user-entered', confidence: 'high', capturedAt: at
+    }],
+    sendAttempt: { id: selection.id, url: item.employerUrl, status: 'pending', message: 'Authorized by the verified immutable batch approval.' }
+  });
+  useStore.getState().updateApplicationBatchItem(batchId, { jobId, status: 'running', updatedAt: at, receiptId: selection.id, receiptMessage: 'Runner reserved this approved application; reconcile before retry if interrupted.' });
+  return { selection, fileBase64: b64(bytes) };
+}
+
+/** Persist each per-job transition to the same owner workspace before the next item starts. */
+export function persistRunnerBatchExecution(batchId: string, item: BatchExecutionItem, state?: StoredApplicationBatch['state']) {
+  const store = useStore.getState();
+  store.updateApplicationBatchItem(batchId, item);
+  if (state) store.updateApplicationBatchState(batchId, state);
+}
+
+export function recordRunnerBatchReceipt(receipt: Receipt) { useStore.getState().recordReceipt(receipt); }
+
+export function persistRunnerBatchState(batchId: string, state: StoredApplicationBatch['state']) { useStore.getState().updateApplicationBatchState(batchId, state); }

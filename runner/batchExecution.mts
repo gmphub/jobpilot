@@ -7,16 +7,22 @@ import {
 import type { Receipt } from '../src/lib/selectedSubmission';
 
 export interface BatchReconciliation {
-  outcome: 'confirmed' | 'not-found' | 'unknown';
+  outcome: 'confirmed' | 'not-found' | 'blocked' | 'unknown';
   /** True only when the employer or an authoritative receipt source was checked. */
   authoritative: boolean;
   receipt?: Receipt;
   message?: string;
 }
 
+export interface BatchSubmissionAuthorization {
+  batchId: string;
+  ownerId: string;
+  manifestSha256: string;
+}
+
 export interface BatchRunnerDependencies {
   ownerId: string;
-  execute: (item: BatchManifestItem) => Promise<Receipt>;
+  execute: (item: BatchManifestItem, authorization: BatchSubmissionAuthorization) => Promise<Receipt>;
   reconcile?: (item: BatchManifestItem, previous: BatchExecutionItem) => Promise<BatchReconciliation>;
   persist: (item: BatchExecutionItem) => Promise<void>;
   now?: () => string;
@@ -137,6 +143,13 @@ export async function runApprovedBatch(
         confirmed.push(item.jobId);
         continue;
       }
+      if (reconciliation.outcome === 'blocked') {
+        const held = executionItem(item.jobId, 'blocked', now, { receiptId: current.receiptId, receiptMessage: reconciliation.message || 'The previous attempt was blocked before submission.', blocker: reconciliation.message || 'Owner action is required before this item can resume.' });
+        execution[item.jobId] = held;
+        await dependencies.persist(held);
+        blocked.push(item.jobId);
+        continue;
+      }
       if (reconciliation.outcome !== 'not-found' || !reconciliation.authoritative) {
         const held = executionItem(item.jobId, 'uncertain', now, {
           receiptId: current.receiptId,
@@ -159,7 +172,7 @@ export async function runApprovedBatch(
 
     let receipt: Receipt;
     try {
-      receipt = await dependencies.execute(item);
+      receipt = await dependencies.execute(item, { batchId: batch.id, ownerId: dependencies.ownerId, manifestSha256: verified.digest });
     } catch {
       const held = executionItem(item.jobId, 'uncertain', now, {
         receiptMessage: 'The runner stopped after execution began. Reconcile the employer outcome before any retry.',

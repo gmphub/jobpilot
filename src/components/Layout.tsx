@@ -6,6 +6,7 @@ import { useScan } from '../hooks/useScan';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
+import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBatchExecution, recordRunnerBatchReceipt, persistRunnerBatchState } from '../lib/batchRunnerBridge';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -32,6 +33,23 @@ const TITLES: Record<string, string> = {
 };
 
 export function Layout() {
+  // The dedicated desktop Runner can inspect only authenticated, owner-bound batch records.
+  // Its per-job preparation bridge rechecks the manifest and live document bytes immediately
+  // before the employer page is opened.
+  useEffect(() => {
+    window.jobPilotBatchSnapshot = getRunnerApprovedBatches;
+    window.jobPilotPrepareBatchItem = prepareRunnerBatchSelection;
+    window.jobPilotPersistBatchExecution = persistRunnerBatchExecution;
+    window.jobPilotRecordBatchReceipt = recordRunnerBatchReceipt;
+    window.jobPilotPersistBatchState = persistRunnerBatchState;
+    return () => {
+      delete window.jobPilotBatchSnapshot;
+      delete window.jobPilotPrepareBatchItem;
+      delete window.jobPilotPersistBatchExecution;
+      delete window.jobPilotRecordBatchReceipt;
+      delete window.jobPilotPersistBatchState;
+    };
+  }, []);
   const location = useLocation();
   const drafts = useStore(s => s.applicationDrafts);
   useEffect(() => {
