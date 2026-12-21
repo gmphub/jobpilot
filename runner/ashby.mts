@@ -18,7 +18,7 @@ function explicitAnswer(label: string, answers: AshbyAnswer[]): string | undefin
   const target = norm(label);
   const matches = answers.filter((item) => {
     const key = norm(item.question);
-    return key && (key === target || target.includes(key) || key.includes(target));
+    return key && key === target;
   });
   return matches.length === 1 ? matches[0].answer : undefined;
 }
