@@ -40,9 +40,9 @@ export function Feed() {
 
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [scope, setScope] = useState<ScopeFilter>('all');
-  // Show every eligible role by default so the feed count matches the dashboard's open-role count.
-  // The score floor remains an optional manual filter, not a hidden default exclusion.
-  const [minScore, setMinScore] = useState(0);
+  // Use the owner's explicit preference; legacy default 40 is migrated to 0 so
+  // eligible roles are not silently hidden from the Feed on a fresh/restored workspace.
+  const [minScore, setMinScore] = useState(settings.minScore);
   const [source, setSource] = useState(params.get('source') ?? 'all');
   const [sort, setSort] = useState<'score' | 'date'>('score');
   const [seniority, setSeniority] = useState<SeniorityCategory[]>(() =>
