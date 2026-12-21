@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { approveBatch, batchManifestSha256, canonicalBatchManifest, eligibleApprovedItems, validateBatchManifest, verifyBatchApproval, type BatchManifest } from '../src/lib/batchApproval.ts';
 const manifest: BatchManifest = {
  version:1, ownerId:'owner-1', createdAt:'2026-12-21T12:00:00.000Z',
- items:[{jobId:'scheduled:linkedin:4504337640',employer:'Example Employer',title:'Learning Experience Designer',
+ items:[{jobId:'scheduled:linkedin:4504337640',draftId:'application:scheduled:linkedin:4504337640',employer:'Example Employer',title:'Learning Experience Designer',
  sourceUrl:'https://www.linkedin.com/jobs/view/4504337640',employerUrl:'https://boards.greenhouse.io/example/jobs/123',employerUrlVerified:true,
  cvAssetId:'cv-lxd',cvFileName:'CV.pdf',cvSha256:'a'.repeat(64),tailoredCvSha256:'b'.repeat(64),
  coverLetterText:'A tailored cover letter',coverLetterSha256:createHash('sha256').update('A tailored cover letter').digest('hex'),
