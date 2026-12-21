@@ -242,13 +242,13 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         // payload from the same values that are atomically marked approved immediately after.
         // Application-specific answers take precedence; profile answers remain available as fallback.
         formAnswers: [
-          ...buildStandingFormAnswers(settings),
+          ...buildStandingFormAnswers(settings).map((item) => ({ ...item, source: 'profile' as const, confidence: 'high' as const })),
           ...(draft.formAnswers ?? [])
             .filter((a) => a.question.trim() && a.answer.trim())
-            .map((a) => ({ question: a.question.trim(), answer: a.answer.trim() })),
+            .map((a) => ({ question: a.question.trim(), answer: a.answer.trim(), source: 'user-entered' as const, confidence: 'high' as const })),
           ...draft.answers
             .filter((a) => a.value.trim() && !a.sensitive && (!a.requiresApproval || a.approved === true))
-            .map((a) => ({ question: a.label, answer: a.value.trim() }))
+            .map((a) => ({ question: a.label, answer: a.value.trim(), source: a.source, confidence: a.confidence }))
         ],
         professionalContext: {
           summary: cv?.profile.summary || ownerProfile.summary || '',
