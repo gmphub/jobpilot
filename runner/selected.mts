@@ -292,7 +292,8 @@ export async function submitSelected(
     confirmation: 30_000
   },
   getFile?: () => Promise<string | undefined>,
-  batchAuthorization?: BatchSubmissionAuthorization
+  batchAuthorization?: BatchSubmissionAuthorization,
+  verifyBatchBeforeSubmit?: () => Promise<boolean>
 ): Promise<Receipt> {
   // Single-job mode remains supervised. Only the verified immutable-batch path may
   // authorize the final click, and it passes a cryptographic owner/digest binding.
@@ -694,7 +695,7 @@ export async function submitSelected(
       ].filter(Boolean).join(' ');
       return await handOver(
         page, button, s, directory, lock, submit, uncertain,
-        limits.humanWait ?? 1_800_000, notes || undefined, batchAuthorization, stillSelected
+        limits.humanWait ?? 1_800_000, notes || undefined, batchAuthorization, stillSelected, verifyBatchBeforeSubmit
       );
     }
     return blocked(
@@ -744,7 +745,8 @@ async function handOver(
   humanWait: number,
   note?: string,
   batchAuthorization?: BatchSubmissionAuthorization,
-  stillSelected: () => Promise<boolean> = async () => true
+  stillSelected: () => Promise<boolean> = async () => true,
+  verifyBatchBeforeSubmit: () => Promise<boolean> = async () => true
 ): Promise<Receipt> {
   // Another process may have reserved this posting while this one was preparing it.
   if (existsSync(lock))
@@ -843,7 +845,7 @@ async function handOver(
     const targetKey = posting(s.url)?.key;
     const liveKey = posting(page.url())?.key;
     const bodyText = norm(await page.locator('body').innerText().catch(() => ''));
-    if (!targetKey || liveKey !== targetKey || !await stillSelected()) {
+    if (!targetKey || liveKey !== targetKey || !await stillSelected() || !await verifyBatchBeforeSubmit()) {
       const stopped = receiptFor(s, 'blocked', 'The approved posting or live owner workspace changed before final submission. Nothing sent; review the batch again.');
       saveReceipt(directory, stopped);
       return stopped;
