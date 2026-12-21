@@ -289,7 +289,7 @@ export function BatchReview() {
           <strong>Owner approval recorded</strong>
           <p className="small mt-8">The approval is bound to the exact manifest and per-item digests. The Runner independently verifies the stored approval and each file before opening employer forms.</p>
           {runnerHandoff ? <p className="small mt-8" role="status">Runner handoff: {runnerHandoff.state} · {runnerHandoff.detail}</p> : null}
-          <button className="btn btn-primary mt-16" type="button" data-jobpilot-batch-send data-batch-id={activeBatch.id} onClick={() => void runApprovedBatch(activeBatch)} disabled={runningBatch || activeBatch.state === 'completed' || activeBatch.state === 'blocked'}>
+          <button className="btn btn-primary mt-16" type="button" data-jobpilot-batch-send data-batch-id={activeBatch.id} onClick={() => void runApprovedBatch(activeBatch)} disabled={runningBatch || activeBatch.state !== 'approved'}>
             {runningBatch ? 'Processing approved applications…' : 'Run approved batch'}
           </button>
         </div>}
