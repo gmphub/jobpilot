@@ -6,7 +6,7 @@ import { useScan } from '../hooks/useScan';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
-import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBatchExecution, recordRunnerBatchReceipt, persistRunnerBatchState } from '../lib/batchRunnerBridge';
+import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBatchExecution, recordRunnerBatchReceipt, persistRunnerBatchState, verifyRunnerBatchItem } from '../lib/batchRunnerBridge';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -42,12 +42,14 @@ export function Layout() {
     window.jobPilotPersistBatchExecution = persistRunnerBatchExecution;
     window.jobPilotRecordBatchReceipt = recordRunnerBatchReceipt;
     window.jobPilotPersistBatchState = persistRunnerBatchState;
+    window.jobPilotVerifyBatchItem = verifyRunnerBatchItem;
     return () => {
       delete window.jobPilotBatchSnapshot;
       delete window.jobPilotPrepareBatchItem;
       delete window.jobPilotPersistBatchExecution;
       delete window.jobPilotRecordBatchReceipt;
       delete window.jobPilotPersistBatchState;
+      delete window.jobPilotVerifyBatchItem;
     };
   }, []);
   const location = useLocation();

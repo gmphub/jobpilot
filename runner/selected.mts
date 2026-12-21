@@ -825,13 +825,6 @@ async function handOver(
         !await stillSelected() || !batchAuthorization.ownerId || !sha256Pattern.test(batchAuthorization.manifestSha256)) {
       return receiptFor(s, 'blocked', 'Batch authorization is incomplete. Nothing sent.');
     }
-    const reserved = reserve();
-    if (reserved !== 'created') {
-      const held = receiptFor(s, 'uncertain', 'A previous attempt or reservation exists for this posting. Reconcile before retrying.');
-      saveReceipt(directory, held);
-      return held;
-    }
-    autoLockOwned = true;
   }
   saveReceipt(
     directory,
@@ -850,15 +843,39 @@ async function handOver(
     const targetKey = posting(s.url)?.key;
     const liveKey = posting(page.url())?.key;
     const bodyText = norm(await page.locator('body').innerText().catch(() => ''));
-    if (!targetKey || liveKey !== targetKey || !await stillSelected() || CHALLENGE_TEXT.test(bodyText) ||
-        (await atInterview(page)) || (await confirmation(page, s.company)) ||
-        !(await submit.isVisible().catch(() => false)) ||
-        !(await submit.isEnabled().catch(() => false)) ||
-        (await submit.count()) !== 1) {
-      const stopped = receiptFor(s, 'uncertain', 'The approved batch reached a changed, challenged or ambiguous final form. The attempt is reserved; reconcile before retrying.');
+    if (!targetKey || liveKey !== targetKey || !await stillSelected()) {
+      const stopped = receiptFor(s, 'blocked', 'The approved posting or live owner workspace changed before final submission. Nothing sent; review the batch again.');
       saveReceipt(directory, stopped);
       return stopped;
     }
+    if (CHALLENGE_TEXT.test(bodyText)) {
+      const stopped = receiptFor(s, 'blocked', 'CAPTCHA or anti-bot security challenge detected. Complete it manually; JobPilot will not bypass it. Nothing sent.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    if (await atInterview(page)) {
+      const stopped = receiptFor(s, 'blocked', 'Voice/AI interview gate detected. Automation paused; review and complete any interview manually. Nothing sent.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    if (await confirmation(page, s.company)) {
+      const stopped = receiptFor(s, 'uncertain', 'The employer page already shows an application confirmation. Verify the employer record before retrying.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    if (!(await submit.isVisible().catch(() => false)) ||
+        !(await submit.isEnabled().catch(() => false)) || (await submit.count()) !== 1) {
+      const stopped = receiptFor(s, 'blocked', 'The final Submit control is missing, disabled or ambiguous. Nothing sent.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    const reserved = reserve();
+    if (reserved !== 'created') {
+      const held = receiptFor(s, 'uncertain', 'A previous attempt or reservation exists for this posting. Reconcile before retrying.');
+      saveReceipt(directory, held);
+      return held;
+    }
+    autoLockOwned = true;
     ownerSubmitClick = true;
     possibleSend = true;
     try {
@@ -1084,7 +1101,9 @@ async function runApprovedBatches(desk: Page, directory: string) {
             }
             const page = await desk.context().newPage();
             const receipt = await submitSelected(
-              page, prepared.selection, directory, async () => true,
+              page, prepared.selection, directory, async () => desk.evaluate(async ({ batchId, jobId, digest, selectionId }) => {
+                return window.jobPilotVerifyBatchItem?.(batchId, jobId, digest, selectionId) ?? false;
+              }, { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256, selectionId: prepared.selection.id }),
               { ...bridgeSubmitLimits(), humanWait: 30_000 },
               async () => prepared.fileBase64,
               authorization
