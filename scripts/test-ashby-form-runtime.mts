@@ -57,11 +57,11 @@ try {
     page,
     {
       name: 'Test Person',
-      email: 'test@example.org',
-      phone: '+39 333 000 0000',
+      email: 'test@fixturelabs.org',
+      phone: '+39 333 123 4567',
       location: 'Italy',
       linkedin: 'https://www.linkedin.com/in/test',
-      portfolio: 'https://example.org'
+      portfolio: 'https://fixturelabs.org'
     },
     [
       { question: 'Are you authorized to work?', answer: 'No' },
@@ -75,10 +75,10 @@ try {
     }
   );
 
-  assert.equal(await page.locator('input[type=email]').inputValue(), 'test@example.org');
+  assert.equal(await page.locator('input[type=email]').inputValue(), 'test@fixturelabs.org');
   assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Test');
   assert.equal(await page.locator('input[name=lastName]').inputValue(), 'Person');
-  assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 000 0000');
+  assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 123 4567');
   assert.equal(await page.locator('input[name=auth][value=No]').isChecked(), true);
   assert.equal(await page.locator('input[name=auth][value=Yes]').isChecked(), false);
   assert.equal(await page.locator('select[name=country]').inputValue(), 'Italy');
