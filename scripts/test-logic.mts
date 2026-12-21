@@ -271,6 +271,13 @@ assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore:
   'only four roles meet the owner profile and 40% relevance threshold');
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).some((job) => /\bsales?\b/i.test(job.title)), false,
   'sales vacancies are excluded even when their score is high');
+assert.ok(defaultProfile.excludeKeywords.some((keyword) => keyword.toLowerCase() === 'sales'),
+  'Sales is visible in the default profile exclusions');
+assert.equal(isExcludedByProfile(fixtureJob({
+  title: 'Instructional Designer',
+  description: 'Partner with the sales department to design learning.'
+}), defaultProfile), false,
+  'a learning-design role is not excluded just because its description mentions sales');
 assert.equal(availableFixtureJobs.length, 51,
   'the broader scanned dataset remains intact; filtering does not delete jobs');
 assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as { minScore: number }).minScore, 40,
