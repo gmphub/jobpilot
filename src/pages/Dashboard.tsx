@@ -13,11 +13,12 @@ export function Dashboard() {
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
+  const includeUnknownRemote = useStore((state) => state.settings.includeUnknownRemote);
   const lastScan = useStore((state) => state.lastScan);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const { run, busy } = useScan();
 
-  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback), [jobs, profile, irrelevantFeedback]);
+  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }), [jobs, profile, irrelevantFeedback, includeUnknownRemote]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
