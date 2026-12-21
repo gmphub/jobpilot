@@ -5,18 +5,19 @@ import { useStore } from '../store/useStore';
 import { JobRow, EmptyState } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
-import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { availableJobs } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
 
 export function Dashboard() {
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
+  const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const lastScan = useStore((state) => state.lastScan);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const { run, busy } = useScan();
 
-  const open = useMemo(() => jobs.filter((job) => !isExcludedByProfile(job, profile) && !isPipelineJob(job) && isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected'), [jobs, profile]);
+  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback), [jobs, profile, irrelevantFeedback]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
