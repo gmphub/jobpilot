@@ -211,8 +211,8 @@ The checked-in GitHub Actions workflow is authoritative for the complete quality
 
 17. CURRENT VERIFICATION SNAPSHOT — 2026-12-21
 
-- Main after #336: `11e0d8c0f02bd3412da8f615f8aca958e1a4d969`.
-- #340, #339, #341 and #336 have passed their PR Quality gates; Pages deployment after #341 succeeded. The latest main Quality gates and Pages deployment after #336 must be checked before release sign-off.
-- #337 Runner timeout regression test and #343 batch-validation safety fix are still in CI; do not merge until their current heads pass.
+- Main after #337: `2eb2e07a6ea4ef856521950c791afb7b7cec259d`.
+- #340, #339, #341, #336 and #337 have passed their PR Quality gates; Pages deployments after #341 and #336 succeeded. The latest main Quality gates and Pages deployment after #337 must be checked before release sign-off.
+- #343 batch-validation safety fix is still in CI; do not merge until its current head passes.
 - #342 is the documentation PR carrying this update; merge only after its checks pass.
-- GitHub Project 4 status synchronization remains pending because the connected GitHub tools available in this session expose repository/PR/issue operations but no Project board write operation. Do not claim Project 4 was updated.
+- GitHub Project 4 status synchronization remains pending. The GitHub connector exposes repository/PR/issue operations but no Project board write operation; the available TinyFish browser workflow did not start because its wallet balance was -$1.10. Resume the board update only after the wallet is funded. Do not claim Project 4 was updated.
