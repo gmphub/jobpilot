@@ -23,6 +23,7 @@ const bundle = await build({
         import { OWNER_UIDS } from './src/lib/access';
         const OWNER_UID = OWNER_UIDS[0];
         export const firebaseAuth = { currentUser: { uid: OWNER_UID } };
+        export const browserPopupRedirectResolver = {};
         export class GoogleAuthProvider { setCustomParameters() {} }
         export function onAuthStateChanged(auth, fn) { fn(auth.currentUser); return () => {}; }
         export function signInWithPopup() { throw Error('Sign-in disabled'); }

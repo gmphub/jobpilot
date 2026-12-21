@@ -1,5 +1,11 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth
+} from 'firebase/auth';
 import { initializeFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -14,7 +20,27 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-export const firebaseAuth = getAuth(app);
+// Same persistence hierarchy as getAuth(), but without the popup/redirect
+// resolver at startup. With the resolver attached, Safari/iOS proactively load
+// Google's gapi iframe while Auth initializes (_shouldInitProactively), and a
+// stalled apis.google.com script request has no timeout in the SDK
+// (_loadJSInBrowser), so onAuthStateChanged never fires and the app stays on
+// "Checking your session…" forever with zero Firebase requests. The resolver is
+// passed to signInWithPopup() only when the user actually asks to sign in.
+// IndexedDB reads are bounded by the SDK's own 800/2500 ms timeouts
+// (firebase-js-sdk #10540/#10590); the fail-closed deadline in App covers the rest.
+function createAuth() {
+  try {
+    return initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+    });
+  } catch {
+    // Already initialized (dev HMR re-evaluation of this module).
+    return getAuth(app);
+  }
+}
+
+export const firebaseAuth = createAuth();
 // Workspace records contain optional fields. Firestore must omit absent values
 // rather than rejecting the entire authenticated transaction at runtime.
 export const firebaseDb = initializeFirestore(app, {

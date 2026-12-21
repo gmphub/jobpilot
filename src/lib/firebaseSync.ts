@@ -2,6 +2,7 @@ import { canonicalize, mergeApplicationDrafts, mergeNewest } from './workspaceDa
 import { letterWinner, withLetterBookkeeping } from './autoDraft';
 import {
   GoogleAuthProvider,
+  browserPopupRedirectResolver,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -299,12 +300,14 @@ export function startFirebaseSync() {
   });
 }
 
-export function observeFirebaseUser(callback: (user: User | null) => void) {
-  return onAuthStateChanged(firebaseAuth, callback);
+export function observeFirebaseUser(callback: (user: User | null) => void, onError?: (error: Error) => void) {
+  return onAuthStateChanged(firebaseAuth, callback, onError);
 }
 
 export async function signInToFirebase() {
-  await signInWithPopup(firebaseAuth, provider);
+  // The redirect resolver is passed here instead of at Auth initialization so
+  // its gapi iframe can never load (and stall) during app startup.
+  await signInWithPopup(firebaseAuth, provider, browserPopupRedirectResolver);
 }
 
 export async function signOutOfFirebase() {
