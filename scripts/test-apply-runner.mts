@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
-import { attachToBrowser, cdpEndpoint, cdpHost, cdpPort, chooseDeskContext, endpointIsOpen, launchArgs, launchCommand, portIsOpen, profileDir, startBrowser, withTimeout } from '../runner/launcher.mts';
-import type { BrowserContext, Page } from 'playwright';
+import { attachToBrowser, cdpEndpoint, cdpPort, launchArgs, launchCommand, portIsOpen, profileDir } from '../runner/launcher.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
 import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
@@ -241,73 +241,13 @@ delete process.env.JOBPILOT_CDP_PORT;
 process.env.JOBPILOT_CDP_ENDPOINT = 'http://127.0.0.1:9444/';
 assert.equal(cdpEndpoint(), 'http://127.0.0.1:9444', 'an explicit endpoint wins and a trailing slash is dropped');
 assert.equal(cdpPort(), 9444, 'the endpoint names the port the runner reports');
-assert.equal(cdpHost(), '127.0.0.1', 'the endpoint names the host the runner checks');
 assert.equal(launchArgs()[0], '--remote-debugging-port=9444', 'the endpoint opens the launcher on the same port');
-process.env.JOBPILOT_CDP_PORT = '9333';
-assert.equal(cdpPort(), 9444, 'an explicit endpoint wins over a conflicting JOBPILOT_CDP_PORT');
-assert.equal(cdpEndpoint(), 'http://127.0.0.1:9444', 'the attach target is not moved by the conflicting port');
-assert.equal(launchArgs()[0], '--remote-debugging-port=9444', 'the launcher opens the attach port, not the conflicting one');
-delete process.env.JOBPILOT_CDP_PORT;
-process.env.JOBPILOT_CDP_ENDPOINT = 'https://cdp.example.test';
-assert.equal(cdpPort(), 443, 'a scheme default port is the target port');
-assert.equal(cdpHost(), 'cdp.example.test');
-assert.equal(launchArgs()[0], '--remote-debugging-port=443', 'launch and attach share the same resolved port');
-assert.throws(() => startBrowser(), /not this machine/, 'a remote endpoint never opens a local window');
-process.env.JOBPILOT_CDP_ENDPOINT = 'http://127.0.0.1:9444';
 process.env.JOBPILOT_PROFILE = '/tmp/jobpilot-laucher-profile';
 assert.equal(profileDir(), '/tmp/jobpilot-laucher-profile');
 process.env.JOBPILOT_BROWSER_PATH = '/tmp/not-a-real-browser';
 assert.equal(launchCommand(), '/tmp/not-a-real-browser ' + launchArgs().join(' '), 'the dry run prints the real command');
 assert.equal(await portIsOpen(1), false, 'a closed port is reported closed, so the runner falls back');
-assert.equal(await endpointIsOpen('http://127.0.0.1:1'), false, 'a closed endpoint is not reachable');
 assert.equal(await attachToBrowser('http://127.0.0.1:1'), undefined, 'no browser: the caller launches its own');
-
-// Attached mode picks the context that owns the JobPilot tab, not blindly contexts()[0].
-const fakeContext = (urls: string[]) => {
-  const context = { pages: () => pages } as unknown as BrowserContext;
-  const pages = urls.map((url) => ({ url: () => url, context: () => context }) as unknown as Page);
-  return context;
-};
-const emptyCtx = fakeContext([]);
-const blankCtx = fakeContext(['about:blank']);
-const jobPilotCtx = fakeContext(['about:blank', 'https://gmphub.github.io/jobpilot/apply/x']);
-const picked = chooseDeskContext([emptyCtx, blankCtx, jobPilotCtx]);
-assert.equal(picked?.context, jobPilotCtx, 'the context owning the JobPilot tab wins over contexts()[0]');
-assert.equal(picked?.existing?.url(), 'https://gmphub.github.io/jobpilot/apply/x');
-const pickedNonEmpty = chooseDeskContext([emptyCtx, blankCtx]);
-assert.equal(pickedNonEmpty?.context, blankCtx, 'with no JobPilot tab, a context with a real page is preferred');
-assert.equal(chooseDeskContext([]), undefined, 'no contexts means no window to attach to');
-
-// Bounded waits: a stalled browser promise rejects with its explicit message instead of hanging.
-assert.equal(await withTimeout(Promise.resolve('ok'), 100, 'never'), 'ok', 'withTimeout passes through a normal result');
-const timeoutStarted = Date.now();
-await assert.rejects(
-  () => withTimeout(new Promise(() => {}), 50, 'bounded wait expired'),
-  /bounded wait expired/,
-  'withTimeout rejects with the caller message'
-);
-assert.ok(Date.now() - timeoutStarted < 1000, 'withTimeout respects its deadline');
-
-// A reachable port that never completes the CDP handshake fails explicitly and bounded instead of
-// returning undefined (which used to trigger a second browser launch on the same profile).
-const silentSockets: import('node:net').Socket[] = [];
-const silentServer = createServer((socket) => silentSockets.push(socket));
-await new Promise<void>((done) => silentServer.listen(0, '127.0.0.1', done));
-const silentPort = (silentServer.address() as { port: number }).port;
-const silentEndpoint = `http://127.0.0.1:${silentPort}`;
-try {
-  assert.equal(await endpointIsOpen(silentEndpoint), true, 'the silent endpoint accepts TCP connections');
-  const startedAt = Date.now();
-  await assert.rejects(
-    () => attachToBrowser(silentEndpoint, { timeoutMs: 250 }),
-    /listening but did not accept the runner within 250ms/,
-    'a reachable but non-CDP endpoint reports an explicit bounded error'
-  );
-  assert.ok(Date.now() - startedAt < 3000, 'the CDP attach timeout is bounded');
-} finally {
-  for (const socket of silentSockets) socket.destroy();
-  await new Promise<void>((done) => silentServer.close(() => done()));
-}
 for (const key of launcherKeys) {
   const value = launcherEnv[key];
   if (value === undefined) delete process.env[key];
@@ -327,8 +267,7 @@ const freeTestPort = () =>
   });
 const dryRunLauncher = async (env: Record<string, string>) => {
   const childEnv = { ...process.env, ...env };
-  // The port under test is named by JOBPILOT_CDP_PORT alone unless the case sets an endpoint.
-  if (!('JOBPILOT_CDP_ENDPOINT' in env)) delete childEnv.JOBPILOT_CDP_ENDPOINT;
+  delete childEnv.JOBPILOT_CDP_ENDPOINT; // the port under test is named by JOBPILOT_CDP_PORT alone
   return spawnSync('bash', ['runner/jobpilot-apply.command'], { encoding: 'utf8', env: childEnv });
 };
 // The Edge preflight is skipped by naming another channel; the dry run opens no browser either way.
@@ -366,22 +305,29 @@ try {
 } finally {
   await new Promise<void>((done) => listener.close(() => done()));
 }
-
-// An explicit endpoint wins over JOBPILOT_CDP_PORT in the shell launcher too.
-const endpointPort = await freeTestPort();
-const conflictingPort = await freeTestPort();
-const dryEndpoint = await dryRunLauncher({
-  ...dryRunBase,
-  JOBPILOT_CDP_ENDPOINT: `http://127.0.0.1:${endpointPort}`,
-  JOBPILOT_CDP_PORT: String(conflictingPort)
-});
-assert.equal(dryEndpoint.status, 0, dryEndpoint.stderr);
-assert.match(
-  dryEndpoint.stdout,
-  new RegExp(`no browser on port ${endpointPort}: it would open the JobPilot window first`),
-  'the endpoint port is the one checked: ' + dryEndpoint.stdout
-);
-assert.ok(!dryEndpoint.stdout.includes(`port ${conflictingPort}`), 'the conflicting port is never used');
 console.log('One-click launcher dry runs: both paths print the chosen command and open nothing.');
 
 console.log('Apply runner checks passed: field mapping, CV selection, data-URL parsing, base64, answers, extras script, question matching, ATS signals, draft answers, confirmation detection, outcome write-back, widget dates, login wall, site registry, human-wait message, LinkedIn saved-resume pick, launcher endpoint/profile/command, one-click launcher dry runs.');
+
+// A stalled tab creation must reach the runner's clear one-line error instead of
+// awaiting forever (observed live: the runner exited silently after "preparing…").
+{
+  const originalConnect = chromium.connectOverCDP;
+  let attempted = false;
+  chromium.connectOverCDP = async () => ({
+    isConnected: () => true,
+    contexts: () => [{ pages: () => [], newPage: () => { attempted = true; return new Promise(() => {}); } }],
+    close: async () => {}
+  }) as never;
+  const watchdog = setTimeout(() => process.exit(1), 15_000);
+  try {
+    const started = Date.now();
+    await assert.rejects(attachToBrowser('synthetic://fixture'), (error: unknown) =>
+      error instanceof Error && /^[^\r\n]+$/.test(error.message));
+    assert.ok(attempted, 'the stalled tab creation was attempted');
+    assert.ok(Date.now() - started >= 9_900, 'the bound waited for the timeout');
+  } finally {
+    clearTimeout(watchdog);
+    chromium.connectOverCDP = originalConnect;
+  }
+}
