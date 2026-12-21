@@ -3,10 +3,17 @@ import { approveBatch, batchManifestSha256, canonicalBatchManifest, eligibleAppr
 const manifest: BatchManifest = {
  version:1, ownerId:'owner-1', createdAt:'2026-12-21T12:00:00.000Z',
  items:[{jobId:'scheduled:linkedin:4504337640',employer:'Example Employer',title:'Learning Experience Designer',
- sourceUrl:'https://www.linkedin.com/jobs/view/4504337640',employerUrl:'https://boards.greenhouse.io/example/jobs/123',
+ sourceUrl:'https://www.linkedin.com/jobs/view/4504337640',employerUrl:'https://boards.greenhouse.io/example/jobs/123',employerUrlVerified:true,
  cvAssetId:'cv-lxd',cvSha256:'a'.repeat(64),tailoredCvSha256:'b'.repeat(64),coverLetterSha256:'c'.repeat(64),
- answers:[{question:'Why this role?',answer:'I design clear learning experiences.',source:'cv',confidence:'high'}],
- eligibility:[{key:'location',value:'Remote from Italy accepted',source:'employer-posting',confirmed:true}],eligible:true,blockers:[]}]
+ answers:[{question:'Why this role?',answer:'I design clear learning experiences.',source:'cv',confidence:'high'}],answersComplete:true,
+ eligibility:[
+  {key:'location',value:'Remote from Italy accepted',source:'employer-posting',confirmed:true},
+  {key:'workAuthorization',value:'Owner confirmed: authorised to work',source:'owner-profile',confirmed:true},
+  {key:'sponsorship',value:'Owner confirmed: sponsorship not required',source:'owner-profile',confirmed:true},
+  {key:'salary',value:'Owner decision: proceed if not stated',source:'owner-profile',confirmed:true},
+  {key:'availability',value:'Owner confirmed: immediate',source:'owner-profile',confirmed:true},
+  {key:'consent',value:'Owner reviewed employer declarations',source:'owner-entered',confirmed:true}
+ ],eligible:true,blockers:[]}]
 };
 assert.deepEqual(validateBatchManifest(manifest),[]);
 assert.equal(canonicalBatchManifest(manifest),canonicalBatchManifest({...manifest,items:[{...manifest.items[0]}]}));
