@@ -209,7 +209,7 @@ export function Dashboard() {
                           <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>{source.status}</span>
                         </td>
                         <td className="right"><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.count}</Link></td>
-                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.visibleCount ?? jobs.filter((job) => job.source === source.name && !isExcludedByProfile(job, profile) && !isPipelineJob(job) && job.active !== false && isItalyEligibleRemote(job) && job.status !== 'dismissed' && job.status !== 'rejected').length}</Link></strong></td>
+                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.visibleCount ?? availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }).filter((job) => job.source === source.name).length}</Link></strong></td>
                       </tr>
                     ))}
                   </tbody>
