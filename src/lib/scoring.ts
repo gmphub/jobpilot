@@ -311,16 +311,19 @@ export function availableJobs(
   jobs: Job[],
   profile: Profile,
   feedback: RelevanceFeedback[],
-  includeClosed = false
+  options: { includeClosed?: boolean; includeCountryLimited?: boolean } = {}
 ): Job[] {
-  return jobs.filter((job) =>
-    job.active !== false &&
-    isItalyEligibleRemote(job) &&
-    !isExcludedByProfile(job, profile) &&
-    !isExcludedByFeedback(job, feedback) &&
-    !isPipelineJob(job) &&
-    (includeClosed || (job.status !== 'dismissed' && job.status !== 'rejected'))
-  );
+  return jobs.filter((job) => {
+    if (job.active === false) return false;
+    if (!isItalyEligibleRemote(job)) {
+      const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
+      if (!options.includeCountryLimited || !countryLimited) return false;
+    }
+    return !isExcludedByProfile(job, profile) &&
+      !isExcludedByFeedback(job, feedback) &&
+      !isPipelineJob(job) &&
+      (options.includeClosed || (job.status !== 'dismissed' && job.status !== 'rejected'));
+  });
 }
 
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
