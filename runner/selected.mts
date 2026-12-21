@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { posting } from '../src/lib/posting';
 import { atsLabel, detectATSFromPage } from '../src/lib/applicationAssistant';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
+import { canonicalBatchManifest, canonicalBatchManifestItem, validateBatchManifest, type StoredApplicationBatch } from '../src/lib/batchApproval';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
 import { fillContextualProfessionalAnswers, fillExplicitLeverAnswers } from './explicitAnswers.mts';
@@ -196,7 +197,8 @@ function receiptFor(s: Selection, result: Receipt['result'], message: string): R
     at: new Date().toISOString(),
     result,
     message,
-    ...(s.answerEvidence?.length ? { answerEvidence: s.answerEvidence } : {})
+    ...(s.answerEvidence?.length ? { answerEvidence: s.answerEvidence } : {}),
+    ...(s.batchAuthorization ? { batchId: s.batchAuthorization.batchId, batchManifestSha256: s.batchAuthorization.manifestSha256, batchItemSha256: s.batchAuthorization.itemSha256 } : {})
   };
 }
 
@@ -908,14 +910,15 @@ function saveReceipt(directory: string, receipt: Receipt) {
 export async function connectDesk(desk: Page, directory: string) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   let active: string | undefined;
+  let batchActive = false;
   const valid = (frame: import('playwright').Frame) => frame === desk.mainFrame() && frame.url().startsWith(home);
   const bindingTimeout = 10_000;
+
   await withTimeout(
     desk.exposeBinding('jobPilotReceipt', ({ frame }, id: string) => {
       if (!valid(frame) || !uuid.test(id)) return null;
       try {
         const receipt = JSON.parse(readFileSync(join(directory, id + '.json'), 'utf8'));
-        // While a send is running only progress may be read; an outcome is returned by the send itself.
         return active === id && receipt.result !== 'ready' ? null : receipt;
       } catch {
         return null;
@@ -924,82 +927,150 @@ export async function connectDesk(desk: Page, directory: string) {
     bindingTimeout,
     'Connecting the JobPilot desk receipt bridge timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
   );
-  await withTimeout(
-    desk.exposeBinding('__sendOne', async ({ frame }, s: Selection) => {
-    if (
-      !valid(frame) ||
-      !uuid.test(s.id) ||
-      !s.jobId ||
-      !frame.url().startsWith(home + 'apply/') ||
-      decodeURIComponent(new URL(frame.url()).pathname.slice('/jobpilot/apply/'.length)) !== s.jobId
-    )
-      throw Error('Wrong posting');
+
+  const runSelection = async (frame: import('playwright').Frame, s: Selection, autoSubmitAuthorized = false): Promise<Receipt> => {
+    const isApplyRoute = frame.url().startsWith(home + 'apply/') &&
+      decodeURIComponent(new URL(frame.url()).pathname.slice('/jobpilot/apply/'.length)) === s.jobId;
+    const isBatchRoute = frame.url().startsWith(home + 'batch') && !!s.batchAuthorization;
+    if (!valid(frame) || !uuid.test(s.id) || !s.jobId || !(autoSubmitAuthorized ? isBatchRoute : isApplyRoute)) {
+      throw Error('Wrong posting or runner route');
+    }
     if (active) return receiptFor(s, 'blocked', 'Runner is busy. Nothing sent.');
+    if (autoSubmitAuthorized && (!s.batchAuthorization || s.batchAuthorization.manifestSha256.length !== 64 || s.batchAuthorization.itemSha256.length !== 64))
+      return receiptFor(s, 'blocked', 'The batch authorization envelope is incomplete. Nothing sent.');
     active = s.id;
     let page: Page | undefined;
     try {
-      saveReceipt(
-        directory,
-        receiptFor(
-          s,
-          'blocked',
-          'Runner closed before sending. Select again only after checking the employer site.'
-        )
-      );
-      // Wait for React to commit this exact attempt before Edge backgrounds the desk.
+      saveReceipt(directory, receiptFor(s, 'blocked', 'Runner closed before sending. Select again only after checking the employer site.'));
       const match = desk.locator('[data-pending-send="' + s.id + '"]');
       const selected = async () => {
-        // Workspace hydration can temporarily unmount the entire application section.
         if (!valid(frame)) return false;
+        if (autoSubmitAuthorized) {
+          const snapshot = await desk.evaluate(async (value) => {
+            const read = window.jobPilotReadBatch;
+            if (!read) return null;
+            return read(value.batchId);
+          }, { batchId: s.batchAuthorization!.batchId }).catch(() => null);
+          return valid(frame) && !!snapshot &&
+            snapshot.ownerId === s.batchAuthorization!.ownerId &&
+            snapshot.batch.manifestSha256 === s.batchAuthorization!.manifestSha256 &&
+            snapshot.batch.approval?.manifestSha256 === s.batchAuthorization!.manifestSha256;
+        }
         if (!(await desk.locator('[data-pending-send]').count()))
           await match.waitFor({ state: 'attached', timeout: 12000 }).catch(() => {});
         return valid(frame) && (await match.count()) === 1;
       };
       if (!(await selected())) {
-        const stopped = receiptFor(s, 'blocked', 'Selection unavailable. Nothing sent.');
+        const stopped = receiptFor(s, 'blocked', 'Selection unavailable or its batch approval changed. Nothing sent.');
         saveReceipt(directory, stopped);
         return stopped;
       }
       page = await desk.context().newPage();
       const receipt = await submitSelected(page, s, directory, selected, bridgeSubmitLimits(), () =>
-        desk.evaluate((id) => window.jobPilotFile?.(id), s.id)
-      );
+        desk.evaluate((id) => window.jobPilotFile?.(id), s.id),
+      autoSubmitAuthorized);
       saveReceipt(directory, receipt);
       if (receipt.result === 'confirmed') await page.close().catch(() => {});
       return receipt;
     } finally {
       active = undefined;
     }
-    }),
+  };
+
+  await withTimeout(
+    desk.exposeBinding('__sendOne', async ({ frame }, s: Selection) => runSelection(frame, s, false)),
     bindingTimeout,
     'Connecting the JobPilot send bridge timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
   );
+
+  await withTimeout(
+    desk.exposeBinding('__sendBatch', async ({ frame }, batchId: string) => {
+      if (!valid(frame) || !frame.url().startsWith(home + 'batch') || !uuid.test(batchId)) throw Error('Batch requests must originate from the authenticated Batch Review page.');
+      if (active || batchActive) throw Error('The JobPilot Runner is already processing an application.');
+      batchActive = true;
+      try {
+        const snapshot = await desk.evaluate(async (id) => {
+          if (!window.jobPilotReadBatch || !window.jobPilotBuildBatchSelections) return null;
+          const ownerBatch = await window.jobPilotReadBatch(id);
+          if (!ownerBatch) return null;
+          const selections = await window.jobPilotBuildBatchSelections(id);
+          return { ownerId: ownerBatch.ownerId, batch: ownerBatch.batch, selections };
+        }, batchId);
+        if (!snapshot) throw Error('The authenticated Batch Review page could not provide the stored owner-approved batch.');
+        const batch = snapshot.batch as StoredApplicationBatch;
+        const { ownerId, selections } = snapshot;
+        if (batch.id !== batchId || ownerId !== batch.manifest.ownerId || !batch.approval ||
+            batch.approval.ownerId !== ownerId || batch.approval.manifestSha256 !== batch.manifestSha256) {
+          throw Error('The stored batch approval is missing or bound to a different owner or manifest.');
+        }
+        const validation = validateBatchManifest(batch.manifest);
+        if (validation.length) throw Error('The batch manifest is invalid: ' + validation.join(' '));
+        const digest = createHash('sha256').update(canonicalBatchManifest(batch.manifest)).digest('hex');
+        if (digest !== batch.manifestSha256 || digest !== batch.approval.manifestSha256) throw Error('The batch manifest SHA-256 does not match the owner approval.');
+        const eligible = batch.manifest.items.filter((item) => item.eligible && item.blockers.length === 0 &&
+          item.employerUrlVerified && item.answersComplete &&
+          ['location', 'workAuthorization', 'sponsorship', 'salary', 'availability', 'consent'].every((key) =>
+            item.eligibility.some((entry) => entry.key === key && entry.confirmed && entry.value.trim())));
+        if (!eligible.length) throw Error('The approved batch contains no eligible applications.');
+        if (selections.length !== eligible.length) throw Error('The page could not build one exact, byte-verified selection for every eligible manifest item.');
+        const receipts: Receipt[] = [];
+        for (const item of eligible) {
+          const selection = selections.find((entry) => entry.jobId === item.jobId);
+          if (!selection) throw Error('The Runner did not receive a selection for ' + item.jobId + '.');
+          const itemDigest = createHash('sha256').update(canonicalBatchManifestItem(item)).digest('hex');
+          const authorization = selection.batchAuthorization;
+          if (!authorization || authorization.batchId !== batch.id || authorization.ownerId !== ownerId ||
+              authorization.manifestSha256 !== digest || authorization.itemSha256 !== itemDigest ||
+              selection.url !== item.employerUrl || selection.title !== item.title || selection.company !== item.employer ||
+              selection.file !== item.cvFileName || selection.fileSha256 !== (item.tailoredCvSha256 ?? item.cvSha256) ||
+              selection.coverLetter !== item.coverLetterText ||
+              selection.name !== item.ownerIdentity?.name || selection.email !== item.ownerIdentity?.email ||
+              JSON.stringify(selection.formAnswers ?? []) !== JSON.stringify(item.answers.map((answer) => ({
+                question: answer.question, answer: answer.answer, source: answer.source, confidence: answer.confidence
+              })))) {
+            throw Error('A selected application does not match the approved manifest item ' + item.jobId + '.');
+          }
+          receipts.push(await runSelection(frame, selection, true));
+        }
+        return receipts;
+      } finally {
+        batchActive = false;
+      }
+    }),
+    bindingTimeout,
+    'Connecting the immutable batch Runner bridge timed out. No employer form was opened.'
+  );
+
   await withTimeout(
     desk.addInitScript(() => {
-    if (window !== window.top || !location.href.startsWith('https://gmphub.github.io/jobpilot/')) return;
-    const w = window as Window & { __sendOne?: (s: Selection) => Promise<Receipt> };
-    const send = w.__sendOne;
-    if (!send) return;
-    delete w.__sendOne;
-    let allowed: string | undefined;
-    window.addEventListener(
-      'click',
-      (event) => {
-        allowed =
-          event.isTrusted && event.target instanceof Element
-            ? event.target.closest<HTMLElement>('button[data-jobpilot-send]')?.dataset.jobpilotSend
-            : undefined;
-        setTimeout(() => {
-          allowed = undefined;
-        }, 0);
-      },
-      true
-    );
-    window.jobPilotSend = async (s) => {
-      if (!allowed || s.draftId !== allowed) throw Error('Explicit selection required');
-      allowed = undefined;
-      return send(s);
-    };
+      if (window !== window.top || !location.href.startsWith('https://gmphub.github.io/jobpilot/')) return;
+      const w = window as Window & {
+        __sendOne?: (s: Selection) => Promise<Receipt>;
+        __sendBatch?: (id: string) => Promise<Receipt[]>;
+      };
+      const send = w.__sendOne;
+      const sendBatch = w.__sendBatch;
+      if (!send || !sendBatch) return;
+      delete w.__sendOne;
+      delete w.__sendBatch;
+      let allowedDraft: string | undefined;
+      let allowedBatch: string | undefined;
+      window.addEventListener('click', (event) => {
+        const target = event.isTrusted && event.target instanceof Element ? event.target : undefined;
+        allowedDraft = target?.closest<HTMLElement>('button[data-jobpilot-send]')?.dataset.jobpilotSend;
+        allowedBatch = target?.closest<HTMLElement>('button[data-jobpilot-batch-send]')?.dataset.batchId;
+        setTimeout(() => { allowedDraft = undefined; allowedBatch = undefined; }, 0);
+      }, true);
+      window.jobPilotSend = async (s) => {
+        if (!allowedDraft || s.draftId !== allowedDraft) throw Error('Explicit selection required');
+        allowedDraft = undefined;
+        return send(s);
+      };
+      window.jobPilotSendBatch = async (id) => {
+        if (!allowedBatch || id !== allowedBatch) throw Error('A trusted click on the approved batch action is required');
+        allowedBatch = undefined;
+        return sendBatch(id);
+      };
     }),
     bindingTimeout,
     'Installing the JobPilot desk guard timed out after 10s. Nothing sent; reload the JobPilot tab and run the runner again.'
