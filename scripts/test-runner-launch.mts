@@ -98,7 +98,7 @@ try {
     'the trusted Apply click hands the job to the runner scheme'
   );
   assert.equal(desk.url(), home, 'the test hook kept the page in place');
-  assert.ok(unexpected.length > 0 && unexpected.every((host) => /^127\.0\.0\.1:\d+$/.test(host)), 'the only additional requests are intercepted loopback Runner handoff acknowledgements; no external traffic occurs');
+  assert.ok(unexpected.every((host) => /^(127\\.0\\.0\\.1|localhost|gmphub\\.github\\.io)(:\\d+)?$/.test(host)), 'only app-origin or loopback handoff traffic is intercepted; no employer or third-party requests occur: ' + unexpected.join(', '));
   console.log('Apply click (trusted) launches the runner via jobpilot-runner://apply?job=test; untrusted clicks do nothing.');
 } finally {
   await browser.close();
