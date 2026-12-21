@@ -82,7 +82,8 @@ export async function fillAshbyForm(
       const tag = await control.evaluate((el) => el.tagName.toLowerCase());
       if (tag === 'select') {
         const existing = await control.inputValue();
-        if (existing.trim()) {
+        const phoneCode = /phone country|country code|calling code|dial code/.test(qn);
+        if (existing.trim() && (!phoneCode || !String(value).startsWith('+') || existing.includes(String(value)))) {
           result.warnings.push(`Existing selection preserved for ${q}.`);
           continue;
         }
@@ -117,9 +118,10 @@ export async function fillAshbyForm(
         } else if (role === 'combobox') {
           const existing = await control.evaluate((el) => {
             const input = el as HTMLInputElement;
-            return ('value' in input ? String(input.value) : el.getAttribute('aria-valuetext') || '').trim();
+            return ('value' in input ? String(input.value) : el.getAttribute('aria-valuetext') || el.textContent || '').trim();
           });
-          if (existing) {
+          const phoneCode = /phone country|country code|calling code|dial code/.test(qn);
+          if (existing && (!phoneCode || !String(value).startsWith('+') || existing.includes(String(value)))) {
             result.warnings.push(`Existing selection preserved for ${q}.`);
             continue;
           }
