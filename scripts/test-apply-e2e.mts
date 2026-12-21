@@ -258,6 +258,11 @@ try {
       submissions.push(request.postDataJSON() as Record<string, unknown>);
       return route.fulfill({ contentType: 'application/json', body: '{"ok":true}' });
     }
+    // The real web page polls the local Runner status channel. This fixture has no
+    // Runner process, so answer pending/not-found locally rather than treating the
+    // expected loopback probe as an unexpected third-party network request.
+    if (dest.startsWith('http://127.0.0.1:32177/jobpilot-runner/status?') && request.method() === 'GET')
+      return route.fulfill({ status: 404, contentType: 'application/json', body: '{"state":"pending"}' });
     unexpected.push(`${request.method()} ${dest}`);
     return route.abort();
   });
