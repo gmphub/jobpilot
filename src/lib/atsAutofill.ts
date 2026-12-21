@@ -1,4 +1,4 @@
-import type { Profile } from '../types';
+import type { Profile, ATSPlatform } from '../types';
 
 /**
  * ATS-aware autofill script builder (roadmap items 1+2).
@@ -21,13 +21,14 @@ function withProtocol(value: string): string {
   return value.startsWith('http') ? value : `https://${value}`;
 }
 
-export function atsFromUrl(url: string): string {
+export function atsFromUrl(url: string): ATSPlatform {
   const u = (url || '').toLowerCase();
   if (u.includes('greenhouse')) return 'greenhouse';
   if (u.includes('ashbyhq')) return 'ashby';
   if (u.includes('lever.co')) return 'lever';
   if (u.includes('workable')) return 'workable';
   if (u.includes('smartrecruiters')) return 'smartrecruiters';
+  if (u.includes('linkedin.com/jobs') || u.includes('linkedin.com/jobs/view')) return 'linkedin';
   return 'generic';
 }
 
@@ -159,4 +160,82 @@ export function buildAtsAutofillBookmarklet(jobId: string, profile: Profile, opt
     trackUrl: jobId ? `${siteBase()}/#applied=${encodeURIComponent(jobId)}&ats=` : undefined
   };
   return `javascript:` + buildFillScript(payload).replace(/\s*\n\s*/g, '');
+}
+
+/**
+ * Detect ATS platform from a Playwright Page object.
+ * This runs in the Node.js context with a Playwright Page object.
+ */
+export async function detectATSFromPage(page: import('playwright').Page): Promise<{
+  platform: string;
+  confidence: number;
+  signals: string[];
+}> {
+  // Greenhouse detection
+  if (await page.evaluate(() => document.body.innerHTML.includes('greenhouse.io') || document.body.innerHTML.includes('boards.greenhouse.io')) ||
+      await page.locator('[data-gh-jid], [data-gh-jid], input[name="gh_jid"], meta[name="greenhouse-job-id"]').count() > 0) {
+    return { platform: 'greenhouse', confidence: 0.95, signals: ['greenhouse-dom'] };
+  }
+
+  // Lever detection
+  if (await page.evaluate(() => document.body.innerHTML.includes('lever.co')) ||
+      await page.locator('[data-lever-job-id], [data-qa="job-title"]').count() > 0) {
+    return { platform: 'lever', confidence: 0.95, signals: ['lever-dom'] };
+  }
+
+  // Ashby detection
+  if (await page.locator('[data-ashby-job-id], [data-ashby-application-id]').count() > 0 ||
+      await page.evaluate(() => document.body.innerHTML.includes('ashbyhq.com'))) {
+    return { platform: 'ashby', confidence: 0.95, signals: ['ashby-dom'] };
+  }
+
+  // Workable detection
+  if (await page.locator('[data-workable-job-id], [data-ui="job-description"]').count() > 0 ||
+      await page.evaluate(() => document.body.innerHTML.includes('workable.com'))) {
+    return { platform: 'workable', confidence: 0.9, signals: ['workable-dom'] };
+  }
+
+  // SmartRecruiters detection
+  if (await page.locator('[data-smartrecruiters-job-id], [data-qa="job-description"]').count() > 0 ||
+      await page.evaluate(() => document.body.innerHTML.includes('smartrecruiters.com'))) {
+    return { platform: 'smartrecruiters', confidence: 0.9, signals: ['smartrecruiters-dom'] };
+  }
+
+  // LinkedIn detection
+  if (await page.locator('[data-tracking-control-name="job-details-topcard"], [data-control-name="jobdetails_topcard"]').count() > 0 ||
+      await page.evaluate(() => document.body.innerHTML.includes('linkedin.com/jobs'))) {
+    return { platform: 'linkedin', confidence: 0.95, signals: ['linkedin-dom'] };
+  }
+
+  // Workday detection
+  if (await page.locator('[data-automation-id="jobPosting"]').count() > 0 ||
+      await page.evaluate(() => document.body.innerHTML.includes('myworkdayjobs.com'))) {
+    return { platform: 'generic', confidence: 0.8, signals: ['workday-dom'] };
+  }
+
+  // iCIMS detection
+  if (await page.evaluate(() => document.body.innerHTML.includes('icims.com'))) {
+    return { platform: 'generic', confidence: 0.8, signals: ['icims-dom'] };
+  }
+
+  // Taleo detection
+  if (await page.evaluate(() => document.body.innerHTML.includes('taleo.net'))) {
+    return { platform: 'generic', confidence: 0.8, signals: ['taleo-dom'] };
+  }
+
+  // SuccessFactors detection
+  if (await page.evaluate(() => document.body.innerHTML.includes('successfactors.com'))) {
+    return { platform: 'generic', confidence: 0.8, signals: ['successfactors-dom'] };
+  }
+
+  // Fallback to URL-based detection
+  const url = page.url();
+  const u = url.toLowerCase();
+  if (u.includes('greenhouse')) return { platform: 'greenhouse', confidence: 0.5, signals: ['url-fallback'] };
+  if (u.includes('lever.co')) return { platform: 'lever', confidence: 0.5, signals: ['url-fallback'] };
+  if (u.includes('ashbyhq')) return { platform: 'ashby', confidence: 0.5, signals: ['url-fallback'] };
+  if (u.includes('workable')) return { platform: 'workable', confidence: 0.5, signals: ['url-fallback'] };
+  if (u.includes('smartrecruiters')) return { platform: 'smartrecruiters', confidence: 0.5, signals: ['url-fallback'] };
+  if (u.includes('linkedin.com/jobs') || u.includes('linkedin.com/jobs/view')) return { platform: 'linkedin', confidence: 0.5, signals: ['url-fallback'] };
+  return { platform: 'generic', confidence: 0.3, signals: ['url-fallback'] };
 }

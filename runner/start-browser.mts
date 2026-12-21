@@ -5,8 +5,9 @@
  *   runner/start-browser.command   (macOS/Linux)   or   runner/start-browser.cmd   (Windows)
  *
  * JOBPILOT_LAUNCHER_DRY_RUN=1 prints the command instead of opening the window.
- * JOBPILOT_CDP_PORT (default 9222) and JOBPILOT_PROFILE change where it listens and which profile
- * it opens; JOBPILOT_BROWSER_PATH / JOBPILOT_BROWSER_CHANNEL change which browser it opens.
+ * JOBPILOT_CDP_ENDPOINT (wins when set) or JOBPILOT_CDP_PORT (default 9222) and JOBPILOT_PROFILE
+ * change where it listens and which profile it opens; JOBPILOT_BROWSER_PATH /
+ * JOBPILOT_BROWSER_CHANNEL change which browser it opens.
  *
  * Sign in to Google in this window, then start the runner: it attaches to the window instead of
  * launching its own, so the sign-in is accepted and the forms are driven in the same window.

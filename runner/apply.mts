@@ -4,8 +4,9 @@
  * Opens an ATS application page in your own browser profile, injects the same
  * autofill program the bookmarklet uses in EVERY frame, fills select/radio
  * questions only when you supplied an answer, prints the reports and then
- * STOPS. With --allow-submit you may type `submit` on the review page; it is
- * never clicked without that explicit confirmation.
+ * STOPS. The final Submit is always yours: this runner never clicks it. Use
+ * --supervise to keep the window open and record the confirmation after you
+ * submit yourself.
  *
  * Usage:
  *   pnpm apply --url "https://job-boards.greenhouse.io/..." --backup ~/jobpilot-backup.json
@@ -18,7 +19,7 @@ import { homedir } from 'node:os';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
-import { atsFromUrl, buildFillScript } from '../src/lib/atsAutofill';
+import { atsFromUrl, buildFillScript, detectATSFromPage } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, selectDefaultsFromProfile, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
 import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
@@ -28,6 +29,7 @@ import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitText
 import { confirmationEvidence, detectConfirmation } from './confirm.mts';
 import { applyOutcomeToBackup, type RunnerOutcome } from './outcome.mts';
 import { hostOf, upsertSiteEntry, type SiteEntry, type SiteRegistry } from './sites.mts';
+import type { ATSPlatform } from '../src/types';
 import type { ApplicationDraft, CVAsset, Job, Profile } from '../src/types';
 
 interface Args {
@@ -43,7 +45,6 @@ interface Args {
   headless: boolean;
   dryRun: boolean;
   autoNext: boolean;
-  allowSubmit: boolean;
   outcomeFile?: string;
   outcomeBackup?: string;
   sites: boolean;
@@ -77,7 +78,6 @@ function parseArgs(argv: string[]): Args {
     headless: false,
     dryRun: false,
     autoNext: false,
-    allowSubmit: false,
     sites: false,
     supervise: false
   };
@@ -101,7 +101,6 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--headless') args.headless = true;
     else if (flag === '--dry-run') args.dryRun = true;
     else if (flag === '--auto-next') args.autoNext = true;
-    else if (flag === '--allow-submit') args.allowSubmit = true;
     else if (flag === '--outcome') args.outcomeFile = value();
     else if (flag === '--outcome-backup') args.outcomeBackup = value();
     else if (flag === '--sites') args.sites = true;
@@ -109,7 +108,7 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--note') args.note = value();
     else if (flag === '--help' || flag === '-h') {
       console.log(
-        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--allow-submit] [--outcome <json>] [--outcome-backup <json>] [--sites] [--supervise] [--note <text>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
+        'Options: --url <ats url> | --job <job id> --backup <json> [--draft <draft id|job id>] [--cv <id|label|file|master>] [--profile <json>] [--answers <json>] [--auto-next] [--outcome <json>] [--outcome-backup <json>] [--sites] [--supervise] [--note <text>] [--profile-dir <dir>] [--channel chrome|msedge|chromium] [--headless] [--dry-run]'
       );
       process.exit(0);
     } else throw new Error(`Unknown option ${flag}`);
@@ -333,21 +332,6 @@ export async function clickNext(page: import('playwright').Page, ats: string): P
   }
 }
 
-/** Click the ATS submit button. Only called after the user typed `submit`. */
-async function clickSubmit(page: import('playwright').Page, ats: string): Promise<'clicked' | 'none'> {
-  const config = { submitSelectors: submitSelectors(ats), submitTexts: submitTexts() };
-  return (await page.evaluate(`(function(cfg){
-var els=[].slice.call(document.querySelectorAll('button, input[type="submit"], input[type="button"], a[role="button"]'+(cfg.submitSelectors.length?', '+cfg.submitSelectors.join(', '):'')));
-var textOf=function(el){return ((el.value||el.innerText||'')+'').toLowerCase().replace(/\\s+/g,' ').trim();};
-var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
-var usable=els.filter(function(el){return visible(el)&&!el.hasAttribute('disabled')&&el.disabled!==true;});
-var target=usable.find(function(el){var t=textOf(el);return cfg.submitTexts.some(function(x){return t.indexOf(x)>=0;});});
-if(!target)return 'none';
-target.click();
-return 'clicked';
-})(${JSON.stringify(config)})`)) as 'clicked' | 'none';
-}
-
 /** Tag an Apply link (never a Submit button) so Playwright can click it. */
 export const APPLY_TAG_SCRIPT = String.raw`(function(){
 var els=[].slice.call(document.querySelectorAll('a,button,input[type=submit],[role="button"]'));
@@ -452,7 +436,8 @@ async function main(): Promise<void> {
     if (asset && !cv) console.warn(`CV "${asset.label}" has no local bytes (cloud-only). Pass --cv <path-to-pdf>.`);
   }
 
-  const ats = atsFromUrl(url);
+  // Initial URL-based ATS detection (will be refined after page load)
+  let ats: ATSPlatform = atsFromUrl(url);
   console.log(
     JSON.stringify(
       {
@@ -468,6 +453,7 @@ async function main(): Promise<void> {
       2
     )
   );
+
   if (args.dryRun) return;
 
 
@@ -586,6 +572,22 @@ async function main(): Promise<void> {
       await page.waitForSelector('input,textarea,select', { timeout: 30_000 }).catch(() => undefined);
       }
     }
+
+    // Page-based ATS detection (after login/navigation is complete)
+    let atsResult = await detectATSFromPage(page);
+    let ats = atsResult.platform;
+    console.log(
+      JSON.stringify(
+        {
+          url,
+          ats,
+          atsConfidence: atsResult.confidence,
+          atsSignals: atsResult.signals
+        },
+        null,
+        2
+      )
+    );
 
     const finalGate = await page.evaluate(() => ({ text: document.body?.innerText ?? '', password: Boolean(document.querySelector('input[type=password]')) }));
     if (finalGate.password || looksLikeLoginWall(finalGate.text)) {
@@ -760,34 +762,14 @@ async function main(): Promise<void> {
 
     for (;;) {
       const step = await detectStep(page, ats);
-      const canSubmit = step === 'review' && args.allowSubmit;
       const answer = await ask(
-        canSubmit
-          ? 'Enter = refill · submit = send application · s = stop and close the browser: '
+        step === 'review'
+          ? 'Review page reached. The final Submit is yours: click it in the browser window (use --supervise to wait for and record the confirmation) · Enter = refill · s = stop and close the browser: '
           : 'Enter = refill current step · s = stop and close the browser: '
       );
       if (answer === null) break; // stdin closed: stop like `s`.
       const choice = answer.trim().toLowerCase();
       if (choice === 's') break;
-      if (choice === 'submit') {
-        if (!canSubmit) {
-          console.log('Submit is only available on the review page and with --allow-submit.');
-          continue;
-        }
-        page.once('dialog', (dialog) => dialog.accept());
-        const clicked = await clickSubmit(page, ats);
-        if (clicked !== 'clicked') {
-          console.log('No enabled submit button found; nothing was sent.');
-          continue;
-        }
-        await page.waitForLoadState('domcontentloaded').catch(() => undefined);
-        await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
-        await wait(1500);
-        const pageUrl = page.url();
-        const text = await page.evaluate(() => document.body.innerText);
-        writeOutcome(detectConfirmation(text) ? 'confirmed' : 'submission-uncertain', confirmationEvidence(text) ?? null, pageUrl);
-        break;
-      }
       await fill();
     }
     rl.close();

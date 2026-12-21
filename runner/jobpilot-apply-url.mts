@@ -14,14 +14,15 @@
  * progress. Nothing here ever synthesizes a click from page JS: that is not trusted and must never
  * trigger a send.
  */
-import { chromium, type Page } from 'playwright';
+import type { Page } from 'playwright';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
   JOBPILOT_HOME,
   attachToBrowser,
-  portIsOpen,
+  cdpPort,
+  endpointIsOpen,
   profileDir,
   startBrowser,
   waitForPort
@@ -140,47 +141,51 @@ async function waitForSendToFinish(desk: Page, receiptsDir: string): Promise<voi
 export async function startApply(jobId: string) {
   const profile = profileDir();
   const receiptsDir = join(profile, 'jobpilot-receipts');
-  if (!(await portIsOpen())) {
+  if (!(await endpointIsOpen())) {
     console.log('No runner window is open. Opening Edge with the debugging port…');
     startBrowser();
-    await waitForPort();
+    if (!(await waitForPort())) {
+      throw new Error(
+        `Edge did not open the debugging port ${cdpPort()} within 20s. If an Edge window is already using the runner profile, close it first; the runner did not start a second window on the same profile.`
+      );
+    }
   }
   const attached = await attachToBrowser();
-  let desk: Page;
-  if (attached) {
-    // The window was just opened by startBrowser(): its own first tab loads the JobPilot home a
-    // moment after the debugging port answers, so prefer it over the tab attachToBrowser had to
-    // create when it could not see the first one yet. One JobPilot tab, not two.
-    if (!attached.reused) {
-      for (let wait = 0; wait < 12; wait += 1) {
-        const opened = attached.context
-          .pages()
-          .find((page) => page !== attached.desk && page.url().startsWith(JOBPILOT_HOME));
-        if (opened) {
-          await attached.desk.close().catch(() => {});
-          attached.desk = opened;
-          break;
-        }
-        await new Promise((done) => setTimeout(done, 250));
-      }
-    }
-    desk = attached.desk;
-    console.log(
-      `Attached to your browser window on port ${attached.port}${
-        attached.reused ? '. Employer forms open as new tabs in this window.' : ' and opened the JobPilot tab in it.'
-      }`
+  if (!attached) {
+    throw new Error(
+      `No browser is listening on port ${cdpPort()}. Open the runner window with runner/start-browser.command, then click Apply again. The runner did not start a second window on the same profile.`
     );
-  } else {
-    console.log('No browser to attach to. Starting the runner window itself…');
-    const context = await chromium.launchPersistentContext(profile, {
-      channel: 'msedge',
-      headless: false,
-      viewport: null
-    });
-    desk = await context.newPage();
   }
+  // The window was just opened by startBrowser(): its own first tab loads the JobPilot home a
+  // moment after the debugging port answers, so prefer it over the tab attachToBrowser had to
+  // create when it could not see the first one yet. One JobPilot tab, not two.
+  if (!attached.reused) {
+    for (let wait = 0; wait < 12; wait += 1) {
+      const opened = attached.context
+        .pages()
+        .find((page) => page !== attached.desk && page.url().startsWith(JOBPILOT_HOME));
+      if (opened) {
+        await attached.desk.close().catch(() => {});
+        attached.desk = opened;
+        break;
+      }
+      await new Promise((done) => setTimeout(done, 250));
+    }
+  }
+  const desk = attached.desk;
+  console.log(
+    `Attached to your browser window on port ${attached.port}${
+      attached.reused ? '. Employer forms open as new tabs in this window.' : ' and opened the JobPilot tab in it.'
+    }`
+  );
+  console.log('Connecting the JobPilot desk bridge…');
   await connectDesk(desk, receiptsDir);
-  await desk.goto(JOBPILOT_HOME + 'apply/' + encodeURIComponent(jobId), { waitUntil: 'domcontentloaded' });
+  console.log('Opening the JobPilot application page…');
+  await desk.goto(JOBPILOT_HOME + 'apply/' + encodeURIComponent(jobId), {
+    waitUntil: 'domcontentloaded',
+    timeout: 20_000
+  });
+  console.log('Waiting for the JobPilot application page…');
   await desk.bringToFront().catch(() => {});
 
   // A fresh Edge profile is not signed into JobPilot. Do not mistake its SignIn page for an empty
