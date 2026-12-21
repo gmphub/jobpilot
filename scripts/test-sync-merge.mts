@@ -694,4 +694,14 @@ assert.equal(nestedFirebaseCv.profile.summary, 'Nested remote summary', 'firebas
 assert.deepEqual(nestedFirebaseCv.profile.skills, ['remote skill'], 'firebase: nested arrays replace wholesale');
 assert.deepEqual(nestedFirebaseCv.defaultForCategories, [], 'firebase: top-level arrays replace wholesale');
 assert.equal(nestedFirebaseCv.label, cvLocal.label, 'firebase: absent top-level fields still survive the nested merge');
+// A workspace synced before the score-floor migration stored 40 as the
+// default, not as an owner decision. Both live restore and the next cloud save
+// must normalize it to 0 so Dashboard and Feed expose the same eligible roles.
+useStore.getState().resetAll();
+const legacySettings = { ...useStore.getState().settings, minScore: 40, settingsUpdatedAt: older };
+useStore.getState().mergeRemoteState({ settings: legacySettings });
+assert.equal(useStore.getState().settings.minScore, 0, 'store restore migrates the old hidden score floor');
+const firebaseSettings = mergeSyncPayload(buildBackupPayload({ sync: true }), { settings: legacySettings });
+assert.equal(firebaseSettings.settings.minScore, 0, 'Firebase reconciliation migrates the old hidden score floor');
+
 console.log('nested merge checks passed');
