@@ -258,6 +258,11 @@ try {
       submissions.push(request.postDataJSON() as Record<string, unknown>);
       return route.fulfill({ contentType: 'application/json', body: '{"ok":true}' });
     }
+    // The real web page polls the local Runner status channel. This fixture has no
+    // Runner process, so answer pending/not-found locally rather than treating the
+    // expected loopback probe as an unexpected third-party network request.
+    if (dest.startsWith('http://127.0.0.1:32177/jobpilot-runner/status?') && request.method() === 'GET')
+      return route.fulfill({ status: 404, contentType: 'application/json', body: '{"state":"pending"}' });
     unexpected.push(`${request.method()} ${dest}`);
     return route.abort();
   });
@@ -300,7 +305,11 @@ try {
   await applyButton.click();
   await desk.waitForFunction(() => (window as any).__jobPilotRunnerLaunches?.length === 1);
   const launches = await desk.evaluate(() => window.__jobPilotRunnerLaunches ?? []);
-  assert.deepEqual(launches, ['jobpilot-runner://apply?job=' + encodeURIComponent(jobId)]);
+  assert.equal(launches.length, 1, 'one trusted click launches exactly once');
+  const launch = new URL(launches[0]);
+  assert.equal(launch.protocol, 'jobpilot-runner:');
+  assert.equal(launch.searchParams.get('job'), jobId, 'the launch URL identifies the exact job');
+  assert.ok(launch.searchParams.get('nonce'), 'the launch URL carries a one-time handoff nonce');
   assert.equal(jobIdFromUrl(launches[0]), jobId, 'the scheme URL decodes to the exact job id');
   assert.equal(new URL(desk.url()).pathname, '/jobpilot/apply/' + encodeURIComponent(jobId), 'the launch hook kept the desk page in place');
 
@@ -319,7 +328,7 @@ try {
   assert.equal(await desk.evaluate(() => typeof window.jobPilotSend), 'function', 'desk bridge bound window.jobPilotSend');
   assert.equal(await desk.locator('section[aria-label="Selected application"]').getAttribute('data-runner-availability'), 'ready');
   const connectedApply = desk.locator('button[data-jobpilot-send]');
-  const [formPage] = await Promise.all([ctx.waitForEvent('page'), connectedApply.click()]);
+  const [formPage] = await Promise.all([ctx.waitForEvent('page', { timeout: 20_000 }), connectedApply.click()]);
   formPage.on('pageerror', (error) => console.error('form pageerror:', error.message));
 
   // The attempt id is the pending marker React keeps for the whole run; its receipt file starts as blocked
