@@ -221,21 +221,16 @@ async function fillPreparedAnswers(
     : 0;
   const extras = await fillExtras(page, map).catch(() => undefined);
   const widgets = await fillWidgetsWithPlaywright(page, map).catch(() => undefined);
-  const contextual: { question: string; source: string; confidence: 'high' | 'medium' }[] = [];
+  const contextual: { question: string; answer: string; source: string; confidence: 'high' | 'medium' }[] = [];
   if (professionalContext) {
     for (const frame of page.frames()) {
       const result = await fillContextualProfessionalAnswers(frame.locator('body'), professionalContext).catch(() => []);
       contextual.push(...result);
     }
   }
-  const answerEvidence: NonNullable<Selection['answerEvidence']> = [
-    ...answers.filter((item) => item.question.trim() && item.answer.trim()).map((item) => ({
-      question: item.question.trim(),
-      source: item.source ?? 'user-entered',
-      confidence: item.confidence ?? 'medium'
-    })),
-    ...contextual.map((item) => ({ question: item.question, source: item.source, confidence: item.confidence }))
-  ];
+  const answerEvidence: NonNullable<Selection['answerEvidence']> = contextual.map((item) => ({
+    question: item.question, answer: item.answer, source: item.source as 'jobpilot-generated' | 'cv' | 'profile', confidence: item.confidence
+  }));
   const filled = [
     ...(exact ? [`Lever exact matches: ${exact}`] : []),
     ...(extras?.filled ?? []).map((item) => `${item.label} → ${item.value}`),
