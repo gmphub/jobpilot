@@ -21,7 +21,7 @@ assert.ok(adapter.includes('setInputFiles'), 'uploads the selected PDF');
 assert.ok(adapter.includes('attached.includes(pdf.fileName)'), 'verifies the selected PDF filename');
 assert.ok(adapter.includes('legend, optionLabel, e.name, e.id'), 'uses associated labels and accessible field metadata');
 assert.ok(adapter.includes("meta.type === 'email'"), 'maps email inputs by input type');
-assert.ok(adapter.includes('meta.text || meta.name || meta.id || meta.type'), 'unlabelled semantic inputs retain their type for identity mapping');
+assert.ok(adapter.includes('meta.text.find((candidate: string) => candidate.trim()) || meta.name || meta.id || meta.type'), 'unlabelled semantic inputs retain their type for identity mapping');
 assert.ok(adapter.includes('|^name$|preferred name/.test(qn)'), 'maps a plain Name label');
 assert.ok(adapter.includes('/linkedin/.test(qn)'), 'maps LinkedIn URL labels');
 assert.ok(adapter.includes('Multiple resume upload controls found'), 'reports ambiguous upload controls');
