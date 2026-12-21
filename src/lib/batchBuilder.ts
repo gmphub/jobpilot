@@ -49,6 +49,7 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
   if (job.id !== draft.jobId || !cv.active || draft.cvAssetId !== cv.id) return { excludedReason: 'The application draft and selected active CV do not match.' };
 
   const blockers: string[] = [...(draft.blockers ?? [])];
+  if (!['saved', 'tailoring'].includes(job.status) || job.applicationUrl) blockers.push('The application is no longer in a pre-submission pipeline state.');
   const postingStatus = job.active === true ? 'active' as const : job.active === false ? 'closed' as const : 'unknown' as const;
   const postingDate = job.postedAt || job.fetchedAt;
   const postingAge = Date.now() - Date.parse(postingDate);
