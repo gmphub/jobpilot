@@ -94,6 +94,11 @@ try {
   assert.equal(await page.locator('select[name=phone_country_code]').inputValue(), '+39');
   assert.equal(await page.locator('select[name=country]').inputValue(), 'Italy');
 
+  // Restore the timezone/citizenship fixture replaced by the identity-field setContent above.
+  await page.setContent(`<div><label>Country *</label><select id="country"><option value="">Select country</option><option value="it">Italy</option><option value="fr">France</option></select></div>
+  <div><label>Timezone *</label><select id="timezone"><option value="">Select timezone</option><option value="west">UTC+0:00 (UTC/GMT)</option><option value="central">UTC+1:00 (CET/CEST)</option><option value="east">UTC+2:00 (EET/EEST)</option></select></div>
+  <div><label>Country of citizenship</label><select id="citizenship"><option value="">Choose</option><option value="it">Italy</option></select></div>`);
+  await page.evaluate(buildExtrasScript({ answers: {}, profileDefaults: defaults }));
   await page.locator('#timezone').selectOption('');
   const winter = selectDefaultsFromProfile({ location: 'Rome, Italy', timezone: 'Europe/Rome' }, new Date('2026-01-01T12:00:00Z'));
   await page.evaluate(buildExtrasScript({ answers: {}, profileDefaults: winter }));
