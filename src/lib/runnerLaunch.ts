@@ -12,6 +12,7 @@
 declare global {
   interface Window {
     __jobPilotRunnerLaunches?: string[];
+    __jobPilotRunnerHandoffs?: Record<string, RunnerHandoff>;
   }
 }
 
