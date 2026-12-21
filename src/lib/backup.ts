@@ -1,17 +1,91 @@
 import { useStore } from '../store/useStore';
 
-import { BACKUP_PAYLOAD_VERSION } from './workspaceData';
+import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, type DraftSyncSummary, type SyncedApplicationDraft } from './workspaceData';
+import type { ApplicationDraft } from '../types';
 export { BACKUP_PAYLOAD_VERSION };
 
-/** Strip job descriptions for storage in Firestore (1 MiB document limit). */
-export function leanJobsForSync<T extends { id?: string; description?: string; score?: unknown }>(jobs: T[], excludedJobIds: string[] = []): T[] {
-  const excluded = new Set(excludedJobIds);
+/**
+ * Statuses that mean the job is in the owner's application pipeline. Their notes,
+ * letters, contacts and timeline are user data, so they travel whole in the synced
+ * copy (minus the re-fetchable description and the derived score).
+ */
+const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'interview', 'offer']);
+
+/**
+ * What another device needs to filter and display a job that is not
+ * application-linked (plain 'new', 'dismissed', 'rejected'). Everything else -
+ * long text, tags, contacts, history - stays in the browser copy and can be
+ * re-fetched from the source board.
+ */
+const FEED_JOB_FIELDS = [
+  'id', 'title', 'company', 'source', 'url', 'status', 'fetchedAt', 'userStateUpdatedAt',
+  'active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
+  'externalId', 'applicationDraftId', 'selectedCvId'
+] as const;
+
+/**
+ * A single application draft larger than this is synced as a summary. One draft
+ * this big is far beyond normal answers; keeping the full blob in Firestore is
+ * what pushed the workspace over the 1 MiB document limit. The full draft stays
+ * in the browser that owns it, and merge code never replaces it with a summary.
+ */
+export const SYNC_DRAFT_BYTE_CAP = 32 * 1024;
+
+const loggedDraftSummaries = new Set<string>();
+
+function draftSummary(draft: ApplicationDraft): DraftSyncSummary {
+  const summary: DraftSyncSummary = {
+    syncedSummary: true,
+    id: draft.id,
+    updatedAt: draft.updatedAt,
+    answerCount: (draft.answers?.length ?? 0) + (draft.formAnswers?.length ?? 0)
+  };
+  if (draft.cvAssetId) summary.cvAssetId = draft.cvAssetId;
+  return summary;
+}
+
+/**
+ * Keep drafts whole unless one alone exceeds {@link SYNC_DRAFT_BYTE_CAP}. A summary
+ * keeps id + updatedAt, so the newest-wins merge still orders it, but it can never
+ * overwrite a full draft (see mergeApplicationDrafts / mergeRemoteState).
+ */
+export function summarizeOversizedDrafts(
+  drafts: Record<string, SyncedApplicationDraft>
+): Record<string, SyncedApplicationDraft> {
+  return Object.fromEntries(Object.entries(drafts).map(([id, draft]) => {
+    if (isDraftSyncSummary(draft)) return [id, draft];
+    const bytes = new TextEncoder().encode(JSON.stringify(draft)).byteLength;
+    if (bytes <= SYNC_DRAFT_BYTE_CAP) return [id, draft];
+    const key = `${id}|${draft.updatedAt}`;
+    if (!loggedDraftSummaries.has(key)) {
+      loggedDraftSummaries.add(key);
+      console.warn(`[sync] draft ${id} is ${bytes} bytes (cap ${SYNC_DRAFT_BYTE_CAP}); syncing a summary. The full draft stays in this browser.`);
+    }
+    return [id, draftSummary(draft)];
+  }));
+}
+
+/**
+ * Strip job descriptions for storage in Firestore (1 MiB document limit).
+ *
+ * Non-application jobs (new / dismissed / rejected) are reduced to {@link FEED_JOB_FIELDS};
+ * pipeline jobs keep their user content. Scores are derived, never user-authored, so
+ * they never travel. `_excludedJobIds` is kept for callers from the earlier projection,
+ * which only pruned scores for excluded sources: scores now never sync.
+ */
+export function leanJobsForSync<T extends { id?: string; description?: string; score?: unknown; status?: string }>(jobs: T[], _excludedJobIds: string[] = []): T[] {
   return jobs.map((job) => {
-    if (!job.id || !excluded.has(job.id)) return { ...job, description: '' };
-    // Scores are derived, not user-authored. Explicitly excluded jobs remain stored in full
-    // apart from their re-computable score; notes, letters, history and drafts are preserved.
-    const { score: _score, ...rest } = job;
-    return { ...rest, description: '' } as T;
+    if (!job.status || !APPLICATION_LINKED_STATUSES.has(job.status)) {
+      const record = job as Record<string, unknown>;
+      const compact: Record<string, unknown> = {};
+      for (const field of FEED_JOB_FIELDS) {
+        if (record[field] !== undefined) compact[field] = record[field];
+      }
+      return compact as T;
+    }
+    const pruned = { ...job, description: '' } as Record<string, unknown>;
+    delete pruned.score;
+    return pruned as T;
   });
 }
 
@@ -29,7 +103,7 @@ export function buildBackupPayload(options: BackupPayloadOptions = {}) {
     profile: s.profile,
     // Job descriptions are the bulk of the payload (~700 KB across ~120 jobs). They are
     // re-fetchable from the source board, and Firestore documents cap at ~1 MB, so the
-    // sync payload blanks them. Local storage keeps full text; the remote keeps everything else.
+    // sync payload omits them. Local backups keep full text and all browser-only fields.
     jobs: options.sync ? leanJobsForSync(s.jobs, s.irrelevantFeedback.map((item) => item.jobId)) : s.jobs,
     preps: s.preps,
     settings: s.settings,
@@ -37,7 +111,7 @@ export function buildBackupPayload(options: BackupPayloadOptions = {}) {
     cvs: options.sync
       ? s.cvs.map(({ localDataUrl: _localDataUrl, ...cv }) => cv)
       : s.cvs,
-    applicationDrafts: s.applicationDrafts,
+    applicationDrafts: options.sync ? summarizeOversizedDrafts(s.applicationDrafts) : s.applicationDrafts,
     irrelevantFeedback: s.irrelevantFeedback,
     applicationRules: s.applicationRules,
     applicationAssetConfig: s.applicationAssetConfig,
