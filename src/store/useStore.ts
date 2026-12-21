@@ -245,6 +245,24 @@ function withUserJobMutation(job: Job, at: string, patch: Partial<Job> = {}): Jo
   return { ...job, ...patch, userStateUpdatedAt: at };
 }
 
+// Fill in omitted fields only after resolving a remote job against local state.
+// Doing this before the merge would turn missing fields into explicit clears.
+function hydrateSyncedJob(job: Job): Job {
+  return {
+    ...job,
+    externalId: job.externalId ?? '',
+    location: job.location ?? '',
+    remoteScope: job.remoteScope ?? 'unknown',
+    remoteEvidence: job.remoteEvidence ?? '',
+    description: job.description ?? '',
+    tags: job.tags ?? [],
+    notes: job.notes ?? '',
+    research: job.research ?? '',
+    timeline: job.timeline ?? [],
+    contacts: job.contacts ?? []
+  };
+}
+
 export function mergeJobState(local: Job, remote: Job): Job {
   const source = (remote.fetchedAt ?? '') >= (local.fetchedAt ?? '') ? remote : local;
   const user = jobChangedAt(remote) >= jobChangedAt(local) ? remote : local;
@@ -774,7 +792,7 @@ export const useStore = create<Store>()(
           const jobMap = new Map(state.jobs.map((job) => [job.id, job]));
           for (const job of remote.jobs ?? []) {
             const local = jobMap.get(job.id);
-            jobMap.set(job.id, local ? mergeJobState(local, job) : job);
+            jobMap.set(job.id, hydrateSyncedJob(local ? mergeJobState(local, job) : job));
           }
           const jobs = filterStarters([...jobMap.values()]).filter(
             (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
@@ -885,7 +903,7 @@ export const useStore = create<Store>()(
           profile: saved.profile ? withCurrentContent({ ...current.profile, ...saved.profile }) : current.profile,
           jobs: (saved.jobs ?? current.jobs).filter(
             (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
-          ),
+          ).map(hydrateSyncedJob),
           settings: {
             ...current.settings,
             ...savedSettings,

@@ -78,10 +78,15 @@ try {
   // Only a synthetic local pipeline record. No application page is opened.
   await pages[0].evaluate(() => window.state().importState({ jobs: [{
     id: 'fixture:sync', source: 'Test board', title: 'Learning designer',
-    company: 'Test employer', status: 'saved', timeline: [], contacts: [], tags: [],
+    company: 'Test employer', status: 'new', timeline: [], contacts: [], tags: [],
     description: 'Local description', fetchedAt: new Date().toISOString()
   }] }));
   await pages[1].waitForFunction(() => window.state().jobs.some(job => job.id === 'fixture:sync'));
+  const fresh = await pages[1].evaluate(() => window.state().jobs.find(job => job.id === 'fixture:sync'));
+  assert.deepEqual(fresh.tags, []);
+  assert.deepEqual(fresh.contacts, []);
+  assert.deepEqual(fresh.timeline, []);
+  assert.equal(fresh.description, '');
   await pages[1].evaluate(() => window.state().updateJob('fixture:sync', {status:'applied'}));
   await Promise.all(pages.map(page => page.waitForFunction(() =>
     window.state().jobs.some(job => job.id === 'fixture:sync' && job.status === 'applied') && window.syncStatus === 'synced')));

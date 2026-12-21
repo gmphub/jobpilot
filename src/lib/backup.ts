@@ -17,7 +17,10 @@ const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'i
  * long text, tags, contacts, history - stays in the browser copy and can be
  * re-fetched from the source board.
  */
-const FEED_JOB_FIELDS = ['id', 'title', 'company', 'source', 'url', 'status', 'fetchedAt', 'userStateUpdatedAt', 'active', 'remoteScope'] as const;
+const FEED_JOB_FIELDS = [
+  'id', 'title', 'company', 'source', 'url', 'status', 'fetchedAt', 'userStateUpdatedAt',
+  'active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl'
+] as const;
 
 /**
  * A single application draft larger than this is synced as a summary. One draft
@@ -99,7 +102,7 @@ export function buildBackupPayload(options: BackupPayloadOptions = {}) {
     profile: s.profile,
     // Job descriptions are the bulk of the payload (~700 KB across ~120 jobs). They are
     // re-fetchable from the source board, and Firestore documents cap at ~1 MB, so the
-    // sync payload blanks them. Local storage keeps full text; the remote keeps everything else.
+    // sync payload omits them. Local backups keep full text and all browser-only fields.
     jobs: options.sync ? leanJobsForSync(s.jobs, s.irrelevantFeedback.map((item) => item.jobId)) : s.jobs,
     preps: s.preps,
     settings: s.settings,

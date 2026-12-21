@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { useStore, mergeJobState } from '../src/store/useStore.ts';
+import { useStore, mergeJobState, scoreSingle } from '../src/store/useStore.ts';
 import { buildBackupPayload, leanJobsForSync, SYNC_DRAFT_BYTE_CAP } from '../src/lib/backup.ts';
 import { mergeApplicationDrafts } from '../src/lib/workspaceData.ts';
 import { mergeJobs, mergeSyncPayload } from '../src/lib/firebaseSync.ts';
@@ -250,10 +250,11 @@ const largeScore = {
   verdict: 'Strong match'
 };
 
-const feedFields = ['active', 'company', 'fetchedAt', 'id', 'remoteScope', 'source', 'status', 'title', 'url', 'userStateUpdatedAt'];
+const feedFields = ['active', 'applyUrl', 'company', 'fetchedAt', 'id', 'location', 'manualImportAt', 'remoteScope', 'source', 'status', 'title', 'url', 'userStateUpdatedAt'];
 
 const newJob = job({
   id: 'board:new',
+  manualImportAt: '2026-12-08T10:04:00.000Z',
   status: 'new',
   active: true,
   userStateUpdatedAt: '2026-12-08T10:05:00.000Z',
@@ -310,6 +311,21 @@ for (const field of ['notes', 'coverLetter', 'timeline', 'contacts', 'score'] as
   assert.equal((leanDismissed as Record<string, unknown>)[field], undefined, `dismissed job drops ${field} from the synced copy`);
 }
 assert.equal(dismissedJob.notes, 'unfinished thought', 'dismissed job keeps its local content');
+
+// A fresh browser receives only the compact wire format. It must still be
+// possible to score a job and open its detail view before the next feed scan.
+useStore.getState().resetAll();
+useStore.getState().mergeRemoteState({ jobs: [leanNew] });
+const freshJob = useStore.getState().jobs[0];
+assert.ok(scoreSingle(freshJob).score);
+assert.deepEqual(freshJob.tags, []);
+assert.deepEqual(freshJob.contacts, []);
+assert.deepEqual(freshJob.timeline, []);
+assert.equal(freshJob.description, '');
+assert.equal(freshJob.location, newJob.location);
+assert.equal(freshJob.applyUrl, newJob.applyUrl);
+assert.equal(freshJob.manualImportAt, newJob.manualImportAt);
+assert.equal(leanNew.tags, undefined, 'hydrating a job must not mutate the projection');
 
 // A lean remote copy must never erase the richer local copy on merge.
 useStore.getState().resetAll();
