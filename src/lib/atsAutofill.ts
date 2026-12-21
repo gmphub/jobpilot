@@ -56,8 +56,8 @@ export function scoreField(meta: {
   type?: string;
 }, kind: FieldKind): number {
   const hay = [meta.name, meta.id, meta.testid, meta.placeholder, meta.label].filter(Boolean).join(' ').toLowerCase().replace(/[-_]/g, ' ');
-  const label = (meta.label ?? meta.placeholder ?? '').replace(/[*✱]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
-  const identifier = [meta.name, meta.id, meta.testid].filter(Boolean).join(' ').toLowerCase().replace(/[-_]/g, ' ').trim();
+  const label = (meta.label || meta.placeholder || '').replace(/[*✱]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const identifiers = [meta.name, meta.id, meta.testid].filter(Boolean).map((value) => value!.toLowerCase().replace(/[-_]/g, ' ').trim());
   const patterns: Record<FieldKind, RegExp[]> = {
     name: [/full.?name/, /legal.?name/, /first.?last/, /^name$/, /your.?name/, /candidate.?name/, /applicant.?name/],
     firstName: [/first.?name/, /given.?name/],
@@ -71,7 +71,7 @@ export function scoreField(meta: {
   let exactNameField = false;
   if (kind === 'name') {
     const exactLabel = /^(?:full name|legal name|your name|candidate name|applicant name|name)$/.test(label);
-    const exactIdentifier = /^(?:name|full name|applicant name)$/.test(identifier);
+    const exactIdentifier = identifiers.some((value) => /^(?:name|full name|applicant name)$/.test(value));
     if ((!exactLabel && !exactIdentifier) || label.length > 90 || /previously worked|worked with|please specify|name and role|colleague|referral|anyone from|someone from/.test(label)) return 0;
     exactNameField = exactLabel || exactIdentifier;
   }
