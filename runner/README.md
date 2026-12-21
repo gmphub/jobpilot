@@ -109,7 +109,7 @@ unclaimed again.
 
 The Batch review page stores the exact owner-approved manifest, its canonical SHA-256 digest and per-job execution receipts in the authenticated workspace. The dedicated Runner polls this workspace and, before each employer interaction, independently verifies the authenticated owner, manifest digest, posting snapshot, current CV bytes, tailored CV approval, cover-letter hash and exact answer/provenance list. It executes only eligible items. A single blocked item does not stop other jobs.
 
-The batch path clicks the final Submit only because the owner has explicitly approved that exact immutable batch. CAPTCHA/security challenges and voice/AI interviews pause the individual item and create an owner notification. A durable per-posting lock is written before the final click; an uncertain outcome is reconciled from the receipt/lock state and is never blindly retried. The owner can explicitly resume eligible items that were blocked before submission after resolving the blocker. Single-job Apply remains supervised and still stops before Submit.
+The batch path clicks the final Submit only because the owner has explicitly approved that exact immutable batch. CAPTCHA/security challenges and voice/AI interviews pause the individual item and create an owner notification. A durable per-posting lock is written before the final click; an uncertain outcome is never blindly retried. If a durable receipt proves the final action did not start, the Runner may safely resume; if evidence is missing or ambiguous, Batch review requires the owner to inspect the employer account and explicitly mark the item submitted or not submitted before recovery. The owner can also resume eligible items that were blocked before submission after resolving the blocker. Single-job Apply remains supervised and still stops before Submit.
 
 ## Optional: start the runner at login (opt-in, macOS)
 
@@ -167,7 +167,7 @@ Useful options: `--profile runner/profile.example.json` (override name/email/pho
 until the review page), `--supervise` (stays open after the review page, waits for your own Submit click and records the confirmation), `--outcome <json>`
 (writes the submission result), `--outcome-backup <json>` (writes a copy of the backup with the draft marked confirmed/uncertain; only a confirmed outcome marks the job applied). Supply `--job` or `--draft` matching the backup. Other options: `--profile-dir <dir>` (default `~/.cache/jobpilot-playwright`), `--headless`.
 
-## Sending (always yours)
+## Legacy one-job CLI sending (always yours)
 
 The runner never clicks Submit. On the review page it tells you the final click is yours and keeps the window open for you to review and send. With `--supervise` it stays in the window and watches the page: when the confirmation text appears (e.g. "Thank you for applying", "application was received") it records `confirmed`; if you leave without a recognisable confirmation it records `submission-uncertain`. It never retries automatically. Review the ATS or your email before doing anything else.
 
@@ -189,7 +189,7 @@ repeat. Type `s` + Enter to close the browser.
   unanswered is listed with its options. Ambiguous dates (e.g. 03/04/2027) are reported, never guessed.
 - `--auto-next` is heuristic: it stops when it sees a Submit button or no Next button. Review the page it stops on.
 - CAPTCHA, login expiry and account creation always stop and wait for you.
-- No automatic submit: the runner never clicks the final Submit; that click is always yours.
+- No automatic submit in this CLI mode: the runner never clicks the final Submit; that click is always yours. The separate immutable-batch Runner path is described above.
 
 ## Files
 

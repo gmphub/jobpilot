@@ -1136,7 +1136,7 @@ async function runApprovedBatches(desk: Page, directory: string) {
             const key = posting(item.employerUrl)?.key;
             const lock = key ? join(directory, createHash('sha256').update(key).digest('hex') + '.attempt') : '';
             if (lock && existsSync(lock)) return { outcome: 'unknown', authoritative: false, message: 'A durable submission lock exists but no authoritative receipt is available.' };
-            return { outcome: 'not-found', authoritative: true, message: 'No local submission receipt or final-submit lock exists; the final action was not started.' };
+            return { outcome: 'unknown', authoritative: false, message: 'The local receipt and final-submit lock are unavailable. Verify the employer account manually before any retry.' };
           },
           persist: async (execution) => {
             await desk.evaluate(({ batchId, execution }) => {
