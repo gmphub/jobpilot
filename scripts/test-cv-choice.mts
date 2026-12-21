@@ -45,7 +45,7 @@ assert.equal(pick('Learning Designer', 'Create engaging learning. Some e-learnin
 
 // --- selectCV picks the actual uploaded files -------------------------------------------------------
 const profile = {} as any;
-const cv = (id: string, category: CVAsset['category'], extra: Partial<CVAsset> = {}): CVAsset => ({ id, label: `${category} CV`, category, fileName: `${category}.pdf`, active: true, defaultForCategories: [category], profile, createdAt: '', updatedAt: '', ...extra });
+const cv = (id: string, category: CVAsset['category'], extra: Partial<CVAsset> = {}): CVAsset => ({ id, label: `${category} CV`, category, fileName: `${category}.pdf`, mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', active: true, defaultForCategories: [category], profile, createdAt: '', updatedAt: '', ...extra });
 const cvs = [cv('cv-lxd', 'lxd', { isMaster: true }), cv('cv-id', 'instructional-design'), cv('cv-teacher', 'teacher')];
 const job = (title: string, description: string): Job => ({ title, description, tags: [] } as unknown as Job);
 
