@@ -20,8 +20,8 @@ export interface ProfessionalContext {
 
 export interface AnswerEvidence {
   question: string;
-  source: 'profile' | 'cv' | 'user-entered' | 'generated';
-  confidence: 'high' | 'medium';
+  source: 'profile' | 'cv' | 'user-entered' | 'generated' | 'jobpilot-generated';
+  confidence: 'high' | 'medium' | 'low';
 }
 
 export interface Selection {
