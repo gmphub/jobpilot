@@ -37,6 +37,7 @@ assert.equal(blanked.linkedin,'');
 assert.equal(isSyntheticIdentityValue('name','Riley Example'),true);
 assert.equal(isSyntheticIdentityValue('email','riley.example@example.com'),true);
 assert.equal(isSyntheticIdentityValue('phone','+1 555 0199'),true);
+assert.equal(isSyntheticIdentityValue('phone','+39 000 000'),true);
 assert.equal(isSyntheticIdentityValue('location','Springfield, Example State'),true);
 assert.equal(isSyntheticIdentityValue('linkedin','https://www.linkedin.com/in/riley-example'),true);
 assert.equal(isSyntheticIdentityValue('name','Verified Candidate'),false);
