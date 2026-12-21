@@ -22,6 +22,7 @@ const b64 = (bytes: Uint8Array) => {
 
 function currentDraftAnswers(draft: ReturnType<typeof useStore.getState>['applicationDrafts'][string]) {
   return [
+    ...buildStandingFormAnswers(useStore.getState().settings).map(answer => ({ ...answer, source: 'profile', confidence: 'high' })),
     ...draft.answers.map(answer => ({
       question: answer.label, answer: answer.value, source: answerSource(answer.source), confidence: answer.confidence
     })),
@@ -126,10 +127,7 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
     title: item.title, company: item.employer, file: fileName, fileSha256,
     name: value('name'), email: value('email'), phone: value('phone'),
     location: value('location'), linkedin: value('linkedin'), portfolio: value('portfolio'),
-    formAnswers: [
-      ...buildStandingFormAnswers(state.settings).map(answer => ({ ...answer, source: 'profile' as const, confidence: 'high' as const })),
-      ...item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'jobpilot-generated' ? 'jobpilot-generated' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence }))
-    ],
+    formAnswers: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'jobpilot-generated' ? 'jobpilot-generated' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
     answerEvidence: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'linkedin' ? 'profile' : answer.source === 'website' ? 'profile' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
     professionalContext: {
       summary: cv.profile.summary || state.profile.summary || '',

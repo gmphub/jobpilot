@@ -4,6 +4,7 @@ import { posting } from './posting';
 import { downloadCv } from './cvStorage';
 import { sha256Hex, verifyApprovedTailored } from './tailoredReview';
 import { canTailorPdf } from './tailoredCv';
+import { buildStandingFormAnswers } from './formAnswers';
 import { batchJobSnapshotSha256, type BatchEligibilityDecision, type BatchManifest, type BatchManifestItem } from './batchApproval';
 
 export interface BatchCandidateInput {
@@ -73,6 +74,7 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
   if (!coverLetter) blockers.push('A job-specific cover letter is missing.');
 
   const answers = [
+    ...buildStandingFormAnswers(settings).map((answer) => ({ ...answer, source: 'profile' as const, confidence: 'high' as const })),
     ...(draft.answers ?? []).map((answer) => ({
       question: answer.label,
       answer: answer.value,
