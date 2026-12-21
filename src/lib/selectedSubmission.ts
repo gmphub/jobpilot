@@ -3,6 +3,28 @@ import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { draftReady, findDuplicateApplication } from './applicationAssistant';
 import { employerApplicationTargetUrl } from './verifiedEmployerLinks';
 
+export interface ProfessionalContext {
+  summary: string;
+  skills: string[];
+  tools: string[];
+  languages: { name: string; level: string }[];
+  experiences: { role: string; organisation: string; period: string; bullets: string[] }[];
+  education: { degree: string; institution: string; period: string }[];
+  certifications: string[];
+  portfolio: string;
+  linkedin: string;
+  targetRole: string;
+  company: string;
+  jobDescription: string;
+}
+
+export interface AnswerEvidence {
+  question: string;
+  answer: string;
+  source: 'profile' | 'cv' | 'user-entered' | 'generated' | 'jobpilot-generated';
+  confidence: 'high' | 'medium' | 'low';
+}
+
 export interface Selection {
   id: string;
   jobId: string;
@@ -20,7 +42,10 @@ export interface Selection {
   linkedin?: string;
   portfolio?: string;
   /** Explicit, owner-approved answers prepared for employer-specific form questions. */
-  formAnswers?: { question: string; answer: string }[];
+  formAnswers?: { question: string; answer: string; source?: AnswerEvidence['source']; confidence?: AnswerEvidence['confidence'] }[];
+  answerEvidence?: AnswerEvidence[];
+  /** Role-relevant, evidence-backed context for generic professional narrative questions. */
+  professionalContext?: ProfessionalContext;
 }
 
 export type Receipt = {
@@ -32,6 +57,8 @@ export type Receipt = {
   /** 'ready' is progress, not an outcome: the form is filled and waiting for the owner's own final click. */
   result: 'confirmed' | 'uncertain' | 'blocked' | 'ready';
   message: string;
+  /** Provenance for answers filled during this attempt. */
+  answerEvidence?: AnswerEvidence[];
 };
 
 export function applicationTargetUrl(job: Pick<Job, 'id' | 'source' | 'url' | 'title' | 'company' | 'applyUrl' | 'externalId' | 'description'>): string {

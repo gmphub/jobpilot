@@ -12,6 +12,7 @@
 declare global {
   interface Window {
     __jobPilotRunnerLaunches?: string[];
+    __jobPilotRunnerHandoffs?: Record<string, RunnerHandoff>;
   }
 }
 
@@ -19,10 +20,63 @@ export function runnerLaunchUrl(jobId: string): string {
   return `jobpilot-runner://apply?job=${encodeURIComponent(jobId)}`;
 }
 
+export type RunnerHandoffState = 'requested' | 'unacknowledged';
+export interface RunnerHandoff {
+  jobId: string;
+  state: RunnerHandoffState;
+  requestedAt: number;
+}
+
+const HANDOFF_PREFIX = 'jobpilot:runner-handoff:';
+const HANDOFF_TIMEOUT_MS = 12_000;
+
+function handoffKey(jobId: string) {
+  return HANDOFF_PREFIX + encodeURIComponent(jobId);
+}
+
+function storeHandoff(handoff: RunnerHandoff) {
+  try {
+    window.sessionStorage.setItem(handoffKey(handoff.jobId), JSON.stringify(handoff));
+  } catch {
+    // The in-memory fallback still lets this page show the current request.
+  }
+  window.__jobPilotRunnerHandoffs ??= {};
+  window.__jobPilotRunnerHandoffs[handoff.jobId] = handoff;
+  window.dispatchEvent(new CustomEvent('jobpilot:runner-handoff', { detail: handoff }));
+}
+
+/**
+ * The web page cannot prove that the operating system opened the custom URL handler.
+ * Keep that distinction explicit: "requested" is not "acknowledged" or "connected".
+ */
+export function readRunnerHandoff(jobId: string): RunnerHandoff | undefined {
+  if (typeof window === 'undefined' || !jobId) return undefined;
+  let handoff = window.__jobPilotRunnerHandoffs?.[jobId];
+  try {
+    const saved = window.sessionStorage.getItem(handoffKey(jobId));
+    if (saved) handoff = JSON.parse(saved) as RunnerHandoff;
+  } catch {
+    // Use the in-memory state when sessionStorage is unavailable.
+  }
+  if (!handoff || handoff.jobId !== jobId) return undefined;
+  if (handoff.state === 'requested' && Date.now() - handoff.requestedAt >= HANDOFF_TIMEOUT_MS) {
+    handoff = { ...handoff, state: 'unacknowledged' };
+    storeHandoff(handoff);
+  }
+  return handoff;
+}
+
+export function runnerHandoffDetail(state: RunnerHandoffState): string {
+  return state === 'requested'
+    ? 'Runner launch requested. This browser tab has not received confirmation that the dedicated Runner started; check its Edge window.'
+    : 'No Runner acknowledgement was received by this tab. Check the dedicated Edge window and Runner log before retrying; JobPilot will not start a duplicate run automatically.';
+}
+
 export interface RunnerLaunchResult {
   ok: boolean;
   url: string;
   reason?: string;
+  handoff?: RunnerHandoff;
 }
 
 export function launchRunner(jobId: string): RunnerLaunchResult {
@@ -35,8 +89,16 @@ export function launchRunner(jobId: string): RunnerLaunchResult {
     window.__jobPilotRunnerLaunches.push(url);
     return { ok: true, url };
   }
+  const handoff: RunnerHandoff = { jobId, state: 'requested', requestedAt: Date.now() };
+  storeHandoff(handoff);
+  window.setTimeout(() => {
+    const current = readRunnerHandoff(jobId);
+    if (current?.state === 'requested' && current.requestedAt === handoff.requestedAt) {
+      storeHandoff({ ...current, state: 'unacknowledged' });
+    }
+  }, HANDOFF_TIMEOUT_MS);
   window.location.href = url;
-  return { ok: true, url };
+  return { ok: true, url, handoff };
 }
 
 export type RunnerAvailabilityCode =

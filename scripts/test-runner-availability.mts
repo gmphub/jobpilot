@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { applyCardOffer, launchRunner, runnerAvailability, runnerLaunchUrl } from '../src/lib/runnerLaunch';
+import { applyCardOffer, launchRunner, readRunnerHandoff, runnerAvailability, runnerLaunchUrl } from '../src/lib/runnerLaunch';
 
 assert.equal(runnerLaunchUrl('jobicy:900001'), 'jobpilot-runner://apply?job=jobicy%3A900001');
 assert.equal(runnerLaunchUrl('test'), 'jobpilot-runner://apply?job=test');
@@ -80,3 +80,36 @@ assert.equal(noWindow.url, 'jobpilot-runner://apply?job=test');
 assert.match(noWindow.reason ?? '', /only launch from the JobPilot page/);
 
 console.log('Runner availability passed: explicit launch/send/find-link/blocked reasons, safe non-browser launch result, and the Apply card promise only in a ready state.');
+
+// A custom URL launch is only a request. No window blur/focus change can promote it
+// to an acknowledgement; after the bounded wait it is explicitly unacknowledged.
+const originalWindow = (globalThis as any).window;
+const handoffStore = new Map<string, string>();
+const fakeWindow: any = {
+  sessionStorage: {
+    getItem: (key: string) => handoffStore.get(key) ?? null,
+    setItem: (key: string, value: string) => handoffStore.set(key, value)
+  },
+  location: { href: '' },
+  dispatchEvent: () => true,
+  setTimeout: () => 1,
+  __jobPilotRunnerHandoffs: {}
+};
+fakeWindow.top = fakeWindow;
+fakeWindow.self = fakeWindow;
+Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow });
+try {
+  const requested = launchRunner('scheduled:linkedin:4504337640');
+  assert.equal(requested.ok, true);
+  assert.equal(requested.handoff?.state, 'requested');
+  assert.equal(readRunnerHandoff('scheduled:linkedin:4504337640')?.state, 'requested');
+  const key = 'jobpilot:runner-handoff:scheduled%3Alinkedin%3A4504337640';
+  const stored = JSON.parse(handoffStore.get(key)!);
+  stored.requestedAt = Date.now() - 13_000;
+  handoffStore.set(key, JSON.stringify(stored));
+  assert.equal(readRunnerHandoff('scheduled:linkedin:4504337640')?.state, 'unacknowledged');
+  assert.equal(readRunnerHandoff('scheduled:linkedin:4504337640')?.state === 'requested', false);
+} finally {
+  if (originalWindow === undefined) delete (globalThis as any).window;
+  else Object.defineProperty(globalThis, 'window', { configurable: true, value: originalWindow });
+}

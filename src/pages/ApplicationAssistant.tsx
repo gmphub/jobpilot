@@ -7,6 +7,7 @@ import { markSubmissionOutcome, markSubmissionSent, prepareApplicationDraft, ret
 import { shouldRepointDraftCv } from '../lib/draftRepair';
 import { tailoredApprovalIssue } from '../lib/tailoredReview';
 import { standingAnswersOf } from '../lib/standingAnswers';
+import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import { useStore } from '../store/useStore';
 import type { ApplicationDraft } from '../types';
 
@@ -19,6 +20,7 @@ const OPEN_STATES: ApplicationDraft['state'][] = ['created', 'assets-selected', 
 export function ApplicationAssistant() {
   const { id = '' } = useParams();
   const job = useStore((state) => state.jobs.find((item) => item.id === id));
+  const hydration = useWorkspaceHydration(!!job);
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const cvs = useStore((state) => state.cvs);
@@ -85,11 +87,30 @@ export function ApplicationAssistant() {
 
   if (!job || !currentDraft)
     return (
-      <div className="page">
-        <p className="hint">This job is no longer available.</p>
-        <Link className="btn btn-ghost mt-16" to="/feed">
-          <ArrowLeft size={14} /> Back to feed
-        </Link>
+      <div className="page" data-apply-hydration={hydration.state}>
+        {hydration.state === 'loading' ? (
+          <section className="card card-pad" role="status" aria-live="polite">
+            <div className="eyebrow">Apply · Workspace</div>
+            <h1 className="page-title">Restoring your application</h1>
+            <p className="hint mt-8">{hydration.detail}</p>
+          </section>
+        ) : hydration.state === 'unavailable' ? (
+          <section className="card card-pad" role="alert">
+            <div className="eyebrow">Apply · Sync unavailable</div>
+            <h1 className="page-title">Workspace not verified</h1>
+            <p className="hint mt-8">{hydration.detail}</p>
+            <button type="button" className="btn btn-primary mt-16" onClick={() => window.location.reload()}>
+              Retry workspace loading
+            </button>
+          </section>
+        ) : (
+          <>
+            <p className="hint">This job is not present in the fully loaded workspace.</p>
+            <Link className="btn btn-ghost mt-16" to="/feed">
+              <ArrowLeft size={14} /> Back to feed
+            </Link>
+          </>
+        )}
       </div>
     );
 

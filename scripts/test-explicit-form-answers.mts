@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { fillExplicitLeverAnswers } from '../runner/explicitAnswers.mts';
+import { contextualProfessionalAnswer, fillContextualProfessionalAnswers, fillExplicitLeverAnswers } from '../runner/explicitAnswers.mts';
 
 const browser = await chromium.launch();
 try {
@@ -14,6 +14,9 @@ try {
     <div><div class="application-label"><div class="text">Duplicate?</div></div><div class="application-field"><textarea></textarea></div></div>
     <div><div class="application-label"><div class="text">Duplicate?</div></div><div class="application-field"><textarea></textarea></div></div>
     <div><div class="application-label"><div class="text">Existing answer?</div></div><div class="application-field"><input type="text" value="Keep this"></div></div>
+    <div><label for="why">Why are you interested in this role?</label><textarea id="why"></textarea></div>
+    <div><label for="about">Tell us about yourself</label><textarea id="about"></textarea></div>
+    <div><label for="legal">Are you legally authorized to work in this country?</label><textarea id="legal"></textarea></div>
   </form>`);
 
   const count = await fillExplicitLeverAnswers(page.locator('body'), [
@@ -42,7 +45,38 @@ try {
     { question: 'Describe a project', answer: 'overwrite' }
   ]);
   assert.equal(again, 0, 'existing choices and text are never overwritten');
-  console.log('Explicit Lever answers passed: exact match, select, radio, free text, demographic skip, duplicate skip and prefilled preservation.');
+
+  const context = {
+    summary: 'Educator and information designer who builds learner-centred experiences and clear information.',
+    skills: ['Learning Experience Design', 'Information Architecture', 'Learner-centred design'],
+    tools: ['Figma', 'Adobe XD', 'Photoshop'],
+    languages: [{ name: 'Italian', level: 'Native' }, { name: 'Portuguese', level: 'Native' }, { name: 'English', level: 'Native' }],
+    experiences: [{
+      role: 'Learning Experience Designer',
+      organisation: 'Independent practice',
+      period: 'Present',
+      bullets: ['Designed learner journeys, onboarding, reusable content frameworks and learning pathways; refined them through learner feedback.']
+    }],
+    education: [{ degree: 'BA (Hons) Graphic Information Design', institution: 'University of Westminster', period: '' }],
+    certifications: ['EF SET C1'],
+    portfolio: 'https://professorparticular.info/',
+    linkedin: 'https://www.linkedin.com/in/professorparticular/',
+    targetRole: 'Learning Experience Designer',
+    company: 'Fixture Labs',
+    jobDescription: 'Design clear learning experiences.'
+  };
+  assert.equal(contextualProfessionalAnswer('Tell us about yourself', context)?.answer, context.summary);
+  assert.match(contextualProfessionalAnswer('Why are you interested in this role?', context)?.answer ?? '', /Learning Experience Designer.*Fixture Labs/);
+  assert.match(contextualProfessionalAnswer('What are your key strengths?', context)?.answer ?? '', /Information Architecture/);
+  assert.equal(contextualProfessionalAnswer('Are you legally authorized to work in this country?', context), undefined);
+  assert.equal(contextualProfessionalAnswer('What salary do you expect?', context), undefined);
+  const contextual = await fillContextualProfessionalAnswers(page.locator('body'), context);
+  assert.equal(contextual.length, 2, 'only safe generic narrative textareas are completed');
+  assert.match(await page.locator('#why').inputValue(), /Fixture Labs/);
+  assert.equal(await page.locator('#about').inputValue(), context.summary);
+  assert.equal(await page.locator('#legal').inputValue(), '', 'unknown legal declarations stay blank');
+
+  console.log('Explicit and contextual answers passed: evidence-grounded generic narratives are filled while legal and demographic questions remain untouched.');
 } finally {
   await browser.close();
 }

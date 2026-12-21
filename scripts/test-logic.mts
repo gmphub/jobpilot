@@ -255,3 +255,14 @@ stopWatching();
 await sleep(35);
 if (stoppedSeen.length !== 0) throw new Error('An unsubscribed auth bootstrap must not emit');
 console.log('Auth bootstrap fail-closed fixtures passed.');
+
+// A missing deep-link job is not declared missing until local persistence and the
+// first Firebase workspace snapshot have settled. A timeout is unavailable, not missing.
+const { applyRouteGate } = await import('../src/lib/workspaceHydration.ts');
+assert.equal(applyRouteGate({ localReady: false, jobPresent: false, remote: 'waiting', timedOut: false }).state, 'loading');
+assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'waiting', timedOut: false }).state, 'loading');
+assert.equal(applyRouteGate({ localReady: true, jobPresent: true, remote: 'waiting', timedOut: false }).state, 'ready');
+assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'settled', timedOut: false }).state, 'missing');
+assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'signed-out', timedOut: false }).state, 'missing');
+assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'error', timedOut: false }).state, 'unavailable');
+assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'waiting', timedOut: true }).state, 'unavailable');
