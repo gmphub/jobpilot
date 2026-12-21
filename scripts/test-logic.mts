@@ -16,7 +16,7 @@ const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
 const { defaultCv } = await import('../src/store/useStore.ts');
-const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, markSubmissionSent, markSubmissionOutcome, retryAllowed, detectSubmissionConfirmation, prepareApplicationDraft, draftReady, validateApplicationConfig, reconcileApplicationAssets } = await import('../src/lib/applicationAssistant.ts');
+const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, markSubmissionSent, markSubmissionOutcome, retryAllowed, detectSubmissionConfirmation, prepareApplicationDraft, draftReady, validateApplicationConfig, reconcileApplicationAssets, isUploadablePdfAsset } = await import('../src/lib/applicationAssistant.ts');
 
 assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
 for (const title of [
@@ -173,9 +173,15 @@ if (restrictedDraft.blockers.some((item) => item === restrictedLocation.detail))
 // The shipped rules point at the built-in placeholder id. With a library of uploaded
 // CVs that id must resolve to the real master CV, otherwise every draft is invalid.
 const uploadedCvs = [
-  { ...defaultCv, id: 'cv:lxd', label: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', fileName: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', mimeType: 'application/pdf', isMaster: true, category: 'lxd' as const, defaultForCategories: ['lxd' as const] },
-  { ...defaultCv, id: 'cv:id', label: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', fileName: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', mimeType: 'application/pdf', isMaster: false, category: 'instructional-design' as const, defaultForCategories: ['instructional-design' as const] }
+  { ...defaultCv, id: 'cv:lxd', label: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', fileName: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', isMaster: true, category: 'lxd' as const, defaultForCategories: ['lxd' as const] },
+  { ...defaultCv, id: 'cv:id', label: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', fileName: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', isMaster: false, category: 'instructional-design' as const, defaultForCategories: ['instructional-design' as const] }
 ];
+assert.equal(isUploadablePdfAsset(defaultCv), false, 'the built-in profile-editor placeholder is not a real CV');
+assert.equal(isUploadablePdfAsset({ ...defaultCv, id: 'cv:fake', fileName: 'profile-editor', mimeType: 'text/plain' }), false, 'text-only profile metadata cannot be uploaded as a CV');
+assert.equal(isUploadablePdfAsset({ ...defaultCv, id: 'cv:pdf', fileName: 'verified.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=' }), true, 'a real local PDF is uploadable');
+const placeholderOnlyDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv], DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG);
+if (placeholderOnlyDraft.uploads.length) throw new Error('The built-in profile placeholder must never be treated as an uploadable CV');
+if (!placeholderOnlyDraft.blockers.some((item) => /CV|résumé|resume/i.test(item))) throw new Error('A missing real CV must be an explicit blocker');
 const uploadedDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, uploadedCvs, DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG);
 if (uploadedDraft.blockers.some((item) => item.includes('configuration'))) throw new Error('Uploaded CVs must satisfy the placeholder CV reference');
 if (uploadedDraft.warnings.some((item) => item.includes('unavailable'))) throw new Error('Uploaded CVs must not report unavailable assets');
