@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, FileCheck2, LockKeyhole, RefreshCw, ShieldAlert } from 'lucide-react';
 import { firebaseAuth } from '../lib/firebase';
+import { launchBatchRunner, type RunnerHandoff } from '../lib/runnerLaunch';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import { useStore } from '../store/useStore';
 import { buildBatchCandidate, buildBatchManifest, authorizeReadyBatchItems } from '../lib/batchBuilder';
@@ -28,11 +29,18 @@ export function BatchReview() {
   const [error, setError] = useState('');
   const [excluded, setExcluded] = useState<string[]>([]);
   const [activeBatchId, setActiveBatchId] = useState('');
+  const [searchParams] = useSearchParams();
+  const [runnerHandoff, setRunnerHandoff] = useState<RunnerHandoff | undefined>();
   const [runningBatch, setRunningBatch] = useState(false);
   const fileMap = useRef(new Map<string, string>());
   const recordBatchReceipt = useStore((state) => state.recordBatchReceipt);
   const updateBatchState = useStore((state) => state.updateApplicationBatchState);
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
+
+  useEffect(() => {
+    const runId = searchParams.get('run');
+    if (runId) setActiveBatchId(runId);
+  }, [searchParams]);
 
   const candidates = useMemo(() => jobs.flatMap((job) => {
     if (!['saved', 'tailoring'].includes(job.status) || job.applicationUrl) return [];
@@ -198,6 +206,9 @@ export function BatchReview() {
       };
       createBatch(updated);
       if (!approveStoredBatch(activeBatch.id, approval)) throw new Error('The saved batch changed before approval. Rebuild and review it again.');
+      const handoff = launchBatchRunner(activeBatch.id, { onUpdate: setRunnerHandoff });
+      if (!handoff.ok) setError(handoff.reason ?? 'The batch was approved but the Runner handoff could not start.');
+      else if (handoff.handoff) setRunnerHandoff(handoff.handoff.handoff);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Batch approval failed.');
     } finally {
@@ -247,7 +258,7 @@ export function BatchReview() {
 
       {excluded.length ? <section className="card card-pad mt-16" role="status"><strong>Not included — evidence could not be verified</strong><ul className="stack-sm mt-8">{excluded.map((item) => <li className="small" key={item}>{item}</li>)}</ul></section> : null}
 
-      {activeBatch ? <section className="card card-pad mt-16" aria-label="Batch manifest" data-batch-id={activeBatch.id}>
+      {activeBatch ? <section className="card card-pad mt-16" aria-label="Batch manifest" data-batch-id={activeBatch.id} data-batch-state={activeBatch.state}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div><div className="eyebrow">Manifest {activeBatch.id.slice(0, 8)}</div><h2 className="card-title">Immutable review snapshot</h2></div>
           <span className="status-pill">{activeBatch.state}</span>
@@ -277,6 +288,7 @@ export function BatchReview() {
         </div> : <div className="card card-pad mt-16" role="status">
           <strong>Owner approval recorded</strong>
           <p className="small mt-8">The approval is bound to the exact manifest and per-item digests. The Runner independently verifies the stored approval and each file before opening employer forms.</p>
+          {runnerHandoff ? <p className="small mt-8" role="status">Runner handoff: {runnerHandoff.state} · {runnerHandoff.detail}</p> : null}
           <button className="btn btn-primary mt-16" type="button" data-jobpilot-batch-send data-batch-id={activeBatch.id} onClick={() => void runApprovedBatch(activeBatch)} disabled={runningBatch || activeBatch.state === 'completed' || activeBatch.state === 'blocked'}>
             {runningBatch ? 'Processing approved applications…' : 'Run approved batch'}
           </button>
