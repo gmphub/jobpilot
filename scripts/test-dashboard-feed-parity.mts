@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { build } from 'vite';
+
+const entry = `
+  import { createElement as h } from 'react';
+  import { createRoot } from 'react-dom/client';
+  import { MemoryRouter, Routes, Route } from 'react-router-dom';
+  import { useStore, defaultProfile } from './src/store/useStore';
+  import { Dashboard } from './src/pages/Dashboard';
+  import { Feed } from './src/pages/Feed';
+
+  window.__jobPilotFirebaseStatus = 'connecting';
+  window.__jobPilotWorkspaceHydrated = false;
+
+  const state = useStore.getState();
+  state.mergeRemoteState({
+    settings: { ...state.settings, minScore: 40, settingsUpdatedAt: '2026-12-20T00:00:00.000Z' }
+  });
+
+  const jobs = Array.from({ length: 50 }, (_, index) => ({
+    id: 'fixture:role-' + index,
+    source: 'Fixture',
+    externalId: String(index),
+    title: 'Instructional Designer',
+    company: 'Fixture Company ' + index,
+    location: 'Worldwide',
+    remoteScope: 'worldwide',
+    remoteEvidence: 'Worldwide remote',
+    url: 'https://example.test/jobs/' + index,
+    description: 'Design instructional learning experiences for a worldwide remote team.',
+    tags: ['instructional design'],
+    fetchedAt: '2026-12-20T00:00:00.000Z',
+    status: 'new',
+    notes: '',
+    research: '',
+    timeline: [],
+    contacts: [],
+    score: { total: 20 }
+  }));
+
+  useStore.setState({
+    profile: { ...defaultProfile, excludeKeywords: [] },
+    jobs,
+    irrelevantFeedback: [],
+    settings: { ...useStore.getState().settings, includeUnknownRemote: true, scanOnOpen: false }
+  });
+
+  const root = document.createElement('div');
+  document.body.appendChild(root);
+  createRoot(root).render(h(MemoryRouter, { initialEntries: ['/'] },
+    h(Routes, null,
+      h(Route, { path: '/', element: h(Dashboard) }),
+      h(Route, { path: '/feed', element: h(Feed) })
+    )
+  ));
+`;
+
+const result = await build({
+  configFile: false,
+  logLevel: 'error',
+  plugins: [{
+    name: 'dashboard-feed-parity-fixture',
+    resolveId(id) { if (id === 'dashboard-feed-parity-fixture') return id; },
+    load(id) { if (id === 'dashboard-feed-parity-fixture') return entry; }
+  }],
+  build: { write: false, rollupOptions: { input: 'dashboard-feed-parity-fixture', output: { codeSplitting: false } } }
+});
+const bundle = (Array.isArray(result) ? result[0] : result).output.find(item => item.type === 'chunk' && item.isEntry);
+assert.ok(bundle, 'the real Dashboard and Feed components must bundle');
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => localStorage.clear());
+  await page.route('**/*', route => {
+    const url = route.request().url();
+    if (url === 'http://localhost/') {
+      return route.fulfill({ contentType: 'text/html', body: '<body><script type="module" src="/test.js"></script></body>' });
+    }
+    if (url === 'http://localhost/test.js') {
+      return route.fulfill({ contentType: 'application/javascript', body: bundle.code });
+    }
+    return route.abort();
+  });
+  await page.goto('http://localhost/');
+
+  const openRoles = page.locator('.stat').filter({ hasText: 'Open roles' }).locator('.stat-value');
+  await openRoles.waitFor();
+  assert.equal(await openRoles.textContent(), '—', 'Dashboard must not flash the stale local count while cloud hydration is pending');
+  await page.getByText('Restoring your synced workspace…', { exact: true }).waitFor();
+
+  await page.evaluate(() => {
+    window.__jobPilotWorkspaceHydrated = true;
+    window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
+  });
+  await page.waitForFunction(() => {
+    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Open roles'));
+    return stat?.querySelector('.stat-value')?.textContent === '50';
+  });
+  assert.equal(await openRoles.textContent(), '50', 'Dashboard shows all 50 eligible roles after workspace hydration');
+
+  await page.getByRole('link', { name: /Open job feed/ }).click();
+  await page.getByText('50 active roles', { exact: true }).waitFor();
+  assert.equal(await page.locator('[data-job-id]').count(), 50, 'Feed renders the same 50 eligible roles');
+  assert.equal(await page.getByLabel('Minimum score').inputValue(), '0', 'the migrated default does not hide roles below 40');
+  assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
+
+  console.log('Dashboard/Feed browser parity passed: hydration does not flash stale counts; legacy score 40 migrates to 0; both screens show 50 eligible roles.');
+} finally {
+  await browser.close();
+}
