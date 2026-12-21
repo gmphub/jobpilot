@@ -13,6 +13,7 @@ import { detectRemoteScope } from '../lib/scoring';
 import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
 import { truncate } from '../lib/text';
 import { useScan } from '../hooks/useScan';
+import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import type { Job, NotRelevantReason, RemoteScope } from '../types';
 
 type ScopeFilter = 'all' | RemoteScope;
@@ -37,6 +38,8 @@ export function Feed() {
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const settings = useStore((state) => state.settings);
   const { run, busy } = useScan();
+  const workspaceGate = useWorkspaceHydration(false);
+  const workspaceReady = workspaceGate.state !== 'loading';
 
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [scope, setScope] = useState<ScopeFilter>('all');
@@ -228,7 +231,7 @@ export function Feed() {
       <div className="feed-layout">
         <div>
           <div className="mono mb-16">
-            {filtered.length} active role{filtered.length === 1 ? '' : 's'}
+            {workspaceReady ? `${filtered.length} active role${filtered.length === 1 ? '' : 's'}` : 'Restoring your synced workspace…'}
           </div>
           <div className="row wrap mb-16" style={{ alignItems: 'center', gap: 8 }}>
             <label className="row small">
@@ -242,7 +245,9 @@ export function Feed() {
               </>
             ) : null}
           </div>
-          {filtered.length ? (
+          {!workspaceReady ? (
+            <EmptyState title="Restoring workspace" text={workspaceGate.detail} />
+          ) : filtered.length ? (
             <div className="job-list">
               {filtered.map((job, index) => {
                 const eligibility = italyRemoteEligibility(job);
