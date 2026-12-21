@@ -65,6 +65,7 @@ export function scoreField(meta: {
     email: [/\be ?mail\b/, /email address/],
     phone: [/\bphone\b/, /mobile/, /\btel\b/],
     location: [/location/, /\bcity\b/, /where.*based/, /current.*location/],
+    country: [/^country$/, /country of residence/, /current country/],
     linkedin: [/linkedin/],
     portfolio: [/portfolio/, /website/, /github/]
   };
