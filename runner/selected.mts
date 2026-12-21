@@ -211,7 +211,7 @@ async function fillPreparedAnswers(
   ats: string,
   professionalContext?: Selection['professionalContext']
 ): Promise<{ filled: string[]; unanswered: string[]; answerEvidence: NonNullable<Selection['answerEvidence']> }> {
-  if (!answers.length && !professionalContext) return { filled: [], unanswered: [] };
+  if (!answers.length && !professionalContext) return { filled: [], unanswered: [], answerEvidence: [] };
   const map: Record<string, string> = {};
   for (const item of answers) {
     if (item.question.trim() && item.answer.trim()) map[item.question.trim()] = item.answer.trim();
@@ -229,7 +229,7 @@ async function fillPreparedAnswers(
     }
   }
   const answerEvidence: NonNullable<Selection['answerEvidence']> = contextual.map((item) => ({
-    question: item.question, answer: item.answer, source: item.source as 'jobpilot-generated' | 'cv' | 'profile', confidence: item.confidence
+    question: item.question, answer: item.answer, source: item.source as 'jobpilot-generated' | 'generated' | 'cv' | 'profile', confidence: item.confidence
   }));
   const filled = [
     ...(exact ? [`Lever exact matches: ${exact}`] : []),
