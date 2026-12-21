@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync as readText } from 'node:fs';
 import { connectDesk, submitSelected, start } from '../runner/selected.mts';
 import { attachToBrowser } from '../runner/launcher.mts';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { approveBatch, batchJobSnapshotSha256, type BatchManifest, type StoredApplicationBatch } from '../src/lib/batchApproval';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { posting } from '../src/lib/posting';
@@ -416,6 +417,69 @@ try {
   const sup = (extra = {}) => ({ preparation: 8000, confirmation: 1800, humanWait: 12000, ...extra });
   const pdf = async () => Buffer.from('%PDF-1.4 fixture').toString('base64');
   const before = directSends;
+
+  // Immutable-batch mode: only a complete owner/digest-bound approval may authorize the final click.
+  const batchDir = mkdtempSync(join(dir, 'approved-batch-'));
+  const batchPage = await ctx.newPage();
+  const pdfBytes = Buffer.from('%PDF-1.4 fixture');
+  const cvSha256 = createHash('sha256').update(pdfBytes).digest('hex');
+  const createdAt = new Date().toISOString();
+  const snapshot = {
+    jobId: 'test', title: 'Learning Designer', employer: 'Fixture Labs',
+    sourceUrl: 'https://jobicy.com/jobs/test', employerUrl: direct[0],
+    description: '', salary: '', location: 'Remote', postedAt: '', fetchedAt: '', status: 'saved'
+  };
+  const manifest: BatchManifest = {
+    version: 1, ownerId: 'fixture-owner', createdAt,
+    items: [{
+      jobId: 'test', employer: 'Fixture Labs', title: 'Learning Designer',
+      sourceUrl: snapshot.sourceUrl, employerUrl: direct[0], employerUrlVerified: true,
+      cvAssetId: 'cv-fixture', cvSha256, coverLetterSha256: 'b'.repeat(64),
+      jobSnapshotSha256: await batchJobSnapshotSha256(snapshot),
+      answers: [], answersComplete: true,
+      eligibility: [
+        { key: 'location', value: 'Owner confirmed remote scope', source: 'owner-profile', confirmed: true },
+        { key: 'workAuthorization', value: 'Owner confirmed work authorisation', source: 'owner-profile', confirmed: true },
+        { key: 'sponsorship', value: 'No sponsorship required', source: 'owner-profile', confirmed: true },
+        { key: 'salary', value: 'Owner approved unstated salary', source: 'owner-profile', confirmed: true },
+        { key: 'availability', value: 'Immediate', source: 'owner-profile', confirmed: true },
+        { key: 'consent', value: 'Owner approved this exact batch', source: 'owner-entered', confirmed: true }
+      ], eligible: true, blockers: []
+    }]
+  };
+  const approval = await approveBatch(manifest, 'fixture-owner', createdAt);
+  const approvedBatch: StoredApplicationBatch = {
+    id: 'batch-fixture', manifest, manifestSha256: approval.manifestSha256, approval,
+    state: 'approved',
+    execution: { test: { jobId: 'test', status: 'queued', updatedAt: createdAt } },
+    createdAt, updatedAt: createdAt
+  };
+  const batchSelection = { ...req, id: randomUUID(), url: direct[0], fileSha256: cvSha256 };
+  const batchReceipt = await submitSelected(
+    batchPage, batchSelection, batchDir, async () => true, sup({ humanWait: 4000 }),
+    async () => pdfBytes.toString('base64'),
+    { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: approval.manifestSha256, batch: approvedBatch },
+    async () => true
+  );
+  assert.equal(batchReceipt.result, 'confirmed', batchReceipt.message);
+  assert.equal(directSends, before + 1, 'the verified immutable batch path performs exactly one authorized final click');
+  const attemptLock = readdirSync(batchDir).find((name) => name.endsWith('.attempt'));
+  assert.ok(attemptLock, 'the batch submission leaves a durable attempt lock');
+  const lockState = JSON.parse(readText(join(batchDir, attemptLock), 'utf8'));
+  assert.equal(lockState.state, 'finished');
+  assert.equal(lockState.outcome, 'confirmed');
+  await batchPage.close();
+
+  const deniedPage = await ctx.newPage();
+  const denied = await submitSelected(
+    deniedPage, { ...batchSelection, id: randomUUID() }, batchDir, async () => true,
+    sup({ humanWait: 1000 }), async () => pdfBytes.toString('base64'),
+    { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: '0'.repeat(64), batch: approvedBatch },
+    async () => true
+  );
+  assert.equal(denied.result, 'blocked', 'a mismatched approval digest is refused before navigation');
+  assert.equal(directSends, before + 1, 'a mismatched digest cannot produce a second submission');
+  await deniedPage.close();
 
   // 1) It stops at the button without clicking, then records the owner's own click as confirmed.
   const supDir = mkdtempSync(join(dir, 'supervised-'));

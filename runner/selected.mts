@@ -2,7 +2,7 @@ import { resolveWwr, employerMatches } from './wwr.mts';
 import { fillVeriff } from './veriff.mts';
 import { type Page, type Locator, type Frame } from 'playwright';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
