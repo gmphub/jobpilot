@@ -7,7 +7,7 @@ import type { Profile, ATSPlatform } from '../types';
  * ALWAYS stops short of submitting — the human reviews and clicks Submit.
  */
 
-export type FieldKind = 'name' | 'firstName' | 'lastName' | 'preferredFirstName' | 'email' | 'phone' | 'location' | 'linkedin' | 'portfolio';
+export type FieldKind = 'name' | 'firstName' | 'lastName' | 'preferredFirstName' | 'email' | 'phone' | 'location' | 'country' | 'linkedin' | 'portfolio';
 
 function siteBase(): string {
   const env = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
@@ -113,7 +113,7 @@ export function buildFillScript(payload: FillPayload): string {
     : '';
 
   return `(function(d){
-var RX={name:[/full.?name/,/^name$/,/your.?name/,/candidate.?name/,/(^|\\s)name(\\s|$)/],firstName:[/first.?name/,/given.?name/],lastName:[/last.?name/,/family.?name/,/surname/],email:[/e ?mail/,/email address/],phone:[/phone/,/mobile/,/tel\\b/],location:[/location/,/city/,/where.*based/,/current.*location/],linkedin:[/linkedin/],portfolio:[/portfolio/,/website/,/github/]};
+var RX={name:[/full.?name/,/^name$/,/your.?name/,/candidate.?name/,/(^|\\s)name(\\s|$)/],firstName:[/first.?name/,/given.?name/],preferredFirstName:[/preferred.?first.?name/],lastName:[/last.?name/,/family.?name/,/surname/],email:[/e ?mail/,/email address/],phone:[/phone/,/mobile/,/tel\\b/],location:[/location/,/city/,/where.*based/,/current.*location/],linkedin:[/linkedin/],portfolio:[/portfolio/,/website/,/github/]};
 var KINDS=['name','firstName','lastName','preferredFirstName','email','phone','location','linkedin','portfolio'];
 var meta=function(el){return {name:el.name||'',id:el.id||'',testid:el.getAttribute('data-testid')||'',placeholder:el.placeholder||'',label:el.getAttribute('aria-label')||[...(el.labels||[])].map(function(l){return l.textContent;}).join(' '),type:el.type||''};};
 var best=function(kind,els){var top=null,topS=0;for(var e of els){var hay=((e.name||'')+' '+(e.id||'')+' '+(e.getAttribute('data-testid')||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+[...(e.labels||[])].map(function(l){return l.textContent;}).join(' ')).toLowerCase().replace(/[-_]/g,' ');var s=0;for(var r of RX[kind]){if(r.test(hay))s++;}if(kind==='portfolio'&&s>0&&/github/.test(hay)&&!/portfolio|website/.test(hay)&&!/github/.test((d.fields.portfolio||'').toLowerCase()))continue;var ty=e.type||'';if(ty==='email'&&kind==='email')s+=2;if(ty==='tel'&&kind==='phone')s+=2;if(kind==='name'&&/company|organization|file ?name|user ?name|recaptcha|first|last|surname|given|family/.test(hay))s=0;if(kind==='firstName'&&/preferred/.test(hay))s=0;if(s>topS){topS=s;top=e;}}return topS>0?top:null;};
