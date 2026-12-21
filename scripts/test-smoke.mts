@@ -105,6 +105,8 @@ try {
 
   // 3. Accessibility basics on the feed page.
   await page.goto(BASE + 'feed', { waitUntil: 'domcontentloaded' });
+  await page.locator('#root > *').first().waitFor({ state: 'visible', timeout: 10_000 });
+  await page.locator('a[href], button:not([disabled]), input:not([disabled])').first().waitFor({ state: 'visible', timeout: 10_000 });
   assert.ok(await page.locator('html[lang]').count(), 'html has a lang attribute');
   const imgs = await page.locator('img:not([alt])').count();
   assert.equal(imgs, 0, 'every <img> has an alt attribute');
