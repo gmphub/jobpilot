@@ -75,7 +75,7 @@ export function Layout() {
       feed: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
-    [jobs, profile, irrelevantFeedback]
+    [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]
   );
 
   useEffect(() => {
