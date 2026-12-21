@@ -68,4 +68,17 @@ assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'
 assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'].retryAuthorizedBy, 'owner-1');
 assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'].receiptId, 'receipt-job-b');
 assert.equal(useStore.getState().applicationBatches[batchB.id].state, 'approved');
+
+useStore.getState().resetAll();
+const jobC = makeJob('job-c');
+const draftC = makeDraft('job-c');
+draftC.sendAttempt = { id: 'selection-c', url: 'https://boards.greenhouse.io/example/jobs/1', status: 'pending', message: 'Ready to submit' };
+const batchC = await makeBatch('job-c');
+batchC.execution['job-c'] = { jobId: 'job-c', status: 'running', updatedAt: now, receiptId: 'selection-c' };
+useStore.setState({ jobs: [jobC], applicationDrafts: { [draftC.id]: draftC }, applicationBatches: { [batchC.id]: batchC } });
+assert.equal(useStore.getState().recoverApplicationBatchBeforeSubmit(batchC.id, 'job-c', 'wrong-selection', 'owner-1'), false);
+assert.equal(useStore.getState().recoverApplicationBatchBeforeSubmit(batchC.id, 'job-c', 'selection-c', 'wrong-owner'), false);
+assert.equal(useStore.getState().recoverApplicationBatchBeforeSubmit(batchC.id, 'job-c', 'selection-c', 'owner-1'), true);
+assert.equal(useStore.getState().applicationDrafts[draftC.id].sendAttempt, undefined);
+assert.equal(useStore.getState().applicationBatches[batchC.id].execution['job-c'].status, 'queued');
 console.log('Batch store reconciliation checks passed: owner-bound manual confirmation and explicit no-submit retry.');

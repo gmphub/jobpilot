@@ -458,6 +458,7 @@ interface StoreActions {
   updateApplicationBatchState: (id: string, state: StoredApplicationBatch['state']) => void;
   updateApplicationBatchItem: (id: string, item: BatchExecutionItem) => void;
   resolveApplicationBatchItem: (id: string, jobId: string, ownerId: string, outcome: 'confirmed' | 'not-submitted') => boolean;
+  recoverApplicationBatchBeforeSubmit: (id: string, jobId: string, receiptId: string, ownerId: string) => boolean;
   getPrep: (jobId: string) => InterviewPrep;
   updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
   recordScan: (report: ScanReport) => void;
@@ -799,6 +800,47 @@ export const useStore = create<Store>()(
         if (!batch || !batch.approval || batch.approval.manifestSha256 !== batch.manifestSha256 || !batch.manifest.items.some((entry) => entry.jobId === item.jobId)) return state;
         return { applicationBatches: { ...state.applicationBatches, [id]: { ...batch, execution: { ...batch.execution, [item.jobId]: item }, updatedAt: item.updatedAt } } };
       }),
+      recoverApplicationBatchBeforeSubmit: (id, jobId, receiptId, ownerId) => {
+        let recovered = false;
+        set((state) => {
+          const batch = state.applicationBatches[id];
+          const item = batch?.manifest.items.find((entry) => entry.jobId === jobId);
+          const current = batch?.execution[jobId];
+          const job = state.jobs.find((entry) => entry.id === jobId);
+          const draft = job ? state.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+          if (!batch?.approval || batch.manifest.ownerId !== ownerId || batch.approval.ownerId !== ownerId ||
+              batch.approval.manifestSha256 !== batch.manifestSha256 || !item?.eligible || !current ||
+              !['running', 'prepared'].includes(current.status) || current.receiptId !== receiptId ||
+              !job || !draft || draft.sendAttempt?.id !== receiptId || draft.sendAttempt.status !== 'pending' ||
+              applicationTargetUrl(job) !== item.employerUrl) return state;
+          const at = new Date().toISOString();
+          const message = 'Runner recovered a ready receipt with no final-submit lock. The final employer action had not started; this approved item is queued again.';
+          const evidenceId = `batch-pre-submit-recovery:${id}:${jobId}:${at}`;
+          const updatedDraft: ApplicationDraft = {
+            ...draft,
+            sendAttempt: undefined,
+            state: 'approved',
+            updatedAt: at,
+            evidence: [...draft.evidence, {
+              id: evidenceId, kind: 'decision', source: 'browser', confidence: 'high',
+              capturedAt: at, label: 'Runner recovered before final submission', value: message, reference: item.employerUrl
+            }]
+          };
+          const execution = {
+            ...batch.execution,
+            [jobId]: { jobId, status: 'queued' as const, updatedAt: at, receiptMessage: message }
+          };
+          recovered = true;
+          return {
+            applicationDrafts: { ...state.applicationDrafts, [draft.id]: updatedDraft },
+            applicationBatches: {
+              ...state.applicationBatches,
+              [id]: { ...batch, execution, state: 'approved', updatedAt: at }
+            }
+          };
+        });
+        return recovered;
+      },
       resolveApplicationBatchItem: (id, jobId, ownerId, outcome) => {
         let resolved = false;
         set((state) => {

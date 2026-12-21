@@ -6,7 +6,7 @@ import { useScan } from '../hooks/useScan';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
-import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBatchExecution, recordRunnerBatchReceipt, persistRunnerBatchState, verifyRunnerBatchItem, isRunnerBatchLive } from '../lib/batchRunnerBridge';
+import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBatchExecution, recordRunnerBatchReceipt, persistRunnerBatchState, verifyRunnerBatchItem, isRunnerBatchLive, recoverRunnerBatchBeforeSubmit } from '../lib/batchRunnerBridge';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -44,6 +44,7 @@ export function Layout() {
     window.jobPilotPersistBatchState = persistRunnerBatchState;
     window.jobPilotVerifyBatchItem = verifyRunnerBatchItem;
     window.jobPilotBatchLive = isRunnerBatchLive;
+    window.jobPilotRecoverBatchBeforeSubmit = recoverRunnerBatchBeforeSubmit;
     return () => {
       delete window.jobPilotBatchSnapshot;
       delete window.jobPilotPrepareBatchItem;
@@ -52,6 +53,7 @@ export function Layout() {
       delete window.jobPilotPersistBatchState;
       delete window.jobPilotVerifyBatchItem;
       delete window.jobPilotBatchLive;
+      delete window.jobPilotRecoverBatchBeforeSubmit;
     };
   }, []);
   const location = useLocation();

@@ -245,3 +245,10 @@ export function isRunnerBatchLive(batchId: string, jobId: string, digest: string
     batch.manifestSha256 === digest && batch.approval.manifestSha256 === digest &&
     batch.manifest.items.some(item => item.jobId === jobId && item.eligible);
 }
+
+/** Recover only a durable ready receipt with no final-submit lock (checked by the local Runner). */
+export function recoverRunnerBatchBeforeSubmit(batchId: string, jobId: string, receiptId: string): boolean {
+  const ownerId = firebaseAuth.currentUser?.uid ?? '';
+  if (!ownerId || !useStore.persist.hasHydrated() || !isWorkspaceHydrated()) return false;
+  return useStore.getState().recoverApplicationBatchBeforeSubmit(batchId, jobId, receiptId, ownerId);
+}

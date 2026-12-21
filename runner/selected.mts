@@ -1178,12 +1178,19 @@ async function runApprovedBatches(desk: Page, directory: string) {
             if (previous.receiptId) {
               try {
                 const receipt = JSON.parse(readFileSync(join(directory, previous.receiptId + '.json'), 'utf8')) as Receipt;
+                await desk.evaluate((value) => window.jobPilotRecordBatchReceipt?.(value), receipt);
                 if (receipt.result === 'confirmed') return { outcome: 'confirmed', authoritative: true, receipt, message: receipt.message };
                 if (receipt.result === 'blocked') return { outcome: 'blocked', authoritative: true, receipt, message: receipt.message };
                 if (receipt.result === 'ready') {
                   const key = posting(item.employerUrl)?.key;
                   const lock = key ? join(directory, createHash('sha256').update(key).digest('hex') + '.attempt') : '';
-                  if (!lock || !existsSync(lock)) return { outcome: 'not-found', authoritative: true, receipt, message: 'A ready receipt exists but no final-submit lock was created; the employer action did not start.' };
+                  if (!lock || !existsSync(lock)) {
+                    const recovered = await desk.evaluate(({ batchId, jobId, receiptId }) =>
+                      window.jobPilotRecoverBatchBeforeSubmit?.(batchId, jobId, receiptId) ?? false,
+                      { batchId: batch.id, jobId: item.jobId, receiptId: receipt.id });
+                    if (!recovered) return { outcome: 'unknown', authoritative: false, receipt, message: 'The ready receipt had no final-submit lock, but the pending draft could not be safely reset. Owner review required.' };
+                    return { outcome: 'not-found', authoritative: true, receipt, message: 'The ready receipt had no final-submit lock; the draft was safely reset before retry.' };
+                  }
                 }
                 return { outcome: 'unknown', authoritative: false, receipt, message: receipt.message };
               } catch { /* Continue with the durable attempt lock check below. */ }
