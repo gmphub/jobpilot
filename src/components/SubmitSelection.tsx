@@ -54,10 +54,10 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     void watch.done.then(setHandoff);
     return () => watch.cancel();
   }, [job.id]);
+  const connected = !!window.jobPilotSend;
   const launchInFlight = !connected && (handoff?.state === 'requested' || handoff?.state === 'focus-lost-unverified');
   const liveInputs = useRef({ job, cv });
   liveInputs.current = { job, cv };
-  const connected = !!window.jobPilotSend;
   useEffect(() => {
     setApplicationUrlInput(job.applyUrl ?? (targetUrl !== job.url ? targetUrl : ''));
     setApplicationUrlError('');
