@@ -28,7 +28,7 @@ export async function fillAshbyForm(
   page: Page,
   identity: { name: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
   answers: AshbyAnswer[] = [],
-  pdf?: { fileName: string; buffer: Buffer }
+  pdf?: { fileName: string; buffer: Buffer; approved?: boolean }
 ): Promise<AshbyFillResult> {
   const result: AshbyFillResult = { filled: [], unanswered: [], uploads: [], warnings: [] };
   const labels = await page.locator('label').evaluateAll((els) => els.map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
@@ -158,7 +158,7 @@ export async function fillAshbyForm(
     if (candidates.length === 1) {
       const fileControl = files.nth(candidates[0]);
       const existing = await fileControl.evaluate((el) => Array.from((el as HTMLInputElement).files || []).map((f) => f.name));
-      if (existing.length) {
+      if (existing.length && !pdf.approved) {
         if (existing.includes(pdf.fileName)) result.uploads.push(pdf.fileName);
         else result.warnings.push(`Existing attachment preserved (${existing.join(', ')}); expected ${pdf.fileName}.`);
       } else {

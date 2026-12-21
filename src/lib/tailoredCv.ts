@@ -55,7 +55,106 @@ export function tailoredFileName(cv: CVAsset, job: Pick<Job, 'company'>): string
   return `${name}_${CATEGORY_LABEL[cv.category] ?? 'General'}${company ? `_${company}` : ''}.pdf`;
 }
 
-export function buildTailoredCv(job: Job, cv: CVAsset): { bytes: Uint8Array; fileName: string; summary: string } {
+/**
+ * Fixed metadata date for reproducible tailored PDFs. jsPDF otherwise embeds the current time and a
+ * random trailer /ID, so two clicks on the same inputs would produce different bytes and no stable
+ * SHA-256 could be approved. The approved bytes are still regenerated from the same inputs and
+ * verified against the approved hash; if anything differs, sending is blocked for re-review.
+ */
+export const TAILORED_PDF_CREATED_AT = '2026-01-01T00:00:00.000Z';
+
+function fnv1a(input: string, seed: number): string {
+  let hash = seed >>> 0;
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+function digestInput(input: string): string {
+  return (
+    fnv1a(input, 0x811c9dc5) +
+    fnv1a(input, 0x9e3779b9) +
+    fnv1a(input, 0x85ebca6b) +
+    fnv1a(input, 0xc2b2ae35)
+  );
+}
+
+/** The job fields that shape a tailored PDF; a full Job satisfies it. */
+export type TailoredJobInput = Pick<Job, 'id' | 'title' | 'company' | 'description' | 'tags' | 'tailoredSummary' | 'tailoredBullets'>;
+
+/** Every input that shapes the tailored PDF. Any change here invalidates an earlier approval. */
+function tailoredInput(job: TailoredJobInput, cv: CVAsset): string {
+  const profile = cv.profile;
+  return JSON.stringify({
+    version: 1,
+    layout: 'ats',
+    // tailorCV embeds years-of-experience from the wall clock; a new year must invalidate approval.
+    asOfYear: new Date().getFullYear(),
+    fileName: tailoredFileName(cv, job),
+    cv: {
+      id: cv.id,
+      category: cv.category ?? '',
+      profile: {
+        name: profile.name,
+        remoteOnly: profile.remoteOnly ?? false,
+        headline: profile.headline,
+        email: profile.email,
+        phone: profile.phone,
+        location: profile.location,
+        linkedin: profile.linkedin,
+        portfolio: profile.portfolio,
+        summary: profile.summary,
+        skills: profile.skills,
+        tools: profile.tools,
+        languages: profile.languages.map((language) => [language.name, language.level]),
+        experiences: profile.experiences.map((experience) => [
+          experience.id, experience.role, experience.organisation, experience.location, experience.period, experience.bullets
+        ]),
+        education: profile.education.map((education) => [
+          education.id, education.degree, education.institution, education.period
+        ]),
+        certifications: profile.certifications
+      }
+    },
+    job: {
+      id: job.id,
+      title: job.title,
+      company: job.company,
+      description: job.description,
+      tags: job.tags ?? [],
+      tailoredSummary: job.tailoredSummary ?? null,
+      tailoredBullets: job.tailoredBullets ?? null
+    }
+  });
+}
+
+/** Stable content key for the exact inputs a tailored PDF is built from. */
+export function tailoredContentKey(job: TailoredJobInput, cv: CVAsset): string {
+  return digestInput(tailoredInput(job, cv));
+}
+
+/** Deterministic PDF date and /ID derived from the content key, so identical inputs yield identical bytes. */
+export function tailoredFileIdentity(job: TailoredJobInput, cv: CVAsset): { createdAt: string; fileId: string; contentKey: string } {
+  const contentKey = tailoredContentKey(job, cv);
+  return { createdAt: TAILORED_PDF_CREATED_AT, fileId: contentKey, contentKey };
+}
+
+export interface TailoredBuild {
+  bytes: Uint8Array;
+  fileName: string;
+  summary: string;
+  contentKey: string;
+  createdAt: string;
+  fileId: string;
+}
+
+export function buildTailoredCv(
+  job: Job,
+  cv: CVAsset,
+  identity: Partial<Pick<TailoredBuild, 'createdAt' | 'fileId'>> = {}
+): TailoredBuild {
   const tailored = tailorCV(job, cv.profile);
   const bullets = new Map<string, string[]>();
   // Text the owner edited and saved for this job always wins over generated text.
@@ -63,15 +162,28 @@ export function buildTailoredCv(job: Job, cv: CVAsset): { bytes: Uint8Array; fil
   for (const bullet of chosen) bullets.set(bullet.experienceId, [...(bullets.get(bullet.experienceId) ?? []), bullet.text]);
   // Keep every experience visible: an experience with no matching bullets keeps its own.
   const fileName = tailoredFileName(cv, job);
+  const defaults = tailoredFileIdentity(job, cv);
+  const createdAt = identity.createdAt ?? defaults.createdAt;
+  const fileId = identity.fileId ?? defaults.fileId;
+  const summary = job.tailoredSummary?.trim() || tailored.summary;
   const doc = buildCvPdf(cv.profile, {
     filename: fileName,
     layout: 'ats',
-    summaryOverride: job.tailoredSummary?.trim() || tailored.summary,
+    summaryOverride: summary,
     bulletsByExperience: bullets,
     skillsOverride: tailored.skills,
-    toolsOverride: tailored.tools
+    toolsOverride: tailored.tools,
+    createdAt,
+    fileId
   });
-  return { bytes: new Uint8Array(doc.output('arraybuffer')), fileName, summary: job.tailoredSummary?.trim() || tailored.summary };
+  return {
+    bytes: new Uint8Array(doc.output('arraybuffer')),
+    fileName,
+    summary,
+    contentKey: defaults.contentKey,
+    createdAt,
+    fileId
+  };
 }
 
 export function toBase64(bytes: Uint8Array): string {

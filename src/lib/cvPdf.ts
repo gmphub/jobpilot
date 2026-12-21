@@ -16,6 +16,22 @@ export interface CvPdfOptions {
    * tracking systems parse this reliably. 'designed': the two-column layout for human readers.
    */
   layout?: 'ats' | 'designed';
+  /**
+   * Deterministic PDF metadata. When set, /CreationDate is fixed (and /ModDate follows it) so the
+   * same CV inputs produce the same bytes, let the owner approve a SHA-256, and let the runner
+   * reject any regenerated file that differs.
+   */
+  createdAt?: string;
+  /** Deterministic trailer /ID (32 hex chars) paired with createdAt for reproducible bytes. */
+  fileId?: string;
+}
+
+function applyDeterministicMetadata(doc: jsPDF, options: CvPdfOptions): void {
+  if (options.createdAt) {
+    const date = new Date(options.createdAt);
+    if (Number.isFinite(date.getTime())) doc.setCreationDate(date);
+  }
+  if (options.fileId && /^[0-9a-f]{32}$/i.test(options.fileId)) doc.setFileId(options.fileId.toLowerCase());
 }
 
 const PAGE_W = 595.28; // A4 width, pt
@@ -48,6 +64,7 @@ function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: js
   const p = profile;
   const summary = options.summaryOverride ?? p.summary;
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  applyDeterministicMetadata(doc, options);
   doc.setProperties({ title: options.filename.replace(/\.pdf$/i, ''), author: p.name });
 
   const s = (v: number) => v * k;
@@ -190,6 +207,7 @@ function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: js
 function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
   const p = profile;
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  applyDeterministicMetadata(doc, options);
   doc.setProperties({ title: options.filename.replace(/\.pdf$/i, ''), author: p.name, subject: p.headline });
   const X = 50;
   const W = PAGE_W - X * 2;
