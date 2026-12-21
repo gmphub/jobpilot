@@ -54,7 +54,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     void watch.done.then(setHandoff);
     return () => watch.cancel();
   }, [job.id]);
-  const launchInFlight = handoff?.state === 'requested' || handoff?.state === 'focus-lost-unverified';
+  const launchInFlight = !connected && (handoff?.state === 'requested' || handoff?.state === 'focus-lost-unverified');
   const liveInputs = useRef({ job, cv });
   liveInputs.current = { job, cv };
   const connected = !!window.jobPilotSend;
