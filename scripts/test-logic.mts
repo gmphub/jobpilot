@@ -128,8 +128,8 @@ console.log('\n--- SAMPLE LETTER ---\n' + generateCoverLetter(STARTER_JOBS[0], d
 const worldwideDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv]);
 if (worldwideDraft.decision.fallback || worldwideDraft.decision.matchedRuleId !== 'learning-experience-design') throw new Error('Rule evaluator did not select the expected LXD rule');
 if (!worldwideDraft.evidence.length || worldwideDraft.evidence.every((item) => item.kind !== 'decision')) throw new Error('Application draft has no decision evidence');
-if (!worldwideDraft.evidence.some((item) => item.kind === 'upload')) throw new Error('Draft must record an upload-ready evidence entry for the selected CV');
-if (!worldwideDraft.uploads.every((upload) => upload.status === 'ready' && upload.assetId)) throw new Error('Upload entries must carry asset ids and ready status');
+if (worldwideDraft.evidence.some((item) => item.kind === 'upload') || worldwideDraft.uploads.length) throw new Error('The built-in profile-editor placeholder must never create upload evidence or an upload');
+if (!worldwideDraft.blockers.some((item) => /CV|résumé|resume/i.test(item))) throw new Error('A draft without a real PDF must have an explicit CV blocker');
 if (draftReady(worldwideDraft)) throw new Error('Draft should not be ready before answer approval and required checks');
 const previousApplication = {
   ...STARTER_JOBS[0],
@@ -186,6 +186,7 @@ const uploadedDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, u
 if (uploadedDraft.blockers.some((item) => item.includes('configuration'))) throw new Error('Uploaded CVs must satisfy the placeholder CV reference');
 if (uploadedDraft.warnings.some((item) => item.includes('unavailable'))) throw new Error('Uploaded CVs must not report unavailable assets');
 if (uploadedDraft.uploads.length !== 1 || uploadedDraft.uploads[0].assetId !== 'cv:lxd') throw new Error('Draft must attach the master uploaded CV');
+if (!uploadedDraft.evidence.some((item) => item.kind === 'upload')) throw new Error('A real uploaded PDF must produce upload-ready evidence');
 if (uploadedDraft.uploads[0].mimeType !== 'application/pdf') throw new Error('Attached CV must keep its PDF mime type');
 const instructionalJob = { ...STARTER_JOBS[0], title: 'Instructional Designer', description: 'ADDIE, Articulate Storyline, SCORM and LMS curriculum design for adult learners.' };
 const instructionalDraft = prepareApplicationDraft(instructionalJob, defaultProfile, uploadedCvs, DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG);
