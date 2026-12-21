@@ -1,4 +1,5 @@
 import { firebaseAuth } from './firebase';
+import { isWorkspaceHydrated } from './firebaseSync';
 import { useStore } from '../store/useStore';
 import { downloadCv } from './cvStorage';
 import { sha256Hex, verifyApprovedTailored } from './tailoredReview';
@@ -38,6 +39,7 @@ function currentDraftAnswers(draft: ReturnType<typeof useStore.getState>['applic
 export async function getRunnerApprovedBatches(): Promise<StoredApplicationBatch[]> {
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
   if (!ownerId) throw new Error('Sign in to the authorized JobPilot workspace in the Runner window.');
+  if (!useStore.persist.hasHydrated() || !isWorkspaceHydrated()) throw new Error('Waiting for the authenticated workspace to finish loading and syncing.');
   const batches = Object.values(useStore.getState().applicationBatches);
   const approved: StoredApplicationBatch[] = [];
   for (const batch of batches) {
@@ -56,6 +58,7 @@ export async function getRunnerApprovedBatches(): Promise<StoredApplicationBatch
 export async function prepareRunnerBatchSelection(batchId: string, jobId: string): Promise<PreparedBatchSelection> {
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
   if (!ownerId) throw new Error('Runner workspace is signed out.');
+  if (!useStore.persist.hasHydrated() || !isWorkspaceHydrated()) throw new Error('The authenticated workspace has not finished syncing.');
   const state = useStore.getState();
   const batch = state.applicationBatches[batchId];
   if (!batch) throw new Error('Approved batch is no longer present in the workspace.');
@@ -187,7 +190,7 @@ export function persistRunnerBatchState(batchId: string, state: StoredApplicatio
 export async function verifyRunnerBatchItem(batchId: string, jobId: string, digest: string, selectionId: string): Promise<boolean> {
   try {
     const ownerId = firebaseAuth.currentUser?.uid ?? '';
-    if (!ownerId || !selectionId) return false;
+    if (!ownerId || !selectionId || !useStore.persist.hasHydrated() || !isWorkspaceHydrated()) return false;
     const state = useStore.getState();
     const batch = state.applicationBatches[batchId];
     if (!batch) return false;
@@ -235,7 +238,7 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
 /** Cheap per-poll guard; cryptographic and document re-verification runs before the final click. */
 export function isRunnerBatchLive(batchId: string, jobId: string, digest: string): boolean {
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
-  if (!ownerId || !useStore.persist.hasHydrated()) return false;
+  if (!ownerId || !useStore.persist.hasHydrated() || !isWorkspaceHydrated()) return false;
   const batch = useStore.getState().applicationBatches[batchId];
   return !!batch && ['approved', 'running', 'partial'].includes(batch.state) &&
     batch.manifest.ownerId === ownerId && batch.approval?.ownerId === ownerId &&

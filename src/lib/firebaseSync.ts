@@ -346,3 +346,9 @@ export function stopFirebaseSync() {
   started = false;
   status('signed-out');
 }
+
+
+/** True only after the authenticated workspace snapshot has been validated and merged. */
+export function isWorkspaceHydrated(): boolean {
+  return typeof window !== 'undefined' && window.__jobPilotWorkspaceHydrated === true;
+}
