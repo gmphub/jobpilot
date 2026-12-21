@@ -36,7 +36,7 @@ const entry = `
     research: '',
     timeline: [],
     contacts: [],
-    score: { total: 20 }
+    score: { total: index < 4 ? 60 : 20 }
   }));
 
   useStore.setState({
@@ -103,12 +103,12 @@ try {
   assert.equal(await openRoles.textContent(), '50', 'Dashboard shows all 50 eligible roles after workspace hydration');
 
   await page.getByRole('link', { name: /Open job feed/ }).click();
-  await page.getByText('50 active roles', { exact: true }).waitFor();
-  assert.equal(await page.locator('[data-job-id]').count(), 50, 'Feed renders the same 50 eligible roles');
-  assert.equal(await page.getByLabel('Minimum score').inputValue(), '0', 'the migrated default does not hide roles below 40');
+  await page.getByText('4 matching · 50 eligible · score ≥40%', { exact: true }).waitFor();
+  assert.equal(await page.locator('.job-row').count(), 4, 'Feed shows only the four roles meeting the 40% relevance threshold');
+  assert.equal(await page.getByLabel('Minimum score').inputValue(), '40', 'the intentional 40% relevance floor is preserved');
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
 
-  console.log('Dashboard/Feed browser parity passed: hydration does not flash stale counts; legacy score 40 migrates to 0; both screens show 50 eligible roles.');
+  console.log('Dashboard/Feed count semantics passed: 50 profile-eligible roles; 4 meet the 40% relevance threshold; hydration does not flash stale counts.');
 } finally {
   await browser.close();
 }
