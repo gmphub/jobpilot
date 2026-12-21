@@ -183,10 +183,31 @@ export function BatchReview() {
               {item.eligible ? <CheckCircle2 size={16} aria-label="Eligible" /> : item.readyForApproval ? <LockKeyhole size={16} aria-label="Awaiting owner approval" /> : <ShieldAlert size={16} aria-label="Blocked" />}
             </div>
             <p className="small mt-8">Employer destination: {item.employerUrl}</p>
-            <p className="small mono mt-8">CV SHA-256: {item.cvSha256}</p>
+            <p className="small mono mt-8">Posting snapshot SHA-256: {item.jobSnapshotSha256}</p>
+            <p className="small mono">CV SHA-256: {item.cvSha256}</p>
             {item.tailoredCvSha256 ? <p className="small mono">Tailored CV SHA-256: {item.tailoredCvSha256}</p> : null}
             <p className="small mono">Cover letter SHA-256: {item.coverLetterSha256}</p>
-            <p className="small">{item.answers.length} evidenced answers · {item.answersComplete ? 'complete' : 'incomplete'}</p>
+            <p className="small">{item.answers.length} evidenced answers · {item.answersComplete ? "complete" : "incomplete"}</p>
+            <details className="mt-8">
+              <summary className="small">Review answer values and provenance</summary>
+              <div className="stack-sm mt-8">{item.answers.map((answer, index) => (
+                <div key={index} className="small">
+                  <strong>{answer.question}</strong>
+                  <p>{answer.answer}</p>
+                  <span className="hint">Source: {answer.source} · Confidence: {answer.confidence}</span>
+                </div>
+              ))}</div>
+            </details>
+            <details className="mt-8">
+              <summary className="small">Review eligibility and consent decisions</summary>
+              <div className="stack-sm mt-8">{item.eligibility.map(decision => (
+                <div key={decision.key} className="small">
+                  <strong>{decision.key}</strong>
+                  <p>{decision.value || "Not confirmed"}</p>
+                  <span className="hint">{decision.source} · {decision.confirmed ? "Confirmed" : "Unconfirmed"}</span>
+                </div>
+              ))}</div>
+            </details>
             {item.blockers.length ? <ul className="stack-sm mt-8">{item.blockers.map((blocker) => <li className="small" key={blocker}>{blocker}</li>)}</ul> : null}
             {activeBatch.execution[item.jobId] ? <p className="mono mt-8">Execution: {activeBatch.execution[item.jobId].status} · {activeBatch.execution[item.jobId].receiptMessage ?? activeBatch.execution[item.jobId].blocker ?? ''}</p> : null}
             {activeBatch.execution[item.jobId]?.status === 'uncertain' ? (
