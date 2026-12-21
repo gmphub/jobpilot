@@ -19,7 +19,7 @@ export function isSyntheticIdentityValue(field: IdentityField, value: string | u
     const domain = normalized.split('@').pop() ?? '';
     return /^(?:example\.com|example\.org|example\.net|example\.test|test|invalid|localhost)$/i.test(domain)
       || /\.(?:example|test|invalid)$/i.test(domain)
-      || /^(?:you|test|candidate|riley\.example|example)@/i.test(normalized);
+      || /^(?:you|test|riley\.example|example)@/i.test(normalized);
   }
 
   if (field === 'phone') {
