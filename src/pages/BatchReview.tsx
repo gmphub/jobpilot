@@ -18,6 +18,7 @@ export function BatchReview() {
   const batches = useStore((state) => state.applicationBatches);
   const createBatch = useStore((state) => state.createApplicationBatch);
   const approveStoredBatch = useStore((state) => state.approveApplicationBatch);
+  const resolveBatchItem = useStore((state) => state.resolveApplicationBatchItem);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [building, setBuilding] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -188,6 +189,20 @@ export function BatchReview() {
             <p className="small">{item.answers.length} evidenced answers · {item.answersComplete ? 'complete' : 'incomplete'}</p>
             {item.blockers.length ? <ul className="stack-sm mt-8">{item.blockers.map((blocker) => <li className="small" key={blocker}>{blocker}</li>)}</ul> : null}
             {activeBatch.execution[item.jobId] ? <p className="mono mt-8">Execution: {activeBatch.execution[item.jobId].status} · {activeBatch.execution[item.jobId].receiptMessage ?? activeBatch.execution[item.jobId].blocker ?? ''}</p> : null}
+            {activeBatch.execution[item.jobId]?.status === 'uncertain' ? (
+              <div className="card card-pad mt-12" role="alert">
+                <strong>Submission outcome requires manual verification</strong>
+                <p className="small mt-8">Open the employer destination and check the application record before choosing either action. JobPilot will not retry an uncertain submission automatically.</p>
+                <div className="row mt-12" style={{ flexWrap: 'wrap' }}>
+                  <button className="btn btn-ghost btn-sm" type="button" onClick={() => {
+                    if (!resolveBatchItem(activeBatch.id, item.jobId, ownerId, 'confirmed')) setError('Could not record the owner-verified confirmation. Check the batch and sign-in state.');
+                  }}>I verified: submitted</button>
+                  <button className="btn btn-ghost btn-sm" type="button" onClick={() => {
+                    if (!resolveBatchItem(activeBatch.id, item.jobId, ownerId, 'not-submitted')) setError('Could not record the owner-verified non-submission. Check the batch and sign-in state.');
+                  }}>I verified: not submitted — retry</button>
+                </div>
+              </div>
+            ) : null}
           </article>
         ))}</div>
         {activeBatch.state === 'draft' ? <div className="mt-16">

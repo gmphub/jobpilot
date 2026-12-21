@@ -457,6 +457,7 @@ interface StoreActions {
   approveApplicationBatch: (id: string, approval: BatchApproval) => boolean;
   updateApplicationBatchState: (id: string, state: StoredApplicationBatch['state']) => void;
   updateApplicationBatchItem: (id: string, item: BatchExecutionItem) => void;
+  resolveApplicationBatchItem: (id: string, jobId: string, ownerId: string, outcome: 'confirmed' | 'not-submitted') => boolean;
   getPrep: (jobId: string) => InterviewPrep;
   updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
   recordScan: (report: ScanReport) => void;
@@ -798,6 +799,85 @@ export const useStore = create<Store>()(
         if (!batch || !batch.approval || batch.approval.manifestSha256 !== batch.manifestSha256 || !batch.manifest.items.some((entry) => entry.jobId === item.jobId)) return state;
         return { applicationBatches: { ...state.applicationBatches, [id]: { ...batch, execution: { ...batch.execution, [item.jobId]: item }, updatedAt: item.updatedAt } } };
       }),
+      resolveApplicationBatchItem: (id, jobId, ownerId, outcome) => {
+        let resolved = false;
+        set((state) => {
+          const batch = state.applicationBatches[id];
+          const manifestItem = batch?.manifest.items.find((entry) => entry.jobId === jobId);
+          const current = batch?.execution[jobId];
+          const job = state.jobs.find((entry) => entry.id === jobId);
+          const draft = job ? state.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+          if (!batch?.approval || batch.manifest.ownerId !== ownerId || batch.approval.ownerId !== ownerId ||
+              batch.approval.manifestSha256 !== batch.manifestSha256 || !manifestItem || !current ||
+              current.status !== 'uncertain' || !manifestItem.eligible || !job || !draft ||
+              applicationTargetUrl(job) !== manifestItem.employerUrl) return state;
+          const at = new Date().toISOString();
+          const message = outcome === 'confirmed'
+            ? 'Owner manually verified the application in the employer account and confirmed submission.'
+            : 'Owner manually checked the employer account and confirmed that this application was not submitted. Explicit retry authorized.';
+          const evidenceId = `batch-reconcile:${id}:${jobId}:${at}`;
+          if (outcome === 'confirmed') {
+            if (!draft.sendAttempt || draft.sendAttempt.url !== manifestItem.employerUrl) return state;
+            const receiptId = current.receiptId ?? draft.sendAttempt.id;
+            const updatedDraft: ApplicationDraft = {
+              ...draft,
+              sendAttempt: { id: receiptId, url: manifestItem.employerUrl, status: 'confirmed', message },
+              state: 'confirmed',
+              updatedAt: at,
+              evidence: [...draft.evidence, {
+                id: evidenceId, kind: 'confirmation', source: 'user-entered', confidence: 'high',
+                capturedAt: at, label: 'Owner manually verified employer submission', value: message, reference: manifestItem.employerUrl
+              }]
+            };
+            const label = 'Application confirmed by owner after manual employer verification';
+            const updatedJob = withUserJobMutation(job, at, {
+              status: ['interview', 'offer', 'rejected'].includes(job.status) ? job.status : 'applied',
+              applicationUrl: manifestItem.employerUrl,
+              applicationUpdatedAt: at,
+              followUpAt: job.followUpAt ?? new Date(Date.parse(at) + 14 * 86400000).toISOString(),
+              timeline: [...job.timeline, { id: evidenceId, date: at, label }]
+            });
+            const execution = {
+              ...batch.execution,
+              [jobId]: { ...current, status: 'confirmed' as const, updatedAt: at, receiptMessage: message }
+            };
+            const allConfirmed = batch.manifest.items.filter(item => item.eligible)
+              .every(item => execution[item.jobId]?.status === 'confirmed');
+            resolved = true;
+            return {
+              jobs: state.jobs.map(entry => entry.id === jobId ? updatedJob : entry),
+              applicationDrafts: { ...state.applicationDrafts, [draft.id]: updatedDraft },
+              applicationBatches: {
+                ...state.applicationBatches,
+                [id]: { ...batch, execution, state: allConfirmed ? 'completed' : 'partial', updatedAt: at }
+              }
+            };
+          }
+          const updatedDraft: ApplicationDraft = {
+            ...draft,
+            sendAttempt: undefined,
+            state: 'approved',
+            updatedAt: at,
+            evidence: [...draft.evidence, {
+              id: evidenceId, kind: 'decision', source: 'user-entered', confidence: 'high',
+              capturedAt: at, label: 'Owner verified no employer submission and authorized retry', value: message, reference: manifestItem.employerUrl
+            }]
+          };
+          const execution = {
+            ...batch.execution,
+            [jobId]: { jobId, status: 'queued' as const, updatedAt: at, receiptMessage: message }
+          };
+          resolved = true;
+          return {
+            applicationDrafts: { ...state.applicationDrafts, [draft.id]: updatedDraft },
+            applicationBatches: {
+              ...state.applicationBatches,
+              [id]: { ...batch, execution, state: 'approved', updatedAt: at }
+            }
+          };
+        });
+        return resolved;
+      },
 
       getPrep: (jobId) => get().preps[jobId] ?? emptyPrep(jobId),
 
