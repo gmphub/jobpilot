@@ -20,6 +20,7 @@ import type {
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
 import { normalize, plainEvidence } from './text';
+import { identityValueOrEmpty, isSyntheticIdentityValue, type IdentityField } from './identity';
 import { chooseCvCategory } from './cvChoice';
 import { authorisationDetail } from './standingAnswers';
 import { posting } from './posting';
