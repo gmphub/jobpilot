@@ -302,6 +302,27 @@ export function isPipelineJob(job: Pick<Job, 'status'>): boolean {
   return ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status);
 }
 
+/**
+ * Canonical baseline for roles shown as available in Dashboard, Feed and the
+ * navigation count. Feed-specific controls (score, source, scope and search)
+ * are applied only after this shared eligibility decision.
+ */
+export function availableJobs(
+  jobs: Job[],
+  profile: Profile,
+  feedback: RelevanceFeedback[],
+  includeClosed = false
+): Job[] {
+  return jobs.filter((job) =>
+    job.active !== false &&
+    isItalyEligibleRemote(job) &&
+    !isExcludedByProfile(job, profile) &&
+    !isExcludedByFeedback(job, feedback) &&
+    !isPipelineJob(job) &&
+    (includeClosed || (job.status !== 'dismissed' && job.status !== 'rejected'))
+  );
+}
+
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
   const t = normalize(title);
   if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p))) {
