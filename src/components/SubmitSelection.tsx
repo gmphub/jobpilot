@@ -21,6 +21,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const jobs = useStore((s) => s.jobs);
   const cvs = useStore((s) => s.cvs);
   const settings = useStore((s) => s.settings);
+  const ownerProfile = useStore((s) => s.profile);
   const updateJob = useStore((s) => s.updateJob);
   const targetUrl = applicationTargetUrl(job);
   const [applicationUrlInput, setApplicationUrlInput] = useState(job.applyUrl ?? (targetUrl !== job.url ? targetUrl : ''));
@@ -248,7 +249,21 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           ...draft.answers
             .filter((a) => a.value.trim() && !a.sensitive && (!a.requiresApproval || a.approved === true))
             .map((a) => ({ question: a.label, answer: a.value.trim() }))
-        ]
+        ],
+        professionalContext: {
+          summary: cv?.profile.summary || ownerProfile.summary || '',
+          skills: cv?.profile.skills?.length ? cv.profile.skills : ownerProfile.skills,
+          tools: cv?.profile.tools?.length ? cv.profile.tools : ownerProfile.tools,
+          languages: cv?.profile.languages?.length ? cv.profile.languages : ownerProfile.languages,
+          experiences: cv?.profile.experiences?.length ? cv.profile.experiences : ownerProfile.experiences,
+          education: cv?.profile.education?.length ? cv.profile.education : ownerProfile.education,
+          certifications: cv?.profile.certifications?.length ? cv.profile.certifications : ownerProfile.certifications,
+          portfolio: cv?.profile.portfolio || ownerProfile.portfolio || 'https://professorparticular.info/',
+          linkedin: cv?.profile.linkedin || ownerProfile.linkedin || 'https://www.linkedin.com/in/professorparticular/',
+          targetRole: job.title,
+          company: job.company,
+          jobDescription: job.description.slice(0, 6000)
+        }
       };
       // One click is the approval. It is recorded, not skipped: answers approved, state and an evidence record on the draft.
       const approvedAt = new Date().toISOString();
