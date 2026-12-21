@@ -34,8 +34,6 @@ export function BatchReview() {
   }), [jobs, drafts, cvs]);
 
   const activeBatch = activeBatchId ? batches[activeBatchId] : undefined;
-  const eligibleCount = activeBatch?.manifest.items.filter((item) => item.readyForApproval || item.eligible).length ?? 0;
-  const blockedCount = activeBatch?.manifest.items.filter((item) => !item.readyForApproval && !item.eligible).length ?? 0;
 
   async function buildReview() {
     setError('');
