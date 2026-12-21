@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
-import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { availableJobs } from '../lib/scoring';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
 
@@ -53,17 +53,7 @@ export function Layout() {
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   // The same predicate the job feed applies, so the count in the header is exactly what you can open.
   const available = useMemo(
-    () =>
-      jobs.filter(
-        (job) =>
-          job.active !== false &&
-          isItalyEligibleRemote(job) &&
-          !isExcludedByProfile(job, profile) &&
-          !isExcludedByFeedback(job, irrelevantFeedback) &&
-          !isPipelineJob(job) &&
-          job.status !== 'dismissed' &&
-          job.status !== 'rejected'
-      ).length,
+    () => availableJobs(jobs, profile, irrelevantFeedback).length,
     [jobs, profile, irrelevantFeedback]
   );
   const settings = useStore((state) => state.settings);
@@ -80,10 +70,10 @@ export function Layout() {
 
   const counts = useMemo(
     () => ({
-      feed: jobs.filter((job) => !isExcludedByProfile(job, profile) && !isPipelineJob(job) && isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected').length,
+      feed: availableJobs(jobs, profile, irrelevantFeedback).length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
-    [jobs, profile]
+    [jobs, profile, irrelevantFeedback]
   );
 
   useEffect(() => {
