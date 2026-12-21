@@ -11,7 +11,7 @@ const store = new Map<string, string>();
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback } = await import('../src/lib/scoring.ts');
-const { isRelevantTitle, filterRelevant } = await import('../src/lib/sources.ts');
+const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
@@ -39,6 +39,10 @@ for (const title of [
   assert.equal(isRelevantTitle(title), false, `${title} should not pass the relevant-title gate`);
 }
 assert.equal(isRelevantTitle('Warehouse Associate'), false, 'unrelated titles stay blocked');
+assert.equal(resolveRelayBase('', true), DEFAULT_SOURCE_RELAY_URL, 'browser scans use the deployed relay by default');
+assert.equal(resolveRelayBase('  https://custom-relay.example/  ', true), 'https://custom-relay.example', 'an explicit relay override wins and is normalized');
+assert.equal(resolveRelayBase('', false), 'http://127.0.0.1:3000', 'server-side development keeps the local relay default');
+
 
 assert.deepEqual(
   new Set(STARTER_JOBS.map((job) => job.remoteScope)),
