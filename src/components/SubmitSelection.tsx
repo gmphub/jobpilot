@@ -25,6 +25,7 @@ import {
 } from '../lib/runnerLaunch';
 import { buildStandingFormAnswers } from '../lib/formAnswers';
 import { TailoredReviewPanel } from './TailoredReviewPanel';
+import { identityValueOrEmpty } from '../lib/identity';
 
 export function SubmitSelection({ job, draft, cv }: { job: Job; draft: ApplicationDraft; cv?: CVAsset }) {
   const jobs = useStore((s) => s.jobs);
@@ -266,7 +267,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
             .filter((a) => a.question.trim() && a.answer.trim())
             .map((a) => ({ question: a.question.trim(), answer: a.answer.trim(), source: 'user-entered' as const, confidence: 'high' as const })),
           ...draft.answers
-            .filter((a) => a.value.trim() && !a.sensitive && (!a.requiresApproval || a.approved === true))
+            .filter((a) => !['name', 'email', 'phone', 'location', 'linkedin', 'portfolio'].includes(a.id) && a.value.trim() && !a.sensitive && (!a.requiresApproval || a.approved === true))
             .map((a) => ({ question: a.label, answer: a.value.trim(), source: a.source, confidence: a.confidence }))
         ],
         professionalContext: {
@@ -277,8 +278,8 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           experiences: cv?.profile.experiences?.length ? cv.profile.experiences : ownerProfile.experiences,
           education: cv?.profile.education?.length ? cv.profile.education : ownerProfile.education,
           certifications: cv?.profile.certifications?.length ? cv.profile.certifications : ownerProfile.certifications,
-          portfolio: cv?.profile.portfolio || ownerProfile.portfolio || 'https://professorparticular.info/',
-          linkedin: cv?.profile.linkedin || ownerProfile.linkedin || 'https://www.linkedin.com/in/professorparticular/',
+          portfolio: identityValueOrEmpty('portfolio', cv?.profile.portfolio || ownerProfile.portfolio),
+          linkedin: identityValueOrEmpty('linkedin', cv?.profile.linkedin || ownerProfile.linkedin),
           targetRole: job.title,
           company: job.company,
           jobDescription: job.description.slice(0, 6000)
