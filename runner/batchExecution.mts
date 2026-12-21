@@ -18,6 +18,7 @@ export interface BatchSubmissionAuthorization {
   batchId: string;
   ownerId: string;
   manifestSha256: string;
+  batch: StoredApplicationBatch;
 }
 
 export interface BatchRunnerDependencies {
@@ -172,7 +173,7 @@ export async function runApprovedBatch(
 
     let receipt: Receipt;
     try {
-      receipt = await dependencies.execute(item, { batchId: batch.id, ownerId: dependencies.ownerId, manifestSha256: verified.digest });
+      receipt = await dependencies.execute(item, { batchId: batch.id, ownerId: dependencies.ownerId, manifestSha256: verified.digest, batch });
     } catch {
       const held = executionItem(item.jobId, 'uncertain', now, {
         receiptMessage: 'The runner stopped after execution began. Reconcile the employer outcome before any retry.',

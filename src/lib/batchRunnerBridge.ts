@@ -34,6 +34,7 @@ function currentDraftAnswers(draft: ReturnType<typeof useStore.getState>['applic
 export async function getRunnerApprovedBatches(): Promise<StoredApplicationBatch[]> {
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
   if (!ownerId) throw new Error('Sign in to the authorized JobPilot workspace in the Runner window.');
+  if (!useStore.persist.hasHydrated() || !window.__jobPilotWorkspaceHydrated) throw new Error('The authenticated workspace has not finished hydration yet.');
   const batches = Object.values(useStore.getState().applicationBatches);
   const approved: StoredApplicationBatch[] = [];
   for (const batch of batches) {

@@ -10,6 +10,7 @@ import { posting } from '../src/lib/posting';
 import { atsLabel, detectATSFromPage } from '../src/lib/applicationAssistant';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
 import type { BatchSubmissionAuthorization } from './batchExecution.mts';
+import { verifyStoredApplicationBatch } from '../src/lib/batchApproval';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
 import { fillContextualProfessionalAnswers, fillExplicitLeverAnswers } from './explicitAnswers.mts';
@@ -291,10 +292,19 @@ export async function submitSelected(
     confirmation: 30_000
   },
   getFile?: () => Promise<string | undefined>,
-  batchAuthorization?: BatchSubmissionAuthorization
+  batchAuthorization?: BatchSubmissionAuthorization,
+  stillSelected: () => Promise<boolean> = async () => true
 ): Promise<Receipt> {
   // Single-job mode remains supervised. Only the verified immutable-batch path may
   // authorize the final click, and it passes a cryptographic owner/digest binding.
+  if (batchAuthorization) {
+    const verifiedBatch = await verifyStoredApplicationBatch(batchAuthorization.batch, batchAuthorization.ownerId);
+    const approvedItem = verifiedBatch.ok ? verifiedBatch.eligibleItems.find(item => item.jobId === s.jobId) : undefined;
+    if (!verifiedBatch.ok || verifiedBatch.digest !== batchAuthorization.manifestSha256 ||
+        batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem || approvedItem.employerUrl !== s.url) {
+      return receiptFor(s, 'blocked', 'Independent Runner verification of the owner-approved batch failed. Nothing sent.');
+    }
+  }
   const challengeWait = limits.challengeWait ?? 30_000;
   const source = posting(s.url);
   const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
@@ -683,7 +693,7 @@ export async function submitSelected(
       ].filter(Boolean).join(' ');
       return await handOver(
         page, button, s, directory, lock, submit, uncertain,
-        limits.humanWait ?? 1_800_000, notes || undefined, batchAuthorization
+        limits.humanWait ?? 1_800_000, notes || undefined, batchAuthorization, stillSelected
       );
     }
     return blocked(
@@ -806,7 +816,11 @@ async function handOver(
   };
   let autoLockOwned = false;
   if (batchAuthorization) {
-    if (!batchAuthorization.batchId || !batchAuthorization.ownerId || !sha256Pattern.test(batchAuthorization.manifestSha256)) {
+    const verifiedBatch = await verifyStoredApplicationBatch(batchAuthorization.batch, batchAuthorization.ownerId);
+    const approvedItem = verifiedBatch.ok ? verifiedBatch.eligibleItems.find(item => item.jobId === s.jobId) : undefined;
+    if (!verifiedBatch.ok || verifiedBatch.digest !== batchAuthorization.manifestSha256 ||
+        batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem || approvedItem.employerUrl !== s.url ||
+        !await stillSelected() || !batchAuthorization.ownerId || !sha256Pattern.test(batchAuthorization.manifestSha256)) {
       return receiptFor(s, 'blocked', 'Batch authorization is incomplete. Nothing sent.');
     }
     const reserved = reserve();
@@ -834,7 +848,7 @@ async function handOver(
     const targetKey = posting(s.url)?.key;
     const liveKey = posting(page.url())?.key;
     const bodyText = norm(await page.locator('body').innerText().catch(() => ''));
-    if (!targetKey || liveKey !== targetKey || CHALLENGE_TEXT.test(bodyText) ||
+    if (!targetKey || liveKey !== targetKey || !await stillSelected() || CHALLENGE_TEXT.test(bodyText) ||
         (await atInterview(page)) || (await confirmation(page, s.company)) ||
         !(await submit.isVisible().catch(() => false)) ||
         !(await submit.isEnabled().catch(() => false)) ||
@@ -1056,7 +1070,11 @@ async function runApprovedBatches(desk: Page, directory: string) {
             }, { batchId: batch.id, jobId: item.jobId });
             const page = await desk.context().newPage();
             const receipt = await submitSelected(
-              page, prepared.selection, directory, async () => true,
+              page, prepared.selection, directory, async () => desk.evaluate(async ({ batchId, jobId, digest }) => {
+                const batches = await window.jobPilotBatchSnapshot?.() ?? [];
+                const live = batches.find(entry => entry.id === batchId);
+                return !!live && live.manifestSha256 === digest && live.manifest.items.some(entry => entry.jobId === jobId && entry.eligible);
+              }, { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256 }),
               { ...bridgeSubmitLimits(), humanWait: 30_000 },
               async () => prepared.fileBase64,
               authorization
