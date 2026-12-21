@@ -20,13 +20,14 @@ assert.ok(adapter.includes('attached.includes(pdf.fileName)'), 'verifies the sel
 assert.ok(adapter.includes('optionLabel, legend, parent, e.name, e.id'), 'uses associated labels and accessible field metadata');
 assert.ok(adapter.includes("meta.type === 'email'"), 'maps email inputs by input type');
 assert.ok(adapter.includes('meta.text || meta.name || meta.id || meta.type'), 'unlabelled semantic inputs retain their type for identity mapping');
-assert.ok(adapter.includes('|^name$|preferred name/.test(qn)'), 'maps a plain Name label');
+assert.ok(adapter.includes('^name$/.test(qn)'), 'maps a plain Name label');
+assert.ok(adapter.includes('else if (/preferred first name/.test(qn))'), 'maps Preferred First Name separately from legal name');
 assert.ok(adapter.includes('/linkedin/.test(qn)'), 'maps LinkedIn URL labels');
 assert.ok(adapter.includes('Multiple resume upload controls found'), 'reports ambiguous upload controls');
 assert.ok(adapter.includes('No clearly labelled resume upload control found'), 'reports missing resume control');
 
 // Supported controls must be handled conservatively.
-assert.ok(adapter.includes('No exact option match'), 'native selects require exact option matches');
+assert.ok(adapter.includes('No unique option match'), 'native selects require a unique exact option match');
 assert.ok(adapter.includes('No unique exact combobox option'), 'ARIA comboboxes require unique exact matches');
 assert.ok(adapter.includes('optionText'), 'radio/checkbox matching uses each option label separately');
 assert.ok(adapter.includes('never the whole fieldset text'), 'radio/checkbox matching cannot select every option from parent text');
