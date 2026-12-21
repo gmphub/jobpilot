@@ -461,7 +461,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               }
               if (window.jobPilotSend) void send();
               else {
-                const launched = launchRunner(job.id);
+                const launched = launchRunner(job.id, { onUpdate: setHandoff });
                 if (!launched.ok) {
                   toast(launched.reason ?? 'The runner could not be launched.');
                   return;

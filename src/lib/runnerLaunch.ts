@@ -199,14 +199,15 @@ export function resumeRunnerHandoff(saved: RunnerHandoff, onUpdate?: (handoff: R
   return watchRunnerHandoff(saved.jobId, saved.url, saved.nonce, { onUpdate });
 }
 
-export function launchRunner(jobId: string): RunnerLaunchResult {
-  const plainUrl = runnerLaunchUrl(jobId);
-  if (!jobId.trim()) return { ok: false, url: plainUrl, reason: 'The job id is missing; the runner was not launched.' };
-  if (typeof window === 'undefined') return { ok: false, url: plainUrl, reason: 'The runner can only launch from the JobPilot page.' };
-  if (window.top !== window.self)
-    return { ok: false, url: plainUrl, reason: 'The runner can only launch from the top-level JobPilot tab.' };
+export function launchRunner(jobId: string, options: { onUpdate?: (handoff: RunnerHandoff) => void } = {}): RunnerLaunchResult {
+  // The nonce is part of the handoff identity, so every reported URL carries it -
+  // including the blocked paths, which the tests read back.
   const nonce = handoffNonce();
   const url = runnerLaunchUrl(jobId, nonce);
+  if (!jobId.trim()) return { ok: false, url, reason: 'The job id is missing; the runner was not launched.' };
+  if (typeof window === 'undefined') return { ok: false, url, reason: 'The runner can only launch from the JobPilot page.' };
+  if (window.top !== window.self)
+    return { ok: false, url, reason: 'The runner can only launch from the top-level JobPilot tab.' };
   if (window.__jobPilotRunnerLaunches) {
     window.__jobPilotRunnerLaunches.push(url);
   } else {
@@ -216,7 +217,7 @@ export function launchRunner(jobId: string): RunnerLaunchResult {
       return { ok: false, url, reason: 'The browser refused the jobpilot-runner:// handoff. Install the runner app and retry.' };
     }
   }
-  return { ok: true, url, handoff: watchRunnerHandoff(jobId, url, nonce) };
+  return { ok: true, url, handoff: watchRunnerHandoff(jobId, url, nonce, options) };
 }
 
 export type RunnerAvailabilityCode =
