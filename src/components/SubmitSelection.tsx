@@ -13,7 +13,7 @@ import {
 } from '../lib/tailoredReview';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
-import { applyCardOffer, launchRunner, runnerAvailability } from '../lib/runnerLaunch';
+import { applyCardOffer, launchRunner, readRunnerHandoff, runnerAvailability, runnerHandoffDetail, type RunnerHandoff } from '../lib/runnerLaunch';
 import { buildStandingFormAnswers } from '../lib/formAnswers';
 import { TailoredReviewPanel } from './TailoredReviewPanel';
 
@@ -21,6 +21,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const jobs = useStore((s) => s.jobs);
   const cvs = useStore((s) => s.cvs);
   const settings = useStore((s) => s.settings);
+  const ownerProfile = useStore((s) => s.profile);
   const updateJob = useStore((s) => s.updateJob);
   const targetUrl = applicationTargetUrl(job);
   const [applicationUrlInput, setApplicationUrlInput] = useState(job.applyUrl ?? (targetUrl !== job.url ? targetUrl : ''));
@@ -32,12 +33,21 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const [reviewError, setReviewError] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const [approvalError, setApprovalError] = useState('');
+  const [handoff, setHandoff] = useState<RunnerHandoff | undefined>(() => readRunnerHandoff(job.id));
   const liveInputs = useRef({ job, cv });
   liveInputs.current = { job, cv };
   const connected = !!window.jobPilotSend;
   useEffect(() => {
+    setHandoff(readRunnerHandoff(job.id));
+    const refreshHandoff = () => setHandoff(readRunnerHandoff(job.id));
+    window.addEventListener('jobpilot:runner-handoff', refreshHandoff);
+    const timer = window.setInterval(refreshHandoff, 1000);
     setApplicationUrlInput(job.applyUrl ?? (targetUrl !== job.url ? targetUrl : ''));
     setApplicationUrlError('');
+    return () => {
+      window.removeEventListener('jobpilot:runner-handoff', refreshHandoff);
+      window.clearInterval(timer);
+    };
   }, [job.id, job.applyUrl, job.url, targetUrl]);
   const targetPosting = posting(targetUrl);
   const needsEmployerUrl = !targetPosting;
@@ -232,14 +242,28 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         // payload from the same values that are atomically marked approved immediately after.
         // Application-specific answers take precedence; profile answers remain available as fallback.
         formAnswers: [
-          ...buildStandingFormAnswers(settings),
+          ...buildStandingFormAnswers(settings).map((item) => ({ ...item, source: 'profile' as const, confidence: 'high' as const })),
           ...(draft.formAnswers ?? [])
             .filter((a) => a.question.trim() && a.answer.trim())
-            .map((a) => ({ question: a.question.trim(), answer: a.answer.trim() })),
+            .map((a) => ({ question: a.question.trim(), answer: a.answer.trim(), source: 'user-entered' as const, confidence: 'high' as const })),
           ...draft.answers
             .filter((a) => a.value.trim() && !a.sensitive && (!a.requiresApproval || a.approved === true))
-            .map((a) => ({ question: a.label, answer: a.value.trim() }))
-        ]
+            .map((a) => ({ question: a.label, answer: a.value.trim(), source: a.source, confidence: a.confidence }))
+        ],
+        professionalContext: {
+          summary: cv?.profile.summary || ownerProfile.summary || '',
+          skills: cv?.profile.skills?.length ? cv.profile.skills : ownerProfile.skills,
+          tools: cv?.profile.tools?.length ? cv.profile.tools : ownerProfile.tools,
+          languages: cv?.profile.languages?.length ? cv.profile.languages : ownerProfile.languages,
+          experiences: cv?.profile.experiences?.length ? cv.profile.experiences : ownerProfile.experiences,
+          education: cv?.profile.education?.length ? cv.profile.education : ownerProfile.education,
+          certifications: cv?.profile.certifications?.length ? cv.profile.certifications : ownerProfile.certifications,
+          portfolio: cv?.profile.portfolio || ownerProfile.portfolio || 'https://professorparticular.info/',
+          linkedin: cv?.profile.linkedin || ownerProfile.linkedin || 'https://www.linkedin.com/in/professorparticular/',
+          targetRole: job.title,
+          company: job.company,
+          jobDescription: job.description.slice(0, 6000)
+        }
       };
       // One click is the approval. It is recorded, not skipped: answers approved, state and an evidence record on the draft.
       const approvedAt = new Date().toISOString();
@@ -341,6 +365,11 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           {offer.notice}
         </p>
       )}
+      {handoff && (
+        <p className="hint mt-8" role="status" data-runner-handoff={handoff.state}>
+          {runnerHandoffDetail(handoff.state)}
+        </p>
+      )}
       {attempt?.status === 'confirmed' ? (
         <Link className="btn mt-16" to="/pipeline">
           View Pipeline
@@ -411,7 +440,10 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               if (window.jobPilotSend) void send();
               else {
                 const launched = launchRunner(job.id);
-                if (launched.ok) toast('Starting the runner…');
+                if (launched.ok) {
+                  setHandoff(readRunnerHandoff(job.id));
+                  toast('Runner launch requested. Waiting for confirmation…');
+                }
                 else toast(launched.reason ?? 'The runner could not be launched.');
               }
             }}

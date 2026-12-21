@@ -702,7 +702,7 @@ export const useStore = create<Store>()(
       }),
 
       recordReceipt: (receipt) => set((state) => {
-        const { jobId, draftId, id, url, result, message, at } = receipt;
+        const { jobId, draftId, id, url, result, message, at, answerEvidence } = receipt;
         const draft = state.applicationDrafts[draftId];
         const job = state.jobs.find(j => j.id === jobId);
         if (!job || !draft || draft.jobId !== jobId || draft.sendAttempt?.id !== id ||
@@ -719,8 +719,16 @@ export const useStore = create<Store>()(
           ...draft, sendAttempt: { id, url, status: result, message },
           state: confirmed ? 'confirmed' : result === 'uncertain' ? 'submission-uncertain' : draft.state,
           updatedAt: new Date().toISOString(),
-          evidence: [...draft.evidence, { id, kind: result === 'blocked' ? 'browser' : 'confirmation',
-            source: 'browser', confidence: confirmed ? 'high' : 'low', capturedAt: at, label, value: message, reference: url }]
+          evidence: [
+            ...draft.evidence,
+            ...(answerEvidence ?? []).map((item, index) => ({
+              id: `answer:${id}:${index}`, kind: 'field' as const, source: 'browser' as const,
+              confidence: item.confidence, capturedAt: at,
+              label: `${item.question} · ${item.source}`, value: item.answer, reference: url
+            })),
+            { id, kind: result === 'blocked' ? 'browser' : 'confirmation',
+              source: 'browser', confidence: confirmed ? 'high' : 'low', capturedAt: at, label, value: message, reference: url }
+          ]
         };
         const jobs = confirmed ? state.jobs.map(j => j.id !== jobId ? j : withUserJobMutation(j, updated.updatedAt, {
           status: ['interview', 'offer', 'rejected'].includes(j.status) ? j.status : 'applied',
