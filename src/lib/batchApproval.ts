@@ -8,7 +8,7 @@ export interface BatchManifestItem {
   /** True only after the direct employer ATS destination has been verified, not copied from the source listing. */
   employerUrlVerified: boolean;
   cvAssetId: string; cvSha256: string; tailoredCvSha256?: string; coverLetterSha256: string;
-  answers: BatchAnswer[]; answersComplete: boolean; eligibility: BatchEligibilityDecision[]; eligible: boolean; blockers: string[];
+  answers: BatchAnswer[]; answersComplete: boolean; eligibility: BatchEligibilityDecision[]; eligible: boolean; readyForApproval?: boolean; blockers: string[];
 }
 export interface BatchManifest { version: 1; ownerId: string; createdAt: string; items: BatchManifestItem[]; }
 export interface BatchApproval { manifestSha256: string; ownerId: string; approvedAt: string; }
