@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, FileCheck2, LockKeyhole, RefreshCw, ShieldAlert } from 'lucide-react';
 import { firebaseAuth } from '../lib/firebase';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import { useStore } from '../store/useStore';
 import { buildBatchManifest, authorizeReadyBatchItems } from '../lib/batchBuilder';
-import { approveBatch, batchManifestSha256, validateBatchManifest, type StoredApplicationBatch } from '../lib/batchApproval';
+import { approveBatch, batchManifestItemSha256, batchManifestSha256, eligibleApprovedItems, storedBatchApprovalMatches, validateBatchManifest, type StoredApplicationBatch } from '../lib/batchApproval';
 import { applicationTargetUrl } from '../lib/selectedSubmission';
 import type { BatchCandidateInput } from '../lib/batchBuilder';
+import { downloadCv } from '../lib/cvStorage';
+import { sha256Hex, verifyApprovedTailored } from '../lib/tailoredReview';
+import { toBase64 } from '../lib/tailoredCv';
+import type { Selection, Receipt } from '../lib/selectedSubmission';
 
 export function BatchReview() {
   const hydration = useWorkspaceHydration(true);
@@ -24,6 +28,10 @@ export function BatchReview() {
   const [error, setError] = useState('');
   const [excluded, setExcluded] = useState<string[]>([]);
   const [activeBatchId, setActiveBatchId] = useState('');
+  const [runningBatch, setRunningBatch] = useState(false);
+  const fileMap = useRef(new Map<string, string>());
+  const recordBatchReceipt = useStore((state) => state.recordBatchReceipt);
+  const updateBatchState = useStore((state) => state.updateApplicationBatchState);
   const ownerId = firebaseAuth.currentUser?.uid ?? '';
 
   const candidates = useMemo(() => jobs.flatMap((job) => {
@@ -32,6 +40,65 @@ export function BatchReview() {
     const cv = cvs.find((item) => item.id === draft?.cvAssetId);
     return draft && cv && !draft.sendAttempt ? [{ job, draft, cv }] : [];
   }), [jobs, drafts, cvs]);
+
+  useEffect(() => {
+    window.jobPilotReadBatch = async (id) => {
+      const current = useStore.getState();
+      const batch = current.applicationBatches[id];
+      const uid = firebaseAuth.currentUser?.uid ?? '';
+      if (!batch || !uid || !storedBatchApprovalMatches(batch, uid)) return null;
+      return { ownerId: uid, batch };
+    };
+    window.jobPilotFile = async (id) => fileMap.current.get(id);
+    window.jobPilotBuildBatchSelections = async (id) => {
+      const current = useStore.getState();
+      const batch = current.applicationBatches[id];
+      const uid = firebaseAuth.currentUser?.uid ?? '';
+      if (!batch || !uid || !storedBatchApprovalMatches(batch, uid)) throw new Error('The stored owner approval is missing or no longer matches this batch.');
+      const eligible = await eligibleApprovedItems(batch.manifest, batch.approval!, uid);
+      if (!eligible.length) throw new Error('The approved batch contains no eligible applications.');
+      const selections: Selection[] = [];
+      fileMap.current.clear();
+      for (const item of eligible) {
+        const job = current.jobs.find((entry) => entry.id === item.jobId);
+        const draft = job ? current.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+        const cv = current.cvs.find((entry) => entry.id === item.cvAssetId);
+        if (!job || !draft || !cv || !cv.active) throw new Error(`The current job, draft or active CV is missing for ${item.jobId}. Rebuild the batch.`);
+        if (job.url !== item.sourceUrl || applicationTargetUrl(job) !== item.employerUrl || job.active !== true) throw new Error(`The posting destination or active status changed for ${item.jobId}. Rebuild the batch.`);
+        if ((draft.coverLetter ?? '').trim() !== item.coverLetterText) throw new Error(`The cover letter changed after approval for ${item.jobId}. Rebuild the batch.`);
+        const downloaded = await downloadCv(cv);
+        if (!downloaded.ok || !downloaded.blob) throw new Error(`The CV bytes are unavailable for ${item.jobId}.`);
+        const originalBytes = new Uint8Array(await downloaded.blob.arrayBuffer());
+        if (await sha256Hex(originalBytes) !== item.cvSha256) throw new Error(`The original CV changed after approval for ${item.jobId}.`);
+        let fileBytes = originalBytes;
+        if (item.tailoredCvSha256) {
+          const tailored = await verifyApprovedTailored(job, cv, draft.tailoredApproval);
+          if (!tailored.ok || tailored.sha256 !== item.tailoredCvSha256) throw new Error(`The approved tailored CV changed for ${item.jobId}: ${tailored.ok ? 'hash mismatch' : tailored.reason}`);
+          fileBytes = tailored.bytes;
+        }
+        const itemSha256 = await batchManifestItemSha256(item);
+        const selectionId = crypto.randomUUID();
+        const identity = item.ownerIdentity!;
+        const answers = item.answers.map((answer) => ({ question: answer.question, answer: answer.answer, source: answer.source, confidence: answer.confidence }));
+        selections.push({
+          id: selectionId, jobId: item.jobId, draftId: draft.id, url: item.employerUrl,
+          title: item.title, company: item.employer, file: item.cvFileName!, fileSha256: item.tailoredCvSha256 ?? item.cvSha256,
+          name: identity.name, email: identity.email, phone: identity.phone ?? '', location: identity.location,
+          linkedin: identity.linkedin, portfolio: identity.portfolio,
+          formAnswers: answers, answerEvidence: answers, professionalContext: item.professionalContext,
+          coverLetter: item.coverLetterText,
+          batchAuthorization: { batchId: batch.id, manifestSha256: batch.manifestSha256, itemSha256, ownerId: uid }
+        });
+        fileMap.current.set(selectionId, toBase64(fileBytes));
+      }
+      return selections;
+    };
+    return () => {
+      delete window.jobPilotReadBatch;
+      delete window.jobPilotBuildBatchSelections;
+      delete window.jobPilotFile;
+    };
+  }, []);
 
   const activeBatch = activeBatchId ? batches[activeBatchId] : undefined;
 
@@ -57,7 +124,7 @@ export function BatchReview() {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
       const record: StoredApplicationBatch = {
-        id, manifest, manifestSha256: digest, state: 'draft', execution: {}, createdAt: now, updatedAt: now
+        id, manifest, manifestSha256: digest, itemDigests: {}, state: 'draft', execution: {}, createdAt: now, updatedAt: now
       };
       createBatch(record);
       setActiveBatchId(id);
@@ -65,6 +132,27 @@ export function BatchReview() {
       setError(reason instanceof Error ? reason.message : 'The immutable manifest could not be built.');
     } finally {
       setBuilding(false);
+    }
+  }
+
+  async function runApprovedBatch(batch: StoredApplicationBatch) {
+    if (!window.jobPilotSendBatch) {
+      setError('The dedicated JobPilot Runner is not connected to this browser. The approved batch is saved; no employer page has been opened.');
+      return;
+    }
+    setError('');
+    setRunningBatch(true);
+    updateBatchState(batch.id, 'running');
+    try {
+      const receipts: Receipt[] = await window.jobPilotSendBatch(batch.id);
+      for (const receipt of receipts) {
+        const accepted = await recordBatchReceipt(receipt);
+        if (!accepted) throw new Error(`Runner receipt for ${receipt.jobId} failed the stored batch/item digest check.`);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The Runner batch execution stopped.');
+    } finally {
+      setRunningBatch(false);
     }
   }
 
@@ -81,10 +169,12 @@ export function BatchReview() {
       if (!manifest.items.some((item) => item.eligible)) throw new Error('No application is complete and eligible for approval.');
       const approvedAt = new Date().toISOString();
       const approval = await approveBatch(manifest, ownerId, approvedAt);
+      const itemDigests = Object.fromEntries(await Promise.all(manifest.items.map(async (item) => [item.jobId, await batchManifestItemSha256(item)] as const)));
       const updated: StoredApplicationBatch = {
         ...activeBatch,
         manifest,
         manifestSha256: approval.manifestSha256,
+        itemDigests,
         state: 'draft',
         approval: undefined,
         execution: Object.fromEntries(manifest.items.map((item) => [item.jobId, {
@@ -173,7 +263,13 @@ export function BatchReview() {
           <button className="btn btn-primary mt-16" type="button" onClick={() => void approveReviewedBatch()} disabled={approving || !activeBatch.manifest.items.some((item) => item.readyForApproval)}>
             {approving ? 'Verifying and recording approval…' : 'Approve this exact batch'}
           </button>
-        </div> : <div className="card card-pad mt-16" role="status"><strong>Owner approval recorded</strong><p className="small mt-8">The approval is bound to the exact manifest SHA-256 and owner identity. Batch execution remains gated until the Runner-side manifest verification and receipt queue are connected.</p></div>}
+        </div> : <div className="card card-pad mt-16" role="status">
+          <strong>Owner approval recorded</strong>
+          <p className="small mt-8">The approval is bound to the exact manifest and per-item digests. The Runner independently verifies the stored approval and each file before opening employer forms.</p>
+          <button className="btn btn-primary mt-16" type="button" data-jobpilot-batch-send data-batch-id={activeBatch.id} onClick={() => void runApprovedBatch(activeBatch)} disabled={runningBatch || activeBatch.state === 'completed' || activeBatch.state === 'blocked'}>
+            {runningBatch ? 'Processing approved applications…' : 'Run approved batch'}
+          </button>
+        </div>}
       </section> : null}
 
       {Object.values(batches).length ? <section className="card card-pad mt-16"><h2 className="card-title">Saved batches</h2><div className="row mt-16" style={{ flexWrap: 'wrap' }}>{Object.values(batches).sort((a,b) => b.updatedAt.localeCompare(a.updatedAt)).map((batch) => <button key={batch.id} className={batch.id === activeBatchId ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'} onClick={() => setActiveBatchId(batch.id)}>{batch.state} · {batch.manifest.items.length} jobs · {batch.id.slice(0,8)}</button>)}</div></section> : null}
