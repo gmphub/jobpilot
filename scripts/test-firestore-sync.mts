@@ -87,6 +87,23 @@ try {
     window.state().jobs.some(job => job.id === 'fixture:sync' && job.status === 'applied') && window.syncStatus === 'synced')));
   await pages[0].reload();
   await pages[0].waitForFunction(() => window.state().jobs[0]?.status === 'applied' && window.syncStatus === 'synced');
+  // Put a full local draft over the sync cap. A second client saves an
+  // unrelated edit, forcing the summary back through the transaction and store.
+  await pages[0].evaluate(() => {
+    window.state().createApplicationDraft({
+      id: 'draft:large', jobId: 'fixture:sync', updatedAt: new Date().toISOString(),
+      answers: [{ id: 'long', value: 'x'.repeat(40000) }], formAnswers: []
+    });
+    window.state().updateProfile({ name: 'Large draft saved' });
+  });
+  await pages[1].waitForFunction(() => window.state().profile.name === 'Large draft saved' && window.syncStatus === 'synced');
+  assert.equal(await pages[1].evaluate(() => window.state().applicationDrafts['draft:large']), undefined);
+  await pages[1].evaluate(() => window.state().updateProfile({ name: 'Reverse edit' }));
+  await pages[0].waitForFunction(() => window.state().profile.name === 'Reverse edit' && window.syncStatus === 'synced');
+  await pages[0].reload();
+  await pages[0].waitForFunction(() => window.syncStatus === 'synced' && window.state().profile.name === 'Reverse edit');
+  assert.equal(await pages[0].evaluate(() => window.state().applicationDrafts['draft:large']?.answers[0].value), 'x'.repeat(40000));
+  console.log('Oversized draft survived another client writing and the original client reloading.');
   assert.deepEqual(errors, []);
   console.log('Three isolated browser sessions converged after concurrent edits, reload and a reverse update.');
 } finally { await browser.close(); }

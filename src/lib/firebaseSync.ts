@@ -1,4 +1,4 @@
-import { canonicalize, mergeApplicationDrafts } from './workspaceData';
+import { canonicalize, mergeApplicationDrafts, mergeNewest } from './workspaceData';
 import { letterWinner, withLetterBookkeeping } from './autoDraft';
 import {
   GoogleAuthProvider,
@@ -124,17 +124,21 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
 function newestByTimestamp<T extends { updatedAt?: string }>(local: Record<string, T>, remote: Record<string, T>): Record<string, T> {
   const merged = { ...local };
   for (const [id, item] of Object.entries(remote)) {
-    if (!merged[id] || (item.updatedAt ?? '') >= (merged[id].updatedAt ?? '')) merged[id] = item;
+    const current = merged[id];
+    // A newer record wins per key, but a sparse one (pruned payload or older
+    // client) must not erase fields only the other copy still has.
+    merged[id] = current ? mergeNewest(current, item, (entry) => entry.updatedAt ?? '') : item;
   }
   return merged;
 }
 
-function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefined): SyncPayload {
+/** Exported for the sync-merge test: the Firebase save path's whole-payload reconcile. */
+export function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefined): SyncPayload {
   if (!remote) return local;
   const feedback = new Map<string, RelevanceFeedback>();
   for (const item of [...(local.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])]) feedback.set(`${item.jobId}|${item.createdAt}`, item);
-  const profile = remote.profile && (remote.profile.updatedAt ?? '') >= (local.profile.updatedAt ?? '') ? remote.profile : local.profile;
-  const lastScan = remote.lastScan && (remote.lastScan.finishedAt ?? '') >= (local.lastScan?.finishedAt ?? '') ? remote.lastScan : local.lastScan;
+  const profile = remote.profile ? mergeNewest(local.profile, remote.profile, (entry) => entry.updatedAt ?? '') : local.profile;
+  const lastScan = mergeNewest(local.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
   const deletedJobs = new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])]);
   const deletedCvs = new Set([...(local.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])]);
   const realCv = (cv: { id: string }) => cv.id !== 'cv-master-default';
