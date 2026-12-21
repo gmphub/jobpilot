@@ -1792,7 +1792,8 @@ ol {
 
 .not-relevant-panel {
   position: absolute;
-  z-index: 30;
+  /* The fixed sidebar is z-index 40 and the sticky topbar 30; the panel must stay above both. */
+  z-index: 50;
   top: calc(100% + 6px);
   right: 0;
   width: 280px;
