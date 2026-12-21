@@ -10,7 +10,7 @@ import { posting } from '../src/lib/posting';
 const url = 'https://weworkremotely.com/remote-jobs/fixture-designer';
 const employer = 'https://job-boards.greenhouse.io/fixture/jobs/123';
 const s = { url, id: randomUUID(), draftId: 'draft', jobId: 'job', company: 'Fixture',
-  title: 'Fixture: Designer', name: 'Test Candidate', email: 'person@fixture.invalid', phone: '', file: 'CV.pdf' };
+  title: 'Fixture: Designer', name: 'Test Candidate', email: 'person@fixturelabs.org', phone: '', file: 'CV.pdf' };
 const dir = mkdtempSync(join(tmpdir(), 'wwr-'));
 const browser = await chromium.launch();
 try {
