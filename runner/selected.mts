@@ -287,10 +287,12 @@ export async function submitSelected(
     preparation: 600_000,
     confirmation: 30_000
   },
-  getFile?: () => Promise<string | undefined>
+  getFile?: () => Promise<string | undefined>,
+  autoSubmitAuthorized = false
 ): Promise<Receipt> {
-  // Supervised, always: the runner fills and checks everything, then stops at the final button
-  // and the OWNER clicks it. No option or environment variable can make it click for them.
+  if (autoSubmitAuthorized && !s.batchAuthorization) return receiptFor(s, 'blocked', 'Automatic submission requires a Runner-verified immutable batch authorization. Nothing sent.');
+  // Per-job Apply remains supervised. Only the dedicated batch bridge may pass the
+  // authorization flag, after it re-verifies the owner, manifest digest and item digest.
   const challengeWait = limits.challengeWait ?? 30_000;
   const source = posting(s.url);
   const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
@@ -679,7 +681,7 @@ export async function submitSelected(
       ].filter(Boolean).join(' ');
       return await handOver(
         page, button, s, directory, lock, submit, uncertain,
-        limits.humanWait ?? 1_800_000, notes || undefined
+        limits.humanWait ?? 1_800_000, notes || undefined, autoSubmitAuthorized
       );
     }
     return blocked(
@@ -727,7 +729,8 @@ async function handOver(
   submit: Locator,
   uncertain: Receipt,
   humanWait: number,
-  note?: string
+  note?: string,
+  autoSubmitAuthorized = false
 ): Promise<Receipt> {
   // Another process may have reserved this posting while this one was preparing it.
   if (existsSync(lock))
@@ -790,17 +793,20 @@ async function handOver(
   if (submitFrame) await submitFrame.evaluate(watchSubmitClick, finalLabel.source).catch(() => {});
   else await page.evaluate(watchSubmitClick, finalLabel.source).catch(() => {});
   await page.addInitScript(watchSubmitClick, finalLabel.source).catch(() => {});
-  // The ready receipt is written only once the owner's click can be observed: it is the signal
-  // every caller (and the owner) waits for before acting.
-  saveReceipt(
-    directory,
-    receiptFor(
-      s,
-      'ready',
-      'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
-        (note ? ' ' + note : '')
-    )
-  );
+  // In ordinary single-application mode, wait for the owner. In a verified batch,
+  // the owner has already approved this exact manifest and item; do not emit a false
+  // "ready for manual click" progress receipt before the authorized submit action.
+  if (!autoSubmitAuthorized) {
+    saveReceipt(
+      directory,
+      receiptFor(
+        s,
+        'ready',
+        'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
+          (note ? ' ' + note : '')
+      )
+    );
+  }
   const until = Date.now() + humanWait;
   let goneSince = 0;
   /** Record the attempt; only a fresh lock can carry a confirmed outcome. */
@@ -843,6 +849,32 @@ async function handOver(
     if (ownerSubmitClick || possibleSend) return reserveUncertain();
     return receiptFor(s, 'blocked', 'The form was closed before you submitted. Nothing was sent.');
   };
+  if (autoSubmitAuthorized) {
+    // The exact batch item has been verified by the Runner bridge. Reserve before
+    // the irreversible click: if the process/page disappears, this attempt is
+    // uncertain and can never be blindly replayed.
+    const reserved = reserve();
+    if (reserved !== 'created') return reserveUncertain('A prior attempt lock exists for this posting. Verify the employer record before retrying.');
+    try {
+      if (page.isClosed() || !(await stillSelected()) || !sameJob() ||
+          (await atInterview(page)) || (await confirmation(page, s.company)) ||
+          (await submit.count()) !== 1 || !(await submit.isEnabled()) ||
+          !finalLabel.test((await submit.first().innerText()).trim())) {
+        return reserveUncertain('The approved form changed before the final action. The attempt is locked; verify the employer record before any retry.');
+      }
+      await button.click({ timeout: 5000 });
+    } catch {
+      return reserveUncertain('The batch-approved final action may have started but could not be verified. Do not retry until the employer record is checked.');
+    }
+    const confirmationDeadline = Date.now() + 30_000;
+    while (Date.now() < confirmationDeadline) {
+      if (page.isClosed()) break;
+      const evidence = await confirmation(page, s.company).catch(() => undefined);
+      if (evidence) return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+      await page.waitForTimeout(500).catch(() => {});
+    }
+    return reserveUncertain('The batch-approved submit action was triggered, but no reliable employer confirmation was observed. Verify the employer record before any retry.');
+  }
   try {
     while (Date.now() < until) {
       if (page.isClosed()) return await closedOutcome();
