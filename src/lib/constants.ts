@@ -31,6 +31,42 @@ export const TITLE_NEGATIVE_PATTERNS = [
   'warehouse'
 ];
 
+/**
+ * Title phrases that sit outside the LXD/ID family even when a learning word
+ * appears ("AI Training Specialist" is model training, "Golf Course Manager"
+ * is not course design). Applied by the relevance gate in sources.ts.
+ */
+export const RELEVANCE_TITLE_EXCLUSIONS = [
+  'sales',
+  'account executive',
+  'nurse',
+  'nursing',
+  'clinical',
+  'warehouse',
+  'driver',
+  'golf',
+  'ai training',
+  'ai trainer',
+  'data annotation',
+  'model evaluation',
+  'model training'
+];
+
+/** Strong LXD/ID phrases that outrank an exclusion word ("Learning Experience Designer, Sales"). */
+export const RELEVANCE_CORE_TITLE_PATTERNS = [
+  'instructional design',
+  'learning experience',
+  'learning designer',
+  'learning design',
+  'curriculum design',
+  'e-learning',
+  'elearning',
+  'learning architect',
+  'learning content',
+  'learning solutions',
+  'training design'
+];
+
 export const COMPETENCY_TAXONOMY: { label: string; terms: string[]; group: string }[] = [
   { label: 'Instructional design', terms: ['instructional design', 'instructional designer', 'id methodology'], group: 'Method' },
   { label: 'Learning experience design', terms: ['learning experience design', 'learning experience', 'lxd', 'learner experience'], group: 'Method' },
@@ -139,8 +175,13 @@ export const REMOTE_RESTRICTION_SIGNALS: { pattern: string; scope: 'region' | 'c
   { pattern: 'hybrid', scope: 'onsite', label: 'Hybrid' },
   { pattern: 'on-site', scope: 'onsite', label: 'On-site' },
   { pattern: 'onsite', scope: 'onsite', label: 'Onsite' },
+  { pattern: 'on site', scope: 'onsite', label: 'On site' },
   { pattern: 'in office', scope: 'onsite', label: 'In office' },
-  { pattern: 'in-person', scope: 'onsite', label: 'In person' }
+  { pattern: 'in the office', scope: 'onsite', label: 'In the office' },
+  { pattern: 'office-based', scope: 'onsite', label: 'Office-based' },
+  { pattern: 'office based', scope: 'onsite', label: 'Office based' },
+  { pattern: 'in-person', scope: 'onsite', label: 'In person' },
+  { pattern: 'in person', scope: 'onsite', label: 'In person' }
 ];
 
 export const COUNTRY_NAMES = [
