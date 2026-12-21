@@ -60,7 +60,7 @@ export async function runApprovedBatch(
 
   const now = dependencies.now ?? (() => new Date().toISOString());
   const execution: Record<string, BatchExecutionItem> = { ...(batch.execution ?? {}) };
-  const eligible = new Map(verified.eligibleItems.map((item) => [item.jobId, item]));
+  const eligible = new Set(verified.eligibleItems.map((item) => item.jobId));
   const confirmed: string[] = [];
   const blocked: string[] = [];
   const uncertain: string[] = [];
