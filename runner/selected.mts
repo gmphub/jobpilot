@@ -1220,8 +1220,17 @@ async function runApprovedBatches(desk: Page, directory: string) {
   }
 }
 
-function startApprovedBatchPolling(desk: Page, directory: string) {
+function stopApprovedBatchPolling() {
   if (batchPollTimer) clearInterval(batchPollTimer);
+  batchPollTimer = undefined;
+}
+
+function startApprovedBatchPolling(desk: Page, directory: string) {
+  stopApprovedBatchPolling();
+  // The Runner can be attached to a browser that the owner closes independently.
+  // Do not let the background poll timer keep the process alive after its desk page exits.
+  desk.once('close', stopApprovedBatchPolling);
+  desk.once('crash', stopApprovedBatchPolling);
   void runApprovedBatches(desk, directory);
   batchPollTimer = setInterval(() => void runApprovedBatches(desk, directory), 10_000);
 }
