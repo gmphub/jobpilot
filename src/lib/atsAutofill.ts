@@ -68,12 +68,14 @@ export function scoreField(meta: {
     linkedin: [/linkedin/],
     portfolio: [/portfolio/, /website/, /github/]
   };
+  let exactNameField = false;
   if (kind === 'name') {
     const exactLabel = /^(?:full name|legal name|your name|candidate name|applicant name|name)$/.test(label);
     const exactIdentifier = /^(?:name|full name|applicant name)$/.test(identifier);
     if ((!exactLabel && !exactIdentifier) || label.length > 90 || /previously worked|worked with|please specify|name and role|colleague|referral|anyone from|someone from/.test(label)) return 0;
+    exactNameField = exactLabel || exactIdentifier;
   }
-  let score = kind === 'name' && (exactLabel || exactIdentifier) ? 1 : 0;
+  let score = kind === 'name' && exactNameField ? 1 : 0;
   for (const rx of patterns[kind]) if (rx.test(hay)) score += 1;
   if (meta.type === 'email' && kind === 'email') score += 2;
   if (meta.type === 'tel' && kind === 'phone') score += 2;
