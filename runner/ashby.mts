@@ -52,7 +52,14 @@ export async function fillAshbyForm(
       const labelled = e.getAttribute('aria-label') || e.getAttribute('placeholder') || '';
       const ids = (e.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
       const byId = ids.map((id) => document.getElementById(id)?.textContent || '').join(' ');
-      const optionLabel = e.labels ? Array.from(e.labels).map((x) => x.textContent || '').join(' ') : '';
+      const optionLabel = e.labels ? Array.from(e.labels).map((label) => {
+        // A wrapping <label> also contains a select's option text. Remove the control
+        // before reading its question, otherwise exact answer matching sees
+        // "Country of residence Italy Germany" instead of "Country of residence".
+        const clone = label.cloneNode(true) as HTMLLabelElement;
+        clone.querySelectorAll('input, textarea, select').forEach((control) => control.remove());
+        return clone.textContent || '';
+      }).join(' ') : '';
       const group = e.closest('fieldset, [role="group"], [data-testid*="question"], [class*="Field-module"], [class*="field-container"]');
       const legend = group?.querySelector('legend, [data-testid*="question-title"], [class*="question-title"]')?.textContent || '';
       // Keep question labels separate from help text, option labels and the whole parent
