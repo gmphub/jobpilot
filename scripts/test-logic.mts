@@ -220,3 +220,38 @@ try {
 }
 if (!malformedRejected) throw new Error('Malformed backup container was accepted');
 console.log('Persistence migration and backup fixtures passed.');
+
+// Auth bootstrap: the first Firebase auth emission is bounded, fails closed to
+// signed-out, never invents a user, and a later real emission still wins.
+const { watchFirstAuthState } = await import('../src/lib/authBootstrap.ts');
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const lateSeen: Array<string | null> = [];
+let emitLateAuth: ((value: string | null) => void) | undefined;
+watchFirstAuthState<string>(
+  (onState) => { emitLateAuth = onState; return () => {}; },
+  20,
+  (value) => lateSeen.push(value)
+);
+if (lateSeen.length !== 0) throw new Error('Auth bootstrap must wait for the first emission or its deadline');
+await sleep(35);
+if (lateSeen.length !== 1 || lateSeen[0] !== null) throw new Error('A silent auth bootstrap must fail closed to signed-out after the deadline');
+emitLateAuth!('owner-uid');
+if (lateSeen.length !== 2 || lateSeen[1] !== 'owner-uid') throw new Error('A late real auth emission must still win after the fail-closed deadline');
+
+const fastSeen: Array<string | null> = [];
+watchFirstAuthState<string>((onState) => { onState('owner-uid'); return () => {}; }, 20, (value) => fastSeen.push(value));
+await sleep(35);
+if (fastSeen.length !== 1 || fastSeen[0] !== 'owner-uid') throw new Error('A prompt auth emission must cancel the fail-closed deadline');
+
+const errorSeen: Array<string | null> = [];
+watchFirstAuthState<string>((_onState, onError) => { onError(new Error('boom')); return () => {}; }, 20, (value) => errorSeen.push(value));
+await sleep(35);
+if (errorSeen.length !== 1 || errorSeen[0] !== null) throw new Error('An auth bootstrap error must fail closed to signed-out, not stay pending');
+
+const stoppedSeen: Array<string | null> = [];
+const stopWatching = watchFirstAuthState<string>(() => () => {}, 20, (value) => stoppedSeen.push(value));
+stopWatching();
+await sleep(35);
+if (stoppedSeen.length !== 0) throw new Error('An unsubscribed auth bootstrap must not emit');
+console.log('Auth bootstrap fail-closed fixtures passed.');

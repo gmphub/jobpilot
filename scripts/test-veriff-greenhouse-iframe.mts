@@ -95,7 +95,7 @@ try {
     request,
     dir,
     async () => true,
-    { preparation: 12000, confirmation: 1000, autoSubmit: false, humanWait: 1200 },
+    { preparation: 12000, confirmation: 1000, humanWait: 1200 },
     pdf
   );
 

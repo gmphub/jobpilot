@@ -88,10 +88,10 @@ export interface CVAsset {
   updatedAt: string;
 }
 
-export type ATSPlatform = 'greenhouse' | 'lever' | 'ashby' | 'workable' | 'smartrecruiters' | 'generic';
+export type ATSPlatform = 'greenhouse' | 'lever' | 'ashby' | 'workable' | 'smartrecruiters' | 'linkedin' | 'generic';
 export type ApplicationDraftState = 'created' | 'assets-selected' | 'prepared' | 'needs-user-input' | 'ready-for-approval' | 'approved' | 'submitted' | 'confirmed' | 'blocked-by-login' | 'captcha-required' | 'unsupported-form' | 'duplicate-suspected' | 'submission-uncertain';
 
-export type ApplicationApprovalMode = 'prepare-only' | 'approval-required' | 'trusted-auto-submit';
+export type ApplicationApprovalMode = 'prepare-only' | 'approval-required';
 export type ApplicationCheckKey = 'location' | 'salary' | 'workAuthorization' | 'availability' | 'duplicateApplication';
 
 export interface ApplicationRuleMatch {
@@ -189,8 +189,32 @@ export interface ApplicationAnswer {
   approved?: boolean;
 }
 
+/**
+ * Owner approval for the exact tailored PDF bytes shown before Apply. Optional for backward
+ * compatibility: drafts saved before this field existed simply require a fresh review.
+ */
+export interface TailoredCvApproval {
+  id: string;
+  fileName: string;
+  /** SHA-256 of the exact tailored PDF bytes the runner is allowed to attach. */
+  sha256: string;
+  sizeBytes: number;
+  cvAssetId: string;
+  jobId: string;
+  /** Stable key over every input that shapes the tailored PDF; a change requires re-approval. */
+  contentKey: string;
+  /** Deterministic PDF metadata used to reproduce the same bytes for verification. */
+  createdAt: string;
+  fileId: string;
+  approvedAt: string;
+  atsScore: number;
+  atsVerdict: 'ready' | 'review' | 'risky';
+}
+
 export interface ApplicationDraft {
   sendAttempt?: { id: string; url: string; status: 'pending' | 'blocked' | 'confirmed' | 'uncertain'; message: string };
+  /** Owner approval for the exact pre-Apply tailored PDF bytes reviewed for this application. Optional for older drafts. */
+  tailoredApproval?: TailoredCvApproval;
   id: string;
   jobId: string;
   ats: ATSPlatform;

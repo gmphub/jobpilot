@@ -1,5 +1,5 @@
 import { applicationTargetUrl } from '../lib/selectedSubmission';
-import { BACKUP_PAYLOAD_VERSION, restoreRecord } from '../lib/workspaceData';
+import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeNewest, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
@@ -245,10 +245,30 @@ function withUserJobMutation(job: Job, at: string, patch: Partial<Job> = {}): Jo
   return { ...job, ...patch, userStateUpdatedAt: at };
 }
 
+// Fill in omitted fields only after resolving a remote job against local state.
+// Doing this before the merge would turn missing fields into explicit clears.
+function hydrateSyncedJob(job: Job): Job {
+  return {
+    ...job,
+    externalId: job.externalId ?? '',
+    location: job.location ?? '',
+    remoteScope: job.remoteScope ?? 'unknown',
+    remoteEvidence: job.remoteEvidence ?? '',
+    description: job.description ?? '',
+    tags: job.tags ?? [],
+    notes: job.notes ?? '',
+    research: job.research ?? '',
+    timeline: job.timeline ?? [],
+    contacts: job.contacts ?? []
+  };
+}
+
 export function mergeJobState(local: Job, remote: Job): Job {
   const source = (remote.fetchedAt ?? '') >= (local.fetchedAt ?? '') ? remote : local;
   const user = jobChangedAt(remote) >= jobChangedAt(local) ? remote : local;
   const merged = { ...local };
+  // A compact record from an older client can carry an empty source ID.
+  merged.externalId = source.externalId || local.externalId || remote.externalId || '';
   for (const field of SOURCE_JOB_FIELDS) {
     // Skip undefined/empty so a leaned-down sync payload (descriptions blanked to fit
     // the Firestore document limit) never erases locally held text.
@@ -258,7 +278,12 @@ export function mergeJobState(local: Job, remote: Job): Job {
     merged[field] = value as never;
   }
   for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
-    merged[field] = user[field] as never;
+    const value = user[field];
+    // The synced projection omits fields instead of clearing them (see leanJobsForSync):
+    // an omitted field must never erase the richer browser copy. Intentional clears are
+    // '' or [], which are defined and still win.
+    if (value === undefined) continue;
+    merged[field] = value as never;
   }
   // The cover letter is decided by who wrote it, not by the user-mutation clock: a letter the
   // owner wrote or edited in any browser always beats an auto-generated one, even when a stale
@@ -273,6 +298,16 @@ export function mergeJobState(local: Job, remote: Job): Job {
   return withLetterBookkeeping(merged, letter);
 }
 
+/**
+ * Auto-submit was removed from the product: a persisted rule that asked for it keeps its data
+ * but falls back to the stricter explicit approval, never to a looser mode.
+ */
+function humanApprovalMode<T extends { approvalMode?: string }>(item: T): T {
+  return item.approvalMode === 'prepare-only' || item.approvalMode === 'approval-required'
+    ? item
+    : { ...item, approvalMode: 'approval-required' };
+}
+
 /** Convert the versioned Zustand payload into the current persisted shape. */
 export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const saved = asRecord(persisted) ?? {};
@@ -282,6 +317,17 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
   const cleanedSettings = { ...(savedSettings ?? {}) };
   delete cleanedSettings.dailyScanEnabled;
   delete cleanedSettings.dailyScanTime;
+  const savedRules = (Array.isArray(saved.applicationRules) && saved.applicationRules.length
+    ? saved.applicationRules as ApplicationRule[]
+    : DEFAULT_APPLICATION_RULES).map(humanApprovalMode);
+  const savedAssetConfig: ApplicationAssetConfig = (asRecord(saved.applicationAssetConfig) as unknown as ApplicationAssetConfig | undefined) ?? {
+    ...DEFAULT_APPLICATION_ASSET_CONFIG,
+    assets: {
+      ...DEFAULT_APPLICATION_ASSET_CONFIG.assets,
+      cvIds: Array.isArray(saved.cvs) ? (saved.cvs as CVAsset[]).map((cv) => cv.id) : DEFAULT_APPLICATION_ASSET_CONFIG.assets.cvIds
+    }
+  };
+  const savedAssetDefaults = humanApprovalMode(savedAssetConfig.defaults);
 
   return {
     profile: savedProfile
@@ -305,8 +351,8 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     lastScan: asRecord(saved.lastScan) as ScanReport | undefined,
     cvs: withoutSyntheticCv(Array.isArray(saved.cvs) ? saved.cvs as CVAsset[] : []),
     applicationDrafts: asRecord(saved.applicationDrafts) as AppState['applicationDrafts'] ?? {},
-    applicationRules: Array.isArray(saved.applicationRules) && saved.applicationRules.length ? saved.applicationRules as ApplicationRule[] : DEFAULT_APPLICATION_RULES,
-    applicationAssetConfig: asRecord(saved.applicationAssetConfig) as unknown as ApplicationAssetConfig ?? { ...DEFAULT_APPLICATION_ASSET_CONFIG, assets: { ...DEFAULT_APPLICATION_ASSET_CONFIG.assets, cvIds: Array.isArray(saved.cvs) ? (saved.cvs as CVAsset[]).map((cv) => cv.id) : DEFAULT_APPLICATION_ASSET_CONFIG.assets.cvIds } },
+    applicationRules: savedRules,
+    applicationAssetConfig: { ...savedAssetConfig, defaults: savedAssetDefaults },
     irrelevantFeedback: Array.isArray(saved.irrelevantFeedback) ? saved.irrelevantFeedback as RelevanceFeedback[] : [],
     deletedJobIds: Array.isArray(saved.deletedJobIds)
       ? saved.deletedJobIds.filter((item): item is string => typeof item === 'string')
@@ -769,34 +815,36 @@ export const useStore = create<Store>()(
           const jobMap = new Map(state.jobs.map((job) => [job.id, job]));
           for (const job of remote.jobs ?? []) {
             const local = jobMap.get(job.id);
-            jobMap.set(job.id, local ? mergeJobState(local, job) : job);
+            jobMap.set(job.id, hydrateSyncedJob(local ? mergeJobState(local, job) : job));
           }
           const jobs = filterStarters([...jobMap.values()]).filter(
             (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
           );
 
-          // Interview preps: per job, keep the most recently updated.
+          // Interview preps: per job, the newest copy wins per key; sparse fields never erase.
           const preps: Record<string, InterviewPrep> = { ...state.preps };
           for (const [jobId, prep] of Object.entries(remote.preps ?? {})) {
             const local = preps[jobId];
-            preps[jobId] = !local || (prep.updatedAt ?? '') >= (local.updatedAt ?? '') ? prep : local;
+            preps[jobId] = local ? mergeNewest(local, prep, (entry) => entry.updatedAt ?? '') : prep;
           }
 
-          // CVs: union by id, newest updatedAt wins.
+          // CVs: union by id, newest updatedAt wins per key (local-only bytes survive).
           const cvMap = new Map(state.cvs.map((cv) => [cv.id, cv]));
           for (const cv of remote.cvs ?? []) {
             const local = cvMap.get(cv.id);
-            const winner = !local || (cv.updatedAt ?? '') >= (local.updatedAt ?? '') ? cv : local;
-            cvMap.set(cv.id, withCurrentCv(local && winner === cv ? { ...winner, localDataUrl: winner.localDataUrl ?? local.localDataUrl } : winner));
+            cvMap.set(cv.id, withCurrentCv(local ? mergeNewest(local, cv, (entry) => entry.updatedAt ?? '') : cv));
           }
           // Re-normalize local CVs too (e.g. portfolio links) while we are here.
           for (const [id, cv] of cvMap) cvMap.set(id, withCurrentCv(cv));
 
-          // Application drafts: union by id, newest updatedAt wins.
+          // Application drafts: union by id, newest updatedAt wins. A size-capped sync
+          // summary is not browser state: never materialise it over (or instead of) a draft.
           const draftMap = new Map(Object.entries(state.applicationDrafts));
           for (const [id, draft] of Object.entries(remote.applicationDrafts ?? {})) {
+            if (isDraftSyncSummary(draft)) continue;
             const local = draftMap.get(id);
-            draftMap.set(id, !local || (draft.updatedAt ?? '') >= (local.updatedAt ?? '') ? draft : local);
+            const localIsSummary = local !== undefined && isDraftSyncSummary(local);
+            draftMap.set(id, !local || localIsSummary ? draft : mergeNewest(local, draft, (entry) => entry.updatedAt ?? ''));
           }
 
           // Application rules: union by id, remote wins (rules are rarely device-specific).
@@ -804,12 +852,11 @@ export const useStore = create<Store>()(
           for (const rule of remote.applicationRules ?? []) ruleMap.set(rule.id, rule);
           const applicationRules = [...ruleMap.values()].sort((a, b) => a.priority - b.priority);
 
-          // Profile: newest updatedAt wins.
+          // Profile: newest updatedAt wins per key; a sparse newer copy keeps local fields.
           const remoteProfile = remote.profile;
-          const profile =
-            remoteProfile && (remoteProfile.updatedAt ?? '') >= (state.profile.updatedAt ?? '')
-              ? withCurrentContent(remoteProfile)
-              : state.profile;
+          const profile = remoteProfile
+            ? withCurrentContent(mergeNewest(state.profile, remoteProfile, (entry) => entry.updatedAt ?? ''))
+            : state.profile;
 
           // Settings: the newest explicit preference mutation wins. This prevents
           // a stale browser snapshot from reverting a freshly selected theme.
@@ -822,11 +869,8 @@ export const useStore = create<Store>()(
               }
             : state.settings;
 
-          // Last scan: newest report wins.
-          const lastScan =
-            !remote.lastScan || (state.lastScan && (state.lastScan.finishedAt ?? '') >= (remote.lastScan.finishedAt ?? ''))
-              ? state.lastScan
-              : remote.lastScan;
+          // Last scan: newest report wins per key (a sparse report keeps the rest).
+          const lastScan = mergeNewest(state.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
 
           return {
             jobs,
@@ -882,7 +926,7 @@ export const useStore = create<Store>()(
           profile: saved.profile ? withCurrentContent({ ...current.profile, ...saved.profile }) : current.profile,
           jobs: (saved.jobs ?? current.jobs).filter(
             (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
-          ),
+          ).map(hydrateSyncedJob),
           settings: {
             ...current.settings,
             ...savedSettings,

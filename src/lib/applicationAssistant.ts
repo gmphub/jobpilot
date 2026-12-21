@@ -23,7 +23,7 @@ import { normalize, plainEvidence } from './text';
 import { chooseCvCategory } from './cvChoice';
 import { authorisationDetail } from './standingAnswers';
 import { posting } from './posting';
-import { verifiedEmployerApplicationUrl } from './verifiedEmployerLinks';
+import { employerApplicationTargetUrl } from './verifiedEmployerLinks';
 
 export const DEFAULT_APPLICATION_RULES: ApplicationRule[] = [
   {
@@ -134,7 +134,12 @@ export function validateApplicationConfig(config: ApplicationAssetConfig, cvs: C
   return errors;
 }
 
-export function detectATS(url: string): ATSPlatform {
+export function detectATS(url: string, dom?: Document): ATSPlatform {
+  // If we have a DOM (browser context), use page-based detection
+  if (dom) {
+    return detectATSFromDOMInternal(dom).platform;
+  }
+  // Fallback to URL-based detection (existing logic)
   if (posting(url)?.site === 'greenhouse') return 'greenhouse';
   const host = url.toLowerCase();
   if (host.includes('greenhouse')) return 'greenhouse';
@@ -145,8 +150,132 @@ export function detectATS(url: string): ATSPlatform {
   return 'generic';
 }
 
+/**
+ * Internal function to detect ATS from DOM (for browser context)
+ */
+function detectATSFromDOMInternal(dom: Document): { platform: ATSPlatform; confidence: number; signals: string[] } {
+  // Greenhouse detection
+  if (dom.querySelector('[data-gh-jid], [data-gh-jid]') ||
+      dom.querySelector('input[name="gh_jid"]') ||
+      dom.querySelector('meta[name="greenhouse-job-id"]') ||
+      dom.body.innerHTML.includes('greenhouse.io') ||
+      dom.body.innerHTML.includes('boards.greenhouse.io') ||
+      window.location.hostname.includes('greenhouse.io')) {
+    return { platform: 'greenhouse', confidence: 0.95, signals: ['greenhouse-dom'] };
+  }
+
+  // Lever detection
+  if (dom.querySelector('[data-lever-job-id]') ||
+      dom.querySelector('[data-qa="job-title"]') ||
+      dom.body.innerHTML.includes('lever.co') ||
+      window.location.hostname.includes('lever.co')) {
+    return { platform: 'lever', confidence: 0.95, signals: ['lever-dom'] };
+  }
+
+  // Ashby detection
+  if (dom.querySelector('[data-ashby-job-id]') ||
+      dom.querySelector('[data-ashby-application-id]') ||
+      dom.body.innerHTML.includes('ashbyhq.com') ||
+      window.location.hostname.includes('ashbyhq.com')) {
+    return { platform: 'ashby', confidence: 0.95, signals: ['ashby-dom'] };
+  }
+
+  // Workable detection
+  if (dom.querySelector('[data-workable-job-id]') ||
+      dom.querySelector('[data-ui="job-description"]') ||
+      dom.body.innerHTML.includes('workable.com') ||
+      window.location.hostname.includes('workable.com')) {
+    return { platform: 'workable', confidence: 0.9, signals: ['workable-dom'] };
+  }
+
+  // SmartRecruiters detection
+  if (dom.querySelector('[data-smartrecruiters-job-id]') ||
+      dom.querySelector('[data-qa="job-description"]') ||
+      dom.body.innerHTML.includes('smartrecruiters.com') ||
+      window.location.hostname.includes('smartrecruiters.com')) {
+    return { platform: 'smartrecruiters', confidence: 0.9, signals: ['smartrecruiters-dom'] };
+  }
+
+  // LinkedIn detection
+  if (dom.querySelector('[data-tracking-control-name="job-details-topcard"]') ||
+      dom.querySelector('[data-control-name="jobdetails_topcard"]') ||
+      dom.body.innerHTML.includes('linkedin.com/jobs') ||
+      window.location.hostname.includes('linkedin.com')) {
+    return { platform: 'linkedin', confidence: 0.95, signals: ['linkedin-dom'] };
+  }
+
+  // Workday detection
+  if (dom.querySelector('[data-automation-id="jobPosting"]') ||
+      dom.body.innerHTML.includes('myworkdayjobs.com') ||
+      window.location.hostname.includes('workday.com')) {
+    return { platform: 'generic', confidence: 0.8, signals: ['workday-dom'] };
+  }
+
+  // iCIMS detection
+  if (dom.querySelector('[data-i18n="job_description"]') ||
+      dom.body.innerHTML.includes('icims.com') ||
+      window.location.hostname.includes('icims.com')) {
+    return { platform: 'generic', confidence: 0.8, signals: ['icims-dom'] };
+  }
+
+  // Taleo detection
+  if (dom.body.innerHTML.includes('taleo.net') ||
+      window.location.hostname.includes('taleo.net')) {
+    return { platform: 'generic', confidence: 0.8, signals: ['taleo-dom'] };
+  }
+
+  // SuccessFactors detection
+  if (dom.body.innerHTML.includes('successfactors.com') ||
+      window.location.hostname.includes('successfactors.com')) {
+    return { platform: 'generic', confidence: 0.8, signals: ['successfactors-dom'] };
+  }
+
+  // Fallback to URL-based detection
+  return { platform: 'generic', confidence: 0.3, signals: ['url-fallback'] };
+}
+
 export function atsLabel(ats: ATSPlatform): string {
   return ats === 'generic' ? 'Generic form' : ats[0].toUpperCase() + ats.slice(1);
+}
+
+export interface PageAtsEvidence {
+  url: string;
+  /** Response HTML (or the relevant iframe/form/script markup) rendered by the destination page. */
+  html?: string;
+}
+
+/**
+ * Detect an ATS from the page actually rendered, for branded or custom career domains whose URL
+ * alone says nothing. Only embedded resources are inspected (`iframe[src]`, `form[action]`,
+ * `script[src]`): ordinary links or the word "greenhouse" in prose never decide the ATS.
+ *
+ * The URL's own canonical detection wins. When embedded signals name more than one vendor the
+ * result stays generic instead of guessing.
+ */
+export function detectATSFromPage(page: PageAtsEvidence): ATSPlatform {
+  const direct = detectATS(page.url);
+  if (direct !== 'generic') return direct;
+  const html = page.html ?? '';
+  if (!html) return 'generic';
+  const found = new Set<ATSPlatform>();
+  const embed = /<(?:iframe|form|script)\b[^>]*\b(?:src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+  let match: RegExpExecArray | null;
+  while ((match = embed.exec(html))) {
+    const raw = (match[1] ?? match[2] ?? match[3] ?? '').trim();
+    if (!raw || /^(?:about:|data:|javascript:)/i.test(raw)) continue;
+    let host = '';
+    try {
+      host = new URL(raw, page.url).hostname.toLowerCase();
+    } catch {
+      continue;
+    }
+    if (/^(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io$|^boards-api\.greenhouse\.io$/.test(host)) found.add('greenhouse');
+    else if (/^jobs(?:\.eu)?\.lever\.co$/.test(host)) found.add('lever');
+    else if (/^jobs\.ashbyhq\.com$/.test(host)) found.add('ashby');
+    else if (/^(?:apply|jobs)\.workable\.com$|\.workable\.com$/.test(host)) found.add('workable');
+    else if (/^(?:jobs|careers)\.smartrecruiters\.com$/.test(host)) found.add('smartrecruiters');
+  }
+  return found.size === 1 ? [...found][0] : 'generic';
 }
 
 export function selectCV(job: Job, cvs: CVAsset[], preferredId?: string): { cv?: CVAsset; reason: string; warning?: string } {
@@ -425,12 +554,12 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
     const now = new Date().toISOString();
     const answers = profileAnswers(profile);
     const decision: ApplicationDecision = { selectedCoverLetterId: config.defaults.coverLetterId, fallback: false, ruleScore: 0, reasons: ['Application configuration is invalid.'], warnings: configErrors };
-    return { id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats: detectATS(job.applyUrl?.trim() || verifiedEmployerApplicationUrl(job) || job.url), state: 'needs-user-input', selectedCoverLetterId: undefined, coverLetter: undefined, answers, checks: [], decision, uploads: [], evidence: evidenceForDraft(job, decision, answers, now), blockers: [...configErrors, 'ATS preparation is blocked until asset configuration is corrected.'], warnings: configErrors, selectedReason: 'Invalid application asset configuration.', createdAt: existing?.createdAt ?? now, updatedAt: now };
+    return { id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats: detectATS(employerApplicationTargetUrl(job)), state: 'needs-user-input', selectedCoverLetterId: undefined, coverLetter: undefined, answers, checks: [], decision, uploads: [], evidence: evidenceForDraft(job, decision, answers, now), blockers: [...configErrors, 'ATS preparation is blocked until asset configuration is corrected.'], warnings: configErrors, selectedReason: 'Invalid application asset configuration.', createdAt: existing?.createdAt ?? now, updatedAt: now };
   }
   const decision = evaluateApplicationRules(job, effectiveRules);
   const selected = selectCV(job, cvs, decision.selectedCvId);
   const now = new Date().toISOString();
-  const ats = detectATS(job.applyUrl?.trim() || verifiedEmployerApplicationUrl(job) || job.url);
+  const ats = detectATS(employerApplicationTargetUrl(job));
   const selectedRule = effectiveRules.find((rule) => rule.id === decision.matchedRuleId);
   const duplicate = findDuplicateApplication(job, existingJobs);
   const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, standing);

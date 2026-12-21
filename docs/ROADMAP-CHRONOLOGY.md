@@ -84,5 +84,5 @@ application runner. Dates are UTC days; one entry per phase, not per commit (see
 - Browser/accessibility/print/PWA smoke coverage (#8, and #9 until it exists).
 - Remaining repo-audit hygiene (#116): full CSP pass, dependency advisories, housekeeping.
 - Agent handoff maintenance (#10) and audit follow-ups (#44).
-- Runner next slices: cross-origin iframes, radio/select groups, multi-step navigation; full auto-submit stays
-  behind explicit approval by design.
+- Runner next slices: cross-origin iframes, radio/select groups, multi-step navigation; the final
+  Submit is always the owner's click, never automated.

@@ -45,7 +45,7 @@ export function CVStudio() {
   const [bullets, setBullets] = useState<TailoredBullet[]>([]);
   const [generated, setGenerated] = useState(false);
 
-  const selectedCvId = job?.selectedCvId ?? cvs.find((cv) => cv.defaultForCategories.includes('lxd'))?.id;
+  const selectedCvId = job?.selectedCvId || cvs.find((cv) => cv.defaultForCategories.includes('lxd'))?.id;
   const selectedCv = cvs.find((cv) => cv.id === selectedCvId);
   const tailoringProfile = selectedCv?.profile ?? profile;
   const result = useMemo(() => (job ? tailorCV(job, tailoringProfile) : undefined), [job, tailoringProfile]);
@@ -689,7 +689,7 @@ export function CVStudio() {
                 </option>
               ))}
             </select>
-            {job ? <select className="select" value={job.selectedCvId ?? selectedCvId ?? ''} onChange={(event) => updateJob(job.id, { selectedCvId: event.target.value || undefined })} aria-label="Master CV for this job">
+            {job ? <select className="select" value={job.selectedCvId ?? selectedCvId ?? ''} onChange={(event) => updateJob(job.id, { selectedCvId: event.target.value })} aria-label="Master CV for this job">
               <option value="">Select master CV…</option>
               {cvs.filter((cv) => cv.active).map((cv) => <option key={cv.id} value={cv.id}>{cv.label} · {cv.category}</option>)}
             </select> : null}

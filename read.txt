@@ -176,3 +176,7 @@ Run pnpm exec tsx scripts/test-runner-browser.mts to verify same-URL dialog coun
 For each job: classify and select the correct CV (Learning Architect -> LXD; Instructional Designer -> ID; language/classroom teaching -> Teacher); compare the selected CV's confirmed profile and actual PDF to the posting; separate matched evidence from genuine gaps; add keywords only when supported by real experience; generate a separate ATS-safe PDF; audit that exact file; present changes and gaps for approval; pass the exact approved filename and bytes to the runner. Never fabricate or silently regenerate after approval.
 
 The checked-in GitHub Actions workflow is authoritative for the complete quality-gate list. Relevant focused tests include CV choice/import, ATS audit, tailored CV, explicit form answers and runner form answers.
+
+15. P0 APPLY-TO-FINAL-REVIEW — 2026-12-20
+
+Branch `fix/p0-apply-final-review` (base `c9111d5`) contains the P0 launcher/availability/employer-link and ATS page-detection work plus the intercepted e2e fixture through final review. Local focused and CI-equivalent checks pass; see HANDOFF.md for the exact batch and log path. Live deployed Edge/live-employer visual acceptance remains PENDING in `docs/visual-verification.md` — automated tests are prerequisites, not proof. No real application was submitted, and no push/merge/deploy was performed from this worktree.

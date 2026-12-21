@@ -1,7 +1,8 @@
-import { canonicalize } from './workspaceData';
+import { canonicalize, mergeApplicationDrafts, mergeNewest } from './workspaceData';
 import { letterWinner, withLetterBookkeeping } from './autoDraft';
 import {
   GoogleAuthProvider,
+  browserPopupRedirectResolver,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -59,8 +60,8 @@ function isTransientSyncError(error: unknown): boolean {
   return ['aborted', 'deadline-exceeded', 'unavailable', 'internal', 'resource-exhausted', 'failed-precondition', 'transaction'].some((term) => value.includes(term));
 }
 
-function comparableWorkspace(payload: Partial<AppState> & { exportedAt?: string } = buildBackupPayload({ sync: true })) {
-  const { exportedAt: _exportedAt, ...workspace } = payload;
+function comparableWorkspace(payload: unknown = buildBackupPayload({ sync: true })) {
+  const { exportedAt: _exportedAt, ...workspace } = payload as Record<string, unknown>;
   return JSON.stringify(canonicalize(workspace));
 }
 
@@ -97,10 +98,16 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
     const source = (incoming.fetchedAt ?? '') >= (current.fetchedAt ?? '') ? incoming : current;
     const user = jobChangedAt(incoming) >= jobChangedAt(current) ? incoming : current;
     const merged = { ...current, ...source };
+    // A compact record from an older client can carry an empty source ID.
+    merged.externalId = source.externalId || current.externalId || incoming.externalId || '';
     const mergedRecord = merged as Record<string, unknown>;
     const userRecord = user as unknown as Record<string, unknown>;
     for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
-      mergedRecord[field] = userRecord[field];
+      const value = userRecord[field];
+      // The synced projection omits fields instead of clearing them: never let an
+      // omitted field erase the richer browser copy. Intentional clears are '' or [].
+      if (value === undefined) continue;
+      mergedRecord[field] = value;
     }
     // The cover letter is decided by who wrote it, not by the fetch clock: a letter the owner
     // wrote or edited always beats an auto-generated one — including a stale device pushing
@@ -120,22 +127,26 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
 function newestByTimestamp<T extends { updatedAt?: string }>(local: Record<string, T>, remote: Record<string, T>): Record<string, T> {
   const merged = { ...local };
   for (const [id, item] of Object.entries(remote)) {
-    if (!merged[id] || (item.updatedAt ?? '') >= (merged[id].updatedAt ?? '')) merged[id] = item;
+    const current = merged[id];
+    // A newer record wins per key, but a sparse one (pruned payload or older
+    // client) must not erase fields only the other copy still has.
+    merged[id] = current ? mergeNewest(current, item, (entry) => entry.updatedAt ?? '') : item;
   }
   return merged;
 }
 
-function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefined): SyncPayload {
+/** Exported for the sync-merge test: the Firebase save path's whole-payload reconcile. */
+export function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefined): SyncPayload {
   if (!remote) return local;
   const feedback = new Map<string, RelevanceFeedback>();
   for (const item of [...(local.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])]) feedback.set(`${item.jobId}|${item.createdAt}`, item);
-  const profile = remote.profile && (remote.profile.updatedAt ?? '') >= (local.profile.updatedAt ?? '') ? remote.profile : local.profile;
-  const lastScan = remote.lastScan && (remote.lastScan.finishedAt ?? '') >= (local.lastScan?.finishedAt ?? '') ? remote.lastScan : local.lastScan;
+  const profile = remote.profile ? mergeNewest(local.profile, remote.profile, (entry) => entry.updatedAt ?? '') : local.profile;
+  const lastScan = mergeNewest(local.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
   const deletedJobs = new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])]);
   const deletedCvs = new Set([...(local.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])]);
   const realCv = (cv: { id: string }) => cv.id !== 'cv-master-default';
   const cvs = Object.fromEntries(Object.entries(newestByTimestamp(Object.fromEntries((local.cvs ?? []).filter(realCv).map((cv) => [cv.id, cv])), Object.fromEntries((remote.cvs ?? []).filter(realCv).map((cv) => [cv.id, cv])))).filter(([id]) => !deletedCvs.has(id)));
-  const applicationDrafts = newestByTimestamp(local.applicationDrafts ?? {}, remote.applicationDrafts ?? {});
+  const applicationDrafts = mergeApplicationDrafts(local.applicationDrafts ?? {}, remote.applicationDrafts ?? {});
   const preps = newestByTimestamp(local.preps ?? {}, remote.preps ?? {});
   const ruleMap = new Map([...(local.applicationRules ?? []), ...(remote.applicationRules ?? [])].map((rule) => [rule.id, rule]));
   const settings = remote.settings &&
@@ -289,12 +300,14 @@ export function startFirebaseSync() {
   });
 }
 
-export function observeFirebaseUser(callback: (user: User | null) => void) {
-  return onAuthStateChanged(firebaseAuth, callback);
+export function observeFirebaseUser(callback: (user: User | null) => void, onError?: (error: Error) => void) {
+  return onAuthStateChanged(firebaseAuth, callback, onError);
 }
 
 export async function signInToFirebase() {
-  await signInWithPopup(firebaseAuth, provider);
+  // The redirect resolver is passed here instead of at Auth initialization so
+  // its gapi iframe can never load (and stall) during app startup.
+  await signInWithPopup(firebaseAuth, provider, browserPopupRedirectResolver);
 }
 
 export async function signOutOfFirebase() {
