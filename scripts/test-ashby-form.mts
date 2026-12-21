@@ -11,6 +11,8 @@ assert.ok(
   adapter.includes('return matches.length === 1 ? matches[0].answer : undefined;'),
   'ambiguous question mappings must not be guessed'
 );
+assert.ok(adapter.includes('return key && key === target;'), 'Ashby free-text answers require exact question matches');
+assert.ok(!adapter.includes('target.includes(key)') && !adapter.includes('key.includes(target)'), 'Ashby never fuzzy-matches a long employer question to an identity answer');
 
 // Resume upload: identify a single resume field and verify the actual selected filename.
 assert.ok(adapter.includes("page.locator('input[type=file]')"), 'inspects file inputs');
