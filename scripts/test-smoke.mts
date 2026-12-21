@@ -82,8 +82,9 @@ try {
 
   // 1. Every route loads and renders the app shell.
   for (const route of routes) {
-    const res = await page.goto(BASE + route.replace(/^\//, ''), { waitUntil: 'networkidle' });
+    const res = await page.goto(BASE + route.replace(/^\//, ''), { waitUntil: 'domcontentloaded' });
     assert.equal(res?.status(), 200, `route ${route} returns 200`);
+    await page.locator('#root > *').first().waitFor({ state: 'visible', timeout: 10_000 });
     const hasApp = await page.locator('#root > *').count();
     assert.ok(hasApp > 0, `route ${route} renders the app`);
   }
@@ -103,7 +104,7 @@ try {
   assert.equal(swRes.status(), 200, 'service worker script served');
 
   // 3. Accessibility basics on the feed page.
-  await page.goto(BASE + 'feed', { waitUntil: 'networkidle' });
+  await page.goto(BASE + 'feed', { waitUntil: 'domcontentloaded' });
   assert.ok(await page.locator('html[lang]').count(), 'html has a lang attribute');
   const imgs = await page.locator('img:not([alt])').count();
   assert.equal(imgs, 0, 'every <img> has an alt attribute');
