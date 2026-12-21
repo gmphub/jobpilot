@@ -121,7 +121,7 @@ try {
   await send.click();
   await desk.locator('[data-runner-handoff="unacknowledged"]').waitFor();
   assert.match(await handoff.innerText(), /Nothing was submitted/, 'the unacknowledged state never implies a submission');
-  assert.ok(unexpected.length > 0 && unexpected.every((host) => /^127\\.0\\.0\\.1:\\d+$/.test(host)), 'the only additional requests are intercepted loopback Runner handoff acknowledgements; no external traffic occurs');
+  assert.ok(unexpected.length > 0 && unexpected.every((host) => /^127\.0\.0\.1:\d+$/.test(host)), 'the only additional requests are intercepted loopback Runner handoff acknowledgements; no external traffic occurs');
   console.log('Apply click (trusted) launches the runner via jobpilot-runner://apply?job=test; untrusted clicks do nothing; the handoff reports requested, acknowledged and unacknowledged states.');
 } finally {
   await browser.close();
