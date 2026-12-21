@@ -21,7 +21,7 @@ const draft = {
   ],
   checks: [], evidence: []
 } as ApplicationDraft;
-const cv = { id: 'cv:master', active: true, fileName: 'master.pdf', label: 'Master CV' } as CVAsset;
+const cv = { id: 'cv:master', active: true, fileName: 'master.pdf', label: 'Master CV', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=' } as CVAsset;
 
 const verifiedCodePathUrl = 'https://job-boards.greenhouse.io/codepath/jobs/5322306007';
 assert.equal(applicationTargetUrl(sourceJob), verifiedCodePathUrl,
