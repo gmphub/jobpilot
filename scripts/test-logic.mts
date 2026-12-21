@@ -269,7 +269,7 @@ const availableFixtureJobs = Array.from({ length: 51 }, (_, index) => fixtureJob
 }));
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).length, 4,
   'only four roles meet the owner profile and 40% relevance threshold');
-assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).some((job) => /\\bsales?\\b/i.test(job.title)), false,
+assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).some((job) => /\bsales?\b/i.test(job.title)), false,
   'sales vacancies are excluded even when their score is high');
 assert.equal(availableFixtureJobs.length, 51,
   'the broader scanned dataset remains intact; filtering does not delete jobs');
