@@ -16,7 +16,6 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { createServer } from 'node:net';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 async function unusedPort(): Promise<number> {
