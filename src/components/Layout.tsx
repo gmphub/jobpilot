@@ -51,10 +51,11 @@ export function Layout() {
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
+  const includeUnknownRemote = useStore((state) => state.settings.includeUnknownRemote);
   // The same predicate the job feed applies, so the count in the header is exactly what you can open.
   const available = useMemo(
-    () => availableJobs(jobs, profile, irrelevantFeedback).length,
-    [jobs, profile, irrelevantFeedback]
+    () => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }).length,
+    [jobs, profile, irrelevantFeedback, includeUnknownRemote]
   );
   const settings = useStore((state) => state.settings);
   const lastScan = useStore((state) => state.lastScan);
@@ -70,7 +71,7 @@ export function Layout() {
 
   const counts = useMemo(
     () => ({
-      feed: availableJobs(jobs, profile, irrelevantFeedback).length,
+      feed: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }).length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
     [jobs, profile, irrelevantFeedback]
