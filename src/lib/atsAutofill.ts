@@ -7,7 +7,7 @@ import type { Profile, ATSPlatform } from '../types';
  * ALWAYS stops short of submitting — the human reviews and clicks Submit.
  */
 
-export type FieldKind = 'name' | 'firstName' | 'lastName' | 'email' | 'phone' | 'location' | 'linkedin' | 'portfolio';
+export type FieldKind = 'name' | 'firstName' | 'lastName' | 'email' | 'phone' | 'location' | 'country' | 'linkedin' | 'portfolio';
 
 function siteBase(): string {
   const env = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
@@ -120,11 +120,28 @@ var set=function(el,val){if(!el||!val)return;if((el.type||'')==='url'){val=urlVa
 var fillDoc=function(doc){var out={filled:[],missing:[],available:[]};var inputs=[...doc.querySelectorAll('input,textarea')].filter(function(x){return !/file|checkbox|radio|submit|hidden/i.test(x.type||'text');});
 for(var k of KINDS){var el=best(k,inputs);if(el){out.available.push(k);if(d.fields[k]){set(el,d.fields[k]);out.filled.push(k);}else{out.missing.push(k);}}}
 return out;};
+var fillCountrySelects=function(doc,out){
+var selects=[...doc.querySelectorAll('select')];
+for(var sel of selects){
+var label=[sel.getAttribute('aria-label')||'',...(sel.getAttribute('aria-labelledby')||'').split(/\s+/).map(function(id){return doc.getElementById(id)?.textContent||'';}),...[...(sel.labels||[])].map(function(l){return l.textContent||'';}),sel.name||'',sel.id||''].join(' ').replace(/\s+/g,' ').trim().toLowerCase();
+var phoneCode=/phone country|country code|calling code|dial code/.test(label);
+var country=/^(?:country|country of residence|current country)(?:\s|$)/.test(label);
+if(!phoneCode&&!country)continue;
+var kind=phoneCode?'phone country code':'country';
+out.available.push(kind);
+if((sel.value||'').trim())continue;
+var wanted=phoneCode?((d.fields.phone||'').match(/^\s*(\+\d{1,4})/)||[])[1]:(d.fields.country||'');
+if(!wanted){out.missing.push(kind);continue;}
+var options=[...sel.options].filter(function(o){return o.value&&!o.disabled;});
+var matches=options.filter(function(o){return phoneCode?o.textContent.indexOf(wanted)>=0||o.value===wanted:(o.textContent||'').trim().toLowerCase()===wanted.toLowerCase()||o.value.toLowerCase()===wanted.toLowerCase();});
+if(matches.length===1){var setter=Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value')?.set;if(setter)setter.call(sel,matches[0].value);else sel.value=matches[0].value;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));out.filled.push(kind);}else out.missing.push(kind);
+}
+};
 var docs=[document];
 try{if(window.self===window.top&&window.frames.length){for(var i=0;i<window.frames.length;i++){try{var fd=window.frames[i].document;if(fd&&fd!==document)docs.push(fd);}catch(e){}}}}
 catch(e){}
 var report={filled:[],missing:[],available:[]};
-for(var di=0;di<docs.length;di++){try{var r=fillDoc(docs[di]);report.filled=report.filled.concat(r.filled);report.missing=report.missing.concat(r.missing);report.available=report.available.concat(r.available);}catch(e){}}
+for(var di=0;di<docs.length;di++){try{var r=fillDoc(docs[di]);fillCountrySelects(docs[di],r);report.filled=report.filled.concat(r.filled);report.missing=report.missing.concat(r.missing);report.available=report.available.concat(r.available);}catch(e){}}
 report.filled=report.filled.filter(function(k,i){return report.filled.indexOf(k)===i;});
 report.available=report.available.filter(function(k,i){return report.available.indexOf(k)===i;});
 report.missing=report.missing.filter(function(k){return report.filled.indexOf(k)===-1;}).filter(function(k,i,a){return a.indexOf(k)===i;});
@@ -153,6 +170,7 @@ export function buildAtsAutofillBookmarklet(jobId: string, profile: Profile, opt
       email: profile.email,
       phone: profile.phone,
       location: profile.location,
+      country: profile.location?.split(',').pop()?.trim() ?? '',
       linkedin: profile.linkedin ? withProtocol(profile.linkedin) : '',
       portfolio: opts?.portfolio ? withProtocol(opts.portfolio) : ''
     },
