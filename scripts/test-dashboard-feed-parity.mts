@@ -103,7 +103,7 @@ try {
   assert.equal(await openRoles.textContent(), '4', 'Dashboard shows only the four preference-matching roles after workspace hydration');
 
   await page.getByRole('link', { name: /Open job feed/ }).click();
-  await page.getByText('4 shown · 4 match your preferences (score ≥40%)', { exact: true }).waitFor();
+  await page.getByText('4 matching roles (minimum relevance 40%)', { exact: true }).waitFor();
   assert.equal(await page.locator('.job-row').count(), 4, 'Feed shows only the four roles meeting the 40% relevance threshold');
   assert.equal(await page.getByLabel('Minimum score').inputValue(), '40', 'the intentional 40% relevance floor is preserved');
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
