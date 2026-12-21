@@ -7,7 +7,7 @@ export interface BatchManifestItem {
   jobId: string; employer: string; title: string; sourceUrl: string; employerUrl: string;
   /** True only after the direct employer ATS destination has been verified, not copied from the source listing. */
   employerUrlVerified: boolean;
-  cvAssetId: string; cvSha256: string; tailoredCvSha256?: string; coverLetterSha256: string;
+  cvAssetId: string; cvSha256: string; tailoredCvSha256?: string; coverLetterSha256: string; jobSnapshotSha256?: string;
   answers: BatchAnswer[]; answersComplete: boolean; eligibility: BatchEligibilityDecision[]; eligible: boolean; readyForApproval?: boolean; blockers: string[];
 }
 export interface BatchManifest { version: 1; ownerId: string; createdAt: string; items: BatchManifestItem[]; }
@@ -27,6 +27,16 @@ function canonicalValue(value: unknown): unknown {
 export function canonicalBatchManifest(manifest: BatchManifest): string {
   return JSON.stringify(canonicalValue(manifest));
 }
+
+export interface BatchJobSnapshot {
+  jobId: string; title: string; employer: string; sourceUrl: string; employerUrl: string;
+  description: string; salary: string; location: string; postedAt: string; fetchedAt: string; status: string;
+}
+export async function batchJobSnapshotSha256(snapshot: BatchJobSnapshot): Promise<string> {
+  if (!globalThis.crypto?.subtle) throw new Error('Secure SHA-256 is unavailable.');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonicalValue(snapshot))));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
 export function validateBatchManifest(manifest: BatchManifest): string[] {
   const errors: string[] = [];
   if (manifest.version !== 1) errors.push('Unsupported batch manifest version.');
@@ -45,6 +55,7 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
     if (item.eligible && (!employerTarget || employerTarget.site === 'wwr')) errors.push(`Application ${item.jobId} does not have a supported direct employer ATS destination.`);
     if (item.eligible && item.sourceUrl.trim() === item.employerUrl.trim() && employerTarget?.site !== 'linkedin') errors.push(`Application ${item.jobId} cannot use its source listing URL as the employer destination.`);
     if (!clean(item.cvAssetId) || !SHA256.test(item.cvSha256) || !SHA256.test(item.coverLetterSha256)) errors.push(`Application ${item.jobId} needs byte-verified CV and cover letter hashes.`);
+    if (item.eligible && !SHA256.test(item.jobSnapshotSha256 ?? '')) errors.push(`Application ${item.jobId} needs a hash-bound posting snapshot.`);
     if (item.tailoredCvSha256 && !SHA256.test(item.tailoredCvSha256)) errors.push(`Application ${item.jobId} has an invalid tailored CV hash.`);
     const keys = item.eligibility.map((d) => d.key);
     if (new Set(keys).size !== keys.length) errors.push(`Application ${item.jobId} has duplicate eligibility decisions.`);
@@ -81,7 +92,7 @@ export async function eligibleApprovedItems(manifest: BatchManifest, approval: B
   return manifest.items.filter((item) => item.eligible && item.blockers.length === 0 && item.employerUrlVerified && item.answersComplete &&
     REQUIRED_ELIGIBILITY.every((key) => item.eligibility.some((d) => d.key === key && d.confirmed && clean(d.value))) &&
     !!posting(item.employerUrl) && posting(item.employerUrl)?.site !== 'wwr' &&
-    HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256));
+    HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256) && SHA256.test(item.jobSnapshotSha256 ?? ''));
 }
 
 export type BatchExecutionStatus = 'queued' | 'running' | 'blocked' | 'prepared' | 'submitted' | 'confirmed' | 'uncertain';

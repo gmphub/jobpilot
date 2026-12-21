@@ -8,7 +8,7 @@ const manifest: BatchManifest = {
   items: [
     { jobId: 'job-a', employer: 'Example A', title: 'Designer', sourceUrl: 'https://www.linkedin.com/jobs/view/1',
       employerUrl: 'https://boards.greenhouse.io/example/jobs/1', employerUrlVerified: true,
-      cvAssetId: 'cv-1', cvSha256: 'a'.repeat(64), coverLetterSha256: 'b'.repeat(64),
+      cvAssetId: 'cv-1', cvSha256: 'a'.repeat(64), coverLetterSha256: 'b'.repeat(64), jobSnapshotSha256: 'c'.repeat(64),
       answers: [{ question: 'Why?', answer: 'Evidence', source: 'cv', confidence: 'high' }], answersComplete: true,
       eligibility: [
         { key: 'location', value: 'Remote from Italy', source: 'employer-posting', confirmed: true },

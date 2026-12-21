@@ -4,7 +4,7 @@ import { posting } from './posting';
 import { downloadCv } from './cvStorage';
 import { sha256Hex, verifyApprovedTailored } from './tailoredReview';
 import { canTailorPdf } from './tailoredCv';
-import type { BatchEligibilityDecision, BatchManifest, BatchManifestItem } from './batchApproval';
+import { batchJobSnapshotSha256, type BatchEligibilityDecision, type BatchManifest, type BatchManifestItem } from './batchApproval';
 
 export interface BatchCandidateInput {
   job: Job;
@@ -137,6 +137,11 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
   }
 
   const sourceTarget = employerUrlVerified ? targetUrl : job.url;
+  const jobSnapshotSha256 = await batchJobSnapshotSha256({
+    jobId: job.id, title: job.title, employer: job.company, sourceUrl: job.url, employerUrl: sourceTarget,
+    description: job.description ?? '', salary: job.salary ?? '', location: job.location ?? '',
+    postedAt: job.postedAt ?? '', fetchedAt: job.fetchedAt ?? '', status: job.status
+  });
   const readyBlockers = unique(blockers);
   const readyForApproval = readyBlockers.length === 0;
   const item: BatchManifestItem = {
@@ -150,6 +155,7 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
     cvSha256,
     ...(tailoredCvSha256 ? { tailoredCvSha256 } : {}),
     coverLetterSha256,
+    jobSnapshotSha256,
     answers,
     answersComplete,
     eligibility,

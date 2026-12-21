@@ -3,7 +3,8 @@ import { useStore } from '../store/useStore';
 import { downloadCv } from './cvStorage';
 import { sha256Hex, verifyApprovedTailored } from './tailoredReview';
 import { applicationTargetUrl, type Selection, type Receipt } from './selectedSubmission';
-import { verifyStoredApplicationBatch, type BatchExecutionItem, type StoredApplicationBatch } from './batchApproval';
+import { batchJobSnapshotSha256, verifyStoredApplicationBatch, type BatchExecutionItem, type StoredApplicationBatch } from './batchApproval';
+import { buildStandingFormAnswers } from './formAnswers';
 
 export interface PreparedBatchSelection {
   selection: Selection;
@@ -72,6 +73,29 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
   if (job.title !== item.title || job.company !== item.employer || job.url !== item.sourceUrl || applicationTargetUrl(job) !== item.employerUrl) {
     throw new Error('The job or employer destination changed after batch approval. A fresh owner review is required.');
   }
+  const liveJobSnapshotSha256 = await batchJobSnapshotSha256({
+    jobId: job.id, title: job.title, employer: job.company, sourceUrl: job.url, employerUrl: applicationTargetUrl(job),
+    description: job.description ?? '', salary: job.salary ?? '', location: job.location ?? '',
+    postedAt: job.postedAt ?? '', fetchedAt: job.fetchedAt ?? '', status: job.status
+  });
+  if (!item.jobSnapshotSha256 || liveJobSnapshotSha256 !== item.jobSnapshotSha256) {
+    throw new Error('The posting details or freshness changed after batch approval. A fresh owner review is required.');
+  }
+  const eligibilityValue = (key: string) => item.eligibility.find(decision => decision.key === key)?.value ?? '';
+  const standing = state.settings.standingAnswers;
+  if (eligibilityValue('location') !== `Owner standing decision: eligible for remote scope. Posting location: ${job.location || 'not stated'}.` ||
+      eligibilityValue('workAuthorization') !== `Owner-confirmed work authorisation: ${standing.workAuthorisation}.` ||
+      eligibilityValue('sponsorship') !== (standing.sponsorshipRequired ? 'Owner confirms sponsorship is required.' : 'Owner confirms sponsorship is not required.')) {
+    throw new Error('Standing eligibility decisions changed after batch approval. A fresh owner review is required.');
+  }
+  const availabilityFromDraft = (draft.formAnswers ?? []).some(answer => /availability|start date|when can you start/i.test(answer.question) && answer.answer.trim());
+  if (!availabilityFromDraft && (standing.availability !== 'immediate' || eligibilityValue('availability') !== 'Owner standing decision: available to start immediately.')) {
+    throw new Error('Availability changed after batch approval. A fresh owner review is required.');
+  }
+  const salaryFromDraft = (draft.formAnswers ?? []).some(answer => /salary|compensation|pay expectation|desired pay/i.test(answer.question) && answer.answer.trim());
+  if (!salaryFromDraft && (standing.salaryNotStated !== 'proceed' || !!job.salary || eligibilityValue('salary') !== 'Owner standing decision: proceed when the posting does not state a salary.')) {
+    throw new Error('Salary decision changed after batch approval. A fresh owner review is required.');
+  }
   const liveAnswers = currentDraftAnswers(draft);
   if (JSON.stringify(liveAnswers) !== JSON.stringify(item.answers)) {
     throw new Error('Application answers or provenance changed after approval. A fresh owner review is required.');
@@ -102,7 +126,10 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
     title: item.title, company: item.employer, file: fileName, fileSha256,
     name: value('name'), email: value('email'), phone: value('phone'),
     location: value('location'), linkedin: value('linkedin'), portfolio: value('portfolio'),
-    formAnswers: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'jobpilot-generated' ? 'jobpilot-generated' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
+    formAnswers: [
+      ...buildStandingFormAnswers(state.settings).map(answer => ({ ...answer, source: 'profile' as const, confidence: 'high' as const })),
+      ...item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'jobpilot-generated' ? 'jobpilot-generated' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence }))
+    ],
     answerEvidence: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'linkedin' ? 'profile' : answer.source === 'website' ? 'profile' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
     professionalContext: {
       summary: cv.profile.summary || state.profile.summary || '',
