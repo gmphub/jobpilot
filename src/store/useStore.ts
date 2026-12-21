@@ -8,6 +8,7 @@ import { isExcludedByFeedback, isPipelineJob, rescoreJobs, sanitizeRelevanceFeed
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
+import type { BatchApproval, BatchExecutionItem, StoredApplicationBatch } from '../lib/batchApproval';
 import { isAutoDraftEvent, isEmptyCoverLetter, letterWinner, withAutoDraftAt, withLetterBookkeeping } from '../lib/autoDraft';
 
 const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
@@ -366,6 +367,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     lastScan: asRecord(saved.lastScan) as ScanReport | undefined,
     cvs: withoutSyntheticCv(Array.isArray(saved.cvs) ? saved.cvs as CVAsset[] : []),
     applicationDrafts: asRecord(saved.applicationDrafts) as AppState['applicationDrafts'] ?? {},
+    applicationBatches: asRecord(saved.applicationBatches) as AppState['applicationBatches'] ?? {},
     applicationRules: savedRules,
     applicationAssetConfig: { ...savedAssetConfig, defaults: savedAssetDefaults },
     irrelevantFeedback: sanitizeRelevanceFeedback(saved.irrelevantFeedback),
@@ -394,6 +396,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if ('lastScan' in state && state.lastScan !== undefined && !asRecord(state.lastScan)) throw new Error('Backup scan report must be an object');
   if ('cvs' in state && !Array.isArray(state.cvs)) throw new Error('Backup CV library must be an array');
   if ('applicationDrafts' in state && !asRecord(state.applicationDrafts)) throw new Error('Backup application drafts must be an object');
+  if ('applicationBatches' in state && !asRecord(state.applicationBatches)) throw new Error('Backup application batches must be an object');
   if ('applicationRules' in state && !Array.isArray(state.applicationRules)) throw new Error('Backup application rules must be an array');
   if ('applicationAssetConfig' in state && !asRecord(state.applicationAssetConfig)) throw new Error('Backup application asset configuration must be an object');
   if ('irrelevantFeedback' in state && !Array.isArray(state.irrelevantFeedback)) throw new Error('Backup relevance feedback must be an array');
@@ -421,6 +424,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if (state.lastScan) result.lastScan = state.lastScan as ScanReport;
   if (state.cvs) result.cvs = withoutSyntheticCv(state.cvs as CVAsset[]);
   if (state.applicationDrafts) result.applicationDrafts = state.applicationDrafts as AppState['applicationDrafts'];
+  if (state.applicationBatches) result.applicationBatches = state.applicationBatches as AppState['applicationBatches'];
   if (state.applicationRules) result.applicationRules = state.applicationRules as ApplicationRule[];
   if (state.applicationAssetConfig) result.applicationAssetConfig = state.applicationAssetConfig as ApplicationAssetConfig;
   if (state.irrelevantFeedback) result.irrelevantFeedback = sanitizeRelevanceFeedback(state.irrelevantFeedback);
@@ -449,6 +453,10 @@ interface StoreActions {
   recordReceipt: (receipt: import('../lib/selectedSubmission').Receipt) => void;
   createApplicationDraft: (draft: ApplicationDraft) => void;
   updateApplicationDraft: (id: string, patch: Partial<ApplicationDraft>) => void;
+  createApplicationBatch: (batch: StoredApplicationBatch) => void;
+  approveApplicationBatch: (id: string, approval: BatchApproval) => boolean;
+  updateApplicationBatchState: (id: string, state: StoredApplicationBatch['state']) => void;
+  updateApplicationBatchItem: (id: string, item: BatchExecutionItem) => void;
   getPrep: (jobId: string) => InterviewPrep;
   updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
   recordScan: (report: ScanReport) => void;
@@ -482,6 +490,7 @@ export const useStore = create<Store>()(
       lastScan: undefined,
       cvs: [],
       applicationDrafts: {},
+      applicationBatches: {},
       irrelevantFeedback: [],
       applicationRules: DEFAULT_APPLICATION_RULES,
       applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG,
@@ -765,6 +774,31 @@ export const useStore = create<Store>()(
         applicationDrafts: { ...state.applicationDrafts, [id]: { ...state.applicationDrafts[id], ...patch, updatedAt: new Date().toISOString() } }
       })),
 
+      createApplicationBatch: (batch) => set((state) => {
+        const existing = state.applicationBatches[batch.id];
+        if (existing?.approval && existing.manifestSha256 !== batch.manifestSha256) return state;
+        return { applicationBatches: { ...state.applicationBatches, [batch.id]: existing?.approval ? existing : batch } };
+      }),
+
+      approveApplicationBatch: (id, approval) => {
+        const batch = get().applicationBatches[id];
+        if (!batch || batch.state !== 'draft' || approval.ownerId !== batch.manifest.ownerId || approval.manifestSha256 !== batch.manifestSha256) return false;
+        set((state) => ({ applicationBatches: { ...state.applicationBatches, [id]: { ...batch, approval, state: 'approved', updatedAt: approval.approvedAt } } }));
+        return true;
+      },
+
+      updateApplicationBatchState: (id, nextState) => set((state) => {
+        const batch = state.applicationBatches[id];
+        if (!batch || !batch.approval || batch.approval.manifestSha256 !== batch.manifestSha256) return state;
+        return { applicationBatches: { ...state.applicationBatches, [id]: { ...batch, state: nextState, updatedAt: new Date().toISOString() } } };
+      }),
+
+      updateApplicationBatchItem: (id, item) => set((state) => {
+        const batch = state.applicationBatches[id];
+        if (!batch || !batch.approval || batch.approval.manifestSha256 !== batch.manifestSha256 || !batch.manifest.items.some((entry) => entry.jobId === item.jobId)) return state;
+        return { applicationBatches: { ...state.applicationBatches, [id]: { ...batch, execution: { ...batch.execution, [item.jobId]: item }, updatedAt: item.updatedAt } } };
+      }),
+
       getPrep: (jobId) => get().preps[jobId] ?? emptyPrep(jobId),
 
       updatePrep: (jobId, patch) =>
@@ -803,6 +837,7 @@ export const useStore = create<Store>()(
             lastScan: state.lastScan ?? current.lastScan,
             cvs: withoutSyntheticCv(state.cvs?.length ? state.cvs.map(withCurrentCv) : current.cvs).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
+            applicationBatches: state.applicationBatches ?? current.applicationBatches,
             irrelevantFeedback,
             applicationRules: state.applicationRules?.length ? state.applicationRules : current.applicationRules,
             applicationAssetConfig: state.applicationAssetConfig ?? current.applicationAssetConfig,
@@ -902,6 +937,10 @@ export const useStore = create<Store>()(
             lastScan,
             cvs: withoutSyntheticCv([...cvMap.values()]).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: Object.fromEntries(draftMap),
+            applicationBatches: Object.fromEntries(Object.entries({ ...state.applicationBatches, ...(remote.applicationBatches ?? {}) }).map(([id, incoming]) => {
+              const local = state.applicationBatches[id];
+              return [id, local ? mergeNewest(local, incoming, (entry) => entry.updatedAt ?? '') : incoming];
+            })),
             irrelevantFeedback,
             applicationRules,
             applicationAssetConfig: remote.applicationAssetConfig ?? state.applicationAssetConfig,
@@ -911,7 +950,7 @@ export const useStore = create<Store>()(
           };
         }),
 
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [], deletedCvIds: [] })
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [], applicationDrafts: {}, applicationBatches: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [], deletedCvIds: [] })
     }),
     {
       name: 'gmp-jobpilot-v1',
@@ -960,6 +999,7 @@ export const useStore = create<Store>()(
           },
           cvs: withoutSyntheticCv(saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv).filter((cv) => !deletedCvs.has(cv.id)),
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
+          applicationBatches: saved.applicationBatches ?? current.applicationBatches,
           irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules,
           applicationAssetConfig: saved.applicationAssetConfig ?? current.applicationAssetConfig
@@ -973,6 +1013,7 @@ export const useStore = create<Store>()(
         lastScan: state.lastScan,
         cvs: state.cvs,
         applicationDrafts: state.applicationDrafts,
+        applicationBatches: state.applicationBatches,
         irrelevantFeedback: state.irrelevantFeedback,
         applicationRules: state.applicationRules,
         applicationAssetConfig: state.applicationAssetConfig,
