@@ -13,7 +13,7 @@ import {
 } from '../lib/tailoredReview';
 import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { toast } from './Toast';
-import { applyCardOffer, launchRunner, runnerAvailability } from '../lib/runnerLaunch';
+import { applyCardOffer, launchRunner, readRunnerHandoff, runnerAvailability, runnerHandoffDetail, type RunnerHandoff } from '../lib/runnerLaunch';
 import { buildStandingFormAnswers } from '../lib/formAnswers';
 import { TailoredReviewPanel } from './TailoredReviewPanel';
 
@@ -32,12 +32,21 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const [reviewError, setReviewError] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const [approvalError, setApprovalError] = useState('');
+  const [handoff, setHandoff] = useState<RunnerHandoff | undefined>(() => readRunnerHandoff(job.id));
   const liveInputs = useRef({ job, cv });
   liveInputs.current = { job, cv };
   const connected = !!window.jobPilotSend;
   useEffect(() => {
+    setHandoff(readRunnerHandoff(job.id));
+    const refreshHandoff = () => setHandoff(readRunnerHandoff(job.id));
+    window.addEventListener('jobpilot:runner-handoff', refreshHandoff);
+    const timer = window.setInterval(refreshHandoff, 1000);
     setApplicationUrlInput(job.applyUrl ?? (targetUrl !== job.url ? targetUrl : ''));
     setApplicationUrlError('');
+    return () => {
+      window.removeEventListener('jobpilot:runner-handoff', refreshHandoff);
+      window.clearInterval(timer);
+    };
   }, [job.id, job.applyUrl, job.url, targetUrl]);
   const targetPosting = posting(targetUrl);
   const needsEmployerUrl = !targetPosting;
@@ -341,6 +350,11 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           {offer.notice}
         </p>
       )}
+      {handoff && (
+        <p className="hint mt-8" role="status" data-runner-handoff={handoff.state}>
+          {runnerHandoffDetail(handoff.state)}
+        </p>
+      )}
       {attempt?.status === 'confirmed' ? (
         <Link className="btn mt-16" to="/pipeline">
           View Pipeline
@@ -411,7 +425,10 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               if (window.jobPilotSend) void send();
               else {
                 const launched = launchRunner(job.id);
-                if (launched.ok) toast('Starting the runner…');
+                if (launched.ok) {
+                  setHandoff(readRunnerHandoff(job.id));
+                  toast('Runner launch requested. Waiting for confirmation…');
+                }
                 else toast(launched.reason ?? 'The runner could not be launched.');
               }
             }}
