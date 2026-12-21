@@ -94,16 +94,6 @@ export function Feed() {
     [jobs, lastScan]
   );
 
-  const eligibleTotal = useMemo(
-    () => availableJobs(jobs, profile, irrelevantFeedback, {
-      includeClosed: showClosed,
-      includeCountryLimited: showLimited,
-      includeUnknownRemote: settings.includeUnknownRemote,
-      minScore
-    }).length,
-    [jobs, profile, irrelevantFeedback, showClosed, showLimited, settings.includeUnknownRemote, minScore]
-  );
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = availableJobs(jobs, profile, irrelevantFeedback, {
@@ -245,7 +235,7 @@ export function Feed() {
       <div className="feed-layout">
         <div>
           <div className="mono mb-16">
-            {workspaceReady ? `${filtered.length} shown · ${eligibleTotal} match your preferences (score ≥${minScore}%)` : 'Restoring your synced workspace…'}
+            {workspaceReady ? `${filtered.length} matching roles (minimum relevance ${minScore}%)` : 'Restoring your synced workspace…'}
           </div>
           <div className="row wrap mb-16" style={{ alignItems: 'center', gap: 8 }}>
             <label className="row small">
