@@ -1,4 +1,4 @@
-import { canonicalize } from './workspaceData';
+import { canonicalize, mergeApplicationDrafts } from './workspaceData';
 import { letterWinner, withLetterBookkeeping } from './autoDraft';
 import {
   GoogleAuthProvider,
@@ -59,8 +59,8 @@ function isTransientSyncError(error: unknown): boolean {
   return ['aborted', 'deadline-exceeded', 'unavailable', 'internal', 'resource-exhausted', 'failed-precondition', 'transaction'].some((term) => value.includes(term));
 }
 
-function comparableWorkspace(payload: Partial<AppState> & { exportedAt?: string } = buildBackupPayload({ sync: true })) {
-  const { exportedAt: _exportedAt, ...workspace } = payload;
+function comparableWorkspace(payload: unknown = buildBackupPayload({ sync: true })) {
+  const { exportedAt: _exportedAt, ...workspace } = payload as Record<string, unknown>;
   return JSON.stringify(canonicalize(workspace));
 }
 
@@ -100,7 +100,11 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
     const mergedRecord = merged as Record<string, unknown>;
     const userRecord = user as unknown as Record<string, unknown>;
     for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
-      mergedRecord[field] = userRecord[field];
+      const value = userRecord[field];
+      // The synced projection omits fields instead of clearing them: never let an
+      // omitted field erase the richer browser copy. Intentional clears are '' or [].
+      if (value === undefined) continue;
+      mergedRecord[field] = value;
     }
     // The cover letter is decided by who wrote it, not by the fetch clock: a letter the owner
     // wrote or edited always beats an auto-generated one — including a stale device pushing
@@ -135,7 +139,7 @@ function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefi
   const deletedCvs = new Set([...(local.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])]);
   const realCv = (cv: { id: string }) => cv.id !== 'cv-master-default';
   const cvs = Object.fromEntries(Object.entries(newestByTimestamp(Object.fromEntries((local.cvs ?? []).filter(realCv).map((cv) => [cv.id, cv])), Object.fromEntries((remote.cvs ?? []).filter(realCv).map((cv) => [cv.id, cv])))).filter(([id]) => !deletedCvs.has(id)));
-  const applicationDrafts = newestByTimestamp(local.applicationDrafts ?? {}, remote.applicationDrafts ?? {});
+  const applicationDrafts = mergeApplicationDrafts(local.applicationDrafts ?? {}, remote.applicationDrafts ?? {});
   const preps = newestByTimestamp(local.preps ?? {}, remote.preps ?? {});
   const ruleMap = new Map([...(local.applicationRules ?? []), ...(remote.applicationRules ?? [])].map((rule) => [rule.id, rule]));
   const settings = remote.settings &&

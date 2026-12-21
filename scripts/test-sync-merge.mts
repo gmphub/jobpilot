@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { useStore } from '../src/store/useStore.ts';
-import { buildBackupPayload, leanJobsForSync } from '../src/lib/backup.ts';
+import { buildBackupPayload, leanJobsForSync, SYNC_DRAFT_BYTE_CAP } from '../src/lib/backup.ts';
+import { mergeApplicationDrafts } from '../src/lib/workspaceData.ts';
 import type { Job } from '../src/types/index.ts';
 
 const job = (overrides: Partial<Job> = {}): Job => ({
@@ -232,42 +233,256 @@ assert.deepEqual(
   'application-specific answers are included in backup/sync payload'
 );
 
+// --- Synced projection: compact feed jobs, rich pipeline jobs -----------------
+
+const bulky = (seed: string, length: number): string => {
+  let text = '';
+  while (text.length < length) text += `${seed} `;
+  return text.slice(0, length);
+};
+
+const largeScore = {
+  total: 70,
+  components: [{ key: 'role', label: 'Role', weight: 1, value: 1, points: 70, reason: 'x'.repeat(2000) }],
+  matchedKeywords: ['learning'],
+  missingKeywords: [],
+  verdict: 'Strong match'
+};
+
+const feedFields = ['active', 'company', 'fetchedAt', 'id', 'remoteScope', 'source', 'status', 'title', 'url', 'userStateUpdatedAt'];
+
+const newJob = job({
+  id: 'board:new',
+  status: 'new',
+  active: true,
+  userStateUpdatedAt: '2026-12-08T10:05:00.000Z',
+  applyUrl: 'https://example.test/apply',
+  notes: 'unfinished thought',
+  research: 'owner research',
+  coverLetter: 'owner letter',
+  contacts: [{ id: 'contact-new', name: 'Someone', role: 'Recruiter', email: 's@example.test' }],
+  timeline: [{ id: 'new-note', date: '2026-12-08T10:05:00.000Z', label: 'Note added' }],
+  score: largeScore
+});
+const pipelineJob = job({
+  ...newJob,
+  id: 'board:pipeline',
+  status: 'applied',
+  applicationUrl: 'https://example.test/application',
+  timeline: [{ id: 'applied', date: '2026-12-08T10:06:00.000Z', label: 'Application sent' }]
+});
+const dismissedJob = job({ ...newJob, id: 'board:dismissed', status: 'dismissed', title: 'Old role', company: 'Old co' });
+
+const projected = leanJobsForSync([newJob, pipelineJob, dismissedJob], []);
+const [leanNew, leanPipeline, leanDismissed] = projected;
+
+// A plain 'new' job is reduced to what another device needs to filter and display it.
+assert.deepEqual(Object.keys(leanNew).sort(), feedFields, 'non-application job keeps exactly the feed allowlist');
+assert.equal(leanNew.title, newJob.title);
+assert.equal(leanNew.company, newJob.company);
+assert.equal(leanNew.url, newJob.url);
+assert.equal(leanNew.status, 'new');
+assert.equal(leanNew.userStateUpdatedAt, newJob.userStateUpdatedAt);
+for (const field of ['notes', 'research', 'coverLetter', 'contacts', 'timeline', 'score', 'tags', 'description', 'externalId', 'remoteEvidence'] as const) {
+  assert.equal((leanNew as Record<string, unknown>)[field], undefined, `non-application job drops ${field}`);
+}
+assert.equal(newJob.notes, 'unfinished thought', 'sync projection must not mutate local data');
+
+// Application-linked jobs stay rich: notes, letters, contacts and history are user data.
+assert.equal(leanPipeline.notes, 'unfinished thought');
+assert.equal(leanPipeline.research, 'owner research');
+assert.equal(leanPipeline.coverLetter, 'owner letter');
+assert.deepEqual(leanPipeline.timeline, pipelineJob.timeline);
+assert.deepEqual(leanPipeline.contacts, pipelineJob.contacts);
+assert.equal(leanPipeline.applicationUrl, 'https://example.test/application');
+assert.equal(leanPipeline.description, '', 'pipeline job still drops the re-fetchable description');
+assert.equal(leanPipeline.score, undefined, 'derived score never syncs');
+
+// Dismissed jobs keep identity and status only; their content stays in the browser.
+assert.equal(leanDismissed.id, 'board:dismissed');
+assert.equal(leanDismissed.status, 'dismissed');
+assert.equal(leanDismissed.title, 'Old role');
+assert.equal(leanDismissed.company, 'Old co');
+assert.equal(leanDismissed.fetchedAt, dismissedJob.fetchedAt);
+assert.equal(leanDismissed.userStateUpdatedAt, dismissedJob.userStateUpdatedAt);
+for (const field of ['notes', 'coverLetter', 'timeline', 'contacts', 'score'] as const) {
+  assert.equal((leanDismissed as Record<string, unknown>)[field], undefined, `dismissed job drops ${field} from the synced copy`);
+}
+assert.equal(dismissedJob.notes, 'unfinished thought', 'dismissed job keeps its local content');
+
+// A lean remote copy must never erase the richer local copy on merge.
+useStore.getState().resetAll();
+useStore.setState({ jobs: [newJob] });
+const leanRemote = leanJobsForSync(
+  [{ ...newJob, fetchedAt: '2026-12-09T10:00:00.000Z', userStateUpdatedAt: '2026-12-09T10:00:00.000Z' }],
+  []
+)[0];
+assert.ok((leanRemote.userStateUpdatedAt ?? '') > (newJob.userStateUpdatedAt ?? ''), 'fixture: the remote copy wins the user clock');
+useStore.getState().mergeRemoteState({ jobs: [leanRemote] });
+const mergedNew = useStore.getState().jobs[0];
+assert.equal(mergedNew.notes, 'unfinished thought', 'a lean remote job cannot erase local notes');
+assert.equal(mergedNew.research, 'owner research', 'a lean remote job cannot erase local research');
+assert.equal(mergedNew.applyUrl, newJob.applyUrl, 'a lean remote job cannot erase a saved apply URL');
+assert.deepEqual(mergedNew.contacts, newJob.contacts, 'a lean remote job cannot erase local contacts');
+
+// --- Application drafts: capped summaries, never applied over a full draft ----
+
+const draftBase = {
+  jobId: 'job:draft',
+  ats: 'greenhouse',
+  state: 'prepared',
+  cvAssetId: 'cv:test-a',
+  checks: [],
+  decision: { selectedCoverLetterId: '', ruleScore: 0, fallback: true, reasons: [], warnings: [] },
+  uploads: [],
+  evidence: [],
+  blockers: [],
+  warnings: [],
+  selectedReason: '',
+  createdAt: '2026-12-18T00:00:00.000Z'
+};
+const bigDraft = {
+  ...draftBase,
+  id: 'draft:big',
+  updatedAt: '2026-12-18T10:00:00.000Z',
+  answers: Array.from({ length: 40 }, (_, index) => ({
+    id: `answer:${index}`,
+    label: `Question ${index}`,
+    value: bulky('a long answer', 900),
+    source: 'user-entered',
+    confidence: 'high',
+    sensitive: false,
+    requiresApproval: true
+  })),
+  formAnswers: [{ id: 'form:1', question: 'Work location?', answer: 'Europe' }]
+};
+const smallDraft = {
+  ...draftBase,
+  id: 'draft:small',
+  updatedAt: '2026-12-18T09:00:00.000Z',
+  answers: [{ id: 'answer:small', label: 'Q', value: 'A', source: 'user-entered', confidence: 'high', sensitive: false, requiresApproval: false }],
+  formAnswers: []
+};
+assert.ok(new TextEncoder().encode(JSON.stringify(bigDraft)).byteLength > SYNC_DRAFT_BYTE_CAP, 'fixture: the big draft exceeds the cap');
+
+const warnings: string[] = [];
+const realWarn = console.warn;
+console.warn = (...args: unknown[]) => { warnings.push(args.map(String).join(' ')); };
+useStore.getState().resetAll();
+useStore.setState({ applicationDrafts: { [bigDraft.id]: bigDraft, [smallDraft.id]: smallDraft } });
+const draftPayload = buildBackupPayload({ sync: true });
+console.warn = realWarn;
+
+const syncedBig = draftPayload.applicationDrafts[bigDraft.id];
+assert.equal(syncedBig.syncedSummary, true, 'an oversized draft syncs as a marked summary');
+assert.equal(syncedBig.id, bigDraft.id);
+assert.equal(syncedBig.updatedAt, bigDraft.updatedAt);
+assert.equal(syncedBig.cvAssetId, 'cv:test-a');
+assert.equal(syncedBig.answerCount, 41, 'the summary counts answers and employer form answers');
+assert.equal((syncedBig as Record<string, unknown>).answers, undefined, 'the summary carries no answer text');
+assert.deepEqual(draftPayload.applicationDrafts[smallDraft.id], smallDraft, 'a draft under the cap travels whole');
+assert.ok(warnings.some((warning) => warning.includes('draft:big')), 'summarizing an oversized draft is logged');
+assert.equal(buildBackupPayload().applicationDrafts[bigDraft.id].answers.length, 40, 'the local JSON backup keeps the full draft');
+
+// Merge safety: a summary is a stand-in, never a replacement for the full draft.
+useStore.getState().resetAll();
+useStore.setState({ applicationDrafts: { [bigDraft.id]: bigDraft } });
+useStore.getState().mergeRemoteState({ applicationDrafts: { [bigDraft.id]: syncedBig } });
+assert.equal(useStore.getState().applicationDrafts[bigDraft.id].answers.length, 40, 'a summary never replaces the full draft in the browser');
+assert.deepEqual(mergeApplicationDrafts({ [bigDraft.id]: bigDraft }, { [bigDraft.id]: syncedBig })[bigDraft.id], bigDraft, 'the save path never downgrades a full draft');
+assert.deepEqual(mergeApplicationDrafts({}, { [bigDraft.id]: syncedBig })[bigDraft.id], syncedBig, 'a summary survives when it is all there is');
+
+// --- 500-job synthetic workspace: the synced document stays well under 900 KB ---
+
+const statuses: Job['status'][] = ['new', 'saved', 'tailoring', 'applied', 'interview', 'offer', 'dismissed', 'rejected'];
+const scopes: Job['remoteScope'][] = ['worldwide', 'region', 'country', 'onsite', 'unknown'];
+const syntheticJobs: Job[] = Array.from({ length: 500 }, (_, index) => {
+  // A normal workspace: most jobs are unread feed entries; about a tenth is in the
+  // application pipeline; the rest is dismissed or rejected.
+  const status: Job['status'] =
+    index % 10 === 0
+      ? statuses[1 + ((index / 10) % 5)]
+      : index % 7 === 0
+        ? 'dismissed'
+        : index % 11 === 0
+          ? 'rejected'
+          : 'new';
+  const pipeline = ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(status);
+  const stamp = new Date(Date.UTC(2026, 11, 1, index % 24, index % 60)).toISOString();
+  return job({
+    id: `synthetic:${index}`,
+    source: index % 2 ? 'Jobicy' : 'Himalayas',
+    externalId: `ext-${index}`,
+    title: `Learning Experience Designer ${index}`,
+    company: `Example Learning ${index}`,
+    location: index % 3 ? 'Remote' : 'Berlin, Germany',
+    remoteScope: scopes[index % scopes.length],
+    remoteEvidence: bulky('Remote evidence', 200),
+    url: `https://example.test/jobs/${index}`,
+    applyUrl: pipeline ? `https://boards.example.test/apply/${index}` : undefined,
+    description: bulky('Design and deliver learning experiences across teams.', 2400),
+    tags: Array.from({ length: 12 }, (_, tag) => `tag-${tag}`),
+    salary: 'EUR 60,000',
+    employmentType: 'Full-time',
+    postedAt: stamp,
+    fetchedAt: stamp,
+    status,
+    userStateUpdatedAt: status === 'new' ? undefined : stamp,
+    applicationUrl: pipeline ? `https://boards.example.test/application/${index}` : undefined,
+    score: {
+      total: 70,
+      components: Array.from({ length: 5 }, (_, component) => ({
+        key: `component-${component}`,
+        label: `Component ${component}`,
+        weight: 1,
+        value: 1,
+        points: 14,
+        reason: bulky('Matched evidence', 300)
+      })),
+      matchedKeywords: Array.from({ length: 20 }, (_, word) => `keyword-${word}`),
+      missingKeywords: Array.from({ length: 20 }, (_, word) => `missing-${word}`),
+      verdict: bulky('Verdict', 120)
+    },
+    notes: pipeline ? bulky('Owner note', 500) : '',
+    research: pipeline ? bulky('Owner research', 700) : '',
+    tailoredSummary: pipeline ? bulky('Tailored summary', 400) : undefined,
+    tailoredBullets: pipeline
+      ? Array.from({ length: 4 }, (_, bullet) => ({
+          id: `bullet:${bullet}`,
+          experienceId: 'exp:1',
+          role: 'LXD',
+          text: bulky('Tailored bullet', 200),
+          matchedKeywords: ['learning'],
+          relevance: 80
+        }))
+      : undefined,
+    coverLetter: pipeline ? bulky('Dear hiring manager,', 1200) : undefined,
+    timeline: pipeline
+      ? Array.from({ length: 5 }, (_, event) => ({ id: `event:${event}`, date: stamp, label: `Event ${event}`, detail: bulky('Detail', 150) }))
+      : [],
+    contacts: pipeline
+      ? Array.from({ length: 3 }, (_, contact) => ({ id: `contact:${contact}`, name: 'Contact', role: 'Recruiter', email: `contact${contact}@example.test` }))
+      : []
+  });
+});
+
+useStore.getState().resetAll();
+useStore.setState({ jobs: syntheticJobs });
+const workspace = buildBackupPayload({ sync: true });
+const workspaceBytes = new TextEncoder().encode(JSON.stringify(workspace)).byteLength;
+console.log(`sync projection: 500-job synthetic workspace = ${workspaceBytes} bytes (${(workspaceBytes / 1024).toFixed(1)} KB)`);
+assert.equal(workspace.jobs.length, 500);
+assert.ok(workspaceBytes < 900 * 1024, `500-job synced workspace must stay under 900 KB (measured ${workspaceBytes})`);
+const appliedSample = workspace.jobs.find((item) => item.id === 'synthetic:20');
+assert.equal(appliedSample?.status, 'applied');
+assert.ok((appliedSample?.notes ?? '').length > 0, 'pipeline jobs keep their notes in the big fixture');
+assert.equal(appliedSample?.description, '');
+assert.equal(appliedSample?.score, undefined);
+const newSample = workspace.jobs.find((item) => item.id === 'synthetic:1');
+assert.equal(newSample?.status, 'new');
+for (const key of Object.keys(newSample ?? {})) {
+  assert.ok(feedFields.includes(key), `compact fixture job only syncs allowlisted ${key}`);
+}
+
 console.log('sync merge checks passed');
 
-// Excluded source scores are expendable computed data, while user content must survive.
-const largeScore = { total: 70, components: [{ reason: 'x'.repeat(2000) }] };
-const preservedJob = { id: 'excluded', description: 'source text', score: largeScore, notes: 'owner note', coverLetter: 'owner letter', timeline: [{ id: 'event' }] };
-const untouchedJob = { ...preservedJob, id: 'active' };
-const lean = leanJobsForSync([preservedJob, untouchedJob], ['excluded']);
-assert.equal(lean[0].score, undefined);
-assert.equal(lean[0].notes, 'owner note');
-assert.equal(lean[0].coverLetter, 'owner letter');
-assert.deepEqual(lean[0].timeline, preservedJob.timeline);
-assert.deepEqual(lean[1].score, largeScore);
-assert.equal(preservedJob.score, largeScore, 'sync projection must not mutate local data');
-
-// Closed jobs keep filtering identity in the synced copy but not their bulky content.
-const closedJob = {
-  ...preservedJob,
-  id: 'closed',
-  status: 'dismissed',
-  title: 'Old role',
-  company: 'Old co',
-  fetchedAt: '2026-12-01T00:00:00.000Z',
-  userStateUpdatedAt: '2026-12-02T00:00:00.000Z'
-};
-const openJob = { ...preservedJob, id: 'open', status: 'saved' };
-const closedLean = leanJobsForSync([closedJob, openJob], []);
-assert.equal(closedLean[0].id, 'closed');
-assert.equal(closedLean[0].status, 'dismissed');
-assert.equal(closedLean[0].title, 'Old role');
-assert.equal(closedLean[0].company, 'Old co');
-assert.equal(closedLean[0].fetchedAt, closedJob.fetchedAt);
-assert.equal(closedLean[0].userStateUpdatedAt, closedJob.userStateUpdatedAt);
-assert.equal(closedLean[0].description, '');
-for (const field of ['notes', 'coverLetter', 'timeline', 'score'] as const) {
-  assert.equal((closedLean[0] as Record<string, unknown>)[field], undefined, `closed job drops ${field} from the synced copy`);
-}
-assert.equal(closedJob.notes, 'owner note', 'sync projection must not mutate local data');
-assert.equal(openJob.notes, 'owner note');
-assert.equal(closedLean[1].notes, 'owner note', 'open jobs keep their notes');

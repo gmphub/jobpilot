@@ -1,5 +1,5 @@
 import { applicationTargetUrl } from '../lib/selectedSubmission';
-import { BACKUP_PAYLOAD_VERSION, restoreRecord } from '../lib/workspaceData';
+import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
@@ -258,7 +258,12 @@ export function mergeJobState(local: Job, remote: Job): Job {
     merged[field] = value as never;
   }
   for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
-    merged[field] = user[field] as never;
+    const value = user[field];
+    // The synced projection omits fields instead of clearing them (see leanJobsForSync):
+    // an omitted field must never erase the richer browser copy. Intentional clears are
+    // '' or [], which are defined and still win.
+    if (value === undefined) continue;
+    merged[field] = value as never;
   }
   // The cover letter is decided by who wrote it, not by the user-mutation clock: a letter the
   // owner wrote or edited in any browser always beats an auto-generated one, even when a stale
@@ -792,11 +797,14 @@ export const useStore = create<Store>()(
           // Re-normalize local CVs too (e.g. portfolio links) while we are here.
           for (const [id, cv] of cvMap) cvMap.set(id, withCurrentCv(cv));
 
-          // Application drafts: union by id, newest updatedAt wins.
+          // Application drafts: union by id, newest updatedAt wins. A size-capped sync
+          // summary is not browser state: never materialise it over (or instead of) a draft.
           const draftMap = new Map(Object.entries(state.applicationDrafts));
           for (const [id, draft] of Object.entries(remote.applicationDrafts ?? {})) {
+            if (isDraftSyncSummary(draft)) continue;
             const local = draftMap.get(id);
-            draftMap.set(id, !local || (draft.updatedAt ?? '') >= (local.updatedAt ?? '') ? draft : local);
+            const localIsSummary = local !== undefined && isDraftSyncSummary(local);
+            draftMap.set(id, !local || localIsSummary || (draft.updatedAt ?? '') >= (local.updatedAt ?? '') ? draft : local);
           }
 
           // Application rules: union by id, remote wins (rules are rarely device-specific).
