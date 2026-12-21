@@ -40,7 +40,7 @@ const entry = `
   }));
 
   useStore.setState({
-    profile: { ...defaultProfile, excludeKeywords: [] },
+    profile: defaultProfile,
     jobs,
     irrelevantFeedback: [],
     settings: { ...useStore.getState().settings, includeUnknownRemote: true, scanOnOpen: false }
