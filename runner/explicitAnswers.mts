@@ -230,10 +230,10 @@ export function contextualProfessionalAnswer(
 export async function fillContextualProfessionalAnswers(
   scope: Locator,
   context: ProfessionalContext
-): Promise<{ question: string; source: ContextualProfessionalAnswer['source']; confidence: ContextualProfessionalAnswer['confidence'] }[]> {
+): Promise<{ question: string; answer: string; source: ContextualProfessionalAnswer['source']; confidence: ContextualProfessionalAnswer['confidence'] }[]> {
   const fields = scope.locator('textarea:visible');
   const count = await fields.count().catch(() => 0);
-  const filled: { question: string; source: ContextualProfessionalAnswer['source']; confidence: ContextualProfessionalAnswer['confidence'] }[] = [];
+  const filled: { question: string; answer: string; source: ContextualProfessionalAnswer['source']; confidence: ContextualProfessionalAnswer['confidence'] }[] = [];
   for (let index = 0; index < count; index += 1) {
     const field = fields.nth(index);
     if (!(await field.isEnabled().catch(() => false))) continue;
@@ -255,7 +255,7 @@ export async function fillContextualProfessionalAnswers(
     if (!result) continue;
     await field.fill(result.answer).catch(() => {});
     if ((await field.inputValue().catch(() => '')).trim() === result.answer) {
-      filled.push({ question: label, source: result.source, confidence: result.confidence });
+      filled.push({ question: label, answer: result.answer, source: result.source, confidence: result.confidence });
     }
   }
   return filled;
