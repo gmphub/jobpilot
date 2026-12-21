@@ -73,8 +73,8 @@ export function Dashboard() {
       <div className="stat-grid mb-16">
         <div className="stat">
           <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
-          <div className="stat-label">Open roles</div>
-          <div className="stat-note">{workspaceReady ? `${jobs.length - open.length} not on the desk: dismissed, closed or in the pipeline` : workspaceGate.detail}</div>
+          <div className="stat-label">Eligible roles</div>
+          <div className="stat-note">{workspaceReady ? `${open.length} pass profile, location and status checks. Feed applies your ${useStore.getState().settings.minScore}% relevance threshold and other filters.` : workspaceGate.detail}</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
