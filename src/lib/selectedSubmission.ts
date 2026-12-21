@@ -3,6 +3,21 @@ import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { draftReady, findDuplicateApplication } from './applicationAssistant';
 import { employerApplicationTargetUrl } from './verifiedEmployerLinks';
 
+export interface ProfessionalContext {
+  summary: string;
+  skills: string[];
+  tools: string[];
+  languages: { name: string; level: string }[];
+  experiences: { role: string; organisation: string; period: string; bullets: string[] }[];
+  education: { degree: string; institution: string; period: string }[];
+  certifications: string[];
+  portfolio: string;
+  linkedin: string;
+  targetRole: string;
+  company: string;
+  jobDescription: string;
+}
+
 export interface Selection {
   id: string;
   jobId: string;
@@ -21,6 +36,8 @@ export interface Selection {
   portfolio?: string;
   /** Explicit, owner-approved answers prepared for employer-specific form questions. */
   formAnswers?: { question: string; answer: string }[];
+  /** Role-relevant, evidence-backed context for generic professional narrative questions. */
+  professionalContext?: ProfessionalContext;
 }
 
 export type Receipt = {
