@@ -1,4 +1,5 @@
 import type { ApplicationDraft } from '../types';
+import type { StoredApplicationBatch, BatchExecutionItem } from './batchApproval';
 
 export const BACKUP_PAYLOAD_VERSION = 2;
 
@@ -116,4 +117,65 @@ export function restoreRecord<T extends object>(current: T, incoming: T, clock: 
   const candidate = { ...incoming, [clock]: current[clock] };
   if (JSON.stringify(canonicalize(candidate)) === JSON.stringify(canonicalize(current))) return current;
   return { ...candidate, [clock]: new Date().toISOString() };
+}
+
+
+/**
+ * Merge concurrent runner receipts per job when both devices hold the same immutable manifest.
+ * A newer whole-batch clock must not erase a different job's receipt written by another device.
+ * Different manifest digests are never combined: the newest approved snapshot wins as a whole.
+ */
+export function mergeApplicationBatches(
+  local: Record<string, StoredApplicationBatch>,
+  remote: Record<string, StoredApplicationBatch>
+): Record<string, StoredApplicationBatch> {
+  const merged: Record<string, StoredApplicationBatch> = { ...local };
+  for (const [id, incoming] of Object.entries(remote)) {
+    const current = merged[id];
+    if (!current) {
+      merged[id] = incoming;
+      continue;
+    }
+    if (current.manifestSha256 !== incoming.manifestSha256 ||
+        current.manifest.ownerId !== incoming.manifest.ownerId) {
+      merged[id] = incoming.updatedAt >= current.updatedAt ? incoming : current;
+      continue;
+    }
+    const knownJobs = new Set(current.manifest.items.map(item => item.jobId));
+    const execution: Record<string, BatchExecutionItem> = { ...current.execution };
+    for (const [jobId, next] of Object.entries(incoming.execution ?? {})) {
+      if (!knownJobs.has(jobId) || next.jobId !== jobId) continue;
+      const previous = execution[jobId];
+      if (!previous || next.updatedAt >= previous.updatedAt) execution[jobId] = next;
+    }
+    const approval = current.approval?.ownerId === current.manifest.ownerId &&
+      current.approval.manifestSha256 === current.manifestSha256
+      ? current.approval
+      : incoming.approval?.ownerId === incoming.manifest.ownerId &&
+        incoming.approval.manifestSha256 === incoming.manifestSha256
+        ? incoming.approval : undefined;
+    const eligible = current.manifest.items.filter(item => item.eligible);
+    const allConfirmed = eligible.length > 0 && eligible.every(item => execution[item.jobId]?.status === 'confirmed');
+    const eligibleStatuses = eligible.map(item => execution[item.jobId]?.status);
+    const state: StoredApplicationBatch['state'] = !approval
+      ? 'draft'
+      : allConfirmed
+        ? 'completed'
+        : eligible.length === 0
+          ? 'blocked'
+          : eligibleStatuses.some(status => status === 'running')
+            ? 'running'
+            : eligibleStatuses.some(status => status === 'blocked' || status === 'prepared' || status === 'submitted' || status === 'uncertain')
+              ? 'partial'
+              : 'approved';
+    merged[id] = {
+      ...current,
+      approval,
+      execution,
+      state,
+      createdAt: current.createdAt <= incoming.createdAt ? current.createdAt : incoming.createdAt,
+      updatedAt: current.updatedAt >= incoming.updatedAt ? current.updatedAt : incoming.updatedAt
+    };
+  }
+  return merged;
 }

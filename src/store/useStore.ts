@@ -1,5 +1,5 @@
 import { applicationTargetUrl } from '../lib/selectedSubmission';
-import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeNewest, restoreRecord } from '../lib/workspaceData';
+import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeApplicationBatches, mergeNewest, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
@@ -1017,10 +1017,7 @@ export const useStore = create<Store>()(
             lastScan,
             cvs: withoutSyntheticCv([...cvMap.values()]).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: Object.fromEntries(draftMap),
-            applicationBatches: Object.fromEntries(Object.entries({ ...state.applicationBatches, ...(remote.applicationBatches ?? {}) }).map(([id, incoming]) => {
-              const local = state.applicationBatches[id];
-              return [id, local ? mergeNewest(local, incoming, (entry) => entry.updatedAt ?? '') : incoming];
-            })),
+            applicationBatches: mergeApplicationBatches(state.applicationBatches, remote.applicationBatches ?? {}),
             irrelevantFeedback,
             applicationRules,
             applicationAssetConfig: remote.applicationAssetConfig ?? state.applicationAssetConfig,

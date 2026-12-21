@@ -1,4 +1,4 @@
-import { canonicalize, mergeApplicationDrafts, mergeNewest } from './workspaceData';
+import { canonicalize, mergeApplicationBatches, mergeApplicationDrafts, mergeNewest } from './workspaceData';
 import { letterWinner, withLetterBookkeeping } from './autoDraft';
 import {
   GoogleAuthProvider,
@@ -182,7 +182,7 @@ export function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> |
     lastScan,
     cvs: Object.values(cvs),
     applicationDrafts,
-    applicationBatches: newestByTimestamp(local.applicationBatches ?? {}, remote.applicationBatches ?? {}),
+    applicationBatches: mergeApplicationBatches(local.applicationBatches ?? {}, remote.applicationBatches ?? {}),
     irrelevantFeedback: [...feedback.values()],
     applicationRules: [...ruleMap.values()].sort((a, b) => a.priority - b.priority),
     applicationAssetConfig: remote.applicationAssetConfig ?? local.applicationAssetConfig,
