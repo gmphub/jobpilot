@@ -139,9 +139,11 @@ const previousApplication = {
   timeline: [{ id: 'previous-application', date: '2026-12-07T07:00:00.000Z', label: 'Application sent' }]
 };
 if (findDuplicateApplication(STARTER_JOBS[0], [previousApplication])?.id !== previousApplication.id) throw new Error('Canonical URL duplicate was not detected');
-const uploadId = worldwideDraft.uploads[0]?.id;
-if (!uploadId) throw new Error('Expected an upload entry for the selected CV');
-const confirmedDraft = markUploadUploaded(worldwideDraft, uploadId);
+const uploadTestCv = { ...defaultCv, id: 'cv:upload-test', label: 'upload-test.pdf', fileName: 'upload-test.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', isMaster: true, category: 'lxd' as const, defaultForCategories: ['lxd' as const] };
+const uploadTestDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [uploadTestCv]);
+const uploadId = uploadTestDraft.uploads[0]?.id;
+if (!uploadId) throw new Error('Expected an upload entry for a real PDF CV');
+const confirmedDraft = markUploadUploaded(uploadTestDraft, uploadId);
 if (confirmedDraft.uploads[0]?.status !== 'uploaded') throw new Error('Upload was not marked uploaded');
 if (!confirmedDraft.evidence.some((item) => item.id.startsWith('upload:uploaded:'))) throw new Error('Upload confirmation evidence missing');
 const sentDraft = markSubmissionSent(confirmedDraft);
