@@ -7,7 +7,16 @@ export interface BatchManifestItem {
   jobId: string; employer: string; title: string; sourceUrl: string; employerUrl: string;
   /** True only after the direct employer ATS destination has been verified, not copied from the source listing. */
   employerUrlVerified: boolean;
-  cvAssetId: string; cvSha256: string; tailoredCvSha256?: string; coverLetterSha256: string;
+  cvAssetId: string; cvFileName?: string; cvSha256: string; tailoredCvSha256?: string;
+  coverLetterText?: string; coverLetterSha256: string;
+  postingStatus?: 'active' | 'closed' | 'unknown'; postingFreshness?: 'fresh' | 'stale' | 'unknown';
+  ownerIdentity?: { name: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string };
+  professionalContext?: {
+    summary: string; skills: string[]; tools: string[]; languages: { name: string; level: string }[];
+    experiences: { role: string; organisation: string; period: string; bullets: string[] }[];
+    education: { degree: string; institution: string; period: string }[]; certifications: string[];
+    portfolio: string; linkedin: string; targetRole: string; company: string; jobDescription: string;
+  };
   answers: BatchAnswer[]; answersComplete: boolean; eligibility: BatchEligibilityDecision[]; eligible: boolean; readyForApproval?: boolean; blockers: string[];
 }
 export interface BatchManifest { version: 1; ownerId: string; createdAt: string; items: BatchManifestItem[]; }
@@ -45,6 +54,8 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
     if (item.eligible && (!employerTarget || employerTarget.site === 'wwr')) errors.push(`Application ${item.jobId} does not have a supported direct employer ATS destination.`);
     if (item.eligible && item.sourceUrl.trim() === item.employerUrl.trim() && employerTarget?.site !== 'linkedin') errors.push(`Application ${item.jobId} cannot use its source listing URL as the employer destination.`);
     if (!clean(item.cvAssetId) || !SHA256.test(item.cvSha256) || !SHA256.test(item.coverLetterSha256)) errors.push(`Application ${item.jobId} needs byte-verified CV and cover letter hashes.`);
+    if (item.eligible && (!clean(item.cvFileName ?? '') || !item.coverLetterText?.trim() || !item.ownerIdentity?.name.trim() || !item.ownerIdentity?.email.includes('@') || !item.professionalContext)) errors.push(`Application ${item.jobId} is missing the approved CV filename, cover letter text, owner identity or professional context.`);
+    if (item.eligible && (item.postingStatus !== 'active' || item.postingFreshness !== 'fresh')) errors.push(`Application ${item.jobId} is not a fresh, active posting.`);
     if (item.tailoredCvSha256 && !SHA256.test(item.tailoredCvSha256)) errors.push(`Application ${item.jobId} has an invalid tailored CV hash.`);
     const keys = item.eligibility.map((d) => d.key);
     if (new Set(keys).size !== keys.length) errors.push(`Application ${item.jobId} has duplicate eligibility decisions.`);
@@ -60,10 +71,23 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
   }
   return errors;
 }
+export async function batchManifestItemSha256(item: BatchManifestItem): Promise<string> {
+  if (!globalThis.crypto?.subtle) throw new Error('Secure SHA-256 is unavailable.');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonicalValue(item))));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export async function batchManifestSha256(manifest: BatchManifest): Promise<string> {
   const errors = validateBatchManifest(manifest);
   if (errors.length) throw new Error(errors.join(' '));
   if (!globalThis.crypto?.subtle) throw new Error('Secure SHA-256 is unavailable.');
+  for (const item of manifest.items) {
+    if (item.eligible && item.coverLetterText !== undefined) {
+      const letterDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(item.coverLetterText));
+      const letterHash = Array.from(new Uint8Array(letterDigest), (b) => b.toString(16).padStart(2, '0')).join('');
+      if (letterHash !== item.coverLetterSha256) throw new Error(`Application ${item.jobId} cover-letter bytes do not match the reviewed SHA-256.`);
+    }
+  }
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalBatchManifest(manifest)));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
