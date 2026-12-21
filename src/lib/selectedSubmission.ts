@@ -110,5 +110,8 @@ declare global {
     jobPilotFile?: (id: string) => Promise<string | undefined>;
     jobPilotSend?: (selection: Selection) => Promise<Receipt>;
     jobPilotReceipt?: (id: string) => Promise<Receipt | null>;
+    jobPilotReadBatch?: (id: string) => Promise<{ ownerId: string; batch: import('./batchApproval').StoredApplicationBatch } | null>;
+    jobPilotBuildBatchSelections?: (id: string) => Promise<Selection[]>;
+    jobPilotSendBatch?: (id: string) => Promise<Receipt[]>;
   }
 }
