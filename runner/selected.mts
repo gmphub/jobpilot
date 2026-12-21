@@ -275,8 +275,8 @@ async function applicationFormFrame(page: Page, ats: string): Promise<Frame | un
 }
 
 /**
- * Limits for the app-driven desk bridge. The final submission is always the owner's:
- * there is no environment variable or option that lets the runner click it.
+ * Limits for the app-driven desk bridge. Single-job Apply remains owner-submitted;
+ * the immutable-batch path requires a verified owner/digest authorization object.
  */
 export function bridgeSubmitLimits(): { preparation: number; confirmation: number } {
   return { preparation: 600_000, confirmation: 30_000 };

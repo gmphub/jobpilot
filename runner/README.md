@@ -1,10 +1,10 @@
 # JobPilot application runner (desktop)
 
-The preparation command `pnpm apply` opens an ATS application page in **your own browser profile**, injects
+The one-job preparation command `pnpm apply` opens an ATS application page in **your own browser profile**, injects
 the same autofill program as the JobPilot bookmarklet, attaches the CV you pick, prints a
-filled/missing report and **stops before Submit**. You review the form and submit yourself.
+filled/missing report and **stops before Submit**. Separately, the desktop Runner polls the authenticated workspace for owner-approved immutable batches and executes only their complete, eligible items after re-verifying the owner and SHA-256 manifest.
 
-The runner uses its own persistent Chrome/Edge profile directory, which may contain browser-managed credentials and session cookies. The final Submit is always yours: the runner fills and checks the form, then stops, and no option or environment variable makes it click Submit.
+The runner uses its own persistent Chrome/Edge profile directory, which may contain browser-managed credentials and session cookies. In one-job mode, the final Submit is yours. In batch mode, one explicit owner approval authorizes the exact immutable manifest; the Runner independently verifies the owner, manifest digest, posting snapshot and document hashes before it clicks the final Submit for eligible items only. No unapproved batch can execute.
 
 ## One window: sign in, then run (the default)
 
@@ -58,7 +58,7 @@ the single target: its host and port are used to attach, wait and open a window,
 targets. Context selection picks the context that owns the JobPilot tab rather than assuming the first
 context.
 
-## Apply to one selected job (supervised, the default)
+## Apply to one selected job (supervised compatibility mode)
 
 Double-click `runner/start-runner.cmd` (Windows) or `runner/start-runner.command` (macOS/Linux). **pnpm is no longer required**: each launcher runs the TypeScript entry point with the `tsx` binary from `node_modules`, falls back to `npx --no-install tsx`, and only then to `pnpm run selected`. The same run from a terminal:
 
@@ -105,9 +105,11 @@ Privacy: the scheme handler only launches the local runner in this checkout. It 
 anywhere; the URL never leaves this machine. Uninstalling removes the handler and the scheme is
 unclaimed again.
 
-### No automatic submission
+### Immutable approved-batch execution
 
-The runner never clicks the final Submit button. It fills and checks the form, highlights the button and waits for you; the only submission is your own click in the browser window. There is no environment variable or option that changes this.
+The Batch review page stores the exact owner-approved manifest, its canonical SHA-256 digest and per-job execution receipts in the authenticated workspace. The dedicated Runner polls this workspace and, before each employer interaction, independently verifies the authenticated owner, manifest digest, posting snapshot, current CV bytes, tailored CV approval, cover-letter hash and exact answer/provenance list. It executes only eligible items. A single blocked item does not stop other jobs.
+
+The batch path clicks the final Submit only because the owner has explicitly approved that exact immutable batch. CAPTCHA/security challenges and voice/AI interviews pause the individual item and create an owner notification. A durable per-posting lock is written before the final click; an uncertain outcome is reconciled from the receipt/lock state and is never blindly retried. The owner can explicitly resume eligible items that were blocked before submission after resolving the blocker. Single-job Apply remains supervised and still stops before Submit.
 
 ## Optional: start the runner at login (opt-in, macOS)
 
