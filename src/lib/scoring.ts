@@ -320,6 +320,10 @@ export function availableJobs(
 ): Job[] {
   return jobs.filter((job) => {
     if (job.active === false) return false;
+    // A high keyword score must not turn an unrelated job family into a match.
+    // The title must first fit the owner's explicit target titles or the curated
+    // LXD/Instructional Design title patterns.
+    if (titleMatchScore(job.title, profile.targetTitles).value < 0.6) return false;
     if ((job.score?.total ?? 0) < (options.minScore ?? 0)) return false;
     if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
     if (!isItalyEligibleRemote(job)) {
