@@ -18,6 +18,12 @@ export interface ProfessionalContext {
   jobDescription: string;
 }
 
+export interface AnswerEvidence {
+  question: string;
+  source: 'profile' | 'cv' | 'user-entered' | 'generated';
+  confidence: 'high' | 'medium';
+}
+
 export interface Selection {
   id: string;
   jobId: string;
@@ -35,7 +41,8 @@ export interface Selection {
   linkedin?: string;
   portfolio?: string;
   /** Explicit, owner-approved answers prepared for employer-specific form questions. */
-  formAnswers?: { question: string; answer: string }[];
+  formAnswers?: { question: string; answer: string; source?: AnswerEvidence['source']; confidence?: AnswerEvidence['confidence'] }[];
+  answerEvidence?: AnswerEvidence[];
   /** Role-relevant, evidence-backed context for generic professional narrative questions. */
   professionalContext?: ProfessionalContext;
 }
@@ -49,6 +56,8 @@ export type Receipt = {
   /** 'ready' is progress, not an outcome: the form is filled and waiting for the owner's own final click. */
   result: 'confirmed' | 'uncertain' | 'blocked' | 'ready';
   message: string;
+  /** Provenance for answers filled during this attempt. */
+  answerEvidence?: AnswerEvidence[];
 };
 
 export function applicationTargetUrl(job: Pick<Job, 'id' | 'source' | 'url' | 'title' | 'company' | 'applyUrl' | 'externalId' | 'description'>): string {
