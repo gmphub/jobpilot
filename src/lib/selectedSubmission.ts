@@ -46,6 +46,10 @@ export interface Selection {
   answerEvidence?: AnswerEvidence[];
   /** Role-relevant, evidence-backed context for generic professional narrative questions. */
   professionalContext?: ProfessionalContext;
+  /** Exact cover letter bound into an owner-approved batch manifest. */
+  coverLetter?: string;
+  /** Runner-only authorization; accepted only after the Runner re-verifies the stored manifest and owner. */
+  batchAuthorization?: { batchId: string; manifestSha256: string; itemSha256: string; ownerId: string };
 }
 
 export type Receipt = {
@@ -59,6 +63,9 @@ export type Receipt = {
   message: string;
   /** Provenance for answers filled during this attempt. */
   answerEvidence?: AnswerEvidence[];
+  batchId?: string;
+  batchManifestSha256?: string;
+  batchItemSha256?: string;
 };
 
 export function applicationTargetUrl(job: Pick<Job, 'id' | 'source' | 'url' | 'title' | 'company' | 'applyUrl' | 'externalId' | 'description'>): string {
