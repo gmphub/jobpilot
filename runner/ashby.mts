@@ -1,4 +1,5 @@
 import type { Page, Locator } from 'playwright';
+import { identityValueOrEmpty } from '../src/lib/identity';
 
 export interface AshbyAnswer {
   question: string;
