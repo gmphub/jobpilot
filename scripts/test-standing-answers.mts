@@ -142,7 +142,7 @@ assert.equal(draftReady(salaryless), false, 'a fresh draft is not ready until th
 const approvalRecord = { ...salaryless, answers: salaryless.answers.map((answer) => ({ ...answer, approved: true })) };
 assert.equal(draftReady(approvalRecord), true, 'draftReady holds once the owner approves the profile answers');
 assert.equal(salaryless.answers.every((answer) => !answer.approved), true, 'nothing is pre-approved on the fresh draft');
-assert.equal(selectionBlock(worldwideJob, salaryless, defaultCv, []), undefined, 'Apply is unblocked with zero prompts and zero prior approvals');
+assert.equal(selectionBlock(worldwideJob, salaryless, cvs[0], []), undefined, 'Apply is unblocked with zero prompts and zero prior approvals');
 
 // --- Hard scope blocks survive the standing answer ----------------------------------
 
