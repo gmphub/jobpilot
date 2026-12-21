@@ -300,7 +300,11 @@ try {
   await applyButton.click();
   await desk.waitForFunction(() => (window as any).__jobPilotRunnerLaunches?.length === 1);
   const launches = await desk.evaluate(() => window.__jobPilotRunnerLaunches ?? []);
-  assert.deepEqual(launches, ['jobpilot-runner://apply?job=' + encodeURIComponent(jobId)]);
+  assert.equal(launches.length, 1, 'one trusted click launches exactly once');
+  const launch = new URL(launches[0]);
+  assert.equal(launch.protocol, 'jobpilot-runner:');
+  assert.equal(launch.searchParams.get('job'), jobId, 'the launch URL identifies the exact job');
+  assert.ok(launch.searchParams.get('nonce'), 'the launch URL carries a one-time handoff nonce');
   assert.equal(jobIdFromUrl(launches[0]), jobId, 'the scheme URL decodes to the exact job id');
   assert.equal(new URL(desk.url()).pathname, '/jobpilot/apply/' + encodeURIComponent(jobId), 'the launch hook kept the desk page in place');
 
