@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { applicationTargetUrl, selectionBlock, type Selection } from '../lib/selectedSubmission';
-import { posting } from '../lib/posting';
+import { posting, safeExternalPostingUrl } from '../lib/posting';
 import { attachTailoredEnabled, canTailorPdf, tailoredContentKey, tailoredFileName, toBase64 } from '../lib/tailoredCv';
 import {
   prepareTailoredReview,
@@ -97,9 +97,9 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   }
   function openOriginalListing() {
     try {
-      const source = new URL(job.url);
-      if (source.protocol !== 'https:' || source.username || source.password) throw new Error('unsafe');
-      window.open(source.href, '_blank', 'noopener,noreferrer');
+      const source = safeExternalPostingUrl(job.url);
+      if (!source) throw new Error('unsafe');
+      window.open(source, '_blank', 'noopener,noreferrer');
       toast('Original listing opened. Save the employer’s direct application URL here.');
     } catch {
       toast('The original listing URL is invalid.');
