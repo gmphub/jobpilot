@@ -122,8 +122,10 @@ export function readRunnerHandoff(jobId: string): RunnerHandoff | undefined {
   try {
     const saved = JSON.parse(raw) as Partial<RunnerHandoff>;
     if (saved.jobId !== jobId || typeof saved.nonce !== 'string' || typeof saved.url !== 'string') return undefined;
-    if (!['requested', 'focus-lost-unverified', 'runner-started', 'signin-required', 'acknowledged', 'missing-job', 'error', 'unacknowledged'].includes(saved.state ?? '')) return undefined;
-    return { jobId, url: saved.url, nonce: saved.nonce, state: saved.state, at: saved.at ?? new Date().toISOString(), detail: runnerHandoffDetail(saved.state) };
+    const allowedStates: RunnerHandoffState[] = ['requested', 'focus-lost-unverified', 'runner-started', 'signin-required', 'acknowledged', 'missing-job', 'error', 'unacknowledged'];
+    if (typeof saved.state !== 'string' || !allowedStates.includes(saved.state as RunnerHandoffState)) return undefined;
+    const state = saved.state as RunnerHandoffState;
+    return { jobId, url: saved.url, nonce: saved.nonce, state, at: saved.at ?? new Date().toISOString(), detail: runnerHandoffDetail(state) };
   } catch {
     return undefined;
   }
