@@ -49,7 +49,8 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     verifiableTarget: !!targetPosting,
     cvReady: !!cv?.fileName,
     selectionReason: reason,
-    topLevel: window.top === window.self
+    topLevel: window.top === window.self,
+    attempt: attempt?.status
   });
   // The promise and the Apply action are only truthful when the runner can start; every other
   // state shows its explicit availability reason instead (applied to every card state below).

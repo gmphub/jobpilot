@@ -6,9 +6,11 @@
  * Apply button and no reason anywhere. The card may only promise a run when the runner can
  * start; every other availability state must show its explicit reason instead.
  *
- * Two states of the real ApplicationAssistant are rendered in Chromium:
+ * Three states of the real ApplicationAssistant are rendered in Chromium:
  * - blocked: no active CV plus a pending attempt whose stored message is the promise;
- * - ready: an active CV and a prepared draft.
+ * - pending: an active CV, a prepared draft and a pending attempt: the card renders no button,
+ *   so the availability must not be ready and the promise must stay hidden;
+ * - ready: an active CV and a prepared draft with no attempt.
  * This run verifies by DOM assertions (the agent cannot view images).
  *
  * Run: ./node_modules/.bin/tsx scripts/test-apply-card-availability.mts
@@ -52,13 +54,18 @@ const result = await build({
     const draft={id:'application:'+jobId,jobId,cvAssetId:'cv',state:'approved',decision:{reasons:[],ruleScore:1},
       ats:'generic',uploads:[],answers,checks:[],blockers:[],warnings:[],evidence:[],selectedReason:'Fixture selection.',
       createdAt:'2026-12-21T00:00:00.000Z',updatedAt:'2026-12-21T00:00:00.000Z'};
+    const cv={id:'cv',fileName:'Sample.pdf',label:'Sample.pdf',active:true,defaultForCategories:[],category:'lxd',profile:useStore.getState().profile};
+    const pendingAttempt={id:'attempt-1',url:job.url,status:'pending',message:'${PROMISE} - you review and click Submit yourself.'};
     if(scenario==='blocked'){
       // The confirmed workspace state: no active CV, and an attempt still pending whose stored
       // message is the Apply promise. Nothing may promise a run, and the reason must be shown.
-      useStore.setState({jobs:[job],cvs:[],applicationDrafts:{[draft.id]:{...draft,
-        sendAttempt:{id:'attempt-1',url:job.url,status:'pending',message:'${PROMISE} - you review and click Submit yourself.'}}}});
+      useStore.setState({jobs:[job],cvs:[],applicationDrafts:{[draft.id]:{...draft,sendAttempt:pendingAttempt}}});
+    }else if(scenario==='pending'){
+      // The live workspace state: everything else is ready, but a pending attempt means the
+      // card renders no button - so availability must not be ready and the promise must hide.
+      useStore.setState({jobs:[job],cvs:[cv],applicationDrafts:{[draft.id]:{...draft,
+        state:'ready-for-approval',checks:[{key:'location',required:true,status:'pass'}],sendAttempt:pendingAttempt}}});
     }else{
-      const cv={id:'cv',fileName:'Sample.pdf',label:'Sample.pdf',active:true,defaultForCategories:[],category:'lxd',profile:useStore.getState().profile};
       useStore.setState({jobs:[job],cvs:[cv],applicationDrafts:{[draft.id]:{...draft,
         state:'ready-for-approval',checks:[{key:'location',required:true,status:'pass'}]}}});
     }
@@ -106,7 +113,20 @@ try {
   assert.equal(await section.locator('[data-runner-availability="missing-cv"]').count(), 1, 'the reason is the availability notice');
   await desk.screenshot({ path: join(dir, 'blocked.png'), fullPage: true });
 
-  // 2. Ready: the button and the promise are both offered.
+  // 2. Pending attempt: the card renders no button, so the state is not ready and the promise
+  //    stored on the attempt is hidden behind the explicit pending reason.
+  await desk.evaluate(() => localStorage.clear());
+  await desk.goto(`${home}?case=pending`);
+  await section.waitFor();
+  assert.equal(await section.getAttribute('data-runner-availability'), 'attempt-pending');
+  const pendingText = await section.innerText();
+  assert.match(pendingText, /A run for this application is already pending/, 'the pending reason is shown');
+  assert.ok(!pendingText.includes(PROMISE), 'the promise is not shown while no Apply button exists');
+  assert.equal(await section.locator('button').count(), 0, 'the pending card offers no button');
+  assert.equal(await section.locator('[data-runner-availability="attempt-pending"]').count(), 1, 'the pending reason is the availability notice');
+  await desk.screenshot({ path: join(dir, 'pending.png'), fullPage: true });
+
+  // 3. Ready: the button and the promise are both offered.
   await desk.evaluate(() => localStorage.clear());
   await desk.goto(`${home}?case=ready`);
   await section.waitFor();
@@ -117,7 +137,7 @@ try {
   assert.equal(await send.count(), 1, 'a ready state offers the Apply button');
   assert.ok(await send.isEnabled(), 'the Apply button is enabled when nothing blocks it');
   assert.deepEqual(unexpected, []);
-  console.log('Apply card availability: blocked state shows the reason with no promise or button; ready state shows the promise and the Apply button.');
+  console.log('Apply card availability: blocked and pending states show the reason with no promise or button; ready state shows the promise and the Apply button.');
 } finally {
   await browser.close();
   rmSync(dir, { recursive: true, force: true });

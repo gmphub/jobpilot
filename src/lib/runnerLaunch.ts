@@ -45,7 +45,9 @@ export type RunnerAvailabilityCode =
   | 'unsupported-employer-url'
   | 'missing-cv'
   | 'selection-blocked'
-  | 'unsupported-context';
+  | 'unsupported-context'
+  | 'attempt-pending'
+  | 'submission-uncertain';
 
 export interface RunnerAvailabilityInput {
   /** True when the runner is attached to this page (`window.jobPilotSend` exists). */
@@ -58,6 +60,12 @@ export interface RunnerAvailabilityInput {
   selectionReason?: string;
   /** False inside an iframe or worker-less embedding that must not launch the local scheme. */
   topLevel?: boolean;
+  /**
+   * The stored send attempt for this application. A pending, uncertain or confirmed attempt
+   * means the card renders no new Apply action, so without the connected bridge there is no
+   * launch path to offer.
+   */
+  attempt?: 'pending' | 'blocked' | 'confirmed' | 'uncertain';
 }
 
 export interface RunnerAvailability {
@@ -112,6 +120,35 @@ export function runnerAvailability(input: RunnerAvailabilityInput): RunnerAvaila
       available: false,
       action: 'blocked',
       detail: 'The runner can only launch from the top-level JobPilot tab.'
+    };
+  }
+  // Without the connected bridge, the OS scheme is the launch path - and the card can only offer
+  // it as a button while no attempt is pending or awaiting a decision. A card that renders no
+  // button must not report ready (and must not show the Apply promise).
+  if (!input.connected && input.attempt === 'pending') {
+    return {
+      code: 'attempt-pending',
+      available: false,
+      action: 'blocked',
+      detail:
+        'A run for this application is already pending and the runner is not connected in this window. Wait for its receipt before starting another.'
+    };
+  }
+  if (!input.connected && input.attempt === 'uncertain') {
+    return {
+      code: 'submission-uncertain',
+      available: false,
+      action: 'blocked',
+      detail:
+        'The last submission is uncertain. Check the employer site or your email before anything else; JobPilot will not retry it automatically.'
+    };
+  }
+  if (!input.connected && input.attempt === 'confirmed') {
+    return {
+      code: 'selection-blocked',
+      available: false,
+      action: 'blocked',
+      detail: 'This application is already confirmed. Review the outcome in the Pipeline.'
     };
   }
   return input.connected

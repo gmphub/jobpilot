@@ -37,6 +37,22 @@ assert.equal(
 assert.equal(runnerAvailability({ ...ready, topLevel: false }).code, 'unsupported-context');
 assert.equal(runnerAvailability({ ...ready, topLevel: false }).available, false);
 
+// A stored pending attempt renders no new Apply action. Without the connected bridge there is
+// no launch button to offer, so the state is non-ready with the pending reason - never the promise.
+const pending = runnerAvailability({ ...ready, attempt: 'pending' });
+assert.deepEqual(pending, {
+  code: 'attempt-pending',
+  available: false,
+  action: 'blocked',
+  detail:
+    'A run for this application is already pending and the runner is not connected in this window. Wait for its receipt before starting another.'
+});
+assert.equal(runnerAvailability({ ...ready, attempt: 'uncertain' }).code, 'submission-uncertain');
+assert.equal(runnerAvailability({ ...ready, attempt: 'confirmed' }).code, 'selection-blocked');
+assert.equal(runnerAvailability({ ...ready, attempt: 'blocked' }).code, 'ready');
+// The connected bridge is itself a launch path: the runner can still work the pending attempt.
+assert.equal(runnerAvailability({ ...ready, attempt: 'pending', connected: true }).code, 'ready');
+
 // The Apply card may only promise a run when the runner can start; every other state
 // contributes its explicit reason instead of the promise.
 assert.deepEqual(applyCardOffer(runnerAvailability(ready)), { ready: true, showPromise: true });
@@ -45,7 +61,9 @@ for (const blocked of [
   runnerAvailability({ ...ready, verifiableTarget: false }),
   runnerAvailability({ ...ready, cvReady: false }),
   runnerAvailability({ ...ready, selectionReason: 'Check the Pipeline for an existing application.' }),
-  runnerAvailability({ ...ready, topLevel: false })
+  runnerAvailability({ ...ready, topLevel: false }),
+  pending,
+  runnerAvailability({ ...ready, attempt: 'uncertain' })
 ]) {
   assert.deepEqual(applyCardOffer(blocked), { ready: false, showPromise: false, notice: blocked.detail });
   assert.equal(blocked.available, false);
