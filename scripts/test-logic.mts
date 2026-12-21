@@ -282,6 +282,10 @@ assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback')
   'Feed uses the same canonical available-role selector');
 assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
   'navigation badge uses the canonical available-role selector');
+assert.ok(dashboardSource.includes('useWorkspaceHydration(false)') && dashboardSource.includes('workspaceReady ? open.length :'),
+  'Dashboard waits for the signed-in workspace before displaying role counts');
+assert.ok(feedSource.includes('useWorkspaceHydration(false)') && feedSource.includes('Restoring your synced workspace'),
+  'Feed waits for the signed-in workspace before displaying role counts');
 assert.ok(feedSource.includes('useState(settings.minScore)'),
   'Feed uses the owner preference after legacy default migration');
 assert.equal(normalizeLegacyMinimumScore({ minScore: 40 }).minScore, 0,
