@@ -114,5 +114,6 @@ declare global {
     jobPilotRecordBatchReceipt?: (receipt: Receipt) => void;
     jobPilotPersistBatchState?: (batchId: string, state: import('./batchApproval').StoredApplicationBatch['state']) => void;
     jobPilotVerifyBatchItem?: (batchId: string, jobId: string, digest: string, selectionId: string) => Promise<boolean>;
+    jobPilotBatchLive?: (batchId: string, jobId: string, digest: string) => boolean;
   }
 }

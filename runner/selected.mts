@@ -1104,9 +1104,7 @@ async function runApprovedBatches(desk: Page, directory: string) {
             const page = await desk.context().newPage();
             const receipt = await submitSelected(
               page, prepared.selection, directory, async () => desk.evaluate(async ({ batchId, jobId, digest }) => {
-                const batches = await window.jobPilotBatchSnapshot?.() ?? [];
-                const live = batches.find(entry => entry.id === batchId);
-                return !!live && live.manifestSha256 === digest && live.manifest.items.some(entry => entry.jobId === jobId && entry.eligible);
+                return window.jobPilotBatchLive?.(batchId, jobId, digest) ?? false;
               }, { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256 }),
               { ...bridgeSubmitLimits(), humanWait: 30_000 },
               async () => prepared.fileBase64,
