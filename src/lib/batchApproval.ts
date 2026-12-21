@@ -83,3 +83,31 @@ export async function eligibleApprovedItems(manifest: BatchManifest, approval: B
     !!posting(item.employerUrl) && posting(item.employerUrl)?.site !== 'wwr' &&
     HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256));
 }
+
+export type BatchExecutionStatus = 'queued' | 'running' | 'blocked' | 'submitted' | 'confirmed' | 'uncertain';
+export interface BatchExecutionItem {
+  jobId: string;
+  status: BatchExecutionStatus;
+  updatedAt: string;
+  receiptId?: string;
+  receiptMessage?: string;
+  blocker?: string;
+}
+export interface StoredApplicationBatch {
+  id: string;
+  manifest: BatchManifest;
+  manifestSha256: string;
+  approval?: BatchApproval;
+  state: 'draft' | 'approved' | 'running' | 'completed' | 'partial' | 'blocked';
+  execution: Record<string, BatchExecutionItem>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A stored approval is usable only for its exact immutable manifest and owner. */
+export function storedBatchApprovalMatches(batch: StoredApplicationBatch, ownerId: string): boolean {
+  return !!batch.approval &&
+    batch.approval.ownerId === ownerId &&
+    batch.manifest.ownerId === ownerId &&
+    batch.approval.manifestSha256 === batch.manifestSha256;
+}
