@@ -56,15 +56,15 @@ export function scoreField(meta: {
   type?: string;
 }, kind: FieldKind): number {
   const hay = [meta.name, meta.id, meta.testid, meta.placeholder, meta.label].filter(Boolean).join(' ').toLowerCase().replace(/[-_]/g, ' ');
-  const label = (meta.label ?? meta.placeholder ?? '').replace(/[*✱]/g, '').replace(/\\s+/g, ' ').trim().toLowerCase();
+  const label = (meta.label ?? meta.placeholder ?? '').replace(/[*✱]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
   const identifier = [meta.name, meta.id, meta.testid].filter(Boolean).join(' ').toLowerCase().replace(/[-_]/g, ' ').trim();
   const patterns: Record<FieldKind, RegExp[]> = {
     name: [/full.?name/, /legal.?name/, /first.?last/, /^name$/, /your.?name/, /candidate.?name/, /applicant.?name/],
     firstName: [/first.?name/, /given.?name/],
     lastName: [/last.?name/, /family.?name/, /surname/],
-    email: [/\\be ?mail\\b/, /email address/],
-    phone: [/\\bphone\\b/, /mobile/, /\\btel\\b/],
-    location: [/location/, /\\bcity\\b/, /where.*based/, /current.*location/],
+    email: [/\be ?mail\b/, /email address/],
+    phone: [/\bphone\b/, /mobile/, /\btel\b/],
+    location: [/location/, /\bcity\b/, /where.*based/, /current.*location/],
     linkedin: [/linkedin/],
     portfolio: [/portfolio/, /website/, /github/]
   };
