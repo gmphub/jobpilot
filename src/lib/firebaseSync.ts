@@ -93,6 +93,7 @@ function validateRemoteState(data: unknown): Partial<AppState> | undefined {
   if (Number(state.version) === 1) state.version = BACKUP_PAYLOAD_VERSION;
   if (state.jobs !== undefined && !Array.isArray(state.jobs)) return undefined;
   if (state.irrelevantFeedback !== undefined && !Array.isArray(state.irrelevantFeedback)) return undefined;
+  if (state.applicationBatches !== undefined && (!state.applicationBatches || typeof state.applicationBatches !== 'object' || Array.isArray(state.applicationBatches))) return undefined;
   const remote = state as Partial<AppState>;
   if (Array.isArray(remote.cvs)) {
     // Keep storageUrl (small) but strip localDataUrl (large) to stay under 1 MiB doc limit
@@ -181,6 +182,7 @@ export function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> |
     lastScan,
     cvs: Object.values(cvs),
     applicationDrafts,
+    applicationBatches: newestByTimestamp(local.applicationBatches ?? {}, remote.applicationBatches ?? {}),
     irrelevantFeedback: [...feedback.values()],
     applicationRules: [...ruleMap.values()].sort((a, b) => a.priority - b.priority),
     applicationAssetConfig: remote.applicationAssetConfig ?? local.applicationAssetConfig,
