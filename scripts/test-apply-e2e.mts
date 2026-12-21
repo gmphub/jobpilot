@@ -23,11 +23,11 @@ const draftId = 'application:' + jobId;
 const feedUrl = origin + '/jobpilot/feed';
 const employerUrl = 'https://jobs.lever.co/fixturelabs/abc123/apply';
 const submitEndpoint = 'https://jobs.lever.co/e2e-submit';
-const expectedEmail = 'person@fixture.invalid';
+const expectedEmail = 'person@fixturelabs.org';
 const expectedName = 'Test Person';
 const expectedLocation = 'Sennori, Italy';
 const expectedLinkedIn = 'https://linkedin.com/in/fixture';
-const expectedPortfolio = 'https://example.org/portfolio';
+const expectedPortfolio = 'https://fixturelabs.org/portfolio';
 // Tailored PDF name computed by src/lib/tailoredCv.ts for this CV profile, category and company.
 // The owner approves this exact PDF before the runner handoff, and the reload below must keep
 // that approval: an approval is bound to the file's SHA-256, not to a promise.
