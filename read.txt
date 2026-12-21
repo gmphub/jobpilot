@@ -177,8 +177,10 @@ Integrated:
 
 Current open integration work:
 - #331 remains P0: the reviewable batch manifest UI, authenticated persistent approval, approval invalidation, post-approval batch runner orchestration, per-application receipts/reconciliation, and owner notifications still need implementation and end-to-end verification.
-- #336 contains #334 plus the scheduled-automation mirror of hardened relevance and remote-scope rules. It is being reconciled with current main and must pass full CI before merge.
-- #337 adds a bounded Runner tab-start regression test. The current main Runner already contains the timeout implementation; its test is being reconciled and verified.
+- #336 merged (includes #334): hardened title-family relevance, Italy/Europe remote-scope eligibility, persisted exclusion sanitisation, preservation of pipeline jobs, and matching scheduled-automation mirror. Full Quality gates and browser smoke passed.
+- #334 closed as superseded by #336.
+- #337 is now a focused regression-test PR for bounded Runner tab creation; the timeout implementation is already in main. Its latest CI is still running.
+- #343 is a follow-up safety fix ensuring an eligible manifest item cannot contain an unconfirmed optional eligibility, demographic, or consent decision; it is awaiting CI.
 - No job applications have been submitted by these changes.
 - No CAPTCHA or anti-bot challenge has been bypassed.
 - Production Pages deployment after #341 succeeded; the matching main Quality gates run was still in progress at the time of this update. Check GitHub Actions before claiming the latest main fully green.
@@ -209,7 +211,8 @@ The checked-in GitHub Actions workflow is authoritative for the complete quality
 
 17. CURRENT VERIFICATION SNAPSHOT — 2026-12-21
 
-- Main after #341: `cec233230630e44c120f49e052d0b73dc6b6c720`.
-- #340 Quality gates and Pages deployment passed. #339 Quality gates passed before merge; Pages deployment after #339/#341 was successful. The latest main Quality gates run must be checked before release sign-off.
-- #336 relevance/remote-scope integration and #337 Runner timeout regression test are still in CI/reconciliation; do not merge until their current heads pass.
+- Main after #336: `11e0d8c0f02bd3412da8f615f8aca958e1a4d969`.
+- #340, #339, #341 and #336 have passed their PR Quality gates; Pages deployment after #341 succeeded. The latest main Quality gates and Pages deployment after #336 must be checked before release sign-off.
+- #337 Runner timeout regression test and #343 batch-validation safety fix are still in CI; do not merge until their current heads pass.
+- #342 is the documentation PR carrying this update; merge only after its checks pass.
 - GitHub Project 4 status synchronization remains pending because the connected GitHub tools available in this session expose repository/PR/issue operations but no Project board write operation. Do not claim Project 4 was updated.
