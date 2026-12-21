@@ -15,7 +15,8 @@ const NAV = [
   { num: '05', label: 'Cover letters', path: '/cover-letter' },
   { num: '06', label: 'Interview desk', path: '/interview' },
   { num: '07', label: 'Automation', path: '/automation' },
-  { num: '08', label: 'Settings', path: '/settings' }
+  { num: '08', label: 'Settings', path: '/settings' },
+  { num: '09', label: 'Batch review', path: '/batch' }
 ];
 
 const TITLES: Record<string, string> = {
@@ -26,7 +27,8 @@ const TITLES: Record<string, string> = {
   '/cover-letter': 'Cover letters',
   '/interview': 'Interview desk',
   '/automation': 'Automation',
-  '/settings': 'Settings'
+  '/settings': 'Settings',
+  '/batch': 'Batch review'
 };
 
 export function Layout() {
