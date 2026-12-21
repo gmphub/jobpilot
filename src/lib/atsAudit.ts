@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { COMPETENCY_TAXONOMY } from './constants';
 import { normalize } from './text';
 
