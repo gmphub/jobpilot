@@ -5,6 +5,8 @@ export interface RunnerFields {
   name: string;
   firstName: string;
   lastName: string;
+  preferredFirstName: string;
+  country: string;
   email: string;
   phone: string;
   location: string;
@@ -32,6 +34,8 @@ export function fieldsFromProfile(
     name,
     firstName: clean(overrides.firstName ?? (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0] ?? '')),
     lastName: clean(overrides.lastName ?? (parts.length > 1 ? parts[parts.length - 1] : '')),
+    preferredFirstName: clean(overrides.preferredFirstName ?? overrides.firstName ?? (parts[0] ?? '')),
+    country: clean(overrides.country ?? selectDefaultsFromProfile(profile).country),
     email: clean(overrides.email ?? profile.email),
     phone: clean(overrides.phone ?? profile.phone),
     location: clean(overrides.location ?? profile.location),
