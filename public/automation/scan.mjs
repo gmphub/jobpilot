@@ -121,6 +121,42 @@ const REMOTE_WORLDWIDE_SIGNALS = [
   'global remote'
 ];
 
+// "Fully remote" / "distributed team" say remote, not worldwide-eligible: when the
+// location names a non-European country they must not upgrade it to worldwide
+// (mirrors GENERIC_WORLDWIDE_SIGNALS in src/lib/scoring.ts).
+const REMOTE_GENERIC_WORLDWIDE_SIGNALS = new Set([
+  'fully remote',
+  'fully-remote',
+  'remote first',
+  'remote-first',
+  'distributed team',
+  'distributed workforce',
+  'global team',
+  'international team'
+]);
+const REMOTE_STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !REMOTE_GENERIC_WORLDWIDE_SIGNALS.has(signal));
+const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
+const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
+
+// A remote posting located in a non-European country is not reachable from Italy.
+// European countries are deliberately absent: the product treats Europe as reachable.
+const NON_EUROPE_COUNTRIES = [
+  'united states', 'usa', 'u\\.s\\.a?\\.?', 'canada', 'india', 'australia', 'united kingdom', 'uk',
+  'new zealand', 'singapore', 'japan', 'south korea', 'korea', 'china', 'hong kong', 'taiwan',
+  'philippines', 'indonesia', 'malaysia', 'thailand', 'vietnam', 'pakistan', 'bangladesh',
+  'brazil', 'mexico', 'argentina', 'chile', 'colombia', 'peru', 'uruguay',
+  'israel', 'south africa', 'kenya', 'nigeria', 'egypt', 'united arab emirates', 'uae', 'saudi arabia', 'qatar'
+];
+const NON_EUROPE_COUNTRY_LOCATION = new RegExp(`\\b(${NON_EUROPE_COUNTRIES.join('|')})\\b`, 'i');
+// A bare "US" location is a country lock, but the abbreviation must not match
+// city names ("Columbus") or "US time zones".
+const US_ABBREVIATION_LOCATION = /(^|[\s,(-])u\.?s\.?(?!\s+time)($|[\s,)-])/i;
+const hasNonEuropeLocation = (location) => {
+  const value = normalize(location);
+  return NON_EUROPE_COUNTRY_LOCATION.test(value) || US_ABBREVIATION_LOCATION.test(value);
+};
+
 const REMOTE_RESTRICTION_SIGNALS = [
   { pattern: 'us only', scope: 'country', label: 'US only' },
   { pattern: 'usa only', scope: 'country', label: 'USA only' },
@@ -157,8 +193,13 @@ const REMOTE_RESTRICTION_SIGNALS = [
   { pattern: 'hybrid', scope: 'onsite', label: 'Hybrid' },
   { pattern: 'on-site', scope: 'onsite', label: 'On-site' },
   { pattern: 'onsite', scope: 'onsite', label: 'Onsite' },
+  { pattern: 'on site', scope: 'onsite', label: 'On site' },
   { pattern: 'in office', scope: 'onsite', label: 'In office' },
-  { pattern: 'in-person', scope: 'onsite', label: 'In person' }
+  { pattern: 'in the office', scope: 'onsite', label: 'In the office' },
+  { pattern: 'office-based', scope: 'onsite', label: 'Office-based' },
+  { pattern: 'office based', scope: 'onsite', label: 'Office based' },
+  { pattern: 'in-person', scope: 'onsite', label: 'In person' },
+  { pattern: 'in person', scope: 'onsite', label: 'In person' }
 ];
 
 const strip = (html = '') =>
@@ -183,42 +224,93 @@ const norm = (value = '') =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-const relevant = (title = '') => {
-  const t = norm(title);
-  return /(instructional|learning|curriculum|education|e-?learning|training|course|enablement|l&d|l and d)/.test(t) && /(design|developer|architect|experience|content|program|partner|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|enablement)/.test(t);
+// Mirrors RELEVANCE_TITLE_EXCLUSIONS / RELEVANCE_CORE_TITLE_PATTERNS in
+// src/lib/constants.ts and isRelevantTitle() in src/lib/sources.ts.
+const RELEVANCE_TITLE_EXCLUSIONS = [
+  'sales',
+  'account executive',
+  'nurse',
+  'nursing',
+  'clinical',
+  'warehouse',
+  'driver',
+  'golf',
+  'ai training',
+  'ai trainer',
+  'data annotation',
+  'model evaluation',
+  'model training'
+];
+
+const RELEVANCE_CORE_TITLE_PATTERNS = [
+  'instructional design',
+  'learning experience',
+  'learning designer',
+  'learning design',
+  'curriculum design',
+  'e-learning',
+  'elearning',
+  'learning architect',
+  'learning content',
+  'learning solutions',
+  'training design'
+];
+
+const hasCoreLearningTitle = (title) => RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(title, pattern));
+
+/** A title from a clearly unrelated family; learning words elsewhere must not rescue it. */
+const hasOffFamilyTitle = (title) => {
+  const t = normalize(title);
+  if (hasCoreLearningTitle(t)) return false;
+  if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
+  // "Enablement" is a learning term only next to learning/education wording;
+  // alone it is sales, partner or revenue enablement.
+  return includesPhrase(t, 'enablement') && !/(learning|education|curriculum|instructional|training)/.test(t);
+};
+
+export const relevant = (title = '') => {
+  const t = normalize(title);
+  if (hasOffFamilyTitle(t)) return false;
+  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d)/.test(t);
+  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer)/.test(t);
+  return learningFamily && roleFamily;
 };
 
 // Mirrors detectRemoteScope() in src/lib/scoring.ts (same order, same regex
 // rules) so scan.mjs classifies scope exactly like the app.
-function detectScope(text, location = '') {
+export function detectScope(text, location = '') {
   const haystack = normalize(`${location}\n${text}`);
-  const restriction = REMOTE_RESTRICTION_SIGNALS.find((signal) => {
+  const restrictions = REMOTE_RESTRICTION_SIGNALS.filter((signal) => {
     const pattern = normalize(signal.pattern);
     return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
   });
+  // Harder constraints win: a hybrid/on-site role stays on-site even when the
+  // same posting also names a region that happens to cover Europe.
+  const restriction = restrictions.find((signal) => signal.scope === 'onsite') ?? restrictions.find((signal) => signal.scope === 'country') ?? restrictions[0];
   if (restriction) return { scope: restriction.scope, evidence: restriction.label };
 
-  const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
-  if (worldwide) return { scope: 'worldwide', evidence: worldwide };
+  const strongWorldwide = REMOTE_STRONG_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+  if (strongWorldwide) return { scope: 'worldwide', evidence: strongWorldwide };
 
   if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {
     return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
   }
 
-  // Located outside Europe with no worldwide/Europe wording: country-limited, even for a bare "USA".
-  if (
-    !/\b(europe|european|emea|eu)\b/.test(haystack) &&
-    !/\b(worldwide|global|international)\b/.test(haystack) &&
-    /\b(usa|u\.s\.a?\.?|united states|canada|india|australia|united kingdom|uk)\b/.test(location.toLowerCase())
-  ) {
+  // A non-European location is a country lock unless the posting explicitly
+  // says worldwide or Europe. This runs before the generic "fully remote" /
+  // "distributed team" wording, which is not an eligibility promise.
+  if (!EUROPE_HINT.test(haystack) && !STRONG_WORLDWIDE_HINT.test(haystack) && hasNonEuropeLocation(location)) {
     return { scope: 'country', evidence: `Location outside Europe: ${location}.` };
   }
+
+  const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+  if (worldwide) return { scope: 'worldwide', evidence: worldwide };
 
   if (/\bremote\b/.test(haystack)) {
     return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
   }
 
-  if (/\b(hybrid|on-?site|in office)\b/.test(haystack)) {
+  if (ONSITE_HINT.test(haystack)) {
     return { scope: 'onsite', evidence: 'Location-bound role.' };
   }
 

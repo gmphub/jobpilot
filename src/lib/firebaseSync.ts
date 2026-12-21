@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import { firebaseAuth, firebaseDb } from './firebase';
 import { BACKUP_PAYLOAD_VERSION, buildBackupPayload, leanJobsForSync } from './backup';
+import { sanitizeRelevanceFeedback } from './scoring';
 import { defaultProfile, jobChangedAt, useStore } from '../store/useStore';
 import type { AppState, Job, RelevanceFeedback } from '../types';
 
@@ -153,7 +154,7 @@ function newestByTimestamp<T extends { updatedAt?: string }>(local: Record<strin
 export function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> | undefined): SyncPayload {
   if (!remote) return local;
   const feedback = new Map<string, RelevanceFeedback>();
-  for (const item of [...(local.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])]) feedback.set(`${item.jobId}|${item.createdAt}`, item);
+  for (const item of sanitizeRelevanceFeedback([...(local.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])])) feedback.set(`${item.jobId}|${item.createdAt}`, item);
   const profile = remote.profile ? mergeNewest(local.profile, remote.profile, (entry) => entry.updatedAt ?? '') : local.profile;
   const lastScan = mergeNewest(local.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
   const deletedJobs = new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])]);

@@ -32,6 +32,20 @@ assert.equal(n.eligibleForDigest(li('Remote, United States only')), false);
 assert.equal(n.eligibleForDigest(job('w', 80, { remoteScope: 'worldwide', location: 'Anywhere', description: 'Fully remote.', remoteEvidence: '' })), true);
 assert.equal(n.eligibleForDigest(job('c', 80, { remoteScope: 'country', location: 'Germany', description: 'x', remoteEvidence: '' })), false);
 
+// --- country-lock and on-site mirror of the hardened app rules --------------
+const lock = (over: Record<string, unknown>) => job('lock', 80, { remoteScope: 'unknown', location: 'Remote', description: 'Remote role.', remoteEvidence: '', ...over });
+assert.equal(n.eligibleForDigest(lock({ location: 'São Paulo, Brazil' })), false, 'non-European location is country-limited');
+assert.equal(n.eligibleForDigest(lock({ location: 'US' })), false, 'a bare US location counts');
+assert.equal(n.eligibleForDigest(lock({ location: 'Columbus, Ohio' })), true, 'a city containing "us" is not a US abbreviation');
+assert.equal(n.eligibleForDigest(lock({ description: 'You are US-based.' })), false, '"US-based" is a country lock');
+assert.equal(n.eligibleForDigest(lock({ description: 'Must be authorized to work in Canada.' })), false);
+assert.equal(n.eligibleForDigest(lock({ description: 'Remote within the United States.' })), false);
+assert.equal(n.eligibleForDigest(lock({ title: 'Learning Designer (Remote - Canada)' })), false, 'country lock in the title');
+assert.equal(n.eligibleForDigest(lock({ description: 'Hybrid role, remote across Europe.' })), false, 'on-site evidence vetoes a region');
+assert.equal(n.eligibleForDigest(lock({ description: 'Office based in Milan.' })), false);
+assert.equal(n.eligibleForDigest(lock({ location: 'Remote, Europe' })), true, 'Europe stays eligible');
+assert.equal(n.eligibleForDigest(lock({ location: 'Worldwide' })), true);
+
 const asApp = (j: any) => ({ remoteScope: 'unknown', location: '', description: '', remoteEvidence: '', ...j });
 // Inline fixtures only: a live-feed dependency once reddened CI whenever the feed briefly
 // contained no LinkedIn entries (e.g. during a token-expiry week).
