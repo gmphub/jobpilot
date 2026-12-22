@@ -114,6 +114,35 @@ try {
   assert.ok(report.filled.length >= 7, 'identity and approved answers should be filled');
   assert.notEqual(await page.locator('form').getAttribute('data-submitted'), 'true');
 
+  // Ashby may embed the live form in an iframe. The runner must fill the selected frame,
+  // and support ARIA textbox/contenteditable controls without touching the parent page.
+  await page.setContent('<iframe title="Ashby application" srcdoc="<label>Email address<input type=email></label><div role=textbox aria-label=\'Why are you interested in this role?\' contenteditable=true></div>"></iframe>');
+  const ashbyFrame = page.frames().find((frame) => frame !== page.mainFrame());
+  assert.ok(ashbyFrame, 'Ashby iframe fixture exists');
+  const frameReport = await fillAshbyForm(
+    ashbyFrame!,
+    { name: 'Frame Person', email: 'frame@fixture.test' },
+    [],
+    undefined,
+    {
+      summary: 'Learning experience designer focused on digital learning and curriculum.',
+      skills: ['Instructional design', 'Curriculum development'],
+      tools: ['Moodle'],
+      languages: [{ name: 'Italian', level: 'Native' }],
+      experiences: [{ role: 'Learning Designer', organisation: 'Independent', period: '2020–2026', bullets: ['Designed digital learning pathways.'] }],
+      education: [],
+      certifications: [],
+      portfolio: '',
+      linkedin: '',
+      targetRole: 'Learning Experience Designer',
+      company: 'Example Employer',
+      jobDescription: 'Design learning.'
+    }
+  );
+  assert.equal(await ashbyFrame!.locator('input[type=email]').inputValue(), 'frame@fixture.test');
+  assert.ok((await ashbyFrame!.locator('[role=textbox]').textContent()).includes('Learning Experience Designer'));
+  assert.equal(frameReport.answerEvidence.length, 1);
+
   // A second fixture proves existing user-entered values and attachments are never overwritten.
   await page.setContent(`
     <form>
