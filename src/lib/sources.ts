@@ -321,7 +321,7 @@ async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]>
       : /europe|european|emea|\beu\b/i.test(restrictionText)
         ? 'region'
         : /italy|\bit\b/i.test(restrictionText)
-          ? 'unknown'
+          ? 'region'
           : 'country';
     const remoteEvidence = restrictions.length
       ? `Himalayas location restriction: ${location}.`
