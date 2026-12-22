@@ -316,22 +316,26 @@ async function fetchRelay<T>(path: string, terms: string[], proxyUrl = ''): Prom
   return getJson<T>(`${resolveRelayBase(proxyUrl)}/api/relay/${path}?${query}`);
 }
 
+export function classifyHimalayasRestrictions(restrictions: string[]): { scope: RemoteScope; evidence: string } {
+  const values = restrictions.filter(Boolean);
+  if (!values.length || values.some((value) => /worldwide|anywhere|global/i.test(value))) {
+    return { scope: 'worldwide', evidence: 'Himalayas lists the role without a country restriction; worldwide applicants are eligible.' };
+  }
+  const location = values.join(', ');
+  if (/(europe|european|emea|\beu\b|italy|italia|\bit\b)/i.test(location)) {
+    return { scope: 'region', evidence: 'Himalayas eligible candidate locations include Europe/Italy: ' + location + '.' };
+  }
+  return { scope: 'country', evidence: 'Himalayas requires candidates to be located in: ' + location + '.' };
+}
+
 async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]> {
   const data = await fetchRelay<{ jobs: HimalayasRelayJob[] }>('himalayas', terms, proxyUrl);
   return (data.jobs ?? []).flatMap((item, index) => {
     const restrictions = (item.locationRestrictions ?? []).filter(Boolean);
     const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
-    const restrictionText = restrictions.join(' ');
-    const remoteScope: RemoteScope = !restrictions.length || /worldwide|anywhere|global/i.test(restrictionText)
-      ? 'worldwide'
-      : /europe|european|emea|\beu\b/i.test(restrictionText)
-        ? 'region'
-        : /italy|\bit\b/i.test(restrictionText)
-          ? 'region'
-          : 'country';
-    const remoteEvidence = restrictions.length
-      ? `Himalayas location restriction: ${location}.`
-      : 'Himalayas lists the role without a country restriction.';
+    const geo = classifyHimalayasRestrictions(restrictions);
+    const remoteScope = geo.scope;
+    const remoteEvidence = geo.evidence;
     const url = item.applicationLink || item.guid;
     if (!item.title || !item.description || !url) return [];
     return [makeJob({
