@@ -37,6 +37,7 @@ export function Feed() {
   const lastScan = useStore((state) => state.lastScan);
   const upsertJobs = useStore((state) => state.upsertJobs);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
+  const markJobApplied = useStore((state) => state.markJobApplied);
   const settings = useStore((state) => state.settings);
   const { run, busy } = useScan();
   const workspaceGate = useWorkspaceHydration(false);
@@ -263,6 +264,7 @@ export function Feed() {
                       active={active?.id === job.id}
                       position={index + 1}
                       onNotRelevant={handleNotRelevant}
+                      onApplied={markJobApplied}
                       selectable
                       selected={selected.has(job.id)}
                       onToggleSelect={() => toggleSelect(job.id)}
