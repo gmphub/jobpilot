@@ -429,7 +429,9 @@ const TARGET_TITLE_PATTERNS = [
   'learning content designer',
   'educational designer',
   'training designer',
-  'learning solutions designer'
+  'learning solutions designer',
+  'ux designer', 'ux/ui designer', 'ui designer', 'product designer', 'product design',
+  'ux researcher', 'user experience researcher', 'interaction designer', 'content designer', 'service designer'
 ];
 
 const TITLE_NEGATIVE_PATTERNS = [
