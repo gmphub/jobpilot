@@ -8,6 +8,7 @@ import { downloadJson } from '../lib/export';
 import { buildAutofillBookmarklet } from '../lib/bookmarklet';
 import { toast } from '../components/Toast';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
+import { DEFAULT_SOURCE_RELAY_URL } from '../lib/sources';
 import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
 
 export function Settings() {
@@ -254,7 +255,7 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
                 id="relay-url"
                 className="input"
                 type="url"
-                placeholder="https://jobpilot-relay.<subdomain>.workers.dev"
+                placeholder={DEFAULT_SOURCE_RELAY_URL}
                 value={settings.proxyUrl}
                 onChange={(event) => updateSettings({ proxyUrl: event.target.value.trim() })}
                 aria-label="Source relay URL"
@@ -262,7 +263,7 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
               />
               <p className="hint mt-8">
                 These sources are blocked by CORS for direct browser calls, so scans fetch them through the relay.
-                Leave blank to skip them. The value syncs to every signed-in browser via your Firebase workspace.
+                The built-in JobPilot relay is used automatically when this field is blank. Enter a different relay URL only to override it. The override syncs to every signed-in browser via your Firebase workspace.
               </p>
             </div>
             <div className="stack-sm">
