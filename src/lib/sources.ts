@@ -322,7 +322,7 @@ export function classifyHimalayasRestrictions(restrictions: string[]): { scope: 
     return { scope: 'worldwide', evidence: 'Himalayas lists the role without a country restriction; worldwide applicants are eligible.' };
   }
   const location = values.join(', ');
-  if (/(europe|european|emea|\beu\b|italy|italia|\bit\b)/i.test(location)) {
+  if (/(europe|european|emea|\beu\b|\bitaly\b|\bitalia\b|\bit\b)/i.test(location)) {
     return { scope: 'region', evidence: 'Himalayas eligible candidate locations include Europe/Italy: ' + location + '.' };
   }
   return { scope: 'country', evidence: 'Himalayas requires candidates to be located in: ' + location + '.' };
