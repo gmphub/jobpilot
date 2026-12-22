@@ -315,8 +315,9 @@ export function Feed() {
         onSave={(job) => {
           upsertJobs([job]);
           setImportOpen(false);
-          toast('Job imported and scored');
-          navigate(`/jobs/${encodeURIComponent(job.id)}`);
+          setActiveId(job.id);
+          setSelected(new Set());
+          toast('Job imported and selected in the feed');
         }}
       />
     </div>
