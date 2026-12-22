@@ -121,7 +121,7 @@ try {
   assert.ok(ashbyFrame, 'Ashby iframe fixture exists');
   const frameReport = await fillAshbyForm(
     ashbyFrame!,
-    { name: 'Frame Person', email: 'frame@fixture.test' },
+    { name: 'Frame Person', email: 'frame@fixturelabs.org' },
     [],
     undefined,
     {
@@ -139,7 +139,7 @@ try {
       jobDescription: 'Design learning.'
     }
   );
-  assert.equal(await ashbyFrame!.locator('input[type=email]').inputValue(), 'frame@fixture.test');
+  assert.equal(await ashbyFrame!.locator('input[type=email]').inputValue(), 'frame@fixturelabs.org');
   assert.ok((await ashbyFrame!.locator('[role=textbox]').textContent()).includes('Learning Experience Designer'));
   assert.equal(frameReport.answerEvidence.length, 1);
 
