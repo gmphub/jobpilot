@@ -72,7 +72,7 @@ assert.ok(!bm.includes('\n'), 'bookmarklet must be one line (clipboard/URL safe)
 assert.ok(bm.includes('"cv":{"fileName":"cv.pdf"'), 'cv payload embedded');
 assert.ok(bm.includes('DataTransfer'), 'file attachment via DataTransfer');
 assert.ok(bm.includes("find(function(x){return !(x.accept||'').trim();})"), 'accept-all file input fallback (Lever resume field)');
-assert.ok(bm.includes('applied=job%3A1'), 'tracker job id encoded');
+assert.ok(!bm.includes('applied=') && !bm.includes("addEventListener('submit'"), 'submission attempts must not record a confirmed application');
 assert.ok(bm.includes('https://linkedin.com/in/test'), 'linkedin protocol added');
 assert.ok(!/javascript:.*\.submit\(\)/.test(bm), 'never auto-submits');
 

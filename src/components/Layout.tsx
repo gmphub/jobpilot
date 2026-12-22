@@ -1,3 +1,4 @@
+import { useEmployerReceipts } from '../hooks/useEmployerReceipts';
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
@@ -30,6 +31,7 @@ const TITLES: Record<string, string> = {
 };
 
 export function Layout() {
+  useEmployerReceipts();
   const location = useLocation();
   const drafts = useStore(s => s.applicationDrafts);
   useEffect(() => {

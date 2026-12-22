@@ -34,7 +34,7 @@ try {
   await p.evaluate(()=>{
     window.chrome ??= {};
     window.chrome.runtime={id:'local',onMessage:{addListener(){}},sendMessage:async()=>({ok:true,fields:{
-      firstName:'Sam',priorEmployee:'No',personalConnection:'No',emailConsent:true,experience:'Designed learning programmes.'
+      street:'Test Lane',postalCode:'12345',firstName:'Sam',priorEmployee:'No',personalConnection:'No',emailConsent:true,experience:'Designed learning programmes.'
     }})};
     document.addEventListener('submit',e=>{e.preventDefault();window.sent=true});
   });
@@ -47,6 +47,25 @@ try {
   assert.equal(await p.locator('textarea').inputValue(),'Designed learning programmes.');
   assert.equal(await p.locator('input').first().inputValue(),'Edited');
   assert.equal(await p.evaluate(()=>!!window.sent),false);
+
+  await p.evaluate(()=>document.querySelector('form').insertAdjacentHTML('beforeend',
+    '<label>Street address (required)<input required id=street></label><label>Postal code *<input required id=postcode></label>'));
+  await p.waitForFunction(()=>document.querySelector('#postcode').value==='12345');
+  assert.equal(await p.locator('#street').inputValue(),'Test Lane');
+  await p.evaluate(()=>{
+    window.receipts=[];
+    window.chrome.storage={local:{set:async data=>window.receipts.push(data)}};
+  });
+  await p.addScriptTag({path:fileURLToPath(new URL('./confirmation.js',import.meta.url))});
+  await p.evaluate(()=>document.body.innerHTML='<h1>Application submitted</h1><input aria-invalid=true>');
+  await p.waitForTimeout(600);
+  assert.equal(await p.evaluate(()=>window.receipts.length),0);
+  await p.evaluate(()=>document.body.innerHTML='<h1>Thank you for your interest</h1>');
+  await p.waitForTimeout(600);
+  assert.equal(await p.evaluate(()=>window.receipts.length),0);
+  await p.evaluate(()=>document.body.innerHTML='<h1>Your application has been submitted!</h1>');
+  await p.waitForFunction(()=>window.receipts.length===1);
+  assert.equal(await p.evaluate(()=>Object.keys(window.receipts[0])[0]),'jp-confirmed:https://jobs.lever.co/test/id/apply');
 
   // First American: fill every known required field, advance through Next controls,
   // fill the next page, and stop at the final Submit button.
