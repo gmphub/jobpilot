@@ -172,7 +172,7 @@ const defaultSettings: Settings = {
     HigherEdJobs: true,
     TES: true,
     Arbeitnow: true,
-    'Remote OK': true,
+    'Remote OK': false,
     'We Work Remotely': true,
     Foundever: false,
     'Remote Leaf': true // now served via sitemap scrape (see sources.ts)
