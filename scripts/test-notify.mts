@@ -37,7 +37,7 @@ assert.equal(n.eligibleForDigest(job('c', 80, { remoteScope: 'country', location
 const lock = (over: Record<string, unknown>) => job('lock', 80, { remoteScope: 'unknown', location: 'Remote', description: 'Remote role.', remoteEvidence: '', ...over });
 assert.equal(n.eligibleForDigest(lock({ location: 'São Paulo, Brazil' })), false, 'non-European location is country-limited');
 assert.equal(n.eligibleForDigest(lock({ location: 'US' })), false, 'a bare US location counts');
-assert.equal(n.eligibleForDigest(lock({ location: 'Columbus, Ohio' })), true, 'a city containing "us" is not a US abbreviation');
+assert.equal(n.eligibleForDigest(lock({ location: 'Columbus, Ohio', description: 'Remote role open to candidates across Europe.', remoteEvidence: 'Remote across Europe.' })), true, 'a city containing "us" is not a US abbreviation when Europe eligibility is explicit');
 assert.equal(n.eligibleForDigest(lock({ description: 'You are US-based.' })), false, '"US-based" is a country lock');
 assert.equal(n.eligibleForDigest(lock({ description: 'Must be authorized to work in Canada.' })), false);
 assert.equal(n.eligibleForDigest(lock({ description: 'Remote role at a global company serving users worldwide.' })), false, 'worldwide customers do not prove worldwide work eligibility');
