@@ -161,6 +161,27 @@ try {
   assert.equal(aqGlobal.salary,'USD 90,000');
   assert.equal(aqItaly.sourceUrl,'https://aquent.com/ai-resources','Aquent feed must carry the official publisher credit URL');
 
+  // A feed response containing RSS channel metadata but no <item> records must
+  // be a source error, never a fake vacancy titled "Aquent Job Opportunities".
+  const populatedFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'aquent.com' && url.pathname === '/feeds/jobs.xml') {
+      return new Response('<?xml version="1.0"?><rss><channel><title>Aquent Job Opportunities</title><description>Job opportunities provided by Aquent</description><url>https://aquent.com/</url></channel></rss>', { status: 200, headers: { 'content-type': 'application/xml' } });
+    }
+    return populatedFetch(input);
+  };
+  try {
+    const emptyRelay = (await import('../worker/relay.mjs?empty-rss-channel')).default;
+    const emptyResponse = await emptyRelay.fetch(new Request('https://relay.test/api/relay/aquent'));
+    assert.equal(emptyResponse.status,502);
+    const emptyPayload = await emptyResponse.json();
+    assert.equal(emptyPayload.jobs.length,0);
+    assert.match(emptyPayload.message,/no parseable job records/i);
+  } finally {
+    globalThis.fetch = populatedFetch;
+  }
+
   console.log('Teamed and Aquent relays: specialist L&D ingestion, public apply links, salary/employment metadata and geographic eligibility passed.');
 } finally {
   globalThis.fetch = originalFetch;
