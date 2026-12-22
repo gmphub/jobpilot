@@ -274,7 +274,7 @@ function elearningScope(job) {
   if (job.is_remote !== true || job.remote_only !== true) {
     return ['unknown', 'eLearning Industry does not confirm a fully remote role.'];
   }
-  if (/exclude(?:d|s)?\s+italy|italy\s+(?:excluded|not eligible)/i.test(place)) {
+  if (/exclud(?:e|es|ed|ing)\s+italy|italy\s+(?:excluded|not eligible)/i.test(place)) {
     return ['country', 'eLearning Industry explicitly excludes Italy from remote eligibility: ' + allowed + '.'];
   }
   if (/\bitaly\b|\bitalia\b/.test(place)) {
