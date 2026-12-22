@@ -1,5 +1,5 @@
 import type { CVAsset, Profile } from '../src/types';
-import { identityValueOrEmpty, isSyntheticIdentityValue } from '../src/lib/identity';
+import { portfolioForForm, identityValueOrEmpty, isSyntheticIdentityValue } from '../src/lib/identity';
 
 /** The subset of the profile the autofill script consumes. */
 export interface RunnerFields {
@@ -39,7 +39,7 @@ export function fieldsFromProfile(
     phone: identityValueOrEmpty('phone', overrides.phone ?? profile.phone),
     location: identityValueOrEmpty('location', overrides.location ?? profile.location),
     linkedin: identityValueOrEmpty('linkedin', overrides.linkedin ?? profile.linkedin),
-    portfolio: identityValueOrEmpty('portfolio', overrides.portfolio ?? profile.portfolio)
+    portfolio: portfolioForForm(overrides.portfolio ?? profile.portfolio)
   };
 }
 

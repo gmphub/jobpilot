@@ -5,6 +5,7 @@ import { daysAgo, stripHtml, truncate } from '../lib/text';
 import { ScoreRing } from './ScoreRing';
 import { ScopeTag, StatusPill } from './Badges';
 import { NotRelevantMenu } from './NotRelevantMenu';
+import { employerApplicationTargetUrl } from '../lib/verifiedEmployerLinks';
 import { safeListingUrl } from '../lib/jobLinks';
 
 export function competencyLevel(title: string): string {
@@ -42,7 +43,7 @@ interface Props {
 
 export function JobRow({ job, active, compact, position, onNotRelevant, selectable, selected, onToggleSelect }: Props) {
   const age = daysAgo(job.postedAt);
-  const applicationDestination = safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url);
+  const applicationDestination = safeListingUrl(employerApplicationTargetUrl(job)) ?? safeListingUrl(job.url);
   return (
     <article className={`job-row ${active ? 'is-active' : ''}`}>
       <div className="job-score">

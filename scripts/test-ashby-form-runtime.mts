@@ -15,6 +15,7 @@ try {
       <label>First name<input name="firstName"></label>
       <label>Last name<input name="lastName"></label>
       <label>Phone number<input type="tel" name="phone"></label>
+      <label>Portfolio<input type="url" name="portfolio" required></label>
       <label>Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)<textarea name="referral"></textarea></label>
 
       <fieldset>
@@ -63,7 +64,7 @@ try {
       phone: '+39 333 123 4567',
       location: 'Italy',
       linkedin: 'https://www.linkedin.com/in/test',
-      portfolio: 'https://fixturelabs.org'
+      portfolio: 'design-studio.org/work · classes.org/free'
     },
     [
       { question: 'Are you authorized to work?', answer: 'No' },
@@ -90,6 +91,7 @@ try {
       jobDescription: 'Design digital learning.'
     }
   );
+  assert.equal(await page.locator('[name=portfolio]').inputValue(), 'https://design-studio.org/work');
 
   assert.equal(await page.locator('input[type=email]').inputValue(), 'person@fixturelabs.org');
   assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Test');

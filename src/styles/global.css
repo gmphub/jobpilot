@@ -857,6 +857,8 @@ ol {
   margin-bottom: 18px;
 }
 
+.filter-bar .select { width: auto; max-width: 100%; }
+
 .filter-bar .input {
   width: auto;
   min-width: 180px;
@@ -1792,6 +1794,9 @@ ol {
   position: relative;
   display: inline-flex;
 }
+
+.feed-aside .not-relevant-menu:has([aria-expanded="true"]) { flex-direction: column; align-items: flex-start; width: 100%; }
+.feed-aside .not-relevant-panel { position: static; width: 100%; margin-top: 6px; max-height: 320px; }
 
 .not-relevant-panel {
   position: absolute;

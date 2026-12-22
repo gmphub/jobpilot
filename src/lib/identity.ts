@@ -59,3 +59,15 @@ export function identityPlaceholderLabel(field: IdentityField): string {
   };
   return labels[field];
 }
+
+// A CV may list several sites, but an ATS URL control accepts only one.
+export function portfolioForForm(value?: string): string {
+  const first = identityValueOrEmpty('portfolio', value?.split('·')[0]);
+  if (!first || /\s/.test(first)) return '';
+  try {
+    const url = new URL(/^https?:\/\//i.test(first) ? first : 'https://' + first);
+    return url.hostname.includes('.') && !url.username && !url.password ? url.href : '';
+  } catch {
+    return '';
+  }
+}

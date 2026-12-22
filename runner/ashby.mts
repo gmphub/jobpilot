@@ -1,5 +1,5 @@
 import type { Page, Frame, Locator } from 'playwright';
-import { identityValueOrEmpty } from '../src/lib/identity';
+import { portfolioForForm, identityValueOrEmpty } from '../src/lib/identity';
 import { contextualProfessionalAnswer } from './explicitAnswers.mts';
 import type { ProfessionalContext } from '../src/lib/selectedSubmission';
 
@@ -43,7 +43,7 @@ export async function fillAshbyForm(
     phone: identityValueOrEmpty('phone', identity.phone),
     location: identityValueOrEmpty('location', identity.location),
     linkedin: identityValueOrEmpty('linkedin', identity.linkedin),
-    portfolio: identityValueOrEmpty('portfolio', identity.portfolio)
+    portfolio: portfolioForForm(identity.portfolio)
   };
   const labels = await page.locator('label').evaluateAll((els) => els.map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
   const controls = page.locator('input:visible:not([type=hidden]):not([type=submit]), textarea:visible, [role=combobox]:visible, [role=textbox]:visible, [contenteditable=true]:visible, select:visible');

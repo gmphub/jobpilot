@@ -11,6 +11,7 @@ import { toast } from '../components/Toast';
 import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
 import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
+import { employerApplicationTargetUrl } from '../lib/verifiedEmployerLinks';
 import { safeListingUrl } from '../lib/jobLinks';
 import { stripHtml } from '../lib/text';
 import { useScan } from '../hooks/useScan';
@@ -302,7 +303,7 @@ export function Feed() {
 
         <aside className="feed-aside">
           {active ? (
-            <Preview
+            <Preview key={active.id}
               job={active}
               onNotRelevant={(reason: NotRelevantReason) => handleNotRelevant(active.id, reason)}
             />
@@ -327,7 +328,7 @@ export function Feed() {
 
 function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void }) {
   const eligibility = italyRemoteEligibility(job);
-  const employerUrl = safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url);
+  const employerUrl = safeListingUrl(employerApplicationTargetUrl(job)) ?? safeListingUrl(job.url);
   return (
     <div className="card card-pad">
       <div className="row-between mb-16">
@@ -338,6 +339,14 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
         {job.title}
       </h2>
       <div className="detail-company mt-8">{job.company}</div>
+      <div className="row wrap mt-24">
+        {employerUrl ? (
+          <a className="btn btn-primary" href={employerUrl} target="_blank" rel="noopener noreferrer">
+            Apply ↗
+          </a>
+        ) : null}
+        <NotRelevantMenu onSelect={onNotRelevant} />
+      </div>
       <div className="row wrap mt-16">
         <ScopeTag scope={job.remoteScope} />
         <StatusPill status={job.status} />
@@ -357,7 +366,7 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
         </div>
       ) : null}
       <div className="stack-sm mt-16">
-        {job.score?.components.slice(0, 4).map((component) => (
+        {job.score?.components?.slice(0, 4).map((component) => (
           <div key={component.key} className="row-between small">
             <span className="muted">{component.label}</span>
             <span className="mono">{component.points} pts</span>
@@ -369,14 +378,6 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
         <div className="small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, maxHeight: 440, overflowY: 'auto' }}>
           {stripHtml(job.description) || 'The source did not provide a job description.'}
         </div>
-      </div>
-      <div className="row wrap mt-24">
-        {employerUrl ? (
-          <a className="btn btn-primary" href={employerUrl} target="_blank" rel="noopener noreferrer">
-            Open job / apply ↗
-          </a>
-        ) : null}
-        <NotRelevantMenu onSelect={onNotRelevant} />
       </div>
       <p className="hint mt-8">The employer page opens in a new tab. Use the JobPilot Edge extension there to fill the application. You review and submit it.</p>
     </div>

@@ -27,7 +27,7 @@ const expectedEmail = 'person@fixturelabs.org';
 const expectedName = 'Test Person';
 const expectedLocation = 'Sennori, Italy';
 const expectedLinkedIn = 'https://linkedin.com/in/fixture';
-const expectedPortfolio = 'https://fixturelabs.org/portfolio';
+const expectedPortfolio = 'https://design-studio.org/portfolio';
 // Tailored PDF name computed by src/lib/tailoredCv.ts for this CV profile, category and company.
 // The owner approves this exact PDF before the runner handoff, and the reload below must keep
 // that approval: an approval is bound to the file's SHA-256, not to a promise.
@@ -148,6 +148,7 @@ const result = await build({
       deletedCvIds:[]
     });
     window.store=useStore;
+    window.__jobPilotWorkspaceHydrated=true;
     createRoot(document.getElementById('root')).render(
       h(BrowserRouter,{basename:'/jobpilot'},h(Routes,null,
         h(Route,{path:'/feed',element:h(Feed)}),
@@ -247,7 +248,7 @@ try {
     if (dest === origin + '/jobpilot' || dest.startsWith(origin + '/jobpilot/'))
       return route.fulfill({
         contentType: 'text/html',
-        body: '<!doctype html><html><body><div id="root"></div><script type="module" src="/fixture.js"></script></body></html>'
+        body: '<!doctype html><html><head><style>' + readFileSync("src/styles/global.css","utf8") + '</style></head><body><div id="root"></div><script type="module" src="/fixture.js"></script></body></html>'
       });
     if (dest === origin + '/fixture.js')
       return route.fulfill({ contentType: 'application/javascript', body: bundle.code });
@@ -282,18 +283,26 @@ try {
   assert.match(await aside.innerText(), /adult learning programmes/);
   assert.equal(await aside.getByRole('button', { name: /Not relevant/i }).count(), 1,
     'Not Relevant is available in the right-hand pane without opening another page');
-  const applyLink = row.getByRole('link', { name: /Apply/ });
-  assert.equal(await applyLink.getAttribute('href'), 'https://jobicy.com/jobs/fixture-learning-designer',
+  const paneBox = await aside.boundingBox();
+  const rowBox = await row.boundingBox();
+  assert.ok(paneBox && rowBox && paneBox.x >= rowBox.x + rowBox.width, 'desktop review is beside the row');
+  const applyLink = aside.getByRole('link', { name: /Apply/ });
+  assert.equal(await applyLink.getAttribute('href'), employerUrl,
     'Feed Apply opens the original public job posting, not an internal JobPilot capture route');
   const artifactDir = join(process.cwd(), 'artifacts');
   mkdirSync(artifactDir, { recursive: true });
   await desk.screenshot({ path: join(artifactDir, 'jobpilot-feed-right-pane.png'), fullPage: true });
+  await aside.getByRole('button', { name: /Not relevant/i }).click();
+  await aside.getByRole('menuitem', { name: /Not my role/ }).waitFor();
+  await desk.screenshot({ path: join(artifactDir, 'jobpilot-reasons.png'), fullPage: true });
+  await desk.keyboard.press('Escape');
   const [postingPage] = await Promise.all([
     ctx.waitForEvent('page', { timeout: 10000 }),
     applyLink.click()
   ]);
   await postingPage.waitForLoadState('domcontentloaded');
-  assert.equal(postingPage.url(), 'https://jobicy.com/jobs/fixture-learning-designer');
+  assert.equal(postingPage.url(), employerUrl);
+  await postingPage.getByRole('heading', { name: 'Learning Designer' }).waitFor();
   await postingPage.close();
 
   // The existing supervised runner path is exercised independently of the feed's direct employer link.
@@ -303,7 +312,7 @@ try {
   assert.equal(await section.getAttribute('data-runner-availability'), 'ready');
   // The verified employer link was discovered safely from the listing description; the source URL stays untouched.
   assert.equal(await section.getByRole('link', { name: 'Open employer form' }).getAttribute('href'), employerUrl);
-  await desk.screenshot({ path: join(artifactDir, 'jobpilot-application-review.png'), fullPage: true });
+
   const body = await desk.locator('body').innerText();
   assert.match(body, /The runner opens in your Edge window\./);
   assert.ok(!/Not connected\. Start the runner/.test(body), 'the old connection paragraph is gone');
@@ -312,6 +321,7 @@ try {
   await desk.locator('[data-tailored-approve]').waitFor();
   await desk.locator('[data-tailored-approve]').click();
   await desk.locator('[data-tailored-approved="true"]').waitFor();
+  await desk.screenshot({ path: join(artifactDir, 'jobpilot-application-review.png'), fullPage: true, animations: 'disabled' });
   const approvedSha = await desk.evaluate(
     (id) => (window as any).store.getState().applicationDrafts[id]?.tailoredApproval?.sha256,
     draftId
@@ -433,6 +443,7 @@ try {
   assert.match(outline.inline, /solid/, 'the final Submit button is outlined for the owner');
   assert.equal(outline.computedColor, 'rgb(22, 163, 74)', 'the outline is the green review highlight');
 
+  await formPage.screenshot({ path: join(artifactDir, 'jobpilot-final-review.png'), fullPage: true });
   // 5. The owner clicks Submit themselves: one POST with the filled fields and PDF bytes, then confirmation.
   await submitButton.click();
   await desk.getByRole('link', { name: 'View Pipeline' }).waitFor({ timeout: 15000 });

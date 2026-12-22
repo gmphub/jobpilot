@@ -36,7 +36,7 @@ const entry = `
     research: '',
     timeline: [],
     contacts: [],
-    score: { total: index < 5 ? 60 : 20 }
+    score: { total: index < 5 ? 60 : 20, components: [] }
   }));
 
   useStore.setState({
@@ -106,6 +106,11 @@ try {
   await page.getByText('4 matching roles (minimum relevance 40%)', { exact: true }).waitFor();
   assert.equal(await page.locator('.job-row').count(), 4, 'Feed shows only the four roles meeting the 40% relevance threshold');
   assert.equal(await page.getByLabel('Minimum score').inputValue(), '40', 'the intentional 40% relevance floor is preserved');
+  const pane = page.locator('.feed-aside');
+  await pane.getByRole('button', { name: /Not relevant/i }).click();
+  await pane.getByRole('menuitem', { name: /Closed \/ not interested/i }).click();
+  await page.getByText('3 matching roles (minimum relevance 40%)', { exact: true }).waitFor();
+  assert.equal(await page.locator('.job-row').count(), 3);
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
 
   console.log('Dashboard/Feed preference parity passed: 4 roles meet profile + 40% relevance threshold; sales excluded; hydration does not flash stale counts.');

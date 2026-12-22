@@ -20,7 +20,7 @@ import type {
 import { generateCoverLetter } from './coverLetter';
 import { seniorityCategory } from '../components/JobRow';
 import { normalize, plainEvidence } from './text';
-import { identityValueOrEmpty, isSyntheticIdentityValue, type IdentityField } from './identity';
+import { portfolioForForm, identityValueOrEmpty, isSyntheticIdentityValue, type IdentityField } from './identity';
 import { chooseCvCategory } from './cvChoice';
 import { authorisationDetail } from './standingAnswers';
 import { posting } from './posting';
@@ -395,10 +395,10 @@ function profileAnswers(profile: Profile): ApplicationAnswer[] {
     phone: identityValueOrEmpty('phone', profile.phone),
     location: identityValueOrEmpty('location', profile.location),
     linkedin: identityValueOrEmpty('linkedin', profile.linkedin),
-    portfolio: identityValueOrEmpty('portfolio', profile.portfolio)
+    portfolio: portfolioForForm(profile.portfolio)
   };
   const linkedin = values.linkedin ? (values.linkedin.startsWith('http') ? values.linkedin : 'https://' + values.linkedin) : '';
-  const portfolio = values.portfolio ? (values.portfolio.startsWith('http') ? values.portfolio : 'https://' + values.portfolio) : '';
+  const portfolio = values.portfolio;
   const confidence = (field: IdentityField, value: string): ApplicationAnswer['confidence'] =>
     value && !isSyntheticIdentityValue(field, value) ? 'high' : 'low';
   return [
