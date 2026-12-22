@@ -1,5 +1,7 @@
 // Isolated content script. Never reads form values or sends a click.
 (() => {
+  if (globalThis.__jpConfirmation === chrome.runtime.id) return;
+  globalThis.__jpConfirmation = chrome.runtime.id;
   const prefix = 'jp-confirmed:';
   const store = chrome.storage.local;
   const ttl = 7 * 86400000;
