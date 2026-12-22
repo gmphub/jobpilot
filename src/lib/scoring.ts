@@ -343,7 +343,7 @@ export function availableJobs(
 
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
   const t = normalize(title);
-  if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p))) {
+  if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p)) || /(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/i.test(title)) {
     return { value: 0.15, reason: 'Title falls outside the LXD/ID target family.' };
   }
   const targets = unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]);
@@ -351,7 +351,7 @@ export function titleMatchScore(title: string, targetTitles: string[]): { value:
   if (exact) return { value: 1, reason: `Title matches “${title}” to your target role.` };
   if (t.includes('learning') && t.includes('design')) return { value: 0.9, reason: 'Title combines learning and design.' };
   if (t.includes('instructional') || t.includes('curriculum')) return { value: 0.85, reason: 'Title sits in the instructional/curriculum family.' };
-  if (t.includes('learning') || t.includes('education')) return { value: 0.6, reason: 'Learning-adjacent title; read the scope carefully.' };
+  if (t.includes('learning') || t.includes('education')) return { value: 0.45, reason: 'Broad learning/education title without a direct LXD/ID role match.' };
   if (/customer (support|success|service|care|experience)|client support|customer happiness|cliente|atendimento|suporte ao cliente|assistenza|servizio clienti|supporto clienti|customer-facing/.test(t)) {
     return { value: 0.35, reason: 'Customer-facing support role; transferable communication and service skills, not an LXD/ID role.' };
   }

@@ -10,7 +10,7 @@ const store = new Map<string, string>();
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
-const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs } = await import('../src/lib/scoring.ts');
+const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
@@ -39,6 +39,16 @@ for (const title of [
   assert.equal(isRelevantTitle(title), false, `${title} should not pass the relevant-title gate`);
 }
 assert.equal(isRelevantTitle('Warehouse Associate'), false, 'unrelated titles stay blocked');
+assert.equal(titleMatchScore('Instructional Designer', defaultProfile.targetTitles).value, 1, 'explicit target roles remain eligible');
+assert.equal(titleMatchScore('Senior UX/UI Designer', defaultProfile.targetTitles).value, 1, 'explicit UX/UI roles remain eligible');
+assert.equal(titleMatchScore('Product Designer', defaultProfile.targetTitles).value, 1, 'explicit product design roles remain eligible');
+assert.equal(titleMatchScore('UX Researcher', defaultProfile.targetTitles).value, 1, 'explicit UX research roles remain eligible');
+assert.equal(titleMatchScore('Senior Visual Designer', defaultProfile.targetTitles).value, 0.45, 'generic visual design does not become a target role');
+assert.equal(titleMatchScore('Education Coordinator', defaultProfile.targetTitles).value, 0.45, 'generic education roles do not pass the direct-title gate');
+assert.equal(titleMatchScore('Learning Assistant', defaultProfile.targetTitles).value, 0.45, 'generic learning support roles do not pass the direct-title gate');
+assert.equal(titleMatchScore('Educational Content and Curriculum Intern', defaultProfile.targetTitles).value, 0.15, 'internships are excluded even when the title mentions curriculum');
+assert.equal(titleMatchScore('International Learning Experience Designer', defaultProfile.targetTitles).value, 1, 'international roles are not mistaken for internships');
+assert.equal(titleMatchScore('Sales Enablement Manager', defaultProfile.targetTitles).value, 0.15, 'sales roles remain excluded');
 assert.equal(resolveRelayBase('', true), DEFAULT_SOURCE_RELAY_URL, 'browser scans use the deployed relay by default');
 assert.equal(resolveRelayBase('  https://custom-relay.example/  ', true), 'https://custom-relay.example', 'an explicit relay override wins and is normalized');
 assert.equal(resolveRelayBase('', false), 'http://127.0.0.1:3000', 'server-side development keeps the local relay default');

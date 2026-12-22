@@ -17,7 +17,17 @@ export const TARGET_TITLE_PATTERNS = [
   'learning content designer',
   'educational designer',
   'training designer',
-  'learning solutions designer'
+  'learning solutions designer',
+  'ux designer',
+  'ux/ui designer',
+  'ui designer',
+  'product designer',
+  'product design',
+  'ux researcher',
+  'ux research',
+  'interaction designer',
+  'content designer',
+  'service designer'
 ];
 
 export const TITLE_NEGATIVE_PATTERNS = [
@@ -28,7 +38,10 @@ export const TITLE_NEGATIVE_PATTERNS = [
   'account executive',
   'nurse',
   'clinical',
-  'warehouse'
+  'warehouse',
+  'internship',
+  'trainee',
+  'apprentice'
 ];
 
 /**
@@ -49,7 +62,10 @@ export const RELEVANCE_TITLE_EXCLUSIONS = [
   'ai trainer',
   'data annotation',
   'model evaluation',
-  'model training'
+  'model training',
+  'internship',
+  'trainee',
+  'apprentice'
 ];
 
 /** Strong LXD/ID phrases that outrank an exclusion word ("Learning Experience Designer, Sales"). */
