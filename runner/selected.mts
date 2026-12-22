@@ -448,6 +448,20 @@ export async function submitSelected(
         ])));
       const currentStepKey = `${await stepKey(page)}|${formText.slice(0, 240)}|${formStepFields}`;
       if (target.site === 'ashby' && !filledSteps.has(currentStepKey)) {
+        // Ashby may render the application in a same-origin or cross-origin iframe.
+        // Select the unique visible form scope instead of scanning an empty wrapper page.
+        const ashbyScopes: (Page | Frame)[] = [page, ...page.frames().filter((frame) => frame !== page.mainFrame() && !frame.isDetached())];
+        const scopedCounts = await Promise.all(ashbyScopes.map(async (candidate) =>
+          candidate.locator('input:visible:not([type=hidden]):not([type=submit]),textarea:visible,[role=combobox]:visible,[role=textbox]:visible,[contenteditable=true]:visible,select:visible')
+            .count().catch(() => 0)
+        ));
+        const highest = Math.max(0, ...scopedCounts);
+        const winners = ashbyScopes.filter((_, index) => scopedCounts[index] === highest && highest > 0);
+        if (winners.length !== 1) {
+          if (highest > 0) return blocked('Multiple Ashby form frames are visible; no fields were changed. Nothing sent.');
+          return blocked('Ashby application form controls were not detected. Nothing sent.');
+        }
+        const ashbyScope = winners[0];
         const fields = fieldsFromProfile(s);
         const data = getFile ? await getFile().catch(() => undefined) : undefined;
         if (!data && s.fileSha256) return blocked('The approved tailored CV could not be loaded from JobPilot. Nothing sent.');
@@ -460,7 +474,7 @@ export async function submitSelected(
         if (pdf && (pdf.buffer.subarray(0,5).toString() !== '%PDF-' || pdf.buffer.length > 10 * 1024 * 1024)) {
           return blocked('The selected CV is not a valid PDF or exceeds the 10 MB limit. Nothing sent.');
         }
-        const report = await fillAshbyForm(page, fields, s.formAnswers ?? [], pdf, s.professionalContext);
+        const report = await fillAshbyForm(ashbyScope, fields, s.formAnswers ?? [], pdf, s.professionalContext);
         for (const item of report.unanswered) unansweredQuestions.add(item);
         answerEvidence.push(...report.answerEvidence.map((item) => ({
           question: item.question,
