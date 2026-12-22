@@ -373,7 +373,7 @@ async function himalayas() {
   const seen = new Set();
   const jobs = [];
   for (const term of terms) {
-    const data = await getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(term)}&worldwide=true&page=1`);
+    const data = await getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(term)}&country=IT&page=1`);
     for (const item of data.jobs ?? []) {
       const id = item.guid || item.applicationLink || item.title;
       if (!id || seen.has(id)) continue;
@@ -389,14 +389,14 @@ async function himalayas() {
         source: 'Himalayas',
         title: item.title,
         company: item.companyName ?? 'Himalayas listing',
-        location: item.locationRestrictions?.length ? `Worldwide (excluding ${item.locationRestrictions.length} restricted region(s))` : 'Worldwide, remote',
+        location: item.locationRestrictions?.length ? item.locationRestrictions.join(', ') : 'Worldwide, remote',
         url: item.applicationLink || item.guid,
         salary,
         postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : undefined,
         tags: [...(item.categories ?? []), ...(item.parentCategories ?? [])].filter((t) => typeof t === 'string' && t.length <= 60).slice(0, 10),
         description: description.slice(0, 4000),
-        remoteScope: 'worldwide',
-        remoteEvidence: 'Listed as worldwide/open-to-anywhere on Himalayas'
+        remoteScope: !item.locationRestrictions?.length ? 'worldwide' : item.locationRestrictions.some((location) => /europe|emea|\\beu\\b|italy|italia/i.test(location)) ? 'region' : 'country',
+        remoteEvidence: item.locationRestrictions?.length ? 'Himalayas eligible candidate locations: ' + item.locationRestrictions.join(', ') : 'Himalayas lists the role without a country restriction; worldwide remote.'
       });
     }
   }
