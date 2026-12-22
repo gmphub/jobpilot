@@ -11,11 +11,13 @@ const fixtures = {
     { id:3, url:'https://jobicy.com/jobs/3', jobTitle:'Senior Learning Designer', companyName:'Example Central Europe', jobGeo:'Czechia, Hungary, Poland, Romania, Slovakia', jobDescription:'Remote role for approved countries.', jobType:['Full-Time'], pubDate:'2026-12-22T10:00:00Z' }
   ],
   'tag=instructional design': [
+    { id:1, url:'https://jobicy.com/jobs/1', jobTitle:'Learning Experience Designer', companyName:'Example Italy', jobGeo:'Italy', jobDescription:'Remote role for an Italian team.', jobType:['Full-Time'], jobIndustry:['Education'], pubDate:'2026-12-22T10:00:00Z' },
     { id:4, url:'https://jobicy.com/jobs/4', jobTitle:'Instructional Designer', companyName:'Example Global', jobGeo:'Worldwide', jobDescription:'Remote work from anywhere.', pubDate:'2026-12-22T10:00:00Z' }
   ],
   'tag=learning design': [
     { id:5, url:'https://jobicy.com/jobs/5', jobTitle:'Instructional Designer Intern', companyName:'Example Intern', jobGeo:'Worldwide', jobDescription:'Remote internship.', pubDate:'2026-12-22T10:00:00Z' },
-    { id:6, url:'https://jobicy.com/jobs/6', jobTitle:'Learning Designer', companyName:'Example Expired', jobGeo:'Italy', jobDescription:'Remote role.', expiryDate:'2020-01-01T00:00:00Z' }
+    { id:6, url:'https://jobicy.com/jobs/6', jobTitle:'Learning Designer', companyName:'Example Expired', jobGeo:'Italy', jobDescription:'Remote role.', expiryDate:'2020-01-01T00:00:00Z' },
+    { id:7, url:'javascript:alert(1)', jobTitle:'Instructional Designer', companyName:'Unsafe URL', jobGeo:'Italy', jobDescription:'Remote role.' }
   ]
 };
 
@@ -44,6 +46,7 @@ try {
   assert.equal(byId.get('1').sourceUrl,'https://jobicy.com','Jobicy attribution must be retained');
   assert.equal(byId.get('1').active,true);
   assert.equal(byId.get('6').active,false,'expired vacancies must be marked inactive');
+  assert.equal(byId.has('7'),false,'non-HTTPS original posting URLs must be rejected');
   assert.equal(isRelevantTitle('Instructional Designer Intern'),false,'internships must be excluded by the app role gate');
   assert.equal(byId.get('2').url,'https://jobicy.com/jobs/2','application/discovery link must remain the original Jobicy URL');
   console.log('Jobicy unified API: fresh endpoint, country eligibility, attribution, original URLs and expiry passed.');
