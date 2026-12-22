@@ -10,7 +10,7 @@
   ]);
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.type !== 'jobpilot.autofill') return false;
-    if (sender.id !== chrome.runtime.id || !sender.tab?.active || !sender.url || sender.frameId !== 0) return false;
+    if (sender.id !== chrome.runtime.id || !sender.tab?.active || !sender.url || !Number.isInteger(sender.frameId)) return false;
     const url = new URL(sender.url);
     if (url.protocol !== 'https:' || !sites.get(url.host)?.test(url.pathname)) return false;
     const job = url.host === 'careers.firstam.com' ? url.searchParams.get('jobSeqNo') : url.pathname;
