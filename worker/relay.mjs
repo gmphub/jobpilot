@@ -827,6 +827,14 @@ function aquentMcpRecords(value) {
   return [];
 }
 
+function aquentMcpDetail(value) {
+  if (!value || typeof value !== 'object') return {};
+  for (const key of ['job', 'posting', 'jobPosting', 'details', 'data']) {
+    if (value[key] && typeof value[key] === 'object' && !Array.isArray(value[key])) return aquentMcpDetail(value[key]);
+  }
+  return value;
+}
+
 function aquentMcpField(value, keys) {
   for (const key of keys) {
     const item = value?.[key];
@@ -889,20 +897,38 @@ async function fetchAquentMcp(terms) {
   sessionId = initialized.sessionId;
   await aquentMcpRequest('notifications/initialized', undefined, sessionId, undefined);
   const byId = new Map();
+  const rawById = new Map();
+  let requestId = 2;
   const queries = [...new Set((terms?.length ? terms : DEFAULT_TERMS).map((term) => term.trim()).filter(Boolean))].slice(0, 6);
   for (const keyword of queries) {
     const response = await aquentMcpRequest('tools/call', {
       name: 'jobs_search_postings',
       arguments: { keyword, offSitePreference: 'remote', limit: 100, offset: 0 }
-    }, sessionId, 2 + byId.size);
+    }, sessionId, requestId++);
     sessionId = response.sessionId;
     const payload = aquentMcpValue(response.result);
     for (const item of aquentMcpRecords(payload)) {
-      const job = normalizeAquentMcpPosting(item);
-      if (job && !byId.has(job.id)) byId.set(job.id, job);
+      const id = aquentMcpField(item, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
+      if (id && !rawById.has(id)) rawById.set(id, item);
     }
   }
-  const jobs = [...byId.values()].filter((job) => job.description);
+  for (const [id, summary] of rawById) {
+    let item = summary;
+    const summaryJob = normalizeAquentMcpPosting(summary);
+    if (!summaryJob?.description || !summaryJob?.url) {
+      if (/^\\d+$/.test(id)) {
+        const detailResponse = await aquentMcpRequest('tools/call', {
+          name: 'jobs_get_details',
+          arguments: { jobPostingId: Number(id) }
+        }, sessionId, requestId++);
+        sessionId = detailResponse.sessionId;
+        item = { ...summary, ...aquentMcpDetail(aquentMcpValue(detailResponse.result)) };
+      }
+    }
+    const job = normalizeAquentMcpPosting(item);
+    if (job && job.description && !byId.has(job.id)) byId.set(job.id, job);
+  }
+  const jobs = [...byId.values()];
   if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records for the requested specialist terms.');
   return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180) };
 }
