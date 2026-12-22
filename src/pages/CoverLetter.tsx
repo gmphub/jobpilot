@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Check, Copy, FileDown, Wand2 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { generateCoverLetter, wordCount } from '../lib/coverLetter';
 import { jobCompetencies, profileCompetencies } from '../lib/scoring';
-import { copyText, escapeHtml, paragraphsToHtml, savePdf } from '../lib/export';
+import { matchReceipt } from '../lib/employerReceipt';
+import { useWorkspaceHydration } from '../lib/workspaceHydration';
+import { buildTailoredCv, canTailorPdf } from '../lib/tailoredCv';
+import { downloadBlob, copyText, escapeHtml, paragraphsToHtml, savePdf } from '../lib/export';
 import { toast } from '../components/Toast';
 import type { Tone } from '../types';
 
@@ -15,14 +18,40 @@ const TONES: { value: Tone; label: string; note: string }[] = [
 ];
 
 export function CoverLetter() {
+  const [params] = useSearchParams();
+  const mode = params.get('document');
+  if (mode === 'letter' || mode === 'cv') return <ExtensionDocuments mode={mode} />;
+  return <Editor />;
+}
+
+function ExtensionDocuments({mode}: {mode: 'letter' | 'cv'}) {
+  const {hash} = useLocation();
+  const [params] = useSearchParams();
+  const jobs = useStore(s => s.jobs);
+  const gate = useWorkspaceHydration(false);
+  if (gate.state !== 'missing') return <div className="page" role="status">{gate.detail}</div>;
+  const context = new URLSearchParams(hash.slice(1));
+  const selected = params.get('job') ?? context.get('job');
+  const job = selected !== null ? jobs.find(item => item.id === selected)
+    : matchReceipt(jobs, context.get('posting') ?? '');
+  return <Editor key={job?.id ?? ''} mode={mode} selectedId={job?.id ?? ''} />;
+}
+
+function Editor({mode,selectedId}: {mode?: 'letter' | 'cv'; selectedId?: string}) {
   const [params, setParams] = useSearchParams();
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const saveCoverLetter = useStore((state) => state.saveCoverLetter);
   const applicationDrafts = useStore((state) => state.applicationDrafts);
 
-  const jobId = params.get('job') ?? jobs[0]?.id ?? '';
+  const jobId = selectedId ?? params.get('job') ?? jobs[0]?.id ?? '';
   const job = jobs.find((item) => item.id === jobId);
+  const cvs = useStore(s => s.cvs);
+  const selectedCv = cvs.find(c => c.id === job?.selectedCvId);
+  const cv = (canTailorPdf(selectedCv,cvs) ? selectedCv : undefined)
+    ?? cvs.find(c => c.active && c.isMaster)
+    ?? cvs.find(c => c.active && c.defaultForCategories.includes('lxd'))
+    ?? cvs.find(c => c.active && c.category === 'lxd');
   const draft = job ? applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
   const savedLetter = draft?.coverLetter ?? job?.coverLetter ?? '';
   const [tone, setTone] = useState<Tone>(job?.coverLetterTone ?? 'direct');
@@ -30,9 +59,11 @@ export function CoverLetter() {
   const [generated, setGenerated] = useState(Boolean(savedLetter));
 
   useEffect(() => {
-    setLetter(savedLetter);
+    const automatic = mode && job && !savedLetter.trim()
+      ? generateCoverLetter(job, profile, job.coverLetterTone ?? 'direct') : savedLetter;
+    setLetter(automatic);
     setTone(job?.coverLetterTone ?? 'direct');
-    setGenerated(Boolean(savedLetter));
+    setGenerated(Boolean(automatic));
   }, [jobId, savedLetter, job?.coverLetterTone]);
 
   const analysis = useMemo(() => {
@@ -50,6 +81,16 @@ export function CoverLetter() {
     setLetter(generateCoverLetter(job, profile, tone));
     setGenerated(true);
     toast('Letter drafted — edit before sending');
+  }
+
+  function downloadCv() {
+    if (!job || !cv || !canTailorPdf(cv,cvs)) return;
+    try {
+      const pdf = buildTailoredCv(job, cv);
+      downloadBlob(pdf.fileName, new Blob([new Uint8Array(pdf.bytes)], {type:'application/pdf'}));
+    } catch {
+      toast('Could not generate the tailored CV. Review the selected CV in CV studio.');
+    }
   }
 
   function save() {
@@ -83,11 +124,11 @@ export function CoverLetter() {
         <div>
           <div className="eyebrow">05 · Cover letters</div>
           <h1 className="page-title">
-            A letter that sounds <em>like a person.</em>
+            {mode ? (job ? job.title : 'Application documents') : <>A letter that sounds <em>like a person.</em></>}
           </h1>
           <p className="page-lede">
-            Drafted from your master CV and the actual posting, in three tones. It names the gap instead of hiding it,
-            and it never claims a metric you cannot defend in the interview.
+            {mode ? (job ? job.company : 'Choose the exact role below. This page could not identify a unique posting.')
+              : 'Draft a letter from your profile and the posting, then review and edit it before sending.'}
           </p>
         </div>
         <div className="head-actions">
@@ -95,7 +136,7 @@ export function CoverLetter() {
             <Copy size={14} /> Copy
           </button>
           <button className="btn btn-ghost" onClick={saveLetterPdf} disabled={!letter}>
-            <FileDown size={14} /> Save PDF
+            <FileDown size={14} /> Save letter PDF
           </button>
           <button className="btn" onClick={save} disabled={!letter}>
             <Check size={14} /> Save to job
@@ -104,7 +145,7 @@ export function CoverLetter() {
       </header>
 
       <div className="filter-bar">
-        <select className="select" value={jobId} onChange={(event) => setParams({ job: event.target.value })} aria-label="Select job">
+        <select className="select" value={jobId} onChange={(event) => setParams({ job: event.target.value, ...(mode ? {document: mode} : {}) })} aria-label="Select job">
           <option value="">Select a role…</option>
           {jobs.map((item) => (
             <option key={item.id} value={item.id}>
@@ -123,6 +164,20 @@ export function CoverLetter() {
           <Wand2 size={14} /> {generated ? 'Regenerate' : 'Generate letter'}
         </button>
       </div>
+
+      {job && (
+        <div className="card card-pad row-between wrap mb-16">
+          <div>
+            <strong>Tailored CV · {job.company}</strong>
+            <p className="hint mt-8">{canTailorPdf(cv,cvs)
+              ? `Based on ${cv?.label}. Downloading leaves your original and attached CV unchanged.`
+              : 'Choose a verified master CV in CV studio to enable PDF tailoring.'}</p>
+          </div>
+          <button type="button" className={mode === 'cv' ? 'btn btn-primary' : 'btn btn-ghost'} onClick={downloadCv} disabled={!canTailorPdf(cv,cvs)}>
+            <FileDown size={14} /> Download tailored CV
+          </button>
+        </div>
+      )}
 
       {!job ? (
         <div className="empty">

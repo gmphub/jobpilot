@@ -325,7 +325,7 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
   const eligibility = italyRemoteEligibility(job);
   const employerUrl = feedDestination(job);
   return (
-    <div className="card card-pad">
+    <div className="card card-pad" data-selected-role={job.id}>
       <div className="row-between mb-16">
         <div className="mono">{job.source}</div>
         {job.score ? <ScoreRing score={job.score.total} /> : null}
