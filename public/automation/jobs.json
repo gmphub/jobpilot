@@ -1,12 +1,11 @@
 {
-  "generatedAt": "2026-12-21T17:52:56.511Z",
+  "generatedAt": "2026-12-22T00:28:53.628Z",
   "count": 2,
   "sources": [
     {
       "name": "LinkedIn alert",
-      "status": "ok",
-      "emails": 0,
-      "entries": 0
+      "status": "error",
+      "message": "Gmail token refresh failed: invalid_grant (refresh token revoked or expired — OAuth apps left in \"Testing\" expire tokens after 7 days; publish the app or re-mint the token)"
     },
     {
       "name": "Jobicy",
