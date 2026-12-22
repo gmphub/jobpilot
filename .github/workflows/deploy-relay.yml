@@ -48,6 +48,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: npm
           wranglerVersion: "4.151.3"
           command: deploy --config wrangler.toml
 
@@ -60,20 +61,25 @@ jobs:
       - name: Verify specialist route registration
         shell: bash
         run: |
-          for source in aquent teamed; do
+          for source in aquent teamed uxjobs; do
             code=$(curl --silent --show-error --max-time 25 -o "/tmp/${source}.json" -w '%{http_code}' \
               "https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/${source}")
-            if [ "$code" = "404" ]; then
-              echo "::error::Production relay route /${source} is still missing (HTTP 404)."
+            if [ "$code" != "200" ]; then
+              echo "::error::Production relay /$source returned HTTP $code; expected 200."
               exit 1
             fi
-            if [ "$code" != "200" ] && [ "$code" != "502" ]; then
-              echo "::error::Unexpected HTTP $code from /${source}."
-              exit 1
-            fi
-            jq -e --arg source "$source" '.source != null and (.jobs | type == "array")' "/tmp/${source}.json" >/dev/null || {
-              echo "::error::/${source} did not return the expected source/jobs JSON shape."
+            jq -e --arg source "$source" '
+              .source != null and
+              (.jobs | type == "array") and
+              (.jobs | length > 0) and
+              all(.jobs[];
+                ((.url | type) == "string") and (.url | startswith("https://")) and
+                ((.sourceUrl | type) == "string") and (.sourceUrl | startswith("https://"))
+              )
+            ' "/tmp/${source}.json" >/dev/null || {
+              echo "::error::/$source returned empty jobs, unsafe/missing application URLs, or missing publisher attribution."
               exit 1
             }
-            echo "Registered relay route verified: /${source} (HTTP $code)."
+            count=$(jq '.jobs | length' "/tmp/${source}.json")
+            echo "Production source verified: /$source returned $count attributed vacancies (HTTP 200)."
           done

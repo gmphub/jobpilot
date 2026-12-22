@@ -236,11 +236,11 @@ async function fetchHimalayas(terms) {
   return cached(cacheKey, async () => {
     const jobs = [];
     let rateLimited = false;
-    // Worldwide-only query: halves upstream calls (Cloudflare egress gets 429'd
-    // easily) and covers Italy via the app's own eligibility filtering.
+    // Country=IT returns roles explicitly open to Italy plus worldwide roles;
+    // this prevents country-locked US/Canada listings entering the Italy feed.
     // A 429 downgrades to partial results instead of failing the whole source.
     for (const term of terms) {
-      const query = new URLSearchParams({ q: term, worldwide: 'true', page: '1' });
+      const query = new URLSearchParams({ q: term, country: 'IT', page: '1' });
       let data = null;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
@@ -624,6 +624,7 @@ async function fetchTeamed(terms) {
             id: `Teamed:${url}`,
             externalId: url,
             source: 'Teamed for Learning',
+            sourceUrl: 'https://www.teamedforlearning.com/job-board/',
             title,
             company,
             location,
@@ -649,29 +650,118 @@ function xmlField(block, names) {
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const match = String(block || '').match(new RegExp(`<${escaped}\\b[^>]*>([\\s\\S]*?)</${escaped}>`, 'i'));
-    if (match) return htmlDecode(match[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+    if (match) return htmlDecode(match[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   }
   return '';
 }
 
-function fetchAquentScope(location, description) {
+const AQUENT_EUROPE_COUNTRIES = new Set([
+  'AL','AD','AT','BY','BE','BA','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT',
+  'XK','LV','LI','LT','LU','MT','MD','MC','ME','NL','MK','NO','PL','PT','RO','SM','RS','SK','SI','ES',
+  'SE','CH','UA','GB','VA'
+]);
+
+const AQUENT_COUNTRY_NAMES = {
+  US:'United States', CA:'Canada', GB:'United Kingdom', IT:'Italy', DE:'Germany', FR:'France',
+  ES:'Spain', NL:'Netherlands', PL:'Poland', SE:'Sweden', CH:'Switzerland', NO:'Norway',
+  DK:'Denmark', IE:'Ireland', PT:'Portugal', AU:'Australia', IN:'India', SG:'Singapore',
+  JP:'Japan', NZ:'New Zealand', BE:'Belgium', AT:'Austria', FI:'Finland', CZ:'Czechia',
+  HU:'Hungary', RO:'Romania', GR:'Greece', IL:'Israel'
+};
+
+function fetchAquentScope(location, description, workplace = '', country = '') {
   const place = String(location || '').toLowerCase();
-  const text = `${place} ${description}`.toLowerCase();
-  if (/united states|\busa\b|\bu\.s\.\b|canada/.test(place)) return ['country', `Aquent feed is limited to a named country/market: ${location}.`];
-  if (/italy|italia|europe|emea|european union|united kingdom|\buk\b/.test(place)) return ['region', `Aquent feed location: ${location}.`];
-  if (/hybrid|on.site|onsite|in.office/.test(place)) return ['onsite', `Aquent feed location: ${location}.`];
-  if (/worldwide|global remote|anywhere in the world|work from anywhere/.test(text)) return ['worldwide', 'Aquent feed explicitly states worldwide/global remote eligibility.'];
-  if (/europe|emea|european union/.test(text)) return ['region', 'Aquent description indicates European/EMEA eligibility.'];
-  if (/remote/.test(text)) return ['unknown', `Aquent says remote but does not state whether Italy is eligible: ${location}.`];
-  return ['unknown', `Aquent feed location needs eligibility review: ${location || 'not stated'}.`];
+  const workplaceText = String(workplace || '').toLowerCase();
+  const text = (place + ' ' + String(description || '') + ' ' + workplaceText).toLowerCase();
+  const code = String(country || '').trim().toUpperCase();
+  const countryName = AQUENT_COUNTRY_NAMES[code] || country || location || 'country not stated';
+  const remoteSignal = /remote|work from home|telecommut/.test(text);
+
+  // An explicit hybrid/onsite workplace overrides generic remote wording.
+  if (/hybrid|on.site|onsite|in.office/.test(workplaceText)) {
+    return ['onsite', 'Aquent workplace is ' + workplace + '; this is not fully remote.'];
+  }
+  if (/worldwide|anywhere in the world|work from anywhere|remote globally|global remote/.test(text) && remoteSignal) {
+    return ['worldwide', 'Aquent listing explicitly states worldwide/global remote eligibility.'];
+  }
+  if (code === 'IT') {
+    return remoteSignal
+      ? ['region', 'Aquent explicitly lists Italy as an eligible remote location.']
+      : ['unknown', 'Aquent lists Italy but does not confirm that the role is remote.'];
+  }
+  if (code && AQUENT_EUROPE_COUNTRIES.has(code)) {
+    return remoteSignal
+      ? ['country', 'Aquent lists a remote role restricted to ' + countryName + '; Europe-wide/Italy eligibility is not established.']
+      : ['unknown', 'Aquent lists ' + countryName + ' but does not confirm that the role is remote.'];
+  }
+  if (code) {
+    return remoteSignal
+      ? ['country', 'Aquent lists a remote role in ' + countryName + '; Italy eligibility is not established.']
+      : ['unknown', 'Aquent lists ' + countryName + ' but does not confirm that the role is remote.'];
+  }
+  if (/united states|\busa\b|\bu\.s\.\b|canada/.test(place)) {
+    return remoteSignal
+      ? ['country', 'Aquent feed is limited to a named country/market: ' + location + '.']
+      : ['unknown', 'Aquent location is ' + location + '; remote status is not confirmed.'];
+  }
+  if (/\bitaly\b|\bitalia\b/.test(place)) {
+    return remoteSignal
+      ? ['region', 'Aquent feed location: ' + location + '.']
+      : ['unknown', 'Aquent location is ' + location + '; remote status is not confirmed.'];
+  }
+  if (/europe|emea|european union/.test(place) && remoteSignal) {
+    return ['region', 'Aquent description indicates European/EMEA remote eligibility.'];
+  }
+  if (remoteSignal) return ['unknown', 'Aquent says remote but does not state whether Italy is eligible: ' + location + '.'];
+  return ['unknown', 'Aquent feed location needs eligibility review: ' + (location || 'not stated') + '.'];
+}
+
+function extractAquentJobBlocks(xml) {
+  // Aquent's production feed is RSS 2.0: job records are direct <item> children
+  // of <channel>. Prioritize these boundaries before generic XML fallback so
+  // channel-level title/description/link metadata can never become a fake job.
+  const rssItems = [...String(xml || '').matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)]
+    .map((match) => match[1]);
+  if (rssItems.length) return rssItems;
+
+  const valid = (block) =>
+    Boolean(
+      xmlField(block, ['title','jobTitle','job_title','name']) &&
+      xmlField(block, ['description','jobDescription','job_description','summary']) &&
+      xmlField(block, ['url','jobUrl','job_url','link','applyUrl','apply_url'])
+    );
+
+  const wrappers = /<(?:[A-Za-z_][\w.-]*:)?(?:job|JobPosting|posting|item|JobListing|JobOpportunity|vacancy|position)\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?(?:job|JobPosting|posting|item|JobListing|JobOpportunity|vacancy|position)>/gi;
+  const known = [...String(xml || '').matchAll(wrappers)]
+    .map((match) => ({ block: match[1], index: match.index ?? 0, end: (match.index ?? 0) + match[0].length }))
+    .filter((entry) => valid(entry.block));
+  if (known.length) return known.map((entry) => entry.block);
+
+  // Aquent may change the wrapper element while keeping the job fields stable.
+  // Find the smallest XML elements that contain the required title/description/URL
+  // triple; discard outer containers when a nested valid job record exists.
+  const candidates = [];
+  const elements = /<([A-Za-z_][\w:.-]*)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  for (const match of String(xml || '').matchAll(elements)) {
+    const index = match.index ?? 0;
+    const end = index + match[0].length;
+    if (valid(match[2])) candidates.push({ block: match[2], index, end });
+  }
+  return candidates
+    .filter((candidate) => !candidates.some((other) =>
+      other !== candidate && other.index > candidate.index && other.end < candidate.end
+    ))
+    .map((candidate) => candidate.block);
 }
 
 async function fetchAquent() {
   return cached('aquent:active', async () => {
     const xml = await fetchText('https://aquent.com/feeds/jobs.xml', 'application/xml, text/xml', 18000, 1);
-    const blocks = [...xml.matchAll(/<(?:job|JobPosting|posting)\b[^>]*>([\s\S]*?)<\/(?:job|JobPosting|posting)>/gi)];
-    const jobs = blocks.flatMap((match, index) => {
-      const block = match[1];
+    const blocks = extractAquentJobBlocks(xml);
+    if (!blocks.length && String(xml).trim()) {
+      throw new Error('Aquent XML feed returned no parseable job records; the upstream XML wrapper schema may have changed.');
+    }
+    const jobs = blocks.flatMap((block) => {
       const title = xmlField(block, ['title','jobTitle','job_title','name']);
       const company = xmlField(block, ['company','companyName','hiringOrganization','employer']) || 'Aquent client';
       const description = plainText(xmlField(block, ['description','jobDescription','job_description','summary']));
@@ -683,16 +773,26 @@ async function fetchAquent() {
         if (parsed.protocol !== 'https:') return [];
         safeUrl = parsed.toString();
       } catch { return []; }
-      const location = xmlField(block, ['location','jobLocation','job_location','workLocation','city','region','country']) || 'Remote — geographic eligibility not stated';
-      const [remoteScope, remoteEvidence] = fetchAquentScope(location, description);
-      const postedAt = xmlField(block, ['datePosted','date_posted','postedAt','createdAt','date','pubDate']);
-      const employmentType = xmlField(block, ['employmentType','employment_type','jobType','job_type','type']);
+
+      // The live Aquent XML feed uses city/state/country/workplace fields.
+      const legacyLocation = xmlField(block, ['location','jobLocation','job_location','workLocation']);
+      const city = xmlField(block, ['city']);
+      const state = xmlField(block, ['state','region']);
+      const country = xmlField(block, ['country','countryCode','country_code']);
+      const countryName = xmlField(block, ['countryName','country_name']) || AQUENT_COUNTRY_NAMES[String(country).toUpperCase()] || country;
+      const workplace = xmlField(block, ['workplace','workplaceType','workLocationType','locationType','remotetype','remoteType']);
+      const location = [...new Set([legacyLocation, city, state, countryName, workplace].filter(Boolean))].join(', ') || 'Remote — geographic eligibility not stated';
+      const scope = fetchAquentScope(location, description, workplace, country);
+      const postedAt = xmlField(block, ['datePosted','date_posted','postedAt','createdAt','date','pubDate','pubdate','updated','moddate']);
+      const employmentType = xmlField(block, ['employmentType','employment_type','jobType','job_type','jobtype','placement_type','placementType','type']);
       const salary = xmlField(block, ['salary','salaryRange','salary_range','compensation']);
       const externalId = xmlField(block, ['id','jobId','job_id','requisitionId','requisition_id','referenceNumber']) || safeUrl;
+      const category = xmlField(block, ['category','jobCategory']);
       return [{
-        id: `Aquent:${externalId}`,
+        id: 'Aquent:' + externalId,
         externalId,
         source: 'Aquent',
+        sourceUrl: 'https://aquent.com/ai-resources',
         title,
         company,
         location,
@@ -700,23 +800,119 @@ async function fetchAquent() {
         url: safeUrl,
         postedAt: postedAt || undefined,
         active: true,
-        remoteScope,
-        remoteEvidence,
+        remoteScope: scope[0],
+        remoteEvidence: scope[1],
         employmentType: employmentType || undefined,
         salary: salary || undefined,
-        tags: ['Aquent', 'Creative & Digital Staffing']
+        tags: ['Aquent', 'Creative & Digital Staffing', workplace, countryName, category].filter(Boolean)
       }];
     });
     return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
   });
 }
 
+const UXJOBS_FEEDS = [
+  { key: 'remote', url: 'https://jobs.uxjobs.io/api/export/partner/remote.json' },
+  { key: 'senior-remote', url: 'https://jobs.uxjobs.io/api/export/partner/senior-remote.json' },
+  { key: 'latest', url: 'https://jobs.uxjobs.io/api/export/partner/latest.json' }
+];
+
+function uxJobsScope(item, countryName, location) {
+  const workplace = String(item.workplace || '').toLowerCase();
+  const country = String(item.country || '').trim().toUpperCase();
+  const text = (String(location || '') + ' ' + workplace).toLowerCase();
+  if (/hybrid|onsite|on-site/.test(workplace)) {
+    return ['onsite', 'UX Jobs lists this role as ' + workplace + '; it is not fully remote.'];
+  }
+  if (item.remote !== true) {
+    return ['unknown', 'UX Jobs does not confirm this role as fully remote.'];
+  }
+  if (/worldwide|global|anywhere in the world/.test(text)) {
+    return ['worldwide', 'UX Jobs explicitly lists worldwide/global remote eligibility.'];
+  }
+  if (country === 'IT') {
+    return ['region', 'UX Jobs explicitly lists Italy as an eligible remote location.'];
+  }
+  if (country && AQUENT_EUROPE_COUNTRIES.has(country)) {
+    return ['country', 'UX Jobs lists a remote role restricted to ' + countryName + '; Italy eligibility is not established.'];
+  }
+  if (country) {
+    return ['country', 'UX Jobs lists a remote role in ' + countryName + '; Italy eligibility is not established.'];
+  }
+  if (/europe|emea|european union/.test(text)) {
+    return ['region', 'UX Jobs lists the role as remote in Europe/EMEA.'];
+  }
+  return ['unknown', 'UX Jobs marks the role remote but does not publish eligible countries.'];
+}
+
+async function fetchUxJobs() {
+  return cached('uxjobs:partner-v1', async () => {
+    const feeds = await Promise.all(UXJOBS_FEEDS.map(async (feed) => {
+      const data = await fetchJson(feed.url);
+      if (data.source !== 'UX Jobs' || !Array.isArray(data.jobs) || !data.source_url) {
+        throw new Error('UX Jobs ' + feed.key + ' feed returned an unexpected schema.');
+      }
+      const sourceUrl = new URL(data.source_url);
+      if (sourceUrl.protocol !== 'https:' || sourceUrl.hostname !== 'jobs.uxjobs.io') {
+        throw new Error('UX Jobs returned an invalid source attribution URL.');
+      }
+      return { data, sourceUrl: sourceUrl.toString() };
+    }));
+
+    const jobsById = new Map();
+    for (const feed of feeds) {
+      for (const item of feed.data.jobs) {
+        if (!item || !item.id || !item.title || item.on_board === false) continue;
+        let roleUrl;
+        try {
+          roleUrl = new URL(item.url);
+          if (roleUrl.protocol !== 'https:' || roleUrl.hostname !== 'jobs.uxjobs.io' || !roleUrl.pathname.startsWith('/jobs/')) continue;
+        } catch { continue; }
+
+        const country = String(item.country || '').trim().toUpperCase();
+        const countryName = item.country_name || AQUENT_COUNTRY_NAMES[country] || country;
+        const location = [...new Set([item.location, countryName].filter(Boolean))].join(' · ') || 'Remote — country not stated';
+        const scope = uxJobsScope(item, countryName, location);
+        let companyLogo;
+        if (item.logo) {
+          try {
+            const logo = new URL(item.logo);
+            if (logo.protocol === 'https:') companyLogo = logo.toString();
+          } catch { /* Ignore malformed logo URLs. */ }
+        }
+        const id = String(item.id);
+        if (jobsById.has(id)) continue;
+        jobsById.set(id, {
+          id: 'UXJobs:' + id,
+          externalId: id,
+          source: 'UX Jobs',
+          title: String(item.title).trim(),
+          company: String(item.company || 'UX Jobs listing').trim(),
+          companyLogo,
+          location,
+          description: 'Metadata-only listing. Open the UX Jobs role page for the full description.',
+          url: roleUrl.toString(),
+          sourceUrl: feed.sourceUrl,
+          postedAt: item.posted_at || undefined,
+          active: true,
+          remoteScope: scope[0],
+          remoteEvidence: scope[1],
+          salary: item.salary || undefined,
+          tags: [...new Set([item.workplace, countryName].filter(Boolean))]
+        });
+      }
+    }
+    const generatedAt = feeds.map((feed) => feed.data.generated_at).filter(Boolean).sort().at(-1);
+    return { source: 'UX Jobs', fetchedAt: new Date().toISOString(), generatedAt, jobs: [...jobsById.values()] };
+  });
+}
 const ROUTES = {
   '/api/relay/himalayas': fetchHimalayas,
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,
   '/api/relay/aquent': () => fetchAquent(),
+  '/api/relay/uxjobs': () => fetchUxJobs(),
   '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf)
 };
 
