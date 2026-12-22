@@ -592,7 +592,7 @@ function teamedApplyUrl(html, jobUrl) {
 }
 
 async function fetchTeamed(terms) {
-  return cached(`teamed:${terms.join('|')}`, async () => {
+  return cached(`teamed:attribution-geo-v2:${terms.join('|')}`, async () => {
     const queries = [...new Set((terms.length ? terms : TEAMED_QUERY_TERMS).map(term => term.trim()).filter(Boolean))].slice(0, 4);
     const pages = await Promise.all(queries.map(async term => {
       const url = new URL('https://www.teamedforlearning.com/job-board/');
@@ -720,9 +720,14 @@ function extractAquentJobBlocks(xml) {
   // Aquent's production feed is RSS 2.0: job records are direct <item> children
   // of <channel>. Prioritize these boundaries before generic XML fallback so
   // channel-level title/description/link metadata can never become a fake job.
-  const rssItems = [...String(xml || '').matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)]
+  const source = String(xml || '');
+  const isRssChannel = /<rss\b/i.test(source) && /<channel\b/i.test(source);
+  const rssItems = [...source.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)]
     .map((match) => match[1]);
-  if (rssItems.length) return rssItems;
+  // Never fall back to the RSS <channel> metadata as if it were a vacancy.
+  // If the upstream RSS response contains no <item> records, surface a source
+  // error instead of publishing a fake "Aquent Job Opportunities" job.
+  if (isRssChannel) return rssItems;
 
   const valid = (block) =>
     Boolean(
@@ -755,11 +760,30 @@ function extractAquentJobBlocks(xml) {
 }
 
 async function fetchAquent() {
-  return cached('aquent:active', async () => {
-    const xml = await fetchText('https://aquent.com/feeds/jobs.xml', 'application/xml, text/xml', 18000, 1);
-    const blocks = extractAquentJobBlocks(xml);
-    if (!blocks.length && String(xml).trim()) {
-      throw new Error('Aquent XML feed returned no parseable job records; the upstream XML wrapper schema may have changed.');
+  return cached('aquent:rss-v2', async () => {
+    const feedUrls = [
+      'https://www.aquent.com/feeds/jobs.xml',
+      'https://aquent.com/feeds/jobs.xml'
+    ];
+    let xml = '';
+    let blocks = [];
+    let lastFeedError;
+    for (const feedUrl of feedUrls) {
+      try {
+        const candidate = await fetchText(feedUrl, 'application/xml, text/xml', 45000, 2);
+        const candidateBlocks = extractAquentJobBlocks(candidate);
+        if (candidateBlocks.length) {
+          xml = candidate;
+          blocks = candidateBlocks;
+          break;
+        }
+        lastFeedError = new Error('Aquent RSS host returned channel metadata but no <item> job records.');
+      } catch (error) {
+        lastFeedError = error;
+      }
+    }
+    if (!blocks.length) {
+      throw new Error('Aquent feed unavailable: neither www nor apex RSS endpoint returned parseable <item> records. ' + String(lastFeedError?.message || 'Empty response.'));
     }
     const jobs = blocks.flatMap((block) => {
       const title = xmlField(block, ['title','jobTitle','job_title','name']);
@@ -846,7 +870,7 @@ function uxJobsScope(item, countryName, location) {
 }
 
 async function fetchUxJobs() {
-  return cached('uxjobs:partner-v1', async () => {
+  return cached('uxjobs:partner-geo-v2', async () => {
     const feeds = await Promise.all(UXJOBS_FEEDS.map(async (feed) => {
       const data = await fetchJson(feed.url);
       if (data.source !== 'UX Jobs' || !Array.isArray(data.jobs) || !data.source_url) {
