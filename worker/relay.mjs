@@ -592,7 +592,7 @@ function teamedApplyUrl(html, jobUrl) {
 }
 
 async function fetchTeamed(terms) {
-  return cached(`teamed:${terms.join('|')}`, async () => {
+  return cached(`teamed:attribution-geo-v2:${terms.join('|')}`, async () => {
     const queries = [...new Set((terms.length ? terms : TEAMED_QUERY_TERMS).map(term => term.trim()).filter(Boolean))].slice(0, 4);
     const pages = await Promise.all(queries.map(async term => {
       const url = new URL('https://www.teamedforlearning.com/job-board/');
@@ -870,7 +870,7 @@ function uxJobsScope(item, countryName, location) {
 }
 
 async function fetchUxJobs() {
-  return cached('uxjobs:partner-v1', async () => {
+  return cached('uxjobs:partner-geo-v2', async () => {
     const feeds = await Promise.all(UXJOBS_FEEDS.map(async (feed) => {
       const data = await fetchJson(feed.url);
       if (data.source !== 'UX Jobs' || !Array.isArray(data.jobs) || !data.source_url) {
