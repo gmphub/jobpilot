@@ -12,7 +12,7 @@ import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
 import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
 import { truncate } from '../lib/text';
-import { directApplicationUrl, safeListingUrl } from '../lib/jobLinks';
+import { safeListingUrl } from '../lib/jobLinks';
 import { useScan } from '../hooks/useScan';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import type { Job, NotRelevantReason, RemoteScope } from '../types';
@@ -305,7 +305,6 @@ export function Feed() {
             <Preview
               job={active}
               onNotRelevant={(reason: NotRelevantReason) => handleNotRelevant(active.id, reason)}
-              onApply={() => navigate(`/apply/${encodeURIComponent(active.id)}`)}
             />
           ) : null}
         </aside>
@@ -325,8 +324,9 @@ export function Feed() {
   );
 }
 
-function Preview({ job, onNotRelevant, onApply }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void; onApply: () => void }) {
+function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void }) {
   const eligibility = italyRemoteEligibility(job);
+  const employerUrl = safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url);
   return (
     <div className="card card-pad">
       <div className="row-between mb-16">
@@ -342,39 +342,36 @@ function Preview({ job, onNotRelevant, onApply }: { job: Job; onNotRelevant: (re
         <StatusPill status={job.status} />
         <span className="mono">Level: {competencyLevel(job.title)}</span>
         <span className="mono">Location: {job.location}</span>
-        {job.salary ? <span className="job-salary">{job.salary}</span> : null}
-        {!job.salary ? <span className="job-salary">Salary not stated</span> : null}
+        {job.salary ? <span className="job-salary">{job.salary}</span> : <span className="job-salary">Salary not stated</span>}
+        {job.employmentType ? <span className="mono">{job.employmentType}</span> : null}
+        {job.postedAt ? <span className="mono">Posted {new Date(job.postedAt).toLocaleDateString('en-GB')}</span> : null}
       </div>
-      <p className="job-snippet mt-16" style={{ WebkitLineClamp: 6, display: '-webkit-box' }}>
-        {truncate(job.description, 520)}
-      </p>
       {eligibility.eligible ? null : (
         <p className="small muted mt-8">Not remote-eligible: {eligibilityExplanation(eligibility.reason)}</p>
       )}
       <div className="stack-sm mt-16">
-        {job.score?.components.slice(0, 3).map((component) => (
+        {job.score?.components.slice(0, 4).map((component) => (
           <div key={component.key} className="row-between small">
             <span className="muted">{component.label}</span>
             <span className="mono">{component.points} pts</span>
           </div>
         ))}
       </div>
-      <div className="row mt-24">
-        {safeListingUrl(job.url) ? (
-          <a className="btn btn-ghost" href={safeListingUrl(job.url)} target="_blank" rel="noopener noreferrer">
-            Open original posting ↗
+      <div className="mt-16">
+        <div className="mono mb-8">FULL JOB DESCRIPTION</div>
+        <div className="small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, maxHeight: 440, overflowY: 'auto' }}>
+          {job.description || 'The source did not provide a job description.'}
+        </div>
+      </div>
+      <div className="row wrap mt-24">
+        {employerUrl ? (
+          <a className="btn btn-primary" href={employerUrl} target="_blank" rel="noopener noreferrer">
+            Apply on employer site ↗
           </a>
         ) : null}
-        {directApplicationUrl(job) ? (
-          <button className="btn" onClick={onApply}>
-            Apply
-          </button>
-        ) : null}
-        <Link className="btn" to={`/jobs/${encodeURIComponent(job.id)}`}>
-          Open workspace
-        </Link>
         <NotRelevantMenu onSelect={onNotRelevant} />
       </div>
+      <p className="hint mt-8">The employer page opens in a new tab. Use the JobPilot Edge extension there to fill the application. You review and submit it.</p>
     </div>
   );
 }
