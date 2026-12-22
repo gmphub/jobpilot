@@ -121,7 +121,8 @@ const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
 // Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is
 // decisive for the country-lock read: "fully remote" is not an eligibility promise.
-const WORLDWIDE_HINT = /worldwide|anywhere in the world|work from anywhere|global|international/i;
+const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 
 // A remote posting located in a non-European country is not reachable from Italy.
 // European countries are deliberately absent: the product treats Europe as reachable.
@@ -172,16 +173,30 @@ export function italyRemoteEligibility(
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
 
   if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
+  if (WORLDWIDE_HINT.test(text)) return { eligible: true, reason: 'ok: worldwide' };
+
+  // A generic "remote" label does not prove that the employer can hire in Italy.
+  // Unknown-scope postings need explicit Europe/EMEA eligibility evidence; words
+  // such as "global product", "international customers" or "users worldwide" are
+  // not work-location permissions.
+  const geographicEvidence = normalize(`${job.title ?? ''}\n${job.location}\n${evidence}`);
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(text) ||
+    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence));
 
   // Located outside Europe and nothing says it is open worldwide or to Europe: not for you.
   if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) {
     return { eligible: false, reason: countryLimitReason(normalize(job.location ?? '')) };
   }
 
-  if (job.remoteScope === 'region') {
-    return EUROPE_HINT.test(text)
+  if (job.remoteScope === 'region' || (job.remoteScope === 'unknown' && explicitEuropeRemote)) {
+    return explicitEuropeRemote || EUROPE_HINT.test(text)
       ? { eligible: true, reason: 'ok: region covers Europe' }
       : { eligible: false, reason: 'region-limited: Europe not confirmed' };
+  }
+  if (job.remoteScope === 'unknown') {
+    return REMOTE_HINT.test(text)
+      ? { eligible: false, reason: 'region-limited: Europe not confirmed' }
+      : { eligible: false, reason: 'no remote evidence' };
   }
   return REMOTE_HINT.test(text)
     ? { eligible: true, reason: 'ok: remote signal' }
