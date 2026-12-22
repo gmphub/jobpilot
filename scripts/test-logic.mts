@@ -292,6 +292,24 @@ assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as 
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
+const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
+const applicationAssistantSource = await readFile('src/pages/ApplicationAssistant.tsx', 'utf8');
+const coverLetterSource = await readFile('src/pages/CoverLetter.tsx', 'utf8');
+const storeSource = await readFile('src/store/useStore.ts', 'utf8');
+assert.ok(feedSource.includes('FULL JOB DESCRIPTION') && feedSource.includes('Apply on employer site'),
+  'Feed right pane shows the full description and opens the employer application directly');
+assert.ok(feedSource.includes('<NotRelevantMenu onSelect={onNotRelevant} />'),
+  'Feed right pane can dismiss a role without opening another page');
+assert.ok(!feedSource.includes('onApply={() => navigate(\x60/apply/'),
+  'Feed Apply no longer routes through the extra JobPilot application page');
+assert.ok(jobRowSource.includes('selectable ? (') && jobRowSource.includes('Apply ↗'),
+  'Feed row selection stays in the reading pane and its Apply action opens the source link');
+assert.ok(applicationAssistantSource.includes('Edit full letter in Cover Letter Studio'),
+  'Application page links to the editable cover-letter studio');
+assert.ok(coverLetterSource.includes('draft?.coverLetter ?? job?.coverLetter'),
+  'Cover Letter Studio edits the same saved application draft letter');
+assert.ok(storeSource.includes('applicationDrafts: canUpdateDraft'),
+  'Saving a cover letter updates the unsent application draft');
 assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'Dashboard uses the canonical available-role selector');
 assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
