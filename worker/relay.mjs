@@ -286,7 +286,7 @@ function elearningScope(job) {
   if (/europe|european union|\bemea\b/.test(place)) {
     return ['region', 'eLearning Industry explicitly lists Europe/EMEA among eligible remote locations: ' + allowed + '.'];
   }
-  if (allowed) {
+  if (place) {
     return ['country', 'eLearning Industry restricts remote eligibility to: ' + allowed + '.'];
   }
   const description = plainText(String(job.description_html || '')).toLowerCase();
