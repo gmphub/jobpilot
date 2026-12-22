@@ -24,6 +24,90 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     description: 'Specialist learning and development board collected through its structured remote-job API and expiry fields.'
   },
   {
+    name: 'Teamed for Learning',
+    rootUrl: 'https://www.teamedforlearning.com/',
+    jobsUrl: 'https://www.teamedforlearning.com/job-board/',
+    access: 'automatic',
+    description: 'Specialist L&D recruiter and job board. Public JobPosting pages are ingested through the JobPilot relay; roles are still checked for Italy/Europe eligibility and title relevance.'
+  },
+  {
+    name: 'eLearningDesign.org Career Hub',
+    rootUrl: 'https://www.elearningdesign.org/',
+    jobsUrl: 'https://www.elearningdesign.org/career-hub',
+    access: 'public-link',
+    description: 'Free curated instructional-design resource hub updated twice weekly. Use as a discovery index; its weekly list is sourced from Himalayas, so JobPilot avoids duplicating the same feed.'
+  },
+  {
+    name: 'Instructional Technology Careers',
+    rootUrl: 'https://www.instructionaltechnologycareers.com/',
+    jobsUrl: 'https://www.instructionaltechnologycareers.com/search-jobs/',
+    access: 'public-link',
+    description: 'Niche higher-education and instructional-technology job board. Check location carefully; many listings are US campus roles.'
+  },
+  {
+    name: 'Learning Strategy & Design',
+    rootUrl: 'https://learningstrategyanddesign.com/',
+    jobsUrl: 'https://learningstrategyanddesign.com/jobs/',
+    access: 'public-link',
+    description: 'Free instructional-design job board screened for roles requiring five years of experience or less; secondary source for early-career vacancies only.'
+  },
+  {
+    name: 'Hiring Cafe',
+    rootUrl: 'https://hiring.cafe/',
+    jobsUrl: 'https://hiring.cafe/',
+    access: 'public-link',
+    description: 'Remote job discovery engine. Use targeted LXD/Instructional Design searches and verify each employer’s country eligibility and canonical posting.'
+  },
+  {
+    name: 'UX Jobs',
+    rootUrl: 'https://jobs.uxjobs.io/',
+    jobsUrl: 'https://jobs.uxjobs.io/developers/',
+    access: 'public-link',
+    description: 'Free JSON/RSS feeds for curated UX and product-design roles. Useful only when a role genuinely overlaps learning experience design; source credit is required and closed roles must be removed.'
+  },
+  {
+    name: 'Aquent',
+    rootUrl: 'https://aquent.com/',
+    jobsUrl: 'https://aquent.com/feeds/jobs.xml',
+    access: 'automatic',
+    description: 'Global creative/technology staffing agency. JobPilot ingests its public XML feed of active vacancies, refreshed every 15 minutes; the source is credited in each vacancy.'
+  },
+  {
+    name: 'Clarity Consultants',
+    rootUrl: 'https://clarityconsultants.com/',
+    jobsUrl: 'https://clarityconsultants.com/jobs/candidate-pool-instructional-designer-content-developer/',
+    access: 'public-link',
+    description: 'Specialist learning and instructional-design consultancy with contract and virtual roles. Public listings are reviewed for location and project requirements.'
+  },
+  {
+    name: 'Kelly Services',
+    rootUrl: 'https://www.kellyservices.com/',
+    jobsUrl: 'https://www.kellyservices.com/find-a-job/',
+    access: 'public-link',
+    description: 'Staffing agency with education and professional roles, including temporary, contract and permanent work. Filter aggressively for instructional design/LXD and international eligibility.'
+  },
+  {
+    name: 'Creative Circle',
+    rootUrl: 'https://www.creativecircle.com/',
+    jobsUrl: 'https://candidateportal.creativecircle.com/search',
+    access: 'public-link',
+    description: 'Creative and digital staffing for freelance and full-time roles. Relevant learning-content and digital-learning roles may appear; most listings are geographically restricted.'
+  },
+  {
+    name: 'Adecco Italia',
+    rootUrl: 'https://www.adecco.com/it-it',
+    jobsUrl: 'https://www.adecco.com/it-it',
+    access: 'public-link',
+    description: 'Official Italian staffing agency. Useful for Italy-based L&D, training, digital-learning and instructional-design vacancies.'
+  },
+  {
+    name: 'Robert Half Italia',
+    rootUrl: 'https://www.roberthalf.com/it/it',
+    jobsUrl: 'https://www.roberthalf.com/it/it/visualizza-offerte',
+    access: 'public-link',
+    description: 'Official Italian recruitment agency; monitor HR, technology, marketing/creative and contract opportunities for genuine L&D design overlap.'
+  },
+  {
     name: 'HigherEdJobs',
     rootUrl: 'https://www.higheredjobs.com/',
     jobsUrl: 'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218',
