@@ -75,7 +75,11 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
         <div className="job-meta">
           <span className="company">{job.company}</span>
           <span>{job.location}</span>
-          <span>{job.source}</span>
+          {job.sourceUrl ? (
+            <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>
+              {job.source === 'UX Jobs' ? 'Sourced by UX Jobs' : job.source} ↗
+            </a>
+          ) : <span>{job.source}</span>}
           {age !== undefined ? <span>Posted {job.postedAt ? new Date(job.postedAt).toLocaleDateString('en-GB') : age === 0 ? 'today' : `${age}d ago`}</span> : null}
         </div>
         {!compact ? <p className="job-snippet">{truncate(stripHtml(job.description), 220)}</p> : null}
