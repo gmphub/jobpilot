@@ -40,7 +40,7 @@ assert.equal(cvFromAsset(cvs[0])?.fileName, 'lxd.pdf');
 assert.equal(cvFromAsset(cvs[2]), undefined, 'cloud-only asset has no local bytes');
 
 const fields = fieldsFromProfile(
-  { name: ' Gian Mario ', email: 'e@x', phone: ' 1 ', location: 'Rome', linkedin: 'li', portfolio: 'p' },
+  { name: ' Gian Mario ', email: 'e@x', phone: ' 1 ', location: 'Rome', linkedin: 'li', portfolio: 'studio.org/work · school.org/classes' },
   { email: ' override@x ' }
 );
 assert.equal(fields.name, 'Gian Mario');
@@ -48,7 +48,8 @@ assert.equal(fields.firstName, 'Gian');
 assert.equal(fields.lastName, 'Mario');
 assert.equal(fields.email, 'override@x');
 assert.equal(fields.phone, '1');
-assert.equal(fields.portfolio, 'p');
+assert.equal(fields.portfolio, 'https://studio.org/work');
+assert.equal(fieldsFromProfile({ portfolio: 'p' }).portfolio, '');
 const fixtureFields = fieldsFromProfile({ name: 'Riley Example', email: 'riley.example@example.com', phone: '+1 555 0199', location: 'Springfield, Example State', linkedin: 'https://www.linkedin.com/in/riley-example' });
 assert.deepEqual(fixtureFields, { name: '', firstName: '', lastName: '', email: '', phone: '', location: '', linkedin: '', portfolio: '' }, 'native runner must never fill synthetic fixture identity values');
 
