@@ -681,7 +681,8 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
   if (/hybrid|on.site|onsite|in.office/.test(workplaceText)) {
     return ['onsite', 'Aquent workplace is ' + workplace + '; this is not fully remote.'];
   }
-  if (/worldwide|anywhere in the world|work from anywhere|remote globally|global remote/.test(text) && remoteSignal) {
+  const explicitWorldwide = /(?:remote|work)\\s+(?:from\\s+)?anywhere(?:\\s+in\\s+the\\s+world)?|open\\s+to\\s+(?:candidates|applicants)\\s+worldwide|worldwide\\s+(?:remote|candidates|applicants)|remote\\s+globally|global\\s+remote|location\\s+independent/i.test(text);
+  if (explicitWorldwide && remoteSignal) {
     return ['worldwide', 'Aquent listing explicitly states worldwide/global remote eligibility.'];
   }
   if (code === 'IT') {
