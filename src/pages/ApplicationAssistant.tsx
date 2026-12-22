@@ -244,6 +244,11 @@ export function ApplicationAssistant() {
         <summary className="small" style={{ cursor: 'pointer' }}>
           Cover letter
         </summary>
+        <div className="row mt-16">
+          <Link className="btn btn-ghost btn-sm" to={`/cover-letter?job=${encodeURIComponent(job.id)}`}>
+            Edit full letter in Cover Letter Studio
+          </Link>
+        </div>
         <label className="field mt-16">
           <span className="hint">Written for this job. Edit it here if you want; it is used as it stands.</span>
           <textarea
