@@ -556,17 +556,23 @@ function teamedLocation(posting) {
 }
 
 function teamedScope(location, description) {
-  const text = `${location} ${description}`.toLowerCase();
+  const place = String(location || '').toLowerCase();
+  const text = `${place} ${description}`.toLowerCase();
+  // Explicit country restrictions in the location always win over broad wording
+  // elsewhere in the employer description (e.g. "global company").
+  if (/united states|\\busa\\b|\\bu\\.s\\.\\b|canada/.test(place)) {
+    return ['country', `Teamed listing is restricted to a named country/market: ${location}.`];
+  }
+  if (/italy|italia|europe|european union|\\bemea\\b|\\beu\\b|united kingdom|\\buk\\b/.test(place)) {
+    return ['region', `Teamed location evidence: ${location}.`];
+  }
+  if (/on.site|onsite|in.office|hybrid/.test(place)) return ['onsite', `Teamed listing is not fully remote: ${location}.`];
   if (/worldwide|anywhere in the world|global remote|work from anywhere|location independent/.test(text)) {
     return ['worldwide', 'Teamed listing explicitly states worldwide/global remote eligibility.'];
   }
-  if (/italy|italia|europe|european union|\bemea\b|\beu\b|united kingdom|\buk\b/.test(text)) {
-    return ['region', `Teamed location evidence: ${location}.`];
+  if (/europe|european union|\\bemea\\b|\\beu\\b/.test(text)) {
+    return ['region', 'Teamed description indicates European/EMEA eligibility.'];
   }
-  if (/united states|\busa\b|\bu\.s\.\b|canada|remote · united states|remote, united states/.test(text)) {
-    return ['country', `Teamed listing is restricted to a named country/market: ${location}.`];
-  }
-  if (/on.site|onsite|in.office|hybrid/.test(text)) return ['onsite', `Teamed listing is not fully remote: ${location}.`];
   if (/remote/.test(text)) return ['unknown', `Teamed listing says remote but does not state whether Italy is eligible: ${location}.`];
   return ['unknown', 'Teamed listing does not establish remote eligibility.'];
 }
@@ -649,11 +655,13 @@ function xmlField(block, names) {
 }
 
 function fetchAquentScope(location, description) {
-  const text = `${location} ${description}`.toLowerCase();
+  const place = String(location || '').toLowerCase();
+  const text = `${place} ${description}`.toLowerCase();
+  if (/united states|\\busa\\b|\\bu\\.s\\.\\b|canada/.test(place)) return ['country', `Aquent feed is limited to a named country/market: ${location}.`];
+  if (/italy|italia|europe|emea|european union|united kingdom|\\buk\\b/.test(place)) return ['region', `Aquent feed location: ${location}.`];
+  if (/hybrid|on.site|onsite|in.office/.test(place)) return ['onsite', `Aquent feed location: ${location}.`];
   if (/worldwide|global remote|anywhere in the world|work from anywhere/.test(text)) return ['worldwide', 'Aquent feed explicitly states worldwide/global remote eligibility.'];
-  if (/italy|italia|europe|emea|european union|united kingdom|\\buk\\b/.test(text)) return ['region', `Aquent feed location: ${location}.`];
-  if (/united states|\\busa\\b|\\bu\\.s\\.\\b|canada/.test(text)) return ['country', `Aquent feed is limited to a named country/market: ${location}.`];
-  if (/hybrid|on.site|onsite|in.office/.test(text)) return ['onsite', `Aquent feed location: ${location}.`];
+  if (/europe|emea|european union/.test(text)) return ['region', 'Aquent description indicates European/EMEA eligibility.'];
   if (/remote/.test(text)) return ['unknown', `Aquent says remote but does not state whether Italy is eligible: ${location}.`];
   return ['unknown', `Aquent feed location needs eligibility review: ${location || 'not stated'}.`];
 }
