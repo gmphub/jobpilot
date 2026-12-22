@@ -36,7 +36,7 @@ const postings = new Map([
 globalThis.fetch = async (input) => {
   const url = new URL(String(input));
   requests.push(url.toString());
-  if (url.hostname === 'aquent.com' && url.pathname === '/feeds/jobs.xml') {
+  if ((url.hostname === 'aquent.com' || url.hostname === 'www.aquent.com') && url.pathname === '/feeds/jobs.xml') {
     return new Response(`<?xml version="1.0"?>
       <rss><channel>
         <title>Aquent Job Opportunities</title>
@@ -166,7 +166,7 @@ try {
   const populatedFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
-    if (url.hostname === 'aquent.com' && url.pathname === '/feeds/jobs.xml') {
+    if ((url.hostname === 'aquent.com' || url.hostname === 'www.aquent.com') && url.pathname === '/feeds/jobs.xml') {
       return new Response('<?xml version="1.0"?><rss><channel><title>Aquent Job Opportunities</title><description>Job opportunities provided by Aquent</description><url>https://aquent.com/</url></channel></rss>', { status: 200, headers: { 'content-type': 'application/xml' } });
     }
     return populatedFetch(input);
