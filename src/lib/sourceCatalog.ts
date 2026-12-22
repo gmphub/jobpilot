@@ -38,6 +38,27 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     description: 'Free curated instructional-design resource hub updated twice weekly. Use as a discovery index; its weekly list is sourced from Himalayas, so JobPilot avoids duplicating the same feed.'
   },
   {
+    name: 'Instructional Technology Careers',
+    rootUrl: 'https://www.instructionaltechnologycareers.com/',
+    jobsUrl: 'https://www.instructionaltechnologycareers.com/search-jobs/',
+    access: 'public-link',
+    description: 'Niche higher-education and instructional-technology job board. Check location carefully; many listings are US campus roles.'
+  },
+  {
+    name: 'Learning Strategy & Design',
+    rootUrl: 'https://learningstrategyanddesign.com/',
+    jobsUrl: 'https://learningstrategyanddesign.com/jobs/',
+    access: 'public-link',
+    description: 'Free instructional-design job board screened for roles requiring five years of experience or less; secondary source for early-career vacancies only.'
+  },
+  {
+    name: 'Hiring Cafe',
+    rootUrl: 'https://hiring.cafe/',
+    jobsUrl: 'https://hiring.cafe/',
+    access: 'public-link',
+    description: 'Remote job discovery engine. Use targeted LXD/Instructional Design searches and verify each employer’s country eligibility and canonical posting.'
+  },
+  {
     name: 'UX Jobs',
     rootUrl: 'https://jobs.uxjobs.io/',
     jobsUrl: 'https://jobs.uxjobs.io/developers/',
