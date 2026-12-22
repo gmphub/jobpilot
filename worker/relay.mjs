@@ -624,6 +624,7 @@ async function fetchTeamed(terms) {
             id: `Teamed:${url}`,
             externalId: url,
             source: 'Teamed for Learning',
+            sourceUrl: 'https://www.teamedforlearning.com/job-board/',
             title,
             company,
             location,
