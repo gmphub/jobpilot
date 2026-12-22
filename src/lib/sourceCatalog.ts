@@ -62,8 +62,8 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'UX Jobs',
     rootUrl: 'https://jobs.uxjobs.io/',
     jobsUrl: 'https://jobs.uxjobs.io/developers/',
-    access: 'public-link',
-    description: 'Free JSON/RSS feeds for curated UX and product-design roles. Useful only when a role genuinely overlaps learning experience design; source credit is required and closed roles must be removed.'
+    access: 'automatic',
+    description: 'Official partner JSON feeds for latest, remote and senior-remote UX/product roles. Metadata only; each vacancy links to its UX Jobs role page and displays a source credit linked to the feed-provided source_url.'
   },
   {
     name: 'Aquent',
