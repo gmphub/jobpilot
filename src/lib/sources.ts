@@ -337,6 +337,7 @@ async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]>
     return [makeJob({
       id: `himalayas:${item.guid || url || index}`,
       source: 'Himalayas',
+      sourceUrl: 'https://himalayas.app',
       externalId: item.guid || url || String(index),
       title: item.title,
       company: item.companyName || 'Himalayas listing',
