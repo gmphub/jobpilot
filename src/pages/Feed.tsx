@@ -365,7 +365,7 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
       <div className="row wrap mt-24">
         {employerUrl ? (
           <a className="btn btn-primary" href={employerUrl} target="_blank" rel="noopener noreferrer">
-            Apply on employer site ↗
+            Open job / apply ↗
           </a>
         ) : null}
         <NotRelevantMenu onSelect={onNotRelevant} />
