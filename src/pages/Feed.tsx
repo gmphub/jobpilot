@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
@@ -11,7 +11,6 @@ import { toast } from '../components/Toast';
 import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
 import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
-import { truncate } from '../lib/text';
 import { safeListingUrl } from '../lib/jobLinks';
 import { useScan } from '../hooks/useScan';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
