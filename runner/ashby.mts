@@ -1,4 +1,4 @@
-import type { Page, Locator } from 'playwright';
+import type { Page, Frame, Locator } from 'playwright';
 import { identityValueOrEmpty } from '../src/lib/identity';
 import { contextualProfessionalAnswer } from './explicitAnswers.mts';
 import type { ProfessionalContext } from '../src/lib/selectedSubmission';
@@ -29,7 +29,7 @@ function explicitAnswer(label: string, answers: AshbyAnswer[]): string | undefin
 
 /** Fills Ashby text/select/radio/checkbox controls only from explicit approved answers or identity data. */
 export async function fillAshbyForm(
-  page: Page,
+  page: Page | Frame,
   identity: { name: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
   answers: AshbyAnswer[] = [],
   pdf?: { fileName: string; buffer: Buffer; approved?: boolean },
@@ -46,7 +46,7 @@ export async function fillAshbyForm(
     portfolio: identityValueOrEmpty('portfolio', identity.portfolio)
   };
   const labels = await page.locator('label').evaluateAll((els) => els.map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
-  const controls = page.locator('input:visible:not([type=hidden]):not([type=submit]), textarea:visible, [role=combobox]:visible, select:visible');
+  const controls = page.locator('input:visible:not([type=hidden]):not([type=submit]), textarea:visible, [role=combobox]:visible, [role=textbox]:visible, [contenteditable=true]:visible, select:visible');
   const count = await controls.count();
 
   for (let i = 0; i < count; i++) {
@@ -151,7 +151,10 @@ export async function fillAshbyForm(
             result.filled.push(q);
           } else result.warnings.push(`No unique exact combobox option for ${q}: ${value}`);
         } else {
-          const existing = await control.inputValue().catch(() => '');
+          const editable = role === 'textbox' || await control.evaluate((el) => (el as HTMLElement).isContentEditable).catch(() => false);
+          const existing = editable
+            ? await control.textContent().catch(() => '')
+            : await control.inputValue().catch(() => '');
           if (existing.trim()) {
             result.warnings.push(`Existing value preserved for ${q}.`);
             continue;
