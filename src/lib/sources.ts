@@ -176,8 +176,10 @@ export async function fetchJobicy(): Promise<Job[]> {
     'https://jobicy.com/api/jobs?count=50&tag=instructional%20design',
     'https://jobicy.com/api/jobs?count=50&tag=learning%20design'
   ];
-  const pages = await Promise.all(endpoints.map((url) => getJson<{ jobs: JobicyJob[] }>(url).catch(() => ({ jobs: [] }))));
-  const items = pages.flatMap((page) => page.jobs ?? []);
+  const pages = await Promise.all(endpoints.map((url) => getJson<{ jobs: JobicyJob[] }>(url)));
+  const uniqueItems = new Map<string, JobicyJob>();
+  for (const item of pages.flatMap((page) => page.jobs ?? [])) uniqueItems.set(String(item.id || item.url), item);
+  const items = [...uniqueItems.values()];
   return items.map((item) => {
     const salary =
       item.annualSalaryMin && item.annualSalaryMax
