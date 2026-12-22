@@ -848,7 +848,7 @@ async function fetchUxJobs() {
           tags: [...new Set([item.workplace, countryName].filter(Boolean))]
         });
       }
-    });
+    }
     const generatedAt = feeds.map((feed) => feed.data.generated_at).filter(Boolean).sort().at(-1);
     return { source: 'UX Jobs', fetchedAt: new Date().toISOString(), generatedAt, jobs: [...jobsById.values()] };
   });
