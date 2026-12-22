@@ -105,7 +105,7 @@ export function Feed() {
       // Only show actionable vacancies with a usable public listing URL.
       // Search pages, known premium-gated Remote OK listings and malformed destinations
       // are not opportunities; don't send the owner into a subscription wall.
-      if (job.source === 'Remote OK' || !safeListingUrl(job.url)) return false;
+      if (job.source === 'Remote OK' || !(safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url))) return false;
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
       if (source !== 'all' && job.source !== source) return false;
