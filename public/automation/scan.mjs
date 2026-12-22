@@ -99,47 +99,9 @@ const PROFILE = {
 
 // Remote-scope signals mirrored from src/lib/constants.ts so the digest
 // classifies jobs exactly like the app does.
-const REMOTE_WORLDWIDE_SIGNALS = [
-  'work from anywhere',
-  'anywhere in the world',
-  'worldwide',
-  'world-wide',
-  'remote worldwide',
-  'globally remote',
-  'fully remote',
-  'fully-remote',
-  'remote first',
-  'remote-first',
-  'distributed team',
-  'distributed workforce',
-  'global team',
-  'international team',
-  'any location',
-  'location independent',
-  'location-independent',
-  'no location requirement',
-  'open to candidates worldwide',
-  'remote (global)',
-  'global remote'
-];
-
-// "Fully remote" / "distributed team" say remote, not worldwide-eligible: when the
-// location names a non-European country they must not upgrade it to worldwide
-// (mirrors GENERIC_WORLDWIDE_SIGNALS in src/lib/scoring.ts).
-const REMOTE_GENERIC_WORLDWIDE_SIGNALS = new Set([
-  'fully remote',
-  'fully-remote',
-  'remote first',
-  'remote-first',
-  'distributed team',
-  'distributed workforce',
-  'global team',
-  'international team'
-]);
-const REMOTE_STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !REMOTE_GENERIC_WORLDWIDE_SIGNALS.has(signal));
-const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
-const WORLDWIDE_HINT = /worldwide remote|remote worldwide|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
-const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
+const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}(?:worldwide|global|anywhere)|(?:worldwide|global|anywhere)[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const STRONG_WORLDWIDE_HINT = WORLDWIDE_HINT;
+const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union|italy|italia)|(?:europe|emea|european union|italy|italia).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
@@ -289,32 +251,28 @@ export const relevant = (title = '') => {
 // Mirrors detectRemoteScope() in src/lib/scoring.ts (same order, same regex
 // rules) so scan.mjs classifies scope exactly like the app.
 export function detectScope(text, location = '') {
-  const haystack = normalize(`${location}\n${text}`);
+  const haystack = normalize(String(location || '') + '\n' + String(text || ''));
   const restrictions = REMOTE_RESTRICTION_SIGNALS.filter((signal) => {
     const pattern = normalize(signal.pattern);
-    return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
+    return pattern.length <= 4 ? new RegExp('\\b' + pattern + '\\b').test(haystack) : haystack.includes(pattern);
   });
-  // Harder constraints win: a hybrid/on-site role stays on-site even when the
-  // same posting also names a region that happens to cover Europe.
+  // Harder constraints win: hybrid/on-site and explicit country locks override
+  // broad remote or geographic wording.
   const restriction = restrictions.find((signal) => signal.scope === 'onsite') ?? restrictions.find((signal) => signal.scope === 'country') ?? restrictions[0];
   if (restriction) return { scope: restriction.scope, evidence: restriction.label };
 
-  const strongWorldwide = REMOTE_STRONG_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
-  if (strongWorldwide) return { scope: 'worldwide', evidence: strongWorldwide };
-
-  if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {
-    return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
+  if (WORLDWIDE_HINT.test(haystack)) {
+    return { scope: 'worldwide', evidence: 'The posting explicitly states worldwide/global remote eligibility.' };
+  }
+  if (EUROPE_REMOTE_ELIGIBILITY_HINT.test(haystack)) {
+    return { scope: 'region', evidence: 'The posting explicitly states Europe/EMEA/Italy remote eligibility.' };
   }
 
-  // A non-European location is a country lock unless the posting explicitly
-  // says worldwide or Europe. This runs before the generic "fully remote" /
-  // "distributed team" wording, which is not an eligibility promise.
-  if (!EUROPE_HINT.test(haystack) && !STRONG_WORLDWIDE_HINT.test(haystack) && hasNonEuropeLocation(location)) {
-    return { scope: 'country', evidence: `Location outside Europe: ${location}.` };
+  // A non-European location is a country lock. A generic "remote" label,
+  // international team or global product wording is not an eligibility promise.
+  if (hasNonEuropeLocation(location)) {
+    return { scope: 'country', evidence: 'Location outside Europe: ' + location + '.' };
   }
-
-  const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
-  if (worldwide) return { scope: 'worldwide', evidence: worldwide };
 
   if (/\bremote\b/.test(haystack)) {
     return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
