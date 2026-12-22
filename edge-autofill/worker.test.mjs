@@ -7,6 +7,7 @@ let listener;
 const sent = [];
 const chrome = {
   runtime: {
+    id:'extension-id',
     onMessage: { addListener(fn) { listener = fn; } },
     sendNativeMessage(host, message) {
       sent.push({host,message});
