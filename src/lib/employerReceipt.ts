@@ -26,6 +26,15 @@ export function postingKey(raw?: string): string | undefined {
 export function matchReceipt(jobs: Job[], raw: string) {
   const key = postingKey(raw);
   if (!key) return;
-  const matches = jobs.filter(j => [j.url,j.applyUrl,feedDestination(j)].some(url => postingKey(url) === key));
+  const matches = jobs.filter(job => {
+    const direct = [job.url, job.applyUrl, feedDestination(job)].map(postingKey).filter(Boolean);
+    if (direct.length) return direct.includes(key);
+
+    // UX Jobs stores the board URL, but its Ashby records retain the tenant and posting UUID.
+    if (job.source !== 'UX Jobs' || job.id !== 'UXJobs:' + job.externalId ||
+        !job.url?.startsWith('https://jobs.uxjobs.io/jobs/')) return false;
+    const parts = job.externalId?.match(/^([\w.-]+):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i);
+    return !!parts && key === 'jobs.ashbyhq.com:' + parts[1] + '/' + parts[2];
+  });
   return matches.length === 1 ? matches[0] : undefined;
 }
