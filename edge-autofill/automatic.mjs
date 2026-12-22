@@ -2,6 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {handleMessage} from './responder.ts';
+import {mapAutomaticFields} from './field-mapping.mjs';
 
 // Only the owner-configured, hash-pinned PDF is eligible for automatic use.
 // Explicit employer decisions never transfer between postings.
@@ -14,8 +15,5 @@ export async function automatic(message) {
   if (file) return handleMessage({type:'cv.request', approvalHash:settings.approvedHash});
   const identity = await handleMessage({type:'answers.request', ats:site.includes('ashby')?'ashby':site.includes('lever')?'lever':'greenhouse'});
   if (!identity.ok || !identity.fields.email || !identity.fields.name) return {error:'profile-incomplete'};
-  const key = site + ':' + job;
-  return {ok:true, fields:{...identity.fields, ...settings.professional,
-    ...(site==='careers.firstam.com' ? settings.address : {}),
-    ...settings.postings?.[key]}, hash:cv.sha256};
+  return {ok:true, fields:mapAutomaticFields(identity.fields, settings, site, job), hash:cv.sha256};
 }

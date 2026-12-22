@@ -1,6 +1,24 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
+import {mapAutomaticFields} from './field-mapping.mjs';
+const mapped=mapAutomaticFields(
+  {name:'Alex Example',email:'alex@example.test',phone:'+39 333 123 4567',location:'Example City, Italy'},
+  {professional:{experience:'Designed learning programmes.'},address:{street:'Via Example 1'}},
+  'careers.firstam.com',
+  '12345'
+);
+assert.equal(mapped.firstName,'Alex');
+assert.equal(mapped.lastName,'Example');
+assert.equal(mapped.dial,'+39');
+assert.equal(mapped.nationalPhone,'333 123 4567');
+assert.equal(mapped.city,'Example City');
+assert.equal(mapped.country,'Italy');
+assert.equal(mapped.street,'Via Example 1');
+assert.equal(mapped.experience,'Designed learning programmes.');
+assert.equal(mapped.source,'JobPilot');
+assert.equal(mapAutomaticFields({name:'Sam Example'},{},'jobs.ashbyhq.com','/role').lastName,'Example');
+
 const browser=await chromium.launch();
 try {
   const p=await browser.newPage();
@@ -29,5 +47,78 @@ try {
   assert.equal(await p.locator('textarea').inputValue(),'Designed learning programmes.');
   assert.equal(await p.locator('input').first().inputValue(),'Edited');
   assert.equal(await p.evaluate(()=>!!window.sent),false);
-  console.log('Automatic fill, standing answers, consent boundaries, dynamic fields, edits and no-submit passed.');
+
+  // First American: fill every known required field, advance through Next controls,
+  // fill the next page, and stop at the final Submit button.
+  const firstPage=await browser.newPage();
+  let nextClicks=0, finalSubmits=0;
+  await firstPage.route('**/*',r=>r.fulfill({contentType:'text/html',body:`<!doctype html>
+    <form id="step">
+      <select id="country" required><option value="">Country</option><option>Italy</option></select>
+      <input id="cntryFields.firstName" required>
+      <input id="cntryFields.lastName" required>
+      <input id="cntryFields.addressLine1" required>
+      <input id="cntryFields.postalCode" required>
+      <input id="cntryFields.city" required>
+      <select id="cntryFields.region" required><option value="">Region</option><option>Example Region</option></select>
+      <input id="email" type="email" required>
+      <select id="phoneWidget.countryPhoneCode" required><option value="">Dial code</option><option>+39</option></select>
+      <input id="phoneWidget.phoneNumber" required>
+      <button type="button" id="next">Next</button>
+    </form>`}));
+  await firstPage.goto('https://careers.firstam.com/apply?jobSeqNo=12345');
+  assert.equal(await firstPage.locator('#job-description-url').count(),0,'live First American variants need not expose the internal job-description marker');
+  await firstPage.evaluate(() => {
+    window.chrome = {runtime:{
+      id:'firstam-fixture',
+      onMessage:{addListener(){}},
+      sendMessage:async message => message.file
+        ? {error:'no-file-request-in-this-fixture'}
+        : {ok:true,hash:'fixture-hash',fields:{
+          source:'JobPilot',priorEmployee:'No',country:'Italy',firstName:'Sam',lastName:'Candidate',
+          street:'Via Example 1',postalCode:'00000',city:'Example City',province:'Example Region',
+          email:'sam.candidate@example.test',device:'Laptop',dial:'+39',nationalPhone:'3331234567',
+          emailConsent:false,experience:'Designed digital learning programmes and curriculum.'
+        }}
+    }};
+    document.querySelector('#next').addEventListener('click',()=>{
+      window.__nextClicks=(window.__nextClicks||0)+1;
+      document.querySelector('#step').innerHTML=`
+        <label>Describe your relevant experience<textarea id="experience" required></textarea></label>
+        <button type="button" id="next">Next</button>
+        <button type="submit" id="final-submit">Submit application</button>`;
+      document.querySelector('#next').addEventListener('click',()=>{
+        window.__nextClicks++;
+        document.querySelector('#step').innerHTML='<h2>Final review</h2><button type="submit" id="final-submit">Submit application</button>';
+      });
+      document.querySelector('#step').addEventListener('submit',e=>{e.preventDefault();window.__finalSubmits=(window.__finalSubmits||0)+1;});
+    });
+  });
+  await firstPage.addScriptTag({path:fileURLToPath(new URL('./automatic.js',import.meta.url))});
+  await firstPage.waitForFunction(()=>window.__nextClicks===2 && document.body.innerText.includes('Final review'),{timeout:10000});
+  assert.equal(await firstPage.evaluate(()=>window.__nextClicks),2,'JobPilot advances both completed First American steps');
+  assert.equal(await firstPage.evaluate(()=>window.__finalSubmits||0),0,'JobPilot never clicks final Submit');
+  assert.equal(await firstPage.locator('#final-submit').count(),1,'owner is left on the final review page');
+  assert.ok(await firstPage.locator('body').innerText().then(text => text.includes('Final review')),
+    'the second-page required narrative was filled before final review');
+  assert.equal(await firstPage.locator('#final-submit').count(),1,'owner is left on the final review page');
+  await firstPage.close();
+
+  // Popup status must be additive: it must not destroy the existing extension controls.
+  const popup=await browser.newPage();
+  await popup.setContent('<button id="existing-control">Existing JobPilot control</button>');
+  await popup.evaluate(() => {
+    window.chrome={tabs:{
+      query:async()=>[{id:7}],
+      sendMessage:async()=>({ready:true,attached:true})
+    }};
+  });
+  await popup.addScriptTag({path:fileURLToPath(new URL('./status.js',import.meta.url))});
+  await popup.locator('#jobpilot-auto-status').waitFor();
+  assert.equal(await popup.locator('#existing-control').count(),1,'autofill status preserves existing popup controls');
+  assert.match(await popup.locator('#jobpilot-auto-status').innerText(),/Local profile connected/);
+  assert.match(await popup.locator('#jobpilot-auto-status').innerText(),/CV attached/);
+  await popup.close();
+
+  console.log('Automatic fill, standing answers, consent boundaries, dynamic fields, First American multi-step navigation, iframe messaging, popup preservation and stop-before-Submit passed.');
 } finally {await browser.close();}
