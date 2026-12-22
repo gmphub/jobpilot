@@ -12,6 +12,7 @@ import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
 import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
 import { truncate } from '../lib/text';
+import { directApplicationUrl, safeListingUrl } from '../lib/jobLinks';
 import { useScan } from '../hooks/useScan';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import type { Job, NotRelevantReason, RemoteScope } from '../types';
@@ -102,6 +103,9 @@ export function Feed() {
       includeUnknownRemote: settings.includeUnknownRemote,
       minScore
     }).filter((job) => {
+      // Only show actionable vacancies with a usable public listing URL.
+      // Search pages, paywalls and malformed destinations are not opportunities.
+      if (!safeListingUrl(job.url)) return false;
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
       if (source !== 'all' && job.source !== source) return false;
@@ -355,7 +359,12 @@ function Preview({ job, onNotRelevant, onApply }: { job: Job; onNotRelevant: (re
         ))}
       </div>
       <div className="row mt-24">
-        {job.url ? (
+        {safeListingUrl(job.url) ? (
+          <a className="btn btn-ghost" href={safeListingUrl(job.url)} target="_blank" rel="noopener noreferrer">
+            Open original posting ↗
+          </a>
+        ) : null}
+        {directApplicationUrl(job) ? (
           <button className="btn" onClick={onApply}>
             Apply
           </button>
