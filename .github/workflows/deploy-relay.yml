@@ -66,7 +66,7 @@ jobs:
       - name: Verify specialist route registration
         shell: bash
         run: |
-          for source in aquent teamed; do
+          for source in aquent teamed uxjobs; do
             code=$(curl --silent --show-error --max-time 25 -o "/tmp/${source}.json" -w '%{http_code}' \
               "https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/${source}")
             if [ "$code" = "404" ]; then

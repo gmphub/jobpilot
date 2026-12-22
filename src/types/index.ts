@@ -270,6 +270,8 @@ export interface TailoredBullet {
 export interface Job {
   id: string;
   source: string;
+  /** Publisher attribution URL for sources whose feed requires a linked credit. */
+  sourceUrl?: string;
   externalId: string;
   /** Explicit re-import overrides older relevance feedback for this job only. */
   manualImportAt?: string;
