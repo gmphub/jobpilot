@@ -325,6 +325,18 @@ export function detectScope(text, location = '') {
   return { scope: 'unknown', evidence: 'No explicit remote statement found.' };
 }
 
+export function classifyHimalayasRestrictions(restrictions = []) {
+  const values = (restrictions ?? []).filter(Boolean);
+  if (!values.length || values.some((value) => /worldwide|anywhere|global/i.test(value))) {
+    return { scope: 'worldwide', evidence: 'Himalayas lists the role without a country restriction; worldwide applicants are eligible.' };
+  }
+  const location = values.join(', ');
+  if (/(europe|european|emea|\beu\b|italy|italia|\bit\b)/i.test(location)) {
+    return { scope: 'region', evidence: 'Himalayas eligible candidate locations include Europe/Italy: ' + location + '.' };
+  }
+  return { scope: 'country', evidence: 'Himalayas requires candidates to be located in: ' + location + '.' };
+}
+
 export function classifyJobicyGeo(jobGeo, description = '') {
   const geo = String(jobGeo ?? '').trim();
   if (ONSITE_HINT.test(String(description))) {
@@ -384,20 +396,23 @@ async function himalayas() {
       const salary = item.minSalary && item.maxSalary
         ? `${item.currency ?? 'USD'} ${item.minSalary}–${item.maxSalary}`
         : undefined;
+      const restrictions = item.locationRestrictions ?? [];
+      const geo = classifyHimalayasRestrictions(restrictions);
+      const location = restrictions.length ? restrictions.join(', ') : 'Worldwide, remote';
       jobs.push({
         id: `himalayas:${id}`,
         source: 'Himalayas',
         sourceUrl: 'https://himalayas.app',
         title: item.title,
         company: item.companyName ?? 'Himalayas listing',
-        location: item.locationRestrictions?.length ? item.locationRestrictions.join(', ') : 'Worldwide, remote',
+        location,
         url: item.applicationLink || item.guid,
         salary,
         postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : undefined,
         tags: [...(item.categories ?? []), ...(item.parentCategories ?? [])].filter((t) => typeof t === 'string' && t.length <= 60).slice(0, 10),
         description: description.slice(0, 4000),
-        remoteScope: !item.locationRestrictions?.length ? 'worldwide' : item.locationRestrictions.some((location) => /europe|emea|\beu\b|italy|italia/i.test(location)) ? 'region' : 'country',
-        remoteEvidence: item.locationRestrictions?.length ? 'Himalayas eligible candidate locations: ' + item.locationRestrictions.join(', ') : 'Himalayas lists the role without a country restriction; worldwide remote.'
+        remoteScope: geo.scope,
+        remoteEvidence: geo.evidence
       });
     }
   }
