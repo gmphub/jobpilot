@@ -58,6 +58,13 @@ globalThis.fetch = async (input) => {
           <description><![CDATA[Remote learning experience design for an Italian team.]]></description>
         </item>
         <item>
+          <job_id>aq-pl</job_id><title><![CDATA[UX Designer]]></title>
+          <location><city>Remote</city><country>PL</country></location>
+          <company>Aquent</company><placement_type>Permanent</placement_type><remotetype>Remote</remotetype>
+          <url>https://aquent.com/find-work/aq-pl</url>
+          <description><![CDATA[Remote role restricted to Poland.]]></description>
+        </item>
+        <item>
           <id><![CDATA[aq-uk-onsite]]></id><title><![CDATA[UX Designer]]></title>
           <city><![CDATA[London]]></city><state><![CDATA[ZZZ]]></state><country><![CDATA[GB]]></country>
           <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Permanent]]></jobtype><workplace><![CDATA[Onsite]]></workplace>
@@ -131,18 +138,20 @@ try {
   assert.equal(aquentResponse.status,200);
   const aquentPayload = await aquentResponse.json();
   assert.equal(aquentPayload.source,'Aquent');
-  assert.equal(aquentPayload.jobs.length,5);
+  assert.equal(aquentPayload.jobs.length,6);
   const aqUs = aquentPayload.jobs.find(job => job.externalId === 'aq-us');
   const aqItaly = aquentPayload.jobs.find(job => job.externalId === 'aq-it');
   const aqOnsite = aquentPayload.jobs.find(job => job.externalId === 'aq-uk-onsite');
+  const aqPoland = aquentPayload.jobs.find(job => job.externalId === 'aq-pl');
   const aqUnknown = aquentPayload.jobs.find(job => job.externalId === 'aq-unknown');
   const aqGlobal = aquentPayload.jobs.find(job => job.externalId === 'aq-global');
-  assert.ok(aqUs && aqItaly && aqOnsite && aqUnknown && aqGlobal);
+  assert.ok(aqUs && aqItaly && aqOnsite && aqUnknown && aqGlobal && aqPoland);
   assert.equal(aqUs.remoteScope,'country','remote US roles must remain country-locked');
   assert.match(aqUs.location,/United States/,'ISO country code must be retained as a readable location');
   assert.equal(aqUs.employmentType,'Temporary');
   assert.equal(aqItaly.remoteScope,'region','remote Italy roles are eligible within the Europe search scope');
   assert.match(aqItaly.location,/Italy/);
+  assert.equal(aqPoland.remoteScope,'country','Poland-only remote roles must not be treated as Europe-wide');
   assert.equal(aqOnsite.remoteScope,'onsite','workplace=Onsite must override generic remote language');
   assert.equal(aqUnknown.remoteScope,'unknown','remote without country evidence remains unknown');
   assert.equal(aqGlobal.remoteScope,'worldwide','explicit worldwide wording may override a country location');
