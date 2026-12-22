@@ -720,9 +720,14 @@ function extractAquentJobBlocks(xml) {
   // Aquent's production feed is RSS 2.0: job records are direct <item> children
   // of <channel>. Prioritize these boundaries before generic XML fallback so
   // channel-level title/description/link metadata can never become a fake job.
-  const rssItems = [...String(xml || '').matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)]
+  const source = String(xml || '');
+  const isRssChannel = /<rss\b/i.test(source) && /<channel\b/i.test(source);
+  const rssItems = [...source.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)]
     .map((match) => match[1]);
-  if (rssItems.length) return rssItems;
+  // Never fall back to the RSS <channel> metadata as if it were a vacancy.
+  // If the upstream RSS response contains no <item> records, surface a source
+  // error instead of publishing a fake "Aquent Job Opportunities" job.
+  if (isRssChannel) return rssItems;
 
   const valid = (block) =>
     Boolean(
@@ -755,8 +760,8 @@ function extractAquentJobBlocks(xml) {
 }
 
 async function fetchAquent() {
-  return cached('aquent:active', async () => {
-    const xml = await fetchText('https://aquent.com/feeds/jobs.xml', 'application/xml, text/xml', 18000, 1);
+  return cached('aquent:rss-v2', async () => {
+    const xml = await fetchText('https://aquent.com/feeds/jobs.xml', 'application/xml, text/xml', 45000, 2);
     const blocks = extractAquentJobBlocks(xml);
     if (!blocks.length && String(xml).trim()) {
       throw new Error('Aquent XML feed returned no parseable job records; the upstream XML wrapper schema may have changed.');
