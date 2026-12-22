@@ -68,3 +68,12 @@ jobs:
 
       - name: Run browser smoke tests
         run: pnpm exec tsx scripts/test-smoke.mts && pnpm exec tsx scripts/test-dashboard-feed-parity.mts && pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts && pnpm exec tsx scripts/test-settings-recovery.mts && pnpm exec tsx scripts/test-selected.mts && pnpm exec tsx scripts/test-runner-launch.mts && pnpm exec tsx scripts/test-apply-card-availability.mts && pnpm exec tsx scripts/test-tailored-review-ui.mts && pnpm exec tsx scripts/test-runner-file-hash.mts && pnpm exec tsx scripts/test-runner-desk-auth.mts && pnpm exec tsx scripts/test-apply-e2e.mts && pnpm exec tsx scripts/test-bridge-supervision.mts && pnpm exec tsx scripts/test-runner-closed.mts
+
+      - name: Upload visual application screenshots
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: jobpilot-visual-evidence
+          path: artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 7
