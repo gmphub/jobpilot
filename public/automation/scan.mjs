@@ -387,6 +387,7 @@ async function himalayas() {
       jobs.push({
         id: `himalayas:${id}`,
         source: 'Himalayas',
+        sourceUrl: 'https://himalayas.app',
         title: item.title,
         company: item.companyName ?? 'Himalayas listing',
         location: item.locationRestrictions?.length ? item.locationRestrictions.join(', ') : 'Worldwide, remote',
