@@ -5,6 +5,12 @@
   const ttl = 7 * 86400000;
   if (location.origin === 'https://gmphub.github.io') {
     if (!location.pathname.startsWith('/jobpilot/') || top !== self) return;
+    chrome.runtime.onMessage.addListener((message,sender,reply) => {
+      if (sender.id === chrome.runtime.id && !sender.tab && message?.type === 'jobpilot.selected-role') {
+        reply({jobId:document.querySelector('.feed-aside [data-selected-role]')?.dataset.selectedRole});
+      }
+      return false;
+    });
     async function deliver() {
       const entries = await store.get(null);
       for (const [key, at] of Object.entries(entries)) {

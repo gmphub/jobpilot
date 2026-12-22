@@ -37,7 +37,7 @@ if (!existsSync(configPath)) {
 if(manifest.background.service_worker!=='dist/background.js' && manifest.background.service_worker!=='auto-worker.js') throw Error('Unsupported extension build');
 const backup=join(homedir(),'.config/jobpilot','before-auto-'+Date.now());
 mkdirSync(backup,{recursive:true,mode:0o700});
-for(const f of ['manifest.json','host/main.ts','host/automatic.mjs','host/field-mapping.mjs','auto-worker.js','automatic.js','popup.html','status.js','confirmation.js']){
+for(const f of ['manifest.json','host/main.ts','host/automatic.mjs','host/field-mapping.mjs','auto-worker.js','automatic.js','popup.html','status.js','confirmation.js','documents.js']){
   if(existsSync(join(root,f))) copyFileSync(join(root,f),join(backup,f.replace('/','-')));
 }
 const main=read('host/main.ts');
@@ -55,10 +55,12 @@ copyFileSync(join(src,'field-mapping.mjs'),join(root,'host/field-mapping.mjs'));
 writeFileSync(join(root,'auto-worker.js'),"importScripts('dist/background.js');\n"+readFileSync(join(src,'worker.js'),'utf8'));
 copyFileSync(join(src,'automatic.js'),join(root,'automatic.js'));
 copyFileSync(join(src,'status.js'),join(root,'status.js'));
+copyFileSync(join(src,'documents.js'),join(root,'documents.js'));
 const popup=read('popup.html');
-if(!popup.includes('src="status.js"')) writeFileSync(join(root,'popup.html'),popup.replace('</body>','<script src="status.js"></script></body>'));
+const scripts=['status.js','documents.js'].filter(file=>!popup.includes('src="'+file+'"')).map(file=>'<script src="'+file+'"></script>').join('\n');
+if(scripts) writeFileSync(join(root,'popup.html'),popup.replace('</body>',scripts+'</body>'));
 manifest.background.service_worker='auto-worker.js';
-manifest.version='0.9.0';
+manifest.version='0.10.0';
 manifest.name='JobPilot ATS Assistant';
 const first='https://careers.firstam.com/apply*';
 const entry=manifest.content_scripts.find(s=>s.js.includes('dist/content.js'));

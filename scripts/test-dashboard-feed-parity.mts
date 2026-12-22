@@ -6,9 +6,10 @@ const entry = `
   import { createElement as h } from 'react';
   import { createRoot } from 'react-dom/client';
   import { MemoryRouter, Routes, Route } from 'react-router-dom';
-  import { useStore, defaultProfile } from './src/store/useStore';
+  import { useStore, defaultProfile, defaultCv } from './src/store/useStore';
   import { useEmployerReceipts } from './src/hooks/useEmployerReceipts';
   function Receipts() { useEmployerReceipts(); return null; }
+  import { CoverLetter } from './src/pages/CoverLetter';
   import { Dashboard } from './src/pages/Dashboard';
   import { Feed } from './src/pages/Feed';
 
@@ -48,6 +49,7 @@ const entry = `
   );
   useStore.setState({
     profile: defaultProfile,
+    cvs: [{ ...defaultCv, id:'test-master', isMaster:true }],
     jobs,
     irrelevantFeedback: [],
     settings: { ...useStore.getState().settings, includeUnknownRemote: true, scanOnOpen: false }
@@ -55,8 +57,9 @@ const entry = `
 
   const root = document.createElement('div');
   document.body.appendChild(root);
-  createRoot(root).render(h(MemoryRouter, { initialEntries: ['/'] },
+  createRoot(root).render(h(MemoryRouter, { initialEntries: [window.location.hash ? '/cover-letter?document=cv' + window.location.hash : '/'] },
     h(Receipts), h(Routes, null,
+      h(Route, { path: '/cover-letter', element: h(CoverLetter) }),
       h(Route, { path: '/', element: h(Dashboard) }),
       h(Route, { path: '/feed', element: h(Feed) })
     )
@@ -138,6 +141,37 @@ try {
   await page.getByText('2 matching roles (minimum relevance 40%)', {exact:true}).waitFor();
   assert.equal(await receipt(target), true, 'repeat confirmation acknowledged without removing any other role');
   assert.equal(await page.locator('.job-row').count(), 2);
+  // Document deep links wait for workspace hydration and match the exact posting.
+  await page.goto('http://localhost/#posting=https%3A%2F%2Fjobs.lever.co%2Fexample%2Ffixture-2%2Fapply');
+  await page.reload();
+  await page.getByText('Checking the signed-in cloud workspace').waitFor({timeout:5000});
+  await page.evaluate(() => {
+    window.__jobPilotWorkspaceHydrated = true;
+    window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
+  });
+  const picker = page.getByLabel('Select job');
+  await picker.waitFor({timeout:5000});
+  assert.equal(await picker.inputValue(),'fixture:role-2');
+  await page.waitForFunction(()=>document.querySelector('textarea')?.value.includes('Fixture Company 2'));
+  const [download] = await Promise.all([
+    page.waitForEvent('download',{timeout:5000}),
+    page.getByRole('button',{name:'Download tailored CV'}).click({timeout:5000})
+  ]);
+  assert.match(download.suggestedFilename(),/Fixture_Company_2.pdf$/);
+  const bytes = await (await import('node:fs/promises')).readFile(await download.path());
+  assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
+  await picker.selectOption('fixture:role-3');
+  await page.waitForFunction(()=>document.querySelector('textarea')?.value.includes('Fixture Company 3'));
+  await page.goto('http://localhost/#posting=https%3A%2F%2Fjobs.lever.co%2Funknown%2Ffixture-2%2Fapply');
+  await page.reload();
+  await page.getByText('Checking the signed-in cloud workspace').waitFor({timeout:5000});
+  await page.evaluate(() => {
+    window.__jobPilotWorkspaceHydrated = true;
+    window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
+  });
+  await picker.waitFor({timeout:5000});
+  assert.equal(await picker.inputValue(),'','unmatched posting must not select the first job');
+  assert.equal(await page.getByRole('button',{name:'Download tailored CV'}).count(),0);
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
 
   console.log('Dashboard/Feed preference parity passed: 4 roles meet profile + 40% relevance threshold; sales excluded; hydration does not flash stale counts.');

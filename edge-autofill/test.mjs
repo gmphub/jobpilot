@@ -128,7 +128,7 @@ try {
   await popup.setContent('<button id="existing-control">Existing JobPilot control</button>');
   await popup.evaluate(() => {
     window.chrome={tabs:{
-      query:async()=>[{id:7}],
+      query:async()=>[{id:7,url:'https://jobs.lever.co/example/123/apply?ref=private#hidden'}],
       sendMessage:async()=>({ready:true,attached:true})
     }};
   });
@@ -137,6 +137,10 @@ try {
   assert.equal(await popup.locator('#existing-control').count(),1,'autofill status preserves existing popup controls');
   assert.match(await popup.locator('#jobpilot-auto-status').innerText(),/Local profile connected/);
   assert.match(await popup.locator('#jobpilot-auto-status').innerText(),/CV attached/);
+  await popup.addScriptTag({path:fileURLToPath(new URL('./documents.js',import.meta.url))});
+  const links=await popup.locator('#jobpilot-documents a').evaluateAll(nodes=>nodes.map(a=>a.href));
+  assert.deepEqual(links,['letter','cv'].map(kind=>'https://gmphub.github.io/jobpilot/cover-letter?document='+kind+'#posting=https%3A%2F%2Fjobs.lever.co%2Fexample%2F123%2Fapply'));
+  assert.equal(await popup.locator('#existing-control').count(),1);
   await popup.close();
 
   console.log('Automatic fill, standing answers, consent boundaries, dynamic fields, First American multi-step navigation, iframe messaging, popup preservation and stop-before-Submit passed.');
