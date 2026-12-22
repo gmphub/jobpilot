@@ -787,6 +787,7 @@ async function remotive() {
       jobs.push({
         id: `remotive:${item.id}`,
         source: 'Remotive',
+        sourceUrl: 'https://remotive.com/',
         title: item.title,
         company: item.company_name,
         location: item.candidate_required_location || 'Remote',
@@ -868,7 +869,7 @@ async function remoteok() {
     if (!item.position || !item.company || !item.description || !relevant(item.position)) return [];
     const description = strip(item.description);
     const scope = detectScope(description, item.location);
-    return [{ id: `remoteok:${item.id}`, source: 'Remote OK', title: item.position, company: item.company,
+    return [{ id: `remoteok:${item.id}`, source: 'Remote OK', sourceUrl: 'https://remoteok.com/', title: item.position, company: item.company,
       location: item.location || 'Remote', url: item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`,
       postedAt: item.date, tags: item.tags ?? [], description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
   });
@@ -880,7 +881,7 @@ async function weworkremotely() {
     const title = xmlValue(item, 'title'); const description = xmlValue(item, 'description'); const url = xmlValue(item, 'link');
     if (!title || !description || !url || !relevant(title)) return [];
     const location = xmlValue(item, 'region') || 'Remote'; const scope = detectScope(description, location);
-    return [{ id: `wwr:${url || index}`, source: 'We Work Remotely', title, company: title.split(':')[0] || 'We Work Remotely listing',
+    return [{ id: `wwr:${url || index}`, source: 'We Work Remotely', sourceUrl: 'https://weworkremotely.com/categories/remote-design-jobs', title, company, title.split(':')[0] || 'We Work Remotely listing',
       location, url, postedAt: xmlValue(item, 'pubDate'), tags: [xmlValue(item, 'category'), xmlValue(item, 'skills')].filter(Boolean),
       description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
   });
@@ -896,6 +897,7 @@ async function arbeitnow() {
     jobs.push({
       id: `arbeitnow:${item.slug}`,
       source: 'Arbeitnow',
+      sourceUrl: 'https://www.arbeitnow.com/',
       title: item.title,
       company: item.company_name,
       location: item.location || 'Europe',
