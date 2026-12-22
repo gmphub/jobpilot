@@ -119,6 +119,24 @@ export function ApplicationAssistant() {
   const locked = !!activeDraft.sendAttempt && activeDraft.sendAttempt.status !== 'blocked';
   const attention = activeDraft.checks.filter((item) => item.required && item.status !== 'pass');
 
+  function releasePendingAttemptForEditing() {
+    if (activeDraft.sendAttempt?.status !== 'pending') return;
+    const confirmedClosed = window.confirm(
+      'Only continue if you have closed the employer application tab and did NOT click its final Submit button. Release this pending preparation so you can edit the letter and prepare again?'
+    );
+    if (!confirmedClosed) return;
+    updateDraft(activeDraft.id, {
+      sendAttempt: {
+        ...activeDraft.sendAttempt,
+        status: 'blocked',
+        message: 'Owner released the pending preparation for editing; no submission was recorded.'
+      },
+      state: 'ready-for-approval',
+      tailoredApproval: undefined
+    });
+    toast('Pending preparation released. You can edit the letter and review again.');
+  }
+
   function answerOutcome(outcome: 'confirmed' | 'uncertain') {
     const base = markSubmissionSent(activeDraft);
     const next = markSubmissionOutcome(base, outcome, activeJob.applyUrl?.trim() || activeJob.url);
@@ -149,6 +167,19 @@ export function ApplicationAssistant() {
       </header>
 
       <SubmitSelection key={job.id} job={job} draft={activeDraft} cv={selectedCv} />
+
+      {activeDraft.sendAttempt?.status === 'pending' && (
+        <div className="card card-pad mt-16" role="status">
+          <strong>Application preparation is locked</strong>
+          <p className="hint mt-8">
+            The runner may still have the employer form open. Close that tab first. If you did not submit,
+            you can release the pending preparation to edit your cover letter or answers.
+          </p>
+          <button type="button" className="btn btn-ghost mt-16" onClick={releasePendingAttemptForEditing}>
+            I closed the employer tab — unlock draft for editing
+          </button>
+        </div>
+      )}
 
       {(attention.length > 0 || activeDraft.blockers.length > 0) && (
         <div className="card card-pad mt-16" style={{ borderColor: 'var(--red)' }} role="status">
