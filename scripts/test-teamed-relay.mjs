@@ -24,7 +24,7 @@ const postings = new Map([
     '@context':'https://schema.org',
     '@type':'JobPosting',
     title:'Instructional Designer',
-    description:'Remote instructional design role based in the United States.',
+    description:'Remote role at a global company, but this position is restricted to the United States.',
     datePosted:'2026-12-21',
     validThrough:'2027-02-01',
     employmentType:'FULL_TIME',
