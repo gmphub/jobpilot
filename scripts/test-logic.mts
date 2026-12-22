@@ -39,6 +39,12 @@ for (const title of [
   assert.equal(isRelevantTitle(title), false, `${title} should not pass the relevant-title gate`);
 }
 assert.equal(isRelevantTitle('Warehouse Associate'), false, 'unrelated titles stay blocked');
+assert.equal(isRelevantTitle('Learning Experience Designer Intern'), false, 'internships are excluded even when the title has a core LXD phrase');
+assert.equal(isRelevantTitle('Instructional Designer Trainee'), false, 'trainee roles are excluded');
+assert.equal(isRelevantTitle('International Learning Experience Designer'), true, 'international must not be mistaken for intern');
+assert.equal(isRelevantTitle('Senior UX/UI Designer'), true, 'UX/UI target roles pass the relevance gate');
+assert.equal(isRelevantTitle('Product Designer'), true, 'product design target roles pass the relevance gate');
+assert.equal(isRelevantTitle('UX Researcher'), true, 'UX research target roles pass the relevance gate');
 assert.equal(classifyJobicyGeo('USA', 'Remote role').scope, 'country', 'US-only Jobicy geography remains country-locked');
 assert.equal(classifyJobicyGeo('Germany', 'Remote role').scope, 'country', 'a single European country is not automatically Italy-eligible');
 assert.equal(classifyJobicyGeo('Czechia, Hungary, Poland, Romania, Slovakia', 'Remote role').scope, 'country', 'a list of allowed European countries that omits Italy remains restricted');
