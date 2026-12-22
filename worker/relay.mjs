@@ -515,10 +515,135 @@ async function fetchRemoteLeaf() {
   return { source: 'Remote Leaf', fetchedAt: new Date().toISOString(), jobs: enriched };
 }
 
+// Teamed is an L&D-specialist recruiter and job board. Its public job detail
+// pages expose schema.org JobPosting JSON-LD; list pages are public and no account
+// is needed to browse/apply. Bound the number of detail-page requests per Worker run.
+const TEAMED_QUERY_TERMS = [
+  'instructional designer',
+  'learning experience designer',
+  'eLearning developer',
+  'curriculum designer'
+];
+const TEAMED_MAX_DETAILS = 32;
+
+function teamedJobLinks(html) {
+  const links = new Set();
+  for (const match of String(html || '').matchAll(/href=["']([^"'#]+)["']/gi)) {
+    let href = htmlDecode(match[1]);
+    try {
+      href = new URL(href, 'https://www.teamedforlearning.com').toString();
+      const url = new URL(href);
+      if (url.hostname === 'www.teamedforlearning.com' && /^\/job-v2\/[^/]+\/?$/.test(url.pathname)) {
+        links.add(url.toString());
+      }
+    } catch { /* Ignore malformed listing links. */ }
+  }
+  return [...links];
+}
+
+function teamedLocation(posting) {
+  const nodes = [posting.jobLocation, posting.applicantLocationRequirements].flat(3).filter(Boolean);
+  const values = [];
+  for (const node of nodes) {
+    if (typeof node === 'string') values.push(node);
+    else if (node.name) values.push(node.name);
+    else if (node.address) {
+      const address = node.address;
+      values.push([address.addressLocality, address.addressRegion, address.addressCountry?.name || address.addressCountry].filter(Boolean).join(', '));
+    }
+  }
+  return [...new Set(values.filter(Boolean))].join(' · ') || 'Remote — geographic eligibility not stated';
+}
+
+function teamedScope(location, description) {
+  const text = `${location} ${description}`.toLowerCase();
+  if (/worldwide|anywhere in the world|global remote|work from anywhere|location independent/.test(text)) {
+    return ['worldwide', 'Teamed listing explicitly states worldwide/global remote eligibility.'];
+  }
+  if (/italy|italia|europe|european union|\bemea\b|\beu\b|united kingdom|\buk\b/.test(text)) {
+    return ['region', `Teamed location evidence: ${location}.`];
+  }
+  if (/united states|\busa\b|\bu\.s\.\b|canada|remote · united states|remote, united states/.test(text)) {
+    return ['country', `Teamed listing is restricted to a named country/market: ${location}.`];
+  }
+  if (/on.site|onsite|in.office|hybrid/.test(text)) return ['onsite', `Teamed listing is not fully remote: ${location}.`];
+  if (/remote/.test(text)) return ['unknown', `Teamed listing says remote but does not state whether Italy is eligible: ${location}.`];
+  return ['unknown', 'Teamed listing does not establish remote eligibility.'];
+}
+
+function teamedApplyUrl(html, jobUrl) {
+  const anchors = [...String(html || '').matchAll(/<a\b([^>]*?)href=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi)];
+  for (const match of anchors) {
+    const label = plainText(match[4]);
+    const href = htmlDecode(match[2]);
+    if (!/\bapply\b/i.test(label) && !/apply/i.test(href)) continue;
+    try {
+      const url = new URL(href, jobUrl);
+      if (url.protocol === 'https:' && url.hostname !== 'www.teamedforlearning.com') return url.toString();
+    } catch { /* Use the Teamed job detail URL if no safe employer URL is present. */ }
+  }
+  return jobUrl;
+}
+
+async function fetchTeamed(terms) {
+  return cached(`teamed:${terms.join('|')}`, async () => {
+    const queries = [...new Set((terms.length ? terms : TEAMED_QUERY_TERMS).map(term => term.trim()).filter(Boolean))].slice(0, 4);
+    const pages = await Promise.all(queries.map(async term => {
+      const url = new URL('https://www.teamedforlearning.com/job-board/');
+      url.searchParams.set('q', term);
+      const html = await fetchText(url.toString(), 'text/html, application/xhtml+xml', 12000, 1);
+      return teamedJobLinks(html);
+    }));
+    const urls = [...new Set(pages.flat())].slice(0, TEAMED_MAX_DETAILS);
+    const jobs = [];
+    for (let offset = 0; offset < urls.length; offset += 6) {
+      const batch = await Promise.all(urls.slice(offset, offset + 6).map(async url => {
+        try {
+          const html = await fetchText(url, 'text/html, application/xhtml+xml', 12000, 1);
+          const posting = jsonLd(html);
+          const title = plainText(posting.title || meta(html, 'og:title') || '');
+          const description = plainText(posting.description || meta(html, 'description') || '');
+          if (!title || !description) return null;
+          const company = posting.hiringOrganization?.name || 'Teamed listing';
+          const location = teamedLocation(posting);
+          const [remoteScope, remoteEvidence] = teamedScope(location, description);
+          const salaryValue = posting.baseSalary?.value;
+          const salary = salaryValue
+            ? `${posting.baseSalary.currency || ''} ${salaryValue.minValue ?? salaryValue.value ?? ''}${salaryValue.maxValue ? `–${salaryValue.maxValue}` : ''}`.trim()
+            : undefined;
+          const type = Array.isArray(posting.employmentType) ? posting.employmentType.join(', ') : posting.employmentType;
+          const validThrough = posting.validThrough ? new Date(posting.validThrough).getTime() : undefined;
+          if (validThrough && validThrough <= Date.now()) return null;
+          return {
+            id: `Teamed:${url}`,
+            externalId: url,
+            source: 'Teamed for Learning',
+            title,
+            company,
+            location,
+            description: description.slice(0, 7000),
+            url: teamedApplyUrl(html, url),
+            postedAt: posting.datePosted,
+            active: true,
+            remoteScope,
+            remoteEvidence,
+            salary,
+            employmentType: type,
+            tags: ['Instructional Design', 'Learning & Development', ...(Array.isArray(posting.skills) ? posting.skills : [])]
+          };
+        } catch { return null; }
+      }));
+      jobs.push(...batch.filter(Boolean));
+    }
+    return { source: 'Teamed for Learning', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+  });
+}
+
 const ROUTES = {
   '/api/relay/himalayas': fetchHimalayas,
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
+  '/api/relay/teamed': fetchTeamed,
   '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf)
 };
 
