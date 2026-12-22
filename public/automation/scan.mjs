@@ -138,6 +138,8 @@ const REMOTE_GENERIC_WORLDWIDE_SIGNALS = new Set([
 ]);
 const REMOTE_STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !REMOTE_GENERIC_WORLDWIDE_SIGNALS.has(signal));
 const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+const WORLDWIDE_HINT = /worldwide remote|remote worldwide|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
@@ -373,10 +375,20 @@ export function isItalyEligibleRemote(job) {
   const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : (job.remoteEvidence ?? '');
   const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
   if (ONSITE_HINT.test(text) || COUNTRY_LIMIT_PATTERN.test(text)) return false;
-  if (scope === 'worldwide') return true;
-  if (!EUROPE_HINT.test(text) && !STRONG_WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
-  if (scope === 'region') return EUROPE_HINT.test(text) || /\b(italy|italia)\b/.test(text);
-  return REMOTE_WORLDWIDE_SIGNALS.some(signal => text.includes(normalize(signal))) || REMOTE_HINT.test(text);
+  if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
+
+  // Mirror the app's stricter Italy gate: generic remote does not establish
+  // cross-border hiring eligibility. Unknown-scope jobs need explicit Europe/EMEA.
+  const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\n'));
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(text) ||
+    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence));
+
+  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
+  if (scope === 'region' || (scope === 'unknown' && explicitEuropeRemote)) {
+    return explicitEuropeRemote || EUROPE_HINT.test(text);
+  }
+  if (scope === 'unknown') return false;
+  return REMOTE_HINT.test(text);
 }
 
 async function himalayas() {
