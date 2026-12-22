@@ -1,12 +1,12 @@
 (() => {
   const first = location.hostname === 'careers.firstam.com';
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
-    if (message?.type==='jobpilot.auto.status' && sender.id===chrome.runtime.id && !sender.tab && (profile || first)) {
-      reply({ready:!!profile,attached:!!attached});
+    if (message?.type==='jobpilot.auto.status' && sender.id===chrome.runtime.id && !sender.tab) {
+      reply({ready:!!profile,attached:!!attached,error:lastError});
     }
     return false;
   });
-  const touched = new WeakSet(), attempts = new WeakMap();
+  const touched = new WeakSet(), attempts = new WeakMap(), advanced = new WeakMap();
   const request = file => chrome.runtime.sendMessage({type:'jobpilot.autofill',file});
   const norm = s => (s || '').toLowerCase().replace(/[_*✱-]/g,' ').replace(/\s+/g,' ').trim();
   const control = 'input,select,textarea,[contenteditable=true][role=textbox]';
@@ -103,7 +103,7 @@
     if(first) e.blur();
     if (first || e.tagName==='SELECT') {schedule();return true;}
   }
-  let attached=false, profile, running=false, timer, key='', lastAttempt=0;
+  let attached=false, profile, running=false, timer, key='', lastAttempt=0, lastError='';
   async function attach(e,hash) {
     const pdf=await request(true);
     if (!pdf?.ok || !e.isConnected || e.files.length || touched.has(e) || document.hidden) return;
@@ -121,17 +121,22 @@
     const url=new URL(location.href);
     const current=first?url.searchParams.get('jobSeqNo'):url.pathname;
     if (!current || (first && url.pathname!=='/apply')) return;
-    if (key!==current) {key=current;profile=null;attached=false;lastAttempt=0;}
+    if (key!==current) {key=current;profile=null;attached=false;lastAttempt=0;lastError='';}
     const controls=[...document.querySelectorAll(control)];
-    if (!controls.length || first && !document.querySelector('#job-description-url')) return;
+    if (!controls.length) return;
+    // Do not depend on Phenom's internal job-description marker: it is absent on
+    // some live First American application variants. The exact hostname, /apply path
+    // and jobSeqNo are already validated by the extension worker.
     running=true;
     try {
       if (!profile) {
         if (Date.now()-lastAttempt<3000) return;
         lastAttempt=Date.now();
         const data=await request(false);
-        if (!data?.ok || location.href!==url.href) return;
+        if (location.href!==url.href) return;
+        if (!data?.ok) { lastError=data?.error || 'profile-request-failed'; return; }
         profile=data;
+        lastError='';
       }
       if (document.hidden) return;
       const files=controls.filter(e=>e.type==='file' && !e.disabled);
@@ -155,7 +160,43 @@
         if (!e.isConnected || ['hidden','file','password','submit','button','reset'].includes(e.type)) continue;
         if(apply(e,answer(e,profile.fields)) && first) return;
       }
-    } catch { /* Leave the form usable if the host is offline. */ }
+
+      // First American uses a multi-step Phenom form. Advance only through a clearly
+      // labelled Next/Continue control after all visible required fields in this step
+      // are valid. Never activate a final Submit/Apply control.
+      if (first) {
+        const nextButtons = [...document.querySelectorAll('button,[role=button],input[type=button],input[type=submit]')]
+          .filter(e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible')
+          .filter(e => /^(?:next|continue|next step|continue application)$/i.test(norm(e.innerText || e.value || e.getAttribute('aria-label'))));
+        if (nextButtons.length === 1) {
+          const next = nextButtons[0];
+          const form = next.closest('form') || document.querySelector('form');
+          const invalid = form ? [...form.querySelectorAll(':invalid')].filter(e =>
+            e.getClientRects().length && !e.disabled && !e.closest('[hidden],[inert],[aria-hidden=true]')
+          ) : [];
+          const required = form ? [...form.querySelectorAll('[required],[aria-required=true]')].filter(e =>
+            e.getClientRects().length && !e.disabled && !e.closest('[hidden],[inert],[aria-hidden=true]')
+          ) : [];
+          const unresolved = required.filter(e => {
+            if (e.type === 'checkbox' || e.type === 'radio') return !e.checked;
+            return !(e.value || e.innerText || '').trim();
+          });
+          // Include every visible control in the step, not only required controls.
+          // Some Phenom pages have optional-only steps and still require an explicit Next.
+          const fingerprint = [...(form ? form.querySelectorAll('input:not([type=hidden]):not([type=submit]),select,textarea,[contenteditable=true]') : [])]
+            .filter(e => e.getClientRects().length && !e.disabled)
+            .map(e => `${e.name || e.id || e.getAttribute('aria-label') || e.tagName}=${e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value || e.innerText || ''}`).join('|');
+          if (form && invalid.length === 0 && unresolved.length === 0 &&
+              advanced.get(next) !== (fingerprint || '__optional-step__')) {
+            const stepFingerprint = fingerprint || '__optional-step__';
+            advanced.set(next, stepFingerprint);
+            next.click();
+            setTimeout(schedule, 900);
+            return;
+          }
+        }
+      }
+    } catch (error) { lastError=String(error?.message || error || 'autofill-failed'); /* Leave the form usable if the host is offline. */ }
     finally { running=false; }
   }
   function schedule(){
