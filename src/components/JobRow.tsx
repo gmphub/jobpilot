@@ -5,6 +5,7 @@ import { daysAgo, truncate } from '../lib/text';
 import { ScoreRing } from './ScoreRing';
 import { ScopeTag, StatusPill } from './Badges';
 import { NotRelevantMenu } from './NotRelevantMenu';
+import { directApplicationUrl, safeListingUrl } from '../lib/jobLinks';
 
 export function competencyLevel(title: string): string {
   const value = title.toLowerCase();
@@ -81,13 +82,17 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
       </div>
       <div className="job-side">
         <span className="job-salary">{job.salary || 'Salary not stated'}</span>
-        {job.url ? (
+        {safeListingUrl(job.url) ? (
+          <a className="btn btn-ghost btn-sm" href={safeListingUrl(job.url)} target="_blank" rel="noopener noreferrer"
+            onClick={(event) => event.stopPropagation()}>Open posting ↗</a>
+        ) : null}
+        {directApplicationUrl(job) ? (
           <button className="btn btn-sm" onClick={(event) => { event.stopPropagation(); navigate(`/apply/${encodeURIComponent(job.id)}`); }}>
             Apply
           </button>
         ) : null}
         <Link className="btn btn-ghost btn-sm" to={`/jobs/${encodeURIComponent(job.id)}`}>
-          Open
+          Details
         </Link>
         <span onClick={(event) => event.stopPropagation()}>
           <NotRelevantMenu
