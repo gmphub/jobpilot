@@ -133,6 +133,7 @@ interface JobicyJob {
   jobExcerpt?: string;
   jobDescription: string;
   pubDate?: string;
+  expiryDate?: string;
   annualSalaryMin?: number | string;
   annualSalaryMax?: number | string;
   salaryCurrency?: string;
@@ -169,7 +170,7 @@ export function classifyJobicyGeo(jobGeo: string | undefined, description: strin
   };
 }
 
-async function fetchJobicy(): Promise<Job[]> {
+export async function fetchJobicy(): Promise<Job[]> {
   const endpoints = [
     'https://jobicy.com/api/jobs?count=50&industry=education',
     'https://jobicy.com/api/jobs?count=50&tag=instructional%20design',
@@ -199,7 +200,8 @@ async function fetchJobicy(): Promise<Job[]> {
       tags: [...(item.jobIndustry ?? []), ...(item.jobType ?? []), item.jobLevel ?? ''].filter(Boolean),
       salary,
       employmentType: item.jobType?.join(', '),
-      postedAt: item.pubDate
+      postedAt: item.pubDate,
+      active: !item.expiryDate || new Date(item.expiryDate).getTime() > Date.now()
     });
   });
 }
