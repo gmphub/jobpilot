@@ -1,7 +1,7 @@
 (() => {
   const first = location.hostname === 'careers.firstam.com';
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
-    if (message?.type==='jobpilot.auto.status' && sender.id===chrome.runtime.id && !sender.tab && (profile || first)) {
+    if (message?.type==='jobpilot.auto.status' && sender.id===chrome.runtime.id && !sender.tab) {
       reply({ready:!!profile,attached:!!attached});
     }
     return false;
