@@ -661,6 +661,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.HigherEdJobs !== false) tasks.push({ name: 'HigherEdJobs', run: () => fetchSiteRelay('HigherEdJobs', 'higheredjobs', terms, settings.proxyUrl) });
   if (settings.enabledSources.TES !== false) tasks.push({ name: 'TES', run: () => fetchSiteRelay('TES', 'tes', terms, settings.proxyUrl) });
   if (settings.enabledSources['Teamed for Learning'] !== false) tasks.push({ name: 'Teamed for Learning', run: () => fetchSiteRelay('Teamed for Learning', 'teamed', terms, settings.proxyUrl) });
+  if (settings.enabledSources.Aquent !== false) tasks.push({ name: 'Aquent', run: () => fetchSiteRelay('Aquent', 'aquent', terms, settings.proxyUrl) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
