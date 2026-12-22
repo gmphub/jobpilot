@@ -641,7 +641,7 @@ async function fetchTeamed(terms) {
 
 function xmlField(block, names) {
   for (const name of names) {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\const ROUTES = {');');
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const match = String(block || '').match(new RegExp(`<${escaped}\\b[^>]*>([\\s\\S]*?)</${escaped}>`, 'i'));
     if (match) return htmlDecode(match[1].replace(/<\\/?!?[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim());
   }
