@@ -8,6 +8,39 @@
     ['job-boards.greenhouse.io', /^(?:\/[^/]+\/jobs\/\d+|\/embed\/job_app)\/?$/],
     ['my.greenhouse.io', /^\/jobs\/\d+\/apply\/?$/]
   ]);
+  // Reloading an unpacked extension leaves already-open tabs with an
+  // invalidated content script. Recover only on the active, allowed form.
+  async function ensureForm(tab) {
+    if (!tab?.active || !tab.url || !tab.id) return;
+    const url = new URL(tab.url);
+    if (url.protocol !== 'https:' || !sites.get(url.host)?.test(url.pathname)) return;
+    if (url.hostname === 'careers.firstam.com' && !url.searchParams.get('jobSeqNo')) return;
+    const ping = () => chrome.tabs.sendMessage(tab.id,{type:'jobpilot.auto.status'},{frameId:0}).catch(()=>null);
+    const report = await ping();
+    if (report) return report;
+    try {
+      await chrome.scripting.executeScript({
+        target:{tabId:tab.id,frameIds:[0]},files:['automatic.js','confirmation.js']
+      });
+      return await ping() || {error:'page-unavailable'};
+    } catch { return {error:'page-unavailable'}; }
+  }
+  if (chrome.tabs && chrome.scripting) {
+    chrome.tabs.onUpdated.addListener((_id,change,tab)=>{
+      if (change.status==='complete' || change.url) void ensureForm(tab);
+    });
+    chrome.tabs.onActivated.addListener(({tabId})=>{
+      void chrome.tabs.get(tabId).then(ensureForm).catch(()=>{});
+    });
+    chrome.runtime.onInstalled.addListener(()=>{
+      void chrome.tabs.query({active:true,lastFocusedWindow:true}).then(([tab])=>ensureForm(tab));
+    });
+    chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+      if (message?.type!=='jobpilot.ensure' || sender.id!==chrome.runtime.id || sender.tab) return false;
+      chrome.tabs.query({active:true,lastFocusedWindow:true}).then(([tab])=>ensureForm(tab)).then(reply,()=>reply(null));
+      return true;
+    });
+  }
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.type !== 'jobpilot.autofill') return false;
     if (sender.id !== chrome.runtime.id || !sender.tab?.active || !sender.url || !Number.isInteger(sender.frameId)) return false;

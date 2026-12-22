@@ -78,12 +78,7 @@ export function tailorCV(job: Job, profile: Profile): TailorResult {
     hits: bullets.filter((bullet) => bullet.matchedKeywords.some((keyword) => normalize(keyword).includes(normalize(label.split(' ')[0])))).length
   }));
 
-  const startYears = profile.experiences
-    .map((experience) => Number(experience.period.match(/(19|20)\d{2}/)?.[0]))
-    .filter((year) => Number.isFinite(year));
-  const earliest = startYears.length ? Math.min(...startYears) : undefined;
-  const years = earliest ? new Date().getFullYear() - earliest : undefined;
-
+  // The first job in a career does not establish tenure in each matched skill.
   const headline = profile.headline?.trim() || 'Learning professional';
   const skills = orderByPosting(profile.skills, jdText);
   const tools = orderByPosting(profile.tools, jdText);
@@ -93,7 +88,7 @@ export function tailorCV(job: Job, profile: Profile): TailorResult {
   const simpleSkills = skills.filter((skill) => !/ and /i.test(skill));
   const positioning = (simpleSkills.length >= 2 ? simpleSkills : skills).slice(0, 3);
   const sentences: string[] = [
-    `${headline}${years && years >= 2 ? ` with ${years} years of experience` : ''}${positioning.length ? ` in ${joinList(positioning)}` : ''}.`
+    `${headline}.${positioning.length ? ` Areas of focus include ${joinList(positioning)}.` : ''}`
   ];
   const named = matched
     .filter((label) => !positioning.some((skill) => normalize(skill).includes(normalize(label))))

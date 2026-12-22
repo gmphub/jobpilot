@@ -1,7 +1,11 @@
 (() => {
+  if (globalThis.__jpAutomatic === chrome.runtime.id) return;
+  globalThis.__jpAutomatic = chrome.runtime.id;
+  const ashby = location.hostname === 'jobs.ashbyhq.com';
   const first = location.hostname === 'careers.firstam.com';
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.type==='jobpilot.auto.status' && sender.id===chrome.runtime.id && !sender.tab) {
+      schedule();
       reply({ready:!!profile,attached:!!attached,error:lastError});
     }
     return false;
@@ -16,6 +20,45 @@
   const title = e => norm([...(e.labels || [])].map(l=>l.innerText).join(' ') ||
     e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map(id=>document.getElementById(id)?.innerText).join(' ').trim() ||
     e.placeholder || e.name || e.id);
+  // Ashby renders location controls without an associated label. Only use
+  // an exact location prompt in the same field container, never citizenship.
+  function locationField(e) {
+    if (!ashby || e.getAttribute('role') !== 'combobox') return '';
+    const container=e.parentElement?.parentElement;
+    if (!container || container.querySelectorAll('input[role=combobox]').length !== 1) return '';
+    const question=norm(container.innerText.split('\n')[0]);
+    if (question === 'location' || question === 'current location') return 'city';
+    if (question === 'select your country of employment') return 'employmentCountry';
+    return '';
+  }
+  function selectLocation(e,fields) {
+    const field=locationField(e);
+    const value=field && fields[field];
+    if (!value || touched.has(e) || e.disabled || e.readOnly || !e.getClientRects().length) return;
+    if (e.value && !attempts.has(e)) return;
+    if (!e.value && !attempts.has(e)) {
+      if (document.activeElement?.matches('input,textarea,[contenteditable=true]')) return;
+      e.focus({preventScroll:true});
+      apply(e,value);
+      schedule();
+      return;
+    }
+    if (document.activeElement !== e || norm(e.value)!==norm(value) || attempts.get(e)!==1) return;
+    const list=document.getElementById(e.getAttribute('aria-controls')) ||
+      e.parentElement?.parentElement?.querySelector('[role=listbox]');
+    if (!list) return;
+    const options=[...list.querySelectorAll('[role=option]')].filter(o=>{
+      if (!o.getClientRects().length || o.getAttribute('aria-disabled')==='true') return false;
+      const parts=o.innerText.split(',').map(norm);
+      return parts[0]===norm(value) && (parts.length===1 ||
+        (field==='city' && fields.country && parts.at(-1)===norm(fields.country)));
+    });
+    if (options.length===1) {
+      attempts.set(e,2);
+      options[0].click();
+      schedule();
+    }
+  }
   function answer(e,f) {
     if (first) {
       const byId = {
@@ -55,6 +98,7 @@
       [/^(?:city|city of residence|location \(city\))$/, 'city'],
       [/^(?:location|current location|where are you based\??)$/, 'location'],
       [/^linkedin(?: profile)?(?: url| link)?$/, 'linkedin'],
+      [/^please provide relevant work samples you[’']d like to share with the hiring team$/, 'portfolio'],
       [/^(?:portfolio|website|personal website|portfolio website)(?: url| link)?$/, 'portfolio'],
       [/^(?:university|school|school or university|institution)$/, 'school'],
       [/^(?:degree|degree type|highest level of education)$/, 'degree'],
@@ -108,7 +152,7 @@
   }
   let attached=false, profile, running=false, timer, key='', lastAttempt=0, lastError='';
   async function attach(e,hash) {
-    const pdf=await request(true);
+    const pdf=await request(true).catch(()=>null);
     if (!pdf?.ok || !e.isConnected || e.files.length || touched.has(e) || document.hidden) return;
     const bytes=Uint8Array.from(atob(pdf.data),c=>c.charCodeAt(0));
     const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -119,12 +163,18 @@
     e.files=transfer.files;
     for(const type of ['input','change']) e.dispatchEvent(new Event(type,{bubbles:true}));
   }
+  let retries=0;
+  function retryProfile() {
+    if (retries>=3) return;
+    const previous=key;
+    setTimeout(()=>{if (previous===key && !profile) schedule();},3100 * ++retries);
+  }
   async function fill() {
     if (running || document.hidden || !chrome.runtime?.id) return;
     const url=new URL(location.href);
     const current=first?url.searchParams.get('jobSeqNo'):url.pathname;
     if (!current || (first && url.pathname!=='/apply')) return;
-    if (key!==current) {key=current;profile=null;attached=false;lastAttempt=0;lastError='';}
+    if (key!==current) {key=current;retries=0;profile=null;attached=false;lastAttempt=0;lastError='';}
     const controls=[...document.querySelectorAll(control)];
     if (!controls.length) return;
     // Do not depend on Phenom's internal job-description marker: it is absent on
@@ -135,9 +185,9 @@
       if (!profile) {
         if (Date.now()-lastAttempt<3000) return;
         lastAttempt=Date.now();
-        const data=await request(false);
-        if (location.href!==url.href) return;
-        if (!data?.ok) { lastError=data?.error || 'profile-request-failed'; return; }
+        const data=await request(false).catch(()=>null);
+        if (location.href!==url.href) {lastAttempt=0;schedule();return;}
+        if (!data?.ok) { lastError=data?.error || 'profile-request-failed'; retryProfile();return; }
         profile=data;
         lastError='';
       }
@@ -161,6 +211,10 @@
       }
       for (const e of controls) {
         if (!e.isConnected || ['hidden','file','password','submit','button','reset'].includes(e.type)) continue;
+        if (ashby && e.getAttribute('role')==='combobox') {
+          selectLocation(e,profile.fields);
+          continue;
+        }
         if(apply(e,answer(e,profile.fields)) && first) return;
       }
 

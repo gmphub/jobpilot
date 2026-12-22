@@ -42,3 +42,30 @@ assert.equal(rejected, false, 'unapproved iframe origins are rejected');
 assert.equal(sent.length, before, 'unapproved iframe never reaches native host');
 
 console.log('Edge worker frame test: supported Ashby iframe allowed; unapproved frame rejected.');
+
+// An extension update can leave a supported tab without a listener.
+let installed;
+let activeTab={active:true,id:31,url:'https://jobs.ashbyhq.com/example/job-123/application'};
+const recovered=[];
+let connected=false;
+chrome.runtime.onInstalled={addListener(fn){installed=fn}};
+chrome.tabs={
+  query:async()=>[activeTab],
+  onUpdated:{addListener(){}},onActivated:{addListener(){}},
+  sendMessage:async()=>{if (!connected) throw Error('No receiving end');return {ready:true}}
+};
+chrome.scripting={executeScript:async details=>{recovered.push(details);connected=true}};
+vm.runInNewContext(source,{chrome,URL});
+const activate=async()=>{installed();await new Promise(r=>setImmediate(r))};
+await activate();
+assert.equal(recovered.length,1);
+assert.deepEqual([...recovered[0].files],['automatic.js','confirmation.js']);
+assert.equal(recovered[0].target.tabId,31);
+await activate();
+assert.equal(recovered.length,1,'avoid duplicate injection');
+connected=false;
+for(const url of ['https://unrelated.test/','https://jobs.ashbyhq.com/example/job-123','http://jobs.ashbyhq.com/example/job-123/application']){
+  activeTab.url=url;
+  await activate();
+}
+assert.equal(recovered.length,1,'only supported HTTPS application paths');

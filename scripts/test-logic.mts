@@ -129,6 +129,8 @@ for (const job of STARTER_JOBS) {
   console.log(`    comps: ${score.components.map((c) => `${c.key}:${c.points}`).join(' ')}`);
   console.log(`    matched ${score.matchedKeywords.length}, missing ${score.missingKeywords.length}, bullets ${tailor.bullets.length}, letter ${wordCount(letter)} words, questions ${questions.length}`);
   assert.ok(!Number.isNaN(score.total), `${job.id}: score must be numeric`);
+  assert.doesNotMatch(tailor.summary,/with \d+ years of experience in/i);
+  assert.doesNotMatch(letter,/someone who can instructional design/i);
   assert.ok(tailor.summary, `${job.id}: tailoring must produce a summary`);
   assert.ok(wordCount(letter) >= 150, `${job.id}: cover letter must be at least 150 words`);
   assert.ok(questions.length > 0, `${job.id}: interview question bank must not be empty`);

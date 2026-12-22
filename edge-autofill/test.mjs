@@ -67,6 +67,32 @@ try {
   await p.waitForFunction(()=>window.receipts.length===1);
   assert.equal(await p.evaluate(()=>Object.keys(window.receipts[0])[0]),'jp-confirmed:https://jobs.lever.co/test/id/apply');
 
+  const ashby=await browser.newPage();
+  await ashby.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:`<form>
+    <label>Full Name*<input required id=full></label>
+    <label>Please provide relevant work samples you’d like to share with the hiring team<input type=url id=samples></label>
+    <div><label>Location</label><div><input role=combobox aria-controls=cities></div></div>
+    <div role=listbox id=cities><div role=option>Example City, Italy</div></div>
+    <div><label>Please select the country you hold citizenship in</label><div><input role=combobox id=citizen></div></div>
+    <button>Submit Application</button></form>`}));
+  await ashby.goto('https://jobs.ashbyhq.com/example/job-123/application');
+  await ashby.evaluate(()=>{
+    let calls=0;
+    window.chrome={runtime:{id:'test',onMessage:{addListener(){}},sendMessage:async()=>{
+      if (!calls++) throw Error('worker starting');
+      return {ok:true,fields:{name:'Sam Example',city:'Example City',country:'Italy',portfolio:'https://portfolio.example.test/'}};
+    }}};
+    document.querySelector('[role=option]').onclick=()=>window.picked=true;
+  });
+  const script={path:fileURLToPath(new URL('./automatic.js',import.meta.url))};
+  await ashby.addScriptTag(script);
+  await ashby.addScriptTag(script);
+  await ashby.waitForFunction(()=>window.picked,undefined,{timeout:8500});
+  assert.equal(await ashby.locator('#full').inputValue(),'Sam Example');
+  assert.equal(await ashby.locator('#samples').inputValue(),'https://portfolio.example.test/');
+  assert.equal(await ashby.locator('#citizen').inputValue(),'');
+  await ashby.close();
+
   // First American: fill every known required field, advance through Next controls,
   // fill the next page, and stop at the final Submit button.
   const firstPage=await browser.newPage();
