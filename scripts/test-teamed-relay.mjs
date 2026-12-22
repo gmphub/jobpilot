@@ -68,13 +68,13 @@ globalThis.fetch = async (input) => {
           <url><![CDATA[https://aquent.com/jobs/aq-unknown]]></url>
           <description><![CDATA[Remote instructional designer; eligible countries are not stated.]]></description>
         </job>
-        <job>
+        <item>
           <id><![CDATA[aq-global]]></id><title><![CDATA[Product Designer]]></title>
           <city><![CDATA[Remote]]></city><country><![CDATA[US]]></country>
           <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Contract]]></jobtype><workplace><![CDATA[Remote]]></workplace>
           <url><![CDATA[https://aquent.com/jobs/aq-global]]></url>
           <description><![CDATA[Remote worldwide; work from anywhere.]]></description>
-        </job>
+        </item>
       </jobs>`,{status:200,headers:{'content-type':'application/xml'}});
   }
   if (url.hostname !== 'www.teamedforlearning.com') return new Response('unexpected host',{status:404});
@@ -136,6 +136,7 @@ try {
   assert.equal(aqUnknown.remoteScope,'unknown','remote without country evidence remains unknown');
   assert.equal(aqGlobal.remoteScope,'worldwide','explicit worldwide wording may override a country location');
   assert.equal(aqGlobal.url,'https://aquent.com/jobs/aq-global');
+  assert.equal(aqItaly.sourceUrl,'https://aquent.com/ai-resources','Aquent feed must carry the official publisher credit URL');
 
   console.log('Teamed and Aquent relays: specialist L&D ingestion, public apply links, salary/employment metadata and geographic eligibility passed.');
 } finally {
