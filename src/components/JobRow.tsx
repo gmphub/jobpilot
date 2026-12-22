@@ -42,6 +42,7 @@ interface Props {
 
 export function JobRow({ job, active, compact, position, onNotRelevant, selectable, selected, onToggleSelect }: Props) {
   const age = daysAgo(job.postedAt);
+  const applicationDestination = safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url);
   return (
     <article className={`job-row ${active ? 'is-active' : ''}`}>
       <div className="job-score">
@@ -88,12 +89,8 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
       </div>
       <div className="job-side">
         <span className="job-salary">{job.salary || 'Salary not stated'}</span>
-        {safeListingUrl(job.url) ? (
-          <a className="btn btn-ghost btn-sm" href={safeListingUrl(job.url)} target="_blank" rel="noopener noreferrer"
-            onClick={(event) => event.stopPropagation()}>Open posting ↗</a>
-        ) : null}
-        {safeListingUrl(job.url) ? (
-          <a className="btn btn-sm" href={safeListingUrl(job.url)} target="_blank" rel="noopener noreferrer"
+        {applicationDestination ? (
+          <a className="btn btn-sm" href={applicationDestination} target="_blank" rel="noopener noreferrer"
             onClick={(event) => event.stopPropagation()}>Apply ↗</a>
         ) : null}
         <span onClick={(event) => event.stopPropagation()}>
