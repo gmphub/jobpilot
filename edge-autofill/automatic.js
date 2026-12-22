@@ -1,0 +1,168 @@
+(() => {
+  const first = location.hostname === 'careers.firstam.com';
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message?.type==='jobpilot.auto.status' && sender.id===chrome.runtime.id && !sender.tab && (profile || first)) {
+      reply({ready:!!profile,attached:!!attached});
+    }
+    return false;
+  });
+  const touched = new WeakSet(), attempts = new WeakMap();
+  const request = file => chrome.runtime.sendMessage({type:'jobpilot.autofill',file});
+  const norm = s => (s || '').toLowerCase().replace(/[_*✱-]/g,' ').replace(/\s+/g,' ').trim();
+  const control = 'input,select,textarea,[contenteditable=true][role=textbox]';
+  for (const type of ['input','change']) document.addEventListener(type, event => {
+    if (event.isTrusted && event.target.matches?.(control)) touched.add(event.target);
+  },true);
+  const title = e => norm([...(e.labels || [])].map(l=>l.innerText).join(' ') ||
+    e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map(id=>document.getElementById(id)?.innerText).join(' ').trim() ||
+    e.placeholder || e.name || e.id);
+  function answer(e,f) {
+    if (first) {
+      const byId = {
+        applicantSource:new URL(location.href).searchParams.get('utm_source')==='linkedin'?'LinkedIn':f.source,
+        haveYouEverWorkedForAnyOfTheFirstAmericanFamilyOfCompaniesPhenom:f.priorEmployee,
+        country:f.country, 'cntryFields.firstName':f.firstName, 'cntryFields.lastName':f.lastName,
+        'cntryFields.addressLine1':f.street, 'cntryFields.postalCode':f.postalCode,
+        'cntryFields.city':f.city,'cntryFields.region':f.province, email:f.email,
+        deviceType:f.device, 'phoneWidget.countryPhoneCode':f.dial,
+        'phoneWidget.phoneNumber':f.nationalPhone, emailAgreement:f.emailConsent
+      };
+      if (Object.hasOwn(byId,e.id)) return byId[e.id];
+    }
+    const label=e.type==='radio'?norm(e.closest('fieldset')?.querySelector('legend')?.innerText):title(e);
+    if (!label || label.length>480) return;
+    if (f.emailConsent && /\be ?mail\b/.test(label) &&
+        /communicat|opportunit|updates|notifications|alerts|job|recruit|contact/.test(label) &&
+        !/sms|phone|mobile|text message|terms|privacy|certify|third party|unsubscr|opt out|do not|not wish|decline/.test(label)) {
+      if(e.type==='checkbox') return true;
+      if(e.tagName==='SELECT' && /consent|agree|receive|subscribe|contact/.test(label)) return 'Yes';
+    }
+    if (f.exact && Object.hasOwn(f.exact,label)) return f.exact[label];
+    if (/sponsor|work permit|right to work|authori[sz]|immigration|legally|visa|citizen|resident status|race|ethnic|gender|orientation|veteran|disabilit|military|age requirement|birth|consent|agree|certify|salary|compensation|signature|referral|referred|employer name|reference|emergency|colleague/.test(label)) return;
+    if (/\b(?:have you (?:ever |previously )?(?:worked (?:for|at)|been employed by)|are you (?:a |an )?(?:former|previous) employee)\b/.test(label) &&
+        !/industry|sector|how long|years|experience with|clients?|contractors?|other compan|any compan/.test(label)) return f.priorEmployee;
+    if (/\b(?:do you know (?:anyone|anybody|someone|any employee)|do you have (?:any )?(?:friends|relatives|family members) (?:who )?(?:work|employed))\b/.test(label)) return f.personalConnection;
+    const field = [
+      [/^(?:full name|name|your name|candidate name|legal name)$/, 'name'],
+      [/^(?:first name|given name|given name\(s\)|firstname|preferred first name)$/, 'firstName'],
+      [/^(?:last name|family name|surname|lastname)$/, 'lastName'],
+      [/^(?:e ?mail|email address|your email|contact email)$/, 'email'],
+      [/^(?:phone|mobile|phone number|mobile number|contact number)$/, 'phone'],
+      [/^(?:country|country of residence|current country|residence country)$/, 'country'],
+      [/^(?:city|city of residence|location \(city\))$/, 'city'],
+      [/^(?:location|current location|where are you based\??)$/, 'location'],
+      [/^linkedin(?: profile)?(?: url| link)?$/, 'linkedin'],
+      [/^(?:portfolio|website|personal website|portfolio website)(?: url| link)?$/, 'portfolio'],
+      [/^(?:university|school|school or university|institution)$/, 'school'],
+      [/^(?:degree|degree type|highest level of education)$/, 'degree'],
+      [/^(?:major|field of study)$/, 'major'],
+      [/^(?:professional summary|tell us about yourself|about yourself|summary)\b/, 'summary'],
+      [/why (?:do you want|are you interested|would you like)|what interests you/, 'motivation'],
+      [/\bai tools|artificial intelligence|ai assisted/, 'ai'],
+      [/what tools|which tools|software do you use/, 'tools'],
+      [/describe your (?:relevant )?experience|learning design experience|instructional design experience/, 'experience'],
+      [/^(?:cover letter|letter of motivation)$/, 'letter']
+    ].find(([re])=>re.test(label));
+    if (field) return f[field[1]];
+  }
+  function apply(e,value) {
+    if (!value || touched.has(e) || (attempts.get(e)||0)>=4 || e.disabled || e.readOnly || !e.getClientRects().length ||
+        e.closest('[hidden],[inert],[aria-hidden=true]') || getComputedStyle(e).visibility!=='visible') return;
+    if (e.type==='radio'){
+      const group=[...document.querySelectorAll('input[type=radio]')].filter(o=>o.name===e.name && o.form===e.form);
+      if (e.name && !group.some(o=>o.checked || touched.has(o)) && group.length===2 &&
+          group.some(o=>title(o)==='yes') && title(e)==='no' && value==='No') {attempts.set(e,(attempts.get(e)||0)+1);e.click();}
+      return;
+    }
+    if (e.type==='checkbox'){
+      if (value===true && !e.checked && /e ?mail/.test(title(e))) {
+        attempts.set(e,(attempts.get(e)||0)+1); e.click();
+      }
+      return;
+    }
+    if (e instanceof HTMLSelectElement) {
+      const choice=[...e.options].filter(o=>!o.disabled && norm(o.text)===norm(value));
+      if (choice.length!==1 || choice[0].selected) return;
+      const defaultUS=first && ['country','phoneWidget.countryPhoneCode'].includes(e.id) && /United States of America/.test(e.selectedOptions[0]?.text || '');
+      if (e.value && !defaultUS && !/^(?:please select|select|choose)/i.test(e.selectedOptions[0]?.text || '')) return;
+      value=choice[0].value;
+    } else {
+      if (!['text','email','tel','url','textarea','number'].includes(e.type) && !e.isContentEditable) return;
+      if ((e.value || e.innerText || '').trim() || (e.maxLength>0 && value.length>e.maxLength)) return;
+    }
+    attempts.set(e,(attempts.get(e)||0)+1);
+    if (first) e.focus({preventScroll:true});
+    if (e.isContentEditable) e.textContent=value;
+    else {
+      const proto=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto,'value').set.call(e,value);
+    }
+    e.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true,inputType:'insertText',data:value}));
+    if(first && e.tagName!=='SELECT') e.dispatchEvent(new KeyboardEvent('keyup',{key:value.slice(-1),bubbles:true}));
+    e.dispatchEvent(new Event('change',{bubbles:true}));
+    if(first) e.blur();
+    if (first || e.tagName==='SELECT') {schedule();return true;}
+  }
+  let attached=false, profile, running=false, timer, key='', lastAttempt=0;
+  async function attach(e,hash) {
+    const pdf=await request(true);
+    if (!pdf?.ok || !e.isConnected || e.files.length || touched.has(e) || document.hidden) return;
+    const bytes=Uint8Array.from(atob(pdf.data),c=>c.charCodeAt(0));
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+    if (digest!==hash || !e.isConnected || e.files.length) return;
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([bytes],'Resume.pdf',{type:'application/pdf'}));
+    attached=Date.now();
+    e.files=transfer.files;
+    for(const type of ['input','change']) e.dispatchEvent(new Event(type,{bubbles:true}));
+  }
+  async function fill() {
+    if (running || document.hidden || !chrome.runtime?.id) return;
+    const url=new URL(location.href);
+    const current=first?url.searchParams.get('jobSeqNo'):url.pathname;
+    if (!current || (first && url.pathname!=='/apply')) return;
+    if (key!==current) {key=current;profile=null;attached=false;lastAttempt=0;}
+    const controls=[...document.querySelectorAll(control)];
+    if (!controls.length || first && !document.querySelector('#job-description-url')) return;
+    running=true;
+    try {
+      if (!profile) {
+        if (Date.now()-lastAttempt<3000) return;
+        lastAttempt=Date.now();
+        const data=await request(false);
+        if (!data?.ok || location.href!==url.href) return;
+        profile=data;
+      }
+      if (document.hidden) return;
+      const files=controls.filter(e=>e.type==='file' && !e.disabled);
+      const resume=files.filter(e=>/resume|résumé|curriculum vitae|\bcv\b/i.test([title(e),e.name,e.id].join(' ')) && !/cover|letter/i.test(title(e)));
+      if (first && files.length===1 && !files[0].id && !files[0].name && document.getElementById('email') &&
+          document.body.innerText.includes('Upload Resume') && !resume.length) resume.push(files[0]);
+      if (!attached && resume.length===1 && (first || document.querySelector('form, [name=email], [type=email]')) && !resume[0].files.length && !document.body.innerText.includes('Resume.pdf')) {
+        await attach(resume[0],profile.hash);
+        if (attached) { schedule(); return; }
+      }
+      // Phenom replaces fields while processing a resume and switching countries.
+      // Let each dependent control mount before setting the next value.
+      if(first && attached && Date.now()-attached<3200){schedule();return;}
+      if(first) {
+        for(const id of ['country','phoneWidget.countryPhoneCode','applicantSource','haveYouEverWorkedForAnyOfTheFirstAmericanFamilyOfCompaniesPhenom','deviceType','cntryFields.region']){
+          const select=document.getElementById(id);
+          if(select && apply(select,answer(select,profile.fields)))return;
+        }
+      }
+      for (const e of controls) {
+        if (!e.isConnected || ['hidden','file','password','submit','button','reset'].includes(e.type)) continue;
+        if(apply(e,answer(e,profile.fields)) && first) return;
+      }
+    } catch { /* Leave the form usable if the host is offline. */ }
+    finally { running=false; }
+  }
+  function schedule(){
+    if (timer) return;
+    timer=setTimeout(()=>{timer=0;void fill();},350);
+  }
+  new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true});
+  for(const name of ['pageshow','focus','popstate','visibilitychange']) window.addEventListener(name,schedule);
+  schedule();
+})();
