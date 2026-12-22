@@ -43,7 +43,7 @@ jobs:
         run: pnpm typecheck && pnpm exec tsc --noEmit -p tsconfig.runner.json
 
       - name: Run logic tests
-        run: pnpm exec tsx scripts/test-logic.mts
+        run: pnpm exec tsx scripts/test-logic.mts && pnpm exec tsx scripts/test-job-links.mts
 
       - name: Run immutable batch approval tests
         run: pnpm exec tsx scripts/test-batch-approval.mts
