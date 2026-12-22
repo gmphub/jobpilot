@@ -1,3 +1,30 @@
+// Available even when the current application has no working content script.
+(() => {
+  const bar = document.createElement('div');
+  bar.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font:12px system-ui;color:#6b655c';
+  const version = document.createElement('span');
+  version.textContent='JobPilot · v'+chrome.runtime.getManifest().version;
+  const reload = document.createElement('button');
+  reload.type='button';
+  reload.id='jobpilot-reload';
+  reload.textContent='↻ Reload extension';
+  reload.title='Load the installed JobPilot update. This popup will close. The application page stays open.';
+  reload.style.cssText='cursor:pointer;border:1px solid #918a7f;border-radius:5px;padding:7px 10px;background:transparent;color:#1c1a17;font:600 12px system-ui';
+  reload.addEventListener('click',()=>{
+    reload.disabled=true;
+    reload.textContent='Reloading…';
+    try { chrome.runtime.reload(); }
+    catch {
+      reload.disabled=false;
+      reload.textContent='Retry reload';
+      version.textContent='Could not reload';
+    }
+  });
+  bar.append(version,reload);
+  bar.id='jobpilot-release';
+  document.body.prepend(bar);
+})();
+
 // Display automatic filling status on supported application pages.
 // The original manual review remains available on other pages.
 (async () => {
@@ -12,8 +39,8 @@
     panel=document.createElement('section');
     panel.id='jobpilot-auto-status';
     panel.setAttribute('role','status');
-    panel.style.cssText='margin:12px;padding:12px;border:1px solid #777;border-radius:8px;font:13px/1.45 system-ui,sans-serif';
-    document.body.prepend(panel);
+    panel.style.cssText='margin:0 0 12px;padding:12px;border:1px solid #777;border-radius:8px;font:13px/1.45 system-ui,sans-serif';
+    document.getElementById('jobpilot-release').after(panel);
   }
   panel.replaceChildren();
   const title=document.createElement('strong');
