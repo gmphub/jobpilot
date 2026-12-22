@@ -84,7 +84,7 @@ assert.equal(isItalyEligibleRemote({ remoteScope:'unknown', location:'Remote', t
 assert.equal(isItalyEligibleRemote({ remoteScope:'region', location:'Remote job · Poland', title:'UX Designer', description:'Remote role.', remoteEvidence:'Country-specific remote listing.' }), false, 'a Poland-only listing must not be treated as Europe-wide');
 assert.equal(isItalyEligibleRemote({ remoteScope:'region', location:'EMEA', title:'Product Designer', description:'Remote across EMEA.', remoteEvidence:'Europe/EMEA eligibility.' }), true, 'explicit EMEA scope is eligible');
 assert.equal(isItalyEligibleRemote({ remoteScope:'onsite', location:'Milan', title:'Instructional Designer', description:'Hybrid role.', remoteEvidence:'Onsite' }), false);
-assert.equal(isItalyEligibleRemote({ remoteScope:'unknown', location:'Remote', title:'Instructional Designer', description:'Remote role.', remoteEvidence:'Jobicy remote jobs API; eligible countries not specified' }), true);
+assert.equal(isItalyEligibleRemote({ remoteScope:'unknown', location:'Remote', title:'Instructional Designer', description:'Remote role.', remoteEvidence:'Jobicy remote jobs API; eligible countries not specified' }), false, 'Jobicy unknown geography is not eligible until Europe/Italy or worldwide is explicit');
 assert.equal(isItalyEligibleRemote({ remoteScope:'unknown', location:'USA', title:'Instructional Designer', description:'Remote role.', remoteEvidence:'Remote' }), false);
 
 console.log('scan relevance-mirror fixtures passed.');
