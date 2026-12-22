@@ -52,7 +52,7 @@ try {
   // fill the next page, and stop at the final Submit button.
   const firstPage=await browser.newPage();
   let nextClicks=0, finalSubmits=0;
-  await firstPage.route('**/*',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><div id="job-description-url">Job</div>
+  await firstPage.route('**/*',r=>r.fulfill({contentType:'text/html',body:`<!doctype html>
     <form id="step">
       <select id="country" required><option value="">Country</option><option>Italy</option></select>
       <input id="cntryFields.firstName" required>
@@ -67,6 +67,7 @@ try {
       <button type="button" id="next">Next</button>
     </form>`}));
   await firstPage.goto('https://careers.firstam.com/apply?jobSeqNo=12345');
+  assert.equal(await firstPage.locator('#job-description-url').count(),0,'live First American variants need not expose the internal job-description marker');
   await firstPage.evaluate(() => {
     window.chrome = {runtime:{
       id:'firstam-fixture',
