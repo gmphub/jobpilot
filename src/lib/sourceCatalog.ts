@@ -48,7 +48,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'Aquent',
     rootUrl: 'https://aquent.com/',
     jobsUrl: 'https://aquent.com/feeds/jobs.xml',
-    access: 'public-link',
+    access: 'automatic',
     description: 'Global creative/technology staffing agency. JobPilot ingests its public XML feed of active vacancies, refreshed every 15 minutes; the source is credited in each vacancy.'
   },
   {
