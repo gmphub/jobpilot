@@ -153,7 +153,7 @@ export async function fillAshbyForm(
         } else {
           const editable = role === 'textbox' || await control.evaluate((el) => (el as HTMLElement).isContentEditable).catch(() => false);
           const existing = editable
-            ? await control.textContent().catch(() => '')
+            ? (await control.textContent().catch(() => '')) ?? ''
             : await control.inputValue().catch(() => '');
           if (existing.trim()) {
             result.warnings.push(`Existing value preserved for ${q}.`);
