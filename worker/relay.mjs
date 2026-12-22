@@ -774,8 +774,11 @@ function uxJobsScope(item, countryName, location) {
   const workplace = String(item.workplace || '').toLowerCase();
   const country = String(item.country || '').trim().toUpperCase();
   const text = (String(location || '') + ' ' + workplace).toLowerCase();
-  if (/hybrid|onsite|on-site/.test(workplace) || item.remote !== true) {
-    return ['onsite', 'UX Jobs lists this role as ' + (workplace || 'not remote') + '; it is not confirmed fully remote.'];
+  if (/hybrid|onsite|on-site/.test(workplace)) {
+    return ['onsite', 'UX Jobs lists this role as ' + workplace + '; it is not fully remote.'];
+  }
+  if (item.remote !== true) {
+    return ['unknown', 'UX Jobs does not confirm this role as fully remote.'];
   }
   if (/worldwide|global|anywhere in the world/.test(text)) {
     return ['worldwide', 'UX Jobs explicitly lists worldwide/global remote eligibility.'];
