@@ -270,9 +270,12 @@ async function fetchHimalayas(terms) {
 
 function elearningScope(job) {
   const allowed = String(job.remote_required_location || '').trim();
-  const place = allowed.toLowerCase();
+  const place = /^(remote|remote only|work from home)$/i.test(allowed) ? '' : allowed.toLowerCase();
   if (job.is_remote !== true || job.remote_only !== true) {
     return ['unknown', 'eLearning Industry does not confirm a fully remote role.'];
+  }
+  if (/exclude(?:d|s)?\s+italy|italy\s+(?:excluded|not eligible)/i.test(place)) {
+    return ['country', 'eLearning Industry explicitly excludes Italy from remote eligibility: ' + allowed + '.'];
   }
   if (/\bitaly\b|\bitalia\b/.test(place)) {
     return ['region', 'eLearning Industry explicitly lists Italy among eligible remote locations: ' + allowed + '.'];
