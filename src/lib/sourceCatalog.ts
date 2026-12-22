@@ -21,7 +21,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://himalayas.app/',
     jobsUrl: 'https://himalayas.app/jobs/worldwide/instructional-design?currency=EUR',
     access: 'automatic',
-    description: 'Worldwide remote-job board collected through the server relay API with Italy/worldwide eligibility and expiry checks.'
+    description: 'Official free remote-jobs API. Searches the Italy country endpoint (which includes worldwide-friendly roles), removes expired listings, preserves original application links and displays a visible source credit linking to Himalayas.'
   },
   {
     name: 'eLearning Industry Jobs',
