@@ -684,9 +684,14 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
   if (/worldwide|anywhere in the world|work from anywhere|remote globally|global remote/.test(text) && remoteSignal) {
     return ['worldwide', 'Aquent listing explicitly states worldwide/global remote eligibility.'];
   }
+  if (code === 'IT') {
+    return remoteSignal
+      ? ['region', 'Aquent explicitly lists Italy as an eligible remote location.']
+      : ['unknown', 'Aquent lists Italy but does not confirm that the role is remote.'];
+  }
   if (code && AQUENT_EUROPE_COUNTRIES.has(code)) {
     return remoteSignal
-      ? ['region', 'Aquent lists a remote role in ' + countryName + '; the location is in Europe.']
+      ? ['country', 'Aquent lists a remote role restricted to ' + countryName + '; Europe-wide/Italy eligibility is not established.']
       : ['unknown', 'Aquent lists ' + countryName + ' but does not confirm that the role is remote.'];
   }
   if (code) {
@@ -699,12 +704,12 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
       ? ['country', 'Aquent feed is limited to a named country/market: ' + location + '.']
       : ['unknown', 'Aquent location is ' + location + '; remote status is not confirmed.'];
   }
-  if (/italy|italia|europe|emea|european union|united kingdom|\buk\b/.test(place)) {
+  if (/\bitaly\b|\bitalia\b/.test(place)) {
     return remoteSignal
       ? ['region', 'Aquent feed location: ' + location + '.']
       : ['unknown', 'Aquent location is ' + location + '; remote status is not confirmed.'];
   }
-  if (/europe|emea|european union/.test(text) && remoteSignal) {
+  if (/europe|emea|european union/.test(place) && remoteSignal) {
     return ['region', 'Aquent description indicates European/EMEA remote eligibility.'];
   }
   if (remoteSignal) return ['unknown', 'Aquent says remote but does not state whether Italy is eligible: ' + location + '.'];
@@ -712,6 +717,13 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
 }
 
 function extractAquentJobBlocks(xml) {
+  // Aquent's production feed is RSS 2.0: job records are direct <item> children
+  // of <channel>. Prioritize these boundaries before generic XML fallback so
+  // channel-level title/description/link metadata can never become a fake job.
+  const rssItems = [...String(xml || '').matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)]
+    .map((match) => match[1]);
+  if (rssItems.length) return rssItems;
+
   const valid = (block) =>
     Boolean(
       xmlField(block, ['title','jobTitle','job_title','name']) &&
@@ -818,8 +830,11 @@ function uxJobsScope(item, countryName, location) {
   if (/worldwide|global|anywhere in the world/.test(text)) {
     return ['worldwide', 'UX Jobs explicitly lists worldwide/global remote eligibility.'];
   }
+  if (country === 'IT') {
+    return ['region', 'UX Jobs explicitly lists Italy as an eligible remote location.'];
+  }
   if (country && AQUENT_EUROPE_COUNTRIES.has(country)) {
-    return ['region', 'UX Jobs lists a remote role in ' + countryName + '; the country is in Europe.'];
+    return ['country', 'UX Jobs lists a remote role restricted to ' + countryName + '; Italy eligibility is not established.'];
   }
   if (country) {
     return ['country', 'UX Jobs lists a remote role in ' + countryName + '; Italy eligibility is not established.'];
