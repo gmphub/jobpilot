@@ -96,9 +96,6 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
           <a className="btn btn-sm" href={safeListingUrl(job.url)} target="_blank" rel="noopener noreferrer"
             onClick={(event) => event.stopPropagation()}>Apply ↗</a>
         ) : null}
-        <Link className="btn btn-ghost btn-sm" to={`/jobs/${encodeURIComponent(job.id)}`}>
-          Details
-        </Link>
         <span onClick={(event) => event.stopPropagation()}>
           <NotRelevantMenu
             onSelect={(reason) => {
