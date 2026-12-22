@@ -96,10 +96,9 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
     languages.length ? `I work in ${languages.join(', ')}.` : ''
   ].filter(Boolean).join(' ');
 
-  const remoteLine =
-    job.remoteScope === 'worldwide'
-      ? `I am based in ${profile.location || 'Italy'}. I would be glad to confirm the location and time-zone requirements for this role.`
-      : `I am based in ${profile.location || 'Italy'}; I would be glad to confirm the location and time-zone requirements early.`;
+  const remoteLine = profile.location.trim()
+    ? `I am based in ${profile.location}. I would be glad to confirm the location and time-zone requirements for this role.`
+    : '';
 
   const paragraphs = [
     OPENERS[tone](job, focusPhrase(job)),
