@@ -43,7 +43,7 @@ jobs:
         run: pnpm typecheck && pnpm exec tsc --noEmit -p tsconfig.runner.json
 
       - name: Run logic tests
-        run: pnpm exec tsx scripts/test-logic.mts && pnpm exec tsx scripts/test-source-relay-live.mts && pnpm exec tsx scripts/test-job-links.mts && node scripts/test-teamed-relay.mjs && node scripts/test-uxjobs-relay.mjs && pnpm exec tsx scripts/test-jobicy-api.mjs
+        run: pnpm exec tsx scripts/test-logic.mts && pnpm exec tsx scripts/test-source-relay-live.mts && pnpm exec tsx scripts/test-job-links.mts && node scripts/test-teamed-relay.mjs && node scripts/test-uxjobs-relay.mjs && node scripts/test-himalayas-relay.mjs && pnpm exec tsx scripts/test-jobicy-api.mjs
 
       - name: Run immutable batch approval tests
         run: pnpm exec tsx scripts/test-batch-approval.mts
