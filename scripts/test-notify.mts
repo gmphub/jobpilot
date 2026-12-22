@@ -141,7 +141,7 @@ const calls: { url: string; init: any }[] = [];
 const ok = async (url: any, init: any) => { calls.push({ url: String(url), init }); return { ok: true, status: 200 }; };
 const quiet = () => {};
 const env = { TELEGRAM_BOT_TOKEN: 'SECRETTOKEN', TELEGRAM_CHAT_ID: '42', NTFY_TOPIC: 'topic-xyz', GMAIL_TOKEN_MINTED_ON: '2026-12-14' };
-const feed = { jobs: [job('new1', 85), job('low', 10)], sources: [{ name: 'LinkedIn alert', status: 'ok' }] };
+const feed = { jobs: [job('new1', 85, { remoteScope: 'worldwide', location: 'Remote, Worldwide', description: 'Work from anywhere in the world.', remoteEvidence: 'Worldwide' }), job('low', 10)], sources: [{ name: 'LinkedIn alert', status: 'ok' }] };
 
 // Digest already sent today: nothing is sent again, but the alert state is still reported
 let r = await n.runNotify({ current: feed, previous: { jobs: [] }, lastDigestDate: '2026-12-19', env, now: new Date('2026-12-19T12:00:00Z'), fetchImpl: ok, log: quiet });
