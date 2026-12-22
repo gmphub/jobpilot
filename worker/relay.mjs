@@ -274,13 +274,13 @@ function elearningScope(job) {
   if (job.is_remote !== true || job.remote_only !== true) {
     return ['unknown', 'eLearning Industry does not confirm a fully remote role.'];
   }
-  if (/\\bitaly\\b|\\bitalia\\b/.test(place)) {
+  if (/\bitaly\b|\bitalia\b/.test(place)) {
     return ['region', 'eLearning Industry explicitly lists Italy among eligible remote locations: ' + allowed + '.'];
   }
   if (/worldwide|anywhere in the world|work from anywhere|global remote|location independent/.test(place)) {
     return ['worldwide', 'eLearning Industry explicitly lists worldwide remote eligibility.'];
   }
-  if (/europe|european union|\\bemea\\b/.test(place)) {
+  if (/europe|european union|\bemea\b/.test(place)) {
     return ['region', 'eLearning Industry explicitly lists Europe/EMEA among eligible remote locations: ' + allowed + '.'];
   }
   if (allowed) {
@@ -302,7 +302,7 @@ function elearningJobUrl(job) {
   const id = String(job.id || '').trim();
   const slug = String(job.slug || '').trim();
   const companySlug = String(job.company?.slug || '').trim();
-  if (!/^\\d+$/.test(id) || !slug) return '';
+  if (!/^\d+$/.test(id) || !slug) return '';
   const path = '/job/' + id + '-' + slug + (companySlug ? '-' + companySlug : '');
   return new URL(path, 'https://jobs.elearningindustry.com').toString();
 }
