@@ -639,11 +639,76 @@ async function fetchTeamed(terms) {
   });
 }
 
+function xmlField(block, names) {
+  for (const name of names) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\const ROUTES = {');
+    const match = String(block || '').match(new RegExp(`<${escaped}\\b[^>]*>([\\s\\S]*?)</${escaped}>`, 'i'));
+    if (match) return htmlDecode(match[1].replace(/<\\/?!?[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim());
+  }
+  return '';
+}
+
+function fetchAquentScope(location, description) {
+  const text = `${location} ${description}`.toLowerCase();
+  if (/worldwide|global remote|anywhere in the world|work from anywhere/.test(text)) return ['worldwide', 'Aquent feed explicitly states worldwide/global remote eligibility.'];
+  if (/italy|italia|europe|emea|european union|united kingdom|\\buk\\b/.test(text)) return ['region', `Aquent feed location: ${location}.`];
+  if (/united states|\\busa\\b|\\bu\\.s\\.\\b|canada/.test(text)) return ['country', `Aquent feed is limited to a named country/market: ${location}.`];
+  if (/hybrid|on.site|onsite|in.office/.test(text)) return ['onsite', `Aquent feed location: ${location}.`];
+  if (/remote/.test(text)) return ['unknown', `Aquent says remote but does not state whether Italy is eligible: ${location}.`];
+  return ['unknown', `Aquent feed location needs eligibility review: ${location || 'not stated'}.`];
+}
+
+async function fetchAquent() {
+  return cached('aquent:active', async () => {
+    const xml = await fetchText('https://aquent.com/feeds/jobs.xml', 'application/xml, text/xml', 18000, 1);
+    const blocks = [...xml.matchAll(/<(?:job|JobPosting|posting)\\b[^>]*>([\\s\\S]*?)<\\/(?:job|JobPosting|posting)>/gi)];
+    const jobs = blocks.flatMap((match, index) => {
+      const block = match[1];
+      const title = xmlField(block, ['title','jobTitle','job_title','name']);
+      const company = xmlField(block, ['company','companyName','hiringOrganization','employer']) || 'Aquent client';
+      const description = plainText(xmlField(block, ['description','jobDescription','job_description','summary']));
+      const url = xmlField(block, ['url','jobUrl','job_url','link','applyUrl','apply_url']);
+      if (!title || !description || !url) return [];
+      let safeUrl;
+      try {
+        const parsed = new URL(url, 'https://aquent.com');
+        if (parsed.protocol !== 'https:') return [];
+        safeUrl = parsed.toString();
+      } catch { return []; }
+      const location = xmlField(block, ['location','jobLocation','job_location','workLocation','city','region','country']) || 'Remote — geographic eligibility not stated';
+      const [remoteScope, remoteEvidence] = fetchAquentScope(location, description);
+      const postedAt = xmlField(block, ['datePosted','date_posted','postedAt','createdAt','date','pubDate']);
+      const employmentType = xmlField(block, ['employmentType','employment_type','jobType','job_type','type']);
+      const salary = xmlField(block, ['salary','salaryRange','salary_range','compensation']);
+      const externalId = xmlField(block, ['id','jobId','job_id','requisitionId','requisition_id','referenceNumber']) || safeUrl;
+      return [{
+        id: `Aquent:${externalId}`,
+        externalId,
+        source: 'Aquent',
+        title,
+        company,
+        location,
+        description: description.slice(0, 7000),
+        url: safeUrl,
+        postedAt: postedAt || undefined,
+        active: true,
+        remoteScope,
+        remoteEvidence,
+        employmentType: employmentType || undefined,
+        salary: salary || undefined,
+        tags: ['Aquent', 'Creative & Digital Staffing']
+      }];
+    });
+    return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+  });
+}
+
 const ROUTES = {
   '/api/relay/himalayas': fetchHimalayas,
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,
+  '/api/relay/aquent': () => fetchAquent(),
   '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf)
 };
 
