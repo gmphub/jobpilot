@@ -40,6 +40,10 @@ for (const title of [
 }
 assert.equal(isRelevantTitle('Warehouse Associate'), false, 'unrelated titles stay blocked');
 assert.equal(titleMatchScore('Instructional Designer', defaultProfile.targetTitles).value, 1, 'explicit target roles remain eligible');
+assert.equal(titleMatchScore('Senior UX/UI Designer', defaultProfile.targetTitles).value, 1, 'explicit UX/UI roles remain eligible');
+assert.equal(titleMatchScore('Product Designer', defaultProfile.targetTitles).value, 1, 'explicit product design roles remain eligible');
+assert.equal(titleMatchScore('UX Researcher', defaultProfile.targetTitles).value, 1, 'explicit UX research roles remain eligible');
+assert.equal(titleMatchScore('Senior Visual Designer', defaultProfile.targetTitles).value, 0.45, 'generic visual design does not become a target role');
 assert.equal(titleMatchScore('Education Coordinator', defaultProfile.targetTitles).value, 0.45, 'generic education roles do not pass the direct-title gate');
 assert.equal(titleMatchScore('Learning Assistant', defaultProfile.targetTitles).value, 0.45, 'generic learning support roles do not pass the direct-title gate');
 assert.equal(titleMatchScore('Educational Content and Curriculum Intern', defaultProfile.targetTitles).value, 0.15, 'internships are excluded even when the title mentions curriculum');
