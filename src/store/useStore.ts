@@ -172,6 +172,7 @@ const defaultSettings: Settings = {
     HigherEdJobs: true,
     TES: true,
     'Teamed for Learning': true,
+    Aquent: true,
     Arbeitnow: true,
     'Remote OK': false,
     'We Work Remotely': true,
