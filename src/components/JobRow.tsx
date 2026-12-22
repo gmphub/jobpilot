@@ -6,6 +6,7 @@ import { ScoreRing } from './ScoreRing';
 import { ScopeTag, StatusPill } from './Badges';
 import { NotRelevantMenu } from './NotRelevantMenu';
 import { feedDestination } from '../lib/jobLinks';
+import { useStore } from '../store/useStore';
 
 export function competencyLevel(title: string): string {
   const value = title.toLowerCase();
@@ -43,6 +44,8 @@ interface Props {
 export function JobRow({ job, active, compact, position, onNotRelevant, selectable, selected, onToggleSelect }: Props) {
   const age = daysAgo(job.postedAt);
   const applicationDestination = feedDestination(job);
+  const markJobApplied = useStore((state) => state.markJobApplied);
+  const canMarkApplied = ['new', 'saved', 'tailoring'].includes(job.status);
   return (
     <article className={`job-row ${active ? 'is-active' : ''}`}>
       <div className="job-score">
@@ -93,6 +96,18 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
       </div>
       <div className="job-side">
         <span className="job-salary">{job.salary || 'Salary not stated'}</span>
+        {canMarkApplied ? (
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label={`Mark ${job.title} as applied and move it to the pipeline`}
+            onClick={(event) => {
+              event.stopPropagation();
+              markJobApplied(job.id);
+              window.dispatchEvent(new CustomEvent('jobpilot:applied', { detail: job.id }));
+            }}
+          >Applied</button>
+        ) : null}
         {applicationDestination ? (
           <a className="btn btn-sm" href={applicationDestination} target="_blank" rel="noopener noreferrer"
             onClick={(event) => event.stopPropagation()}>Apply ↗</a>
