@@ -58,6 +58,73 @@ jobs:
             https://jobpilot-relay.cyclicgmp.workers.dev/api/health | tee /tmp/relay-health.json
           jq -e '.ok == true and .service == "gmp-jobpilot-relay"' /tmp/relay-health.json
 
+      - name: Diagnose Aquent public feed from GitHub runner
+        continue-on-error: true
+        shell: bash
+        run: |
+          # Compare GitHub-runner access with Cloudflare Worker access. This is
+          # diagnostic only; the strict production relay smoke test remains authoritative.
+          for host in www.aquent.com aquent.com; do
+            code=$(curl --location --silent --show-error --max-time 30 \
+              -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
+              -H "Accept: application/xml, text/xml;q=0.9, */*;q=0.8" \
+              -o "/tmp/aquent-${host}.xml" -w '%{http_code}' \
+              "https://${host}/feeds/jobs.xml" || true)
+            bytes=$(wc -c < "/tmp/aquent-${host}.xml" 2>/dev/null || echo 0)
+            items=$(grep -o '<item[ >]' "/tmp/aquent-${host}.xml" 2>/dev/null | wc -l || echo 0)
+            echo "Aquent upstream from GitHub runner: host=$host http=$code bytes=$bytes rss_items=$items"
+          done
+
+      - name: Inspect Aquent public MCP capabilities
+        continue-on-error: true
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const endpoint = 'https://jobs.mcp.skill.com/mcp';
+          const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+          let sessionId;
+          function parseMessage(text) {
+            const data = text.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
+            const source = data || text.trim();
+            try { return JSON.parse(source); } catch { throw new Error('Unrecognized MCP response: ' + source.slice(0, 1200)); }
+          }
+          async function rpc(method, params, id) {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { ...headers, ...(sessionId ? { 'mcp-session-id': sessionId } : {}) },
+              body: JSON.stringify({ jsonrpc: '2.0', id, method, params })
+            });
+            sessionId = response.headers.get('mcp-session-id') || sessionId;
+            const body = await response.text();
+            if (!response.ok) throw new Error('Aquent MCP ' + method + ' HTTP ' + response.status + ': ' + body.slice(0, 1200));
+            return parseMessage(body);
+          }
+          try {
+            const initialized = await rpc('initialize', {
+              protocolVersion: '2025-03-26',
+              capabilities: {},
+              clientInfo: { name: 'JobPilot', version: '1.0.0' }
+            }, 1);
+            console.log('Aquent MCP initialize:', JSON.stringify(initialized.result || initialized.error));
+            const notification = await fetch(endpoint, {
+              method: 'POST',
+              headers: { ...headers, ...(sessionId ? { 'mcp-session-id': sessionId } : {}) },
+              body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })
+            });
+            if (!notification.ok) throw new Error('Aquent MCP initialized notification HTTP ' + notification.status);
+            await notification.text();
+            const response = await rpc('tools/list', {}, 2);
+            const tools = response.result?.tools || [];
+            console.log('Aquent MCP public tools:', JSON.stringify(tools.map(tool => ({
+              name: tool.name,
+              description: tool.description,
+              inputSchema: tool.inputSchema
+            }))));
+          } catch (error) {
+            console.log('Aquent MCP diagnostic unavailable:', error.message);
+          }
+          NODE
+
       - name: Verify specialist route registration
         shell: bash
         run: |
@@ -66,6 +133,8 @@ jobs:
               "https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/${source}")
             if [ "$code" != "200" ]; then
               echo "::error::Production relay /$source returned HTTP $code; expected 200."
+              echo "Relay error payload (no credentials):"
+              jq '{source,status,message,error}' "/tmp/${source}.json" || head -c 2000 "/tmp/${source}.json"
               exit 1
             fi
             jq -e --arg source "$source" '
@@ -78,6 +147,7 @@ jobs:
               )
             ' "/tmp/${source}.json" >/dev/null || {
               echo "::error::/$source returned empty jobs, unsafe/missing application URLs, or missing publisher attribution."
+              jq '{source,status,message,error,jobsCount:(.jobs|length)}' "/tmp/${source}.json" || true
               exit 1
             }
             count=$(jq '.jobs | length' "/tmp/${source}.json")
