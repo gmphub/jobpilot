@@ -303,7 +303,7 @@ assert.ok(feedSource.includes('stripHtml(job.description)') && jobRowSource.incl
 assert.ok(feedCssSource.includes('grid-template-columns: minmax(0, 1fr) minmax(320px, 0.85fr)') &&
   feedCssSource.includes('display: block;') && !feedCssSource.includes('display: none;\n  }\n\n  .star-grid'),
   'Right-hand review pane remains visible at desktop and compact desktop widths');
-assert.ok(feedSource.includes('FULL JOB DESCRIPTION') && feedSource.includes('Open job / apply'),
+assert.ok(feedSource.includes('FULL JOB DESCRIPTION') && feedSource.includes('Apply ↗') && feedSource.includes('href={employerUrl}'),
   'Feed right pane shows the full description and opens the employer application directly');
 assert.ok(feedSource.includes('<NotRelevantMenu onSelect={onNotRelevant} />'),
   'Feed right pane can dismiss a role without opening another page');
