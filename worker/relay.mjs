@@ -268,19 +268,109 @@ async function fetchHimalayas(terms) {
   });
 }
 
+function elearningScope(job) {
+  const allowed = String(job.remote_required_location || '').trim();
+  const place = /^(remote|remote only|work from home)$/i.test(allowed) ? '' : allowed.toLowerCase();
+  if (job.is_remote !== true || job.remote_only !== true) {
+    return ['unknown', 'eLearning Industry does not confirm a fully remote role.'];
+  }
+  if (/exclud(?:e|es|ed|ing)\s+italy|italy\s+(?:excluded|not eligible)/i.test(place)) {
+    return ['country', 'eLearning Industry explicitly excludes Italy from remote eligibility: ' + allowed + '.'];
+  }
+  if (/\bitaly\b|\bitalia\b/.test(place)) {
+    return ['region', 'eLearning Industry explicitly lists Italy among eligible remote locations: ' + allowed + '.'];
+  }
+  if (/worldwide|anywhere in the world|work from anywhere|global remote|location independent/.test(place)) {
+    return ['worldwide', 'eLearning Industry explicitly lists worldwide remote eligibility.'];
+  }
+  if (/europe|european union|\bemea\b/.test(place)) {
+    return ['region', 'eLearning Industry explicitly lists Europe/EMEA among eligible remote locations: ' + allowed + '.'];
+  }
+  if (place) {
+    return ['country', 'eLearning Industry restricts remote eligibility to: ' + allowed + '.'];
+  }
+  const description = plainText(String(job.description_html || '')).toLowerCase();
+  const explicitWorldwide = /work from anywhere|anywhere in the world|open to (?:candidates|applicants) worldwide|worldwide remote|remote globally|location independent/.test(description);
+  if (explicitWorldwide) {
+    return ['worldwide', 'eLearning Industry description explicitly confirms worldwide remote eligibility.'];
+  }
+  const explicitEurope = /remote (?:role|work|position) (?:in|across|throughout) europe|europe[- ]wide remote|remote across europe|open to (?:candidates|applicants) (?:in )?europe|emea remote/.test(description);
+  if (explicitEurope) {
+    return ['region', 'eLearning Industry description explicitly confirms Europe/EMEA remote eligibility.'];
+  }
+  return ['unknown', 'The role is remote, but eLearning Industry does not publish eligible countries.'];
+}
+
+function elearningJobUrl(job) {
+  const id = String(job.id || '').trim();
+  const slug = String(job.slug || '').trim();
+  const companySlug = String(job.company?.slug || '').trim();
+  if (!/^\d+$/.test(id) || !/^[a-z0-9-]+$/i.test(slug) || !/^[a-z0-9-]+$/i.test(companySlug)) return '';
+  const path = '/job/' + id + '-' + slug + '-' + companySlug;
+  return new URL(path, 'https://jobs.elearningindustry.com').toString();
+}
+
+function elearningSalary(job) {
+  if (job.show_salary === false || (job.salary_min == null && job.salary_max == null)) return undefined;
+  const amount = [job.salary_min, job.salary_max].filter(value => value != null && value !== '').join('–');
+  const currency = String(job.salary_currency || '').trim();
+  const timeframe = String(job.salary_timeframe || '').trim();
+  return [currency, amount, timeframe].filter(Boolean).join(' ').trim() || undefined;
+}
+
 async function fetchElearningIndustry(terms) {
-  const cacheKey = `elearning-industry:${terms.join('|')}`;
+  const cacheKey = `elearning-industry:normalized-v1:${terms.join('|')}`;
   return cached(cacheKey, async () => {
-    const jobs = [];
+    const rows = [];
     for (const term of terms) {
       const data = await fetchJson(`https://jobs.elearningindustry.com/api/jobs?${elearningQuery(term, 1)}`);
-      jobs.push(...(Array.isArray(data.jobs) ? data.jobs : []));
+      rows.push(...(Array.isArray(data.jobs) ? data.jobs : []));
     }
-    return {
-      source: 'eLearning Industry',
-      fetchedAt: new Date().toISOString(),
-      jobs: uniqueById(jobs).slice(0, 180)
-    };
+    const now = Date.now();
+    const jobs = uniqueById(rows).flatMap((item) => {
+      if (!item || item.is_published !== true || item.is_draft === true || item.is_filled === true) return [];
+      const expiresAt = item.expires_on ? new Date(item.expires_on).getTime() : NaN;
+      if (Number.isFinite(expiresAt) && expiresAt <= now) return [];
+      const title = String(item.title || '').trim();
+      const description = plainText(String(item.description_html || ''));
+      const detailUrl = elearningJobUrl(item);
+      if (!title || !description || !detailUrl) return [];
+      let applicationUrl = detailUrl;
+      if (item.apply_url) {
+        try {
+          const candidate = new URL(item.apply_url);
+          if (candidate.protocol === 'https:') applicationUrl = candidate.toString();
+        } catch { /* Keep the verified publisher job-detail URL. */ }
+      }
+      const company = typeof item.company === 'string'
+        ? item.company
+        : String(item.company?.name || 'eLearning Industry listing').trim();
+      const [remoteScope, remoteEvidence] = elearningScope(item);
+      const tags = [
+        item.category?.name,
+        item.secondary_category?.name,
+        ...(Array.isArray(item.tags) ? item.tags.map(tag => tag?.name) : [])
+      ].filter(Boolean);
+      return [{
+        id: 'eLearningIndustry:' + String(item.id),
+        externalId: String(item.id),
+        source: 'eLearning Industry',
+        sourceUrl: 'https://jobs.elearningindustry.com/',
+        title,
+        company,
+        location: String(item.remote_required_location || item.location_name || '').trim() || 'Remote — eligible countries not stated',
+        description: description.slice(0, 7000),
+        url: applicationUrl,
+        postedAt: item.published_at || undefined,
+        active: true,
+        remoteScope,
+        remoteEvidence,
+        employmentType: item.jobtype?.name || undefined,
+        salary: elearningSalary(item),
+        tags: [...new Set(['eLearning Industry', ...tags])]
+      }];
+    });
+    return { source: 'eLearning Industry', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180) };
   });
 }
 
