@@ -48,7 +48,9 @@ const PROFILE = {
     'customer education',
     'enablement',
     'training specialist',
-    'educational consultant'
+    'educational consultant',
+    'ux designer', 'ux/ui designer', 'ui designer', 'product designer', 'ux researcher',
+    'interaction designer', 'content designer', 'service designer'
   ],
   keywords: [
     'instructional design',
@@ -253,7 +255,9 @@ const RELEVANCE_CORE_TITLE_PATTERNS = [
   'learning architect',
   'learning content',
   'learning solutions',
-  'training design'
+  'training design',
+  'ux design', 'ux designer', 'user experience design', 'product design', 'product designer',
+  'ux research', 'user experience researcher', 'interaction design', 'content design', 'service design'
 ];
 
 const hasCoreLearningTitle = (title) => RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(title, pattern));
@@ -268,11 +272,14 @@ const hasOffFamilyTitle = (title) => {
   return includesPhrase(t, 'enablement') && !/(learning|education|curriculum|instructional|training)/.test(t);
 };
 
+const isInternshipTitle = (title = '') => /(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/i.test(String(title));
+
 export const relevant = (title = '') => {
   const t = normalize(title);
+  if (isInternshipTitle(t)) return false;
   if (hasOffFamilyTitle(t)) return false;
-  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d)/.test(t);
-  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer)/.test(t);
+  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|ux|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
+  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer|researcher)/.test(t);
   return learningFamily && roleFamily;
 };
 
@@ -315,6 +322,60 @@ export function detectScope(text, location = '') {
   }
 
   return { scope: 'unknown', evidence: 'No explicit remote statement found.' };
+}
+
+export function classifyJobicyGeo(jobGeo, description = '') {
+  const geo = String(jobGeo ?? '').trim();
+  if (ONSITE_HINT.test(String(description))) {
+    return { scope: 'onsite', evidence: 'Jobicy posting contains explicit hybrid/on-site work requirements.' };
+  }
+  if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) {
+    return { scope: 'country', evidence: 'Jobicy geography explicitly excludes Italy: ' + geo + '.' };
+  }
+  if (/\b(worldwide|global|anywhere in the world|work from anywhere|any location)\b/i.test(geo)) {
+    return { scope: 'worldwide', evidence: 'Jobicy remote listing permits worldwide work: ' + geo + '.' };
+  }
+  if (/\b(italy|italia)\b/i.test(geo)) {
+    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Italy: ' + geo + '.' };
+  }
+  if (/\b(europe|european|emea|european union|eu)\b/i.test(geo)) {
+    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Europe/EMEA: ' + geo + '.' };
+  }
+  if (geo && !/^(remote|remote only|work from home)$/i.test(geo)) {
+    return { scope: 'country', evidence: 'Jobicy remote listing is restricted to the listed geography: ' + geo + '.' };
+  }
+  const detected = detectScope(description, geo);
+  if (detected.scope === 'worldwide' || detected.scope === 'onsite' || detected.scope === 'country') return detected;
+  return {
+    scope: 'unknown',
+    evidence: 'Jobicy publishes this in its remote-jobs API, but eligible countries are not specified' + (geo ? ' (' + geo + ')' : '') + '.'
+  };
+}
+
+const COUNTRY_LIMIT_PATTERN = new RegExp(
+  [
+    '(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)\\\\s*-?\\\\s*only',
+    'only\\\\s+(?:in|within)\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
+    'residents?\\\\s+of\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
+    'must\\\\s+be\\\\s+located\\\\s+in',
+    'must\\\\s+(?:be\\\\s+based|reside|live)\\\\s+in\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
+    'based\\\\s+in\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
+    'remote\\\\s+in\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
+    '(?:authorized|authorised|eligible)\\\\s+to\\\\s+work\\\\s+in\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)'
+  ].join('|'),
+  'i'
+);
+
+export function isItalyEligibleRemote(job) {
+  const scope = job.remoteScope ?? detectScope(job.description ?? '', job.location ?? '').scope;
+  if (scope === 'onsite' || scope === 'country') return false;
+  const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : (job.remoteEvidence ?? '');
+  const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
+  if (ONSITE_HINT.test(text) || COUNTRY_LIMIT_PATTERN.test(text)) return false;
+  if (scope === 'worldwide') return true;
+  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
+  if (scope === 'region') return EUROPE_HINT.test(text) || /\b(italy|italia)\b/.test(text);
+  return REMOTE_WORLDWIDE_SIGNALS.some(signal => text.includes(normalize(signal))) || REMOTE_HINT.test(text);
 }
 
 async function himalayas() {
@@ -506,7 +567,7 @@ function daysAgo(value) {
 
 function titleMatchScore(title, targetTitles) {
   const t = normalize(title);
-  if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p))) {
+  if (isInternshipTitle(title) || TITLE_NEGATIVE_PATTERNS.some((p) => includesPhrase(t, p))) {
     return { value: 0.15, reason: 'Title falls outside the LXD/ID target family.' };
   }
   const targets = unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]);
@@ -724,9 +785,9 @@ async function remotive() {
 
 async function jobicy() {
   const urls = [
-    'https://jobicy.com/api/v2/remote-jobs?count=50&industry=education',
-    'https://jobicy.com/api/v2/remote-jobs?count=50&tag=instructional%20design',
-    'https://jobicy.com/api/v2/remote-jobs?count=50&tag=learning%20design'
+    'https://jobicy.com/api/jobs?count=50&industry=education',
+    'https://jobicy.com/api/jobs?count=50&tag=instructional%20design',
+    'https://jobicy.com/api/jobs?count=50&tag=learning%20design'
   ];
   const jobs = [];
   for (const url of urls) {
@@ -734,7 +795,7 @@ async function jobicy() {
     for (const item of data.jobs ?? []) {
       if (!relevant(item.jobTitle)) continue;
       const description = strip(item.jobDescription);
-      const scope = detectScope(description, item.jobGeo);
+      const scope = classifyJobicyGeo(item.jobGeo, description);
       jobs.push({
         id: `jobicy:${item.id}`,
         source: 'Jobicy',
