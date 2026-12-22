@@ -2,7 +2,7 @@
   const first = location.hostname === 'careers.firstam.com';
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.type==='jobpilot.auto.status' && sender.id===chrome.runtime.id && !sender.tab) {
-      reply({ready:!!profile,attached:!!attached});
+      reply({ready:!!profile,attached:!!attached,error:lastError});
     }
     return false;
   });
@@ -103,7 +103,7 @@
     if(first) e.blur();
     if (first || e.tagName==='SELECT') {schedule();return true;}
   }
-  let attached=false, profile, running=false, timer, key='', lastAttempt=0, firstFormConfirmed=false;
+  let attached=false, profile, running=false, timer, key='', lastAttempt=0, lastError='';
   async function attach(e,hash) {
     const pdf=await request(true);
     if (!pdf?.ok || !e.isConnected || e.files.length || touched.has(e) || document.hidden) return;
@@ -121,23 +121,22 @@
     const url=new URL(location.href);
     const current=first?url.searchParams.get('jobSeqNo'):url.pathname;
     if (!current || (first && url.pathname!=='/apply')) return;
-    if (key!==current) {key=current;profile=null;attached=false;lastAttempt=0;firstFormConfirmed=false;}
+    if (key!==current) {key=current;profile=null;attached=false;lastAttempt=0;lastError='';}
     const controls=[...document.querySelectorAll(control)];
     if (!controls.length) return;
-    // The job-description marker is present only on First American's initial step.
-    // Once that employer form is confirmed, allow its own dynamically rendered steps.
-    if (first && !firstFormConfirmed) {
-      if (!document.querySelector('#job-description-url')) return;
-      firstFormConfirmed = true;
-    }
+    // Do not depend on Phenom's internal job-description marker: it is absent on
+    // some live First American application variants. The exact hostname, /apply path
+    // and jobSeqNo are already validated by the extension worker.
     running=true;
     try {
       if (!profile) {
         if (Date.now()-lastAttempt<3000) return;
         lastAttempt=Date.now();
         const data=await request(false);
-        if (!data?.ok || location.href!==url.href) return;
+        if (location.href!==url.href) return;
+        if (!data?.ok) { lastError=data?.error || 'profile-request-failed'; return; }
         profile=data;
+        lastError='';
       }
       if (document.hidden) return;
       const files=controls.filter(e=>e.type==='file' && !e.disabled);
@@ -197,7 +196,7 @@
           }
         }
       }
-    } catch { /* Leave the form usable if the host is offline. */ }
+    } catch (error) { lastError=String(error?.message || error || 'autofill-failed'); /* Leave the form usable if the host is offline. */ }
     finally { running=false; }
   }
   function schedule(){
