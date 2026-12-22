@@ -1,6 +1,15 @@
 name: Job scan
 
 on:
+  # Refresh the public feed immediately when source logic changes. The published
+  # snapshot path is intentionally excluded so its PR cannot trigger an endless
+  # scan -> feed PR -> scan loop.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/job-scan.yml'
+      - 'public/automation/scan.mjs'
+      - 'worker/relay.mjs'
   schedule:
     # Every hour, UTC. Adjust to your own rhythm.
     - cron: '15 * * * *'
