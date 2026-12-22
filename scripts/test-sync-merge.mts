@@ -283,9 +283,10 @@ for (const [left, right] of [[newJob, blankSource], [blankSource, newJob]]) {
 }
 
 // A draft can exist before a job enters the pipeline. A fresh client needs its exact CV.
-const linkedFeedJob = { ...newJob, applicationDraftId: 'draft:custom', selectedCvId: 'cv:custom' };
+const linkedFeedJob = { ...newJob, sourceUrl: 'https://jobs.uxjobs.io/remote/', applicationDraftId: 'draft:custom', selectedCvId: 'cv:custom' };
 const [linkedCopy] = leanJobsForSync([linkedFeedJob]);
 assert.equal(linkedCopy.externalId, newJob.externalId);
+assert.equal(linkedCopy.sourceUrl, linkedFeedJob.sourceUrl, 'publisher attribution URL must survive lean cross-device sync');
 assert.equal(linkedCopy.applicationDraftId, linkedFeedJob.applicationDraftId);
 assert.equal(linkedCopy.selectedCvId, linkedFeedJob.selectedCvId);
 
