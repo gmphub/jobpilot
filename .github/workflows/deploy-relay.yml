@@ -66,6 +66,8 @@ jobs:
               "https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/${source}")
             if [ "$code" != "200" ]; then
               echo "::error::Production relay /$source returned HTTP $code; expected 200."
+              echo "Relay error payload (no credentials):"
+              jq '{source,status,message,error}' "/tmp/${source}.json" || head -c 2000 "/tmp/${source}.json"
               exit 1
             fi
             jq -e --arg source "$source" '
@@ -78,6 +80,7 @@ jobs:
               )
             ' "/tmp/${source}.json" >/dev/null || {
               echo "::error::/$source returned empty jobs, unsafe/missing application URLs, or missing publisher attribution."
+              jq '{source,status,message,error,jobsCount:(.jobs|length)}' "/tmp/${source}.json" || true
               exit 1
             }
             count=$(jq '.jobs | length' "/tmp/${source}.json")
