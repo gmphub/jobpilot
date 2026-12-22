@@ -75,6 +75,9 @@ assert.equal(classifyJobicyGeo('Europe', 'Remote role').scope, 'region');
 assert.equal(classifyJobicyGeo('Worldwide', 'Remote role').scope, 'worldwide');
 assert.equal(classifyJobicyGeo('Remote', 'Remote role').scope, 'unknown');
 assert.equal(classifyJobicyGeo('USA', 'Hybrid, two days in office').scope, 'onsite');
+assert.equal(detectScope('Remote role at a global product company serving users worldwide.', 'Remote').scope, 'unknown', 'global customer wording is not worldwide work eligibility');
+assert.equal(detectScope('Remote, Worldwide', 'Remote').scope, 'worldwide', 'explicit remote worldwide is eligible');
+assert.equal(detectScope('Remote across EMEA', 'Remote').scope, 'region', 'explicit remote EMEA is eligible');
 
 assert.equal(isItalyEligibleRemote({ remoteScope:'worldwide', location:'Remote', title:'Instructional Designer', description:'Work from anywhere in the world.', remoteEvidence:'Worldwide' }), true);
 assert.equal(isItalyEligibleRemote({ remoteScope:'country', location:'USA', title:'Instructional Designer', description:'Remote role.', remoteEvidence:'USA only' }), false);
