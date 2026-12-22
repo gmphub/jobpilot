@@ -4,7 +4,8 @@ const originalFetch = globalThis.fetch;
 const requests = [];
 const listings = [
   'https://www.teamedforlearning.com/job-v2/remote-learning-experience-designer-europe/',
-  'https://www.teamedforlearning.com/job-v2/instructional-designer-us-only/'
+  'https://www.teamedforlearning.com/job-v2/instructional-designer-us-only/',
+  'https://www.teamedforlearning.com/job-v2/instructional-designer-poland-only/'
 ];
 const postings = new Map([
   [listings[0], {
@@ -30,6 +31,17 @@ const postings = new Map([
     employmentType:'FULL_TIME',
     hiringOrganization:{'@type':'Organization',name:'Example US'},
     jobLocation:{'@type':'Place',name:'Remote · United States'}
+  }],
+  [listings[2], {
+    '@context':'https://schema.org',
+    '@type':'JobPosting',
+    title:'Instructional Designer',
+    description:'Remote role creating learning products for users worldwide; the position is restricted to candidates located in Poland.',
+    datePosted:'2026-12-22',
+    validThrough:'2027-02-01',
+    employmentType:'FULL_TIME',
+    hiringOrganization:{'@type':'Organization',name:'Example Poland'},
+    jobLocation:{'@type':'Place',name:'Remote · Poland'}
   }]
 ]);
 
@@ -48,7 +60,7 @@ globalThis.fetch = async (input) => {
           <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Temporary]]></jobtype><workplace><![CDATA[Remote]]></workplace>
           <date><![CDATA[2026-12-22]]></date><salary><![CDATA[USD 85,000]]></salary>
           <url><![CDATA[https://aquent.com/jobs/aq-us]]></url>
-          <description><![CDATA[Remote instructional design for a US-based employer.]]></description>
+          <description><![CDATA[Remote instructional design for a US-based employer serving millions of users worldwide; the role is restricted to US candidates.]]></description>
         </item>
         <item>
           <id><![CDATA[aq-it]]></id><title><![CDATA[Learning Experience Designer]]></title>
@@ -118,8 +130,9 @@ try {
   assert.equal(response.status,200);
   const payload = await response.json();
   assert.equal(payload.source,'Teamed for Learning');
-  assert.equal(payload.jobs.length,2);
+  assert.equal(payload.jobs.length,3);
   const europe = payload.jobs.find(job => job.company === 'Example Europe');
+  const poland = payload.jobs.find(job => job.company === 'Example Poland');
   const us = payload.jobs.find(job => job.company === 'Example US');
   assert.ok(europe);
   assert.equal(europe.title,'Senior Learning Experience Designer');
@@ -129,7 +142,8 @@ try {
   assert.equal(europe.url,'https://boards.greenhouse.io/example/jobs/123');
   assert.equal(europe.sourceUrl,'https://www.teamedforlearning.com/job-board/','Teamed records must retain their publisher attribution URL');
   assert.ok(europe.tags.includes('Storyline'));
-  assert.ok(us);
+  assert.ok(us && poland);
+  assert.equal(poland.remoteScope,'country','a Poland-only role remains country-locked even if its description says users worldwide');
   assert.equal(us.remoteScope,'country','US-only remote roles must remain country-restricted for Italy eligibility filtering');
   assert.match(us.remoteEvidence,/United States/);
   assert.ok(requests.length <= 8,'the relay bounds upstream requests');
