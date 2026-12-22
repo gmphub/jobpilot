@@ -27,7 +27,8 @@ assert.equal(n.eligibleForDigest(li('Trumbull, CT (Remote)')), false, '"(Remote)
 assert.equal(n.eligibleForDigest(li('Remote, Europe')), true);
 assert.equal(n.eligibleForDigest(li('Milan, Lombardy, Italy')), false, 'an on-site Milan role is not remote-eligible');
 assert.equal(n.eligibleForDigest(li('Remote, Italy')), true);
-assert.equal(n.eligibleForDigest(li('Worldwide')), true);
+assert.equal(n.eligibleForDigest(li('Worldwide')), false, 'a bare worldwide label without a remote signal is not enough');
+assert.equal(n.eligibleForDigest(li('Remote, Worldwide')), true, 'explicit remote worldwide location is eligible');
 assert.equal(n.eligibleForDigest(li('Remote, United States only')), false);
 assert.equal(n.eligibleForDigest(job('w', 80, { remoteScope: 'worldwide', location: 'Anywhere', description: 'Fully remote.', remoteEvidence: '' })), true);
 assert.equal(n.eligibleForDigest(job('c', 80, { remoteScope: 'country', location: 'Germany', description: 'x', remoteEvidence: '' })), false);
@@ -36,9 +37,11 @@ assert.equal(n.eligibleForDigest(job('c', 80, { remoteScope: 'country', location
 const lock = (over: Record<string, unknown>) => job('lock', 80, { remoteScope: 'unknown', location: 'Remote', description: 'Remote role.', remoteEvidence: '', ...over });
 assert.equal(n.eligibleForDigest(lock({ location: 'São Paulo, Brazil' })), false, 'non-European location is country-limited');
 assert.equal(n.eligibleForDigest(lock({ location: 'US' })), false, 'a bare US location counts');
-assert.equal(n.eligibleForDigest(lock({ location: 'Columbus, Ohio' })), true, 'a city containing "us" is not a US abbreviation');
+assert.equal(n.eligibleForDigest(lock({ location: 'Columbus, Ohio', description: 'Remote role open to candidates across Europe.', remoteEvidence: 'Remote across Europe.' })), true, 'a city containing "us" is not a US abbreviation when Europe eligibility is explicit');
 assert.equal(n.eligibleForDigest(lock({ description: 'You are US-based.' })), false, '"US-based" is a country lock');
 assert.equal(n.eligibleForDigest(lock({ description: 'Must be authorized to work in Canada.' })), false);
+assert.equal(n.eligibleForDigest(lock({ description: 'Remote role at a global company serving users worldwide.' })), false, 'worldwide customers do not prove worldwide work eligibility');
+assert.equal(n.eligibleForDigest(lock({ description: 'Remote role open to candidates across Europe.' })), true, 'explicit Europe remote eligibility is allowed');
 assert.equal(n.eligibleForDigest(lock({ description: 'Remote within the United States.' })), false);
 assert.equal(n.eligibleForDigest(lock({ title: 'Learning Designer (Remote - Canada)' })), false, 'country lock in the title');
 assert.equal(n.eligibleForDigest(lock({ description: 'Hybrid role, remote across Europe.' })), false, 'on-site evidence vetoes a region');
@@ -138,7 +141,8 @@ const calls: { url: string; init: any }[] = [];
 const ok = async (url: any, init: any) => { calls.push({ url: String(url), init }); return { ok: true, status: 200 }; };
 const quiet = () => {};
 const env = { TELEGRAM_BOT_TOKEN: 'SECRETTOKEN', TELEGRAM_CHAT_ID: '42', NTFY_TOPIC: 'topic-xyz', GMAIL_TOKEN_MINTED_ON: '2026-12-14' };
-const feed = { jobs: [job('new1', 85), job('low', 10)], sources: [{ name: 'LinkedIn alert', status: 'ok' }] };
+const feed = { jobs: [job('new1', 85, { remoteScope: 'worldwide', location: 'Remote, Worldwide', description: 'Work from anywhere in the world.', remoteEvidence: 'Worldwide' }), job('low', 10)], sources: [{ name: 'LinkedIn alert', status: 'ok' }] };
+assert.equal(n.eligibleForDigest(feed.jobs[0]), true, 'explicit worldwide feed record must pass the digest gate');
 
 // Digest already sent today: nothing is sent again, but the alert state is still reported
 let r = await n.runNotify({ current: feed, previous: { jobs: [] }, lastDigestDate: '2026-12-19', env, now: new Date('2026-12-19T12:00:00Z'), fetchImpl: ok, log: quiet });
