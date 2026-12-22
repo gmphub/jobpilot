@@ -39,6 +39,11 @@ const entry = `
     score: { total: index < 5 ? 60 : 20, components: [] }
   }));
 
+  jobs.push(
+    { ...jobs[0], id: 'expired', url: 'https://board.test/pricing' },
+    { ...jobs[0], id: 'premium', source: 'Remote OK', url: 'https://remoteok.com/remote-jobs/123' },
+    { ...jobs[0], id: 'unrelated', title: 'Senior Data Scientist (Applied ML) - Canada' }
+  );
   useStore.setState({
     profile: defaultProfile,
     jobs,

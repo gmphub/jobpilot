@@ -1,3 +1,4 @@
+import { feedDestination } from './jobLinks';
 import {
   COMPETENCY_TAXONOMY,
   REMOTE_RESTRICTION_SIGNALS,
@@ -326,6 +327,7 @@ export function availableJobs(
     if (titleMatchScore(job.title, profile.targetTitles).value < 0.6) return false;
     if ((job.score?.total ?? 0) < (options.minScore ?? 0)) return false;
     if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
+    if (!feedDestination(job)) return false;
     if (!isItalyEligibleRemote(job)) {
       const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
       if (!options.includeCountryLimited || !countryLimited) return false;

@@ -11,8 +11,7 @@ import { toast } from '../components/Toast';
 import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
 import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
-import { employerApplicationTargetUrl } from '../lib/verifiedEmployerLinks';
-import { safeListingUrl } from '../lib/jobLinks';
+import { feedDestination } from '../lib/jobLinks';
 import { stripHtml } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
@@ -104,10 +103,6 @@ export function Feed() {
       includeUnknownRemote: settings.includeUnknownRemote,
       minScore
     }).filter((job) => {
-      // Only show actionable vacancies with a usable public listing URL.
-      // Search pages, known premium-gated Remote OK listings and malformed destinations
-      // are not opportunities; don't send the owner into a subscription wall.
-      if (job.source === 'Remote OK' || !(safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url))) return false;
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
       if (source !== 'all' && job.source !== source) return false;
@@ -328,7 +323,7 @@ export function Feed() {
 
 function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void }) {
   const eligibility = italyRemoteEligibility(job);
-  const employerUrl = safeListingUrl(employerApplicationTargetUrl(job)) ?? safeListingUrl(job.url);
+  const employerUrl = feedDestination(job);
   return (
     <div className="card card-pad">
       <div className="row-between mb-16">

@@ -317,7 +317,7 @@ try {
     name: 'Test Person',
     email: 'person@fixturelabs.org',
     phone: '',
-    location: 'Sennori, Italy', linkedin: 'https://linkedin.com/in/fixture', portfolio: 'https://fixturelabs.org/portfolio'
+    location: 'Sennori, Italy', linkedin: 'https://linkedin.com/in/fixture', portfolio: 'https://design-studio.org/portfolio'
   };
   const page = await ctx.newPage();
   const run = async (directory: string, humanWait = 4000) => {

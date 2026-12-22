@@ -1,3 +1,11 @@
+import { employerApplicationTargetUrl } from './verifiedEmployerLinks';
+import type { Job } from '../types';
+
+export function feedDestination(job: Job): string | undefined {
+  if (job.source === 'Remote OK') return undefined;
+  return safeListingUrl(employerApplicationTargetUrl(job)) ?? safeListingUrl(job.url);
+}
+
 const SUPPORTED_APPLICATION_HOSTS = [
   'boards.greenhouse.io',
   'job-boards.greenhouse.io',
@@ -25,6 +33,8 @@ export function safeListingUrl(value: string | undefined): string | undefined {
     }
 
     const host = url.hostname.toLowerCase();
+    if (/(^|\.)remoteok\.com$/.test(host)) return undefined;
+    if (host === 'gmphub.github.io' && /^\/jobpilot(?:\/|$)/i.test(url.pathname)) return undefined;
     if (!host.includes('.') || host === 'localhost') return undefined;
     if (/\/(?:premium|subscribe|subscription|pricing|checkout)(?:\/|$)/i.test(url.pathname)) return undefined;
     if (url.searchParams.has('skip_url') || url.searchParams.has('paywall')) return undefined;
