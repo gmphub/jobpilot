@@ -259,7 +259,7 @@ export function JobDetail() {
               </div>
               <div>
                 <dt>Source</dt>
-                <dd>{job.source}</dd>
+                <dd>{job.sourceUrl ? <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer">{job.source === 'UX Jobs' ? 'Sourced by UX Jobs' : job.source} ↗</a> : job.source}</dd>
               </div>
             </dl>
           </div>
