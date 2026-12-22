@@ -81,5 +81,11 @@ jobs:
               exit 1
             }
             count=$(jq '.jobs | length' "/tmp/${source}.json")
+            minimum=1
+            if [ "$source" = "aquent" ]; then minimum=2; fi
+            if [ "$count" -lt "$minimum" ]; then
+              echo "::error::/$source returned only $count record(s); expected at least $minimum. This catches channel metadata masquerading as a job."
+              exit 1
+            fi
             echo "Production source verified: /$source returned $count attributed vacancies (HTTP 200)."
           done
