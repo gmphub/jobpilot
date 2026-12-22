@@ -12,6 +12,7 @@ import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
 import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
 import { safeListingUrl } from '../lib/jobLinks';
+import { stripHtml } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import type { Job, NotRelevantReason, RemoteScope } from '../types';
@@ -366,7 +367,7 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
       <div className="mt-16">
         <div className="mono mb-8">FULL JOB DESCRIPTION</div>
         <div className="small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, maxHeight: 440, overflowY: 'auto' }}>
-          {job.description || 'The source did not provide a job description.'}
+          {stripHtml(job.description) || 'The source did not provide a job description.'}
         </div>
       </div>
       <div className="row wrap mt-24">
