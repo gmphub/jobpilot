@@ -92,7 +92,9 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'worldwide scope', job: eligibilityJob('worldwide', 'Remote — worldwide', 'Work from anywhere in the world.', 'worldwide'), eligible: true, reason: 'ok: worldwide' },
   { name: 'region covering Europe', job: eligibilityJob('region', 'EMEA', 'Remote across Europe, any location in the region.', 'EMEA region'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'region without Europe', job: eligibilityJob('region', 'US time zones', 'Remote within US time zones.', 'US time zones required'), eligible: false, reason: 'region-limited: Europe not confirmed' },
-  { name: 'unknown scope with a remote signal', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: true, reason: 'ok: remote signal' },
+  { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
+  { name: 'unknown scope with explicit Europe remote eligibility', job: eligibilityJob('unknown', 'Remote', 'This role is remote and open to candidates across Europe.', 'Remote across Europe.'), eligible: true, reason: 'ok: region covers Europe' },
+  { name: 'unknown scope with worldwide customer wording only', job: eligibilityJob('unknown', 'Remote', 'Remote role at a global product company serving users worldwide.', 'Marked remote, but eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
   { name: 'unknown scope without remote evidence', job: eligibilityJob('unknown', 'Austin, TX', 'Great team, great benefits, great coffee.', ''), eligible: false, reason: 'no remote evidence' },
   { name: 'onsite scope', job: eligibilityJob('onsite', 'Austin, TX', 'Hybrid, three days in office.', 'Location-bound role.'), eligible: false, reason: 'onsite' },
   { name: 'US-only posting', job: eligibilityJob('unknown', 'United States', 'Remote role. US only.', ''), eligible: false, reason: 'country-limited: US only' },
@@ -106,10 +108,10 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'US-only title', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - USA)' }, eligible: false, reason: 'country-limited: US only' },
   { name: 'US-only title, parentheses', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Instructional Designer (Remote (US))' }, eligible: false, reason: 'country-limited: US only' },
   { name: 'US remote in title', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'US Remote - Learning Architect' }, eligible: false, reason: 'country-limited: US only' },
-  { name: 'Europe title stays eligible', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - Europe)' }, eligible: true, reason: 'ok: remote signal' },
+  { name: 'Europe title stays eligible', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - Europe)' }, eligible: true, reason: 'ok: region covers Europe' },
   // A bare non-European country in the location is decisive, even without "only" wording.
   { name: 'USA location, remote only', job: eligibilityJob('unknown', 'USA', 'Join our distributed team.', ''), eligible: false, reason: 'country-limited: US only' },
-  { name: 'USA location but worldwide wording', job: eligibilityJob('unknown', 'USA', 'Work from anywhere in the world.', ''), eligible: true, reason: 'ok: remote signal' },
+  { name: 'USA location but worldwide wording', job: eligibilityJob('unknown', 'USA', 'Work from anywhere in the world.', ''), eligible: true, reason: 'ok: worldwide' },
   { name: 'Canada location', job: eligibilityJob('unknown', 'Toronto, Canada', 'Remote role.', ''), eligible: false, reason: 'country-limited: Canada only' },
   { name: 'UK location', job: eligibilityJob('unknown', 'London, UK', 'Remote role.', ''), eligible: false, reason: 'country-limited: UK only' }
 ];
