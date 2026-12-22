@@ -1630,11 +1630,14 @@ ol {
   }
 
   .feed-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.85fr);
   }
 
   .feed-aside {
-    display: none;
+    display: block;
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 
   .star-grid {
