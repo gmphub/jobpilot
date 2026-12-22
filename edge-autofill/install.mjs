@@ -37,7 +37,7 @@ if (!existsSync(configPath)) {
 if(manifest.background.service_worker!=='dist/background.js' && manifest.background.service_worker!=='auto-worker.js') throw Error('Unsupported extension build');
 const backup=join(homedir(),'.config/jobpilot','before-auto-'+Date.now());
 mkdirSync(backup,{recursive:true,mode:0o700});
-for(const f of ['manifest.json','host/main.ts','host/automatic.mjs','auto-worker.js','automatic.js','popup.html','status.js']){
+for(const f of ['manifest.json','host/main.ts','host/automatic.mjs','host/field-mapping.mjs','auto-worker.js','automatic.js','popup.html','status.js']){
   if(existsSync(join(root,f))) copyFileSync(join(root,f),join(backup,f.replace('/','-')));
 }
 const main=read('host/main.ts');
@@ -51,6 +51,7 @@ if(!main.includes('application.auto')){
         } else write(await handleMessage(message));`));
 }
 copyFileSync(join(src,'automatic.mjs'),join(root,'host/automatic.mjs'));
+copyFileSync(join(src,'field-mapping.mjs'),join(root,'host/field-mapping.mjs'));
 writeFileSync(join(root,'auto-worker.js'),"importScripts('dist/background.js');\n"+readFileSync(join(src,'worker.js'),'utf8'));
 copyFileSync(join(src,'automatic.js'),join(root,'automatic.js'));
 copyFileSync(join(src,'status.js'),join(root,'status.js'));
