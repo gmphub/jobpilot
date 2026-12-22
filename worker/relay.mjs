@@ -710,12 +710,45 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
   return ['unknown', 'Aquent feed location needs eligibility review: ' + (location || 'not stated') + '.'];
 }
 
+function extractAquentJobBlocks(xml) {
+  const valid = (block) =>
+    Boolean(
+      xmlField(block, ['title','jobTitle','job_title','name']) &&
+      xmlField(block, ['description','jobDescription','job_description','summary']) &&
+      xmlField(block, ['url','jobUrl','job_url','link','applyUrl','apply_url'])
+    );
+
+  const wrappers = /<(?:[A-Za-z_][\w.-]*:)?(?:job|JobPosting|posting|item|JobListing|JobOpportunity|vacancy|position)\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?(?:job|JobPosting|posting|item|JobListing|JobOpportunity|vacancy|position)>/gi;
+  const known = [...String(xml || '').matchAll(wrappers)]
+    .map((match) => ({ block: match[1], index: match.index ?? 0, end: (match.index ?? 0) + match[0].length }))
+    .filter((entry) => valid(entry.block));
+  if (known.length) return known.map((entry) => entry.block);
+
+  // Aquent may change the wrapper element while keeping the job fields stable.
+  // Find the smallest XML elements that contain the required title/description/URL
+  // triple; discard outer containers when a nested valid job record exists.
+  const candidates = [];
+  const elements = /<([A-Za-z_][\w:.-]*)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  for (const match of String(xml || '').matchAll(elements)) {
+    const index = match.index ?? 0;
+    const end = index + match[0].length;
+    if (valid(match[2])) candidates.push({ block: match[2], index, end });
+  }
+  return candidates
+    .filter((candidate) => !candidates.some((other) =>
+      other !== candidate && other.index > candidate.index && other.end < candidate.end
+    ))
+    .map((candidate) => candidate.block);
+}
+
 async function fetchAquent() {
   return cached('aquent:active', async () => {
     const xml = await fetchText('https://aquent.com/feeds/jobs.xml', 'application/xml, text/xml', 18000, 1);
-    const blocks = [...xml.matchAll(/<(?:job|JobPosting|posting)\b[^>]*>([\s\S]*?)<\/(?:job|JobPosting|posting)>/gi)];
-    const jobs = blocks.flatMap((match) => {
-      const block = match[1];
+    const blocks = extractAquentJobBlocks(xml);
+    if (!blocks.length && String(xml).trim()) {
+      throw new Error('Aquent XML feed returned no parseable job records; the upstream XML wrapper schema may have changed.');
+    }
+    const jobs = blocks.flatMap((block) => {
       const title = xmlField(block, ['title','jobTitle','job_title','name']);
       const company = xmlField(block, ['company','companyName','hiringOrganization','employer']) || 'Aquent client';
       const description = plainText(xmlField(block, ['description','jobDescription','job_description','summary']));
@@ -746,6 +779,7 @@ async function fetchAquent() {
         id: 'Aquent:' + externalId,
         externalId,
         source: 'Aquent',
+        sourceUrl: 'https://aquent.com/ai-resources',
         title,
         company,
         location,
