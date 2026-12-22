@@ -305,8 +305,8 @@ function elearningJobUrl(job) {
   const id = String(job.id || '').trim();
   const slug = String(job.slug || '').trim();
   const companySlug = String(job.company?.slug || '').trim();
-  if (!/^\d+$/.test(id) || !slug) return '';
-  const path = '/job/' + id + '-' + slug + (companySlug ? '-' + companySlug : '');
+  if (!/^\d+$/.test(id) || !/^[a-z0-9-]+$/i.test(slug) || !/^[a-z0-9-]+$/i.test(companySlug)) return '';
+  const path = '/job/' + id + '-' + slug + '-' + companySlug;
   return new URL(path, 'https://jobs.elearningindustry.com').toString();
 }
 
