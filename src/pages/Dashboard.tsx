@@ -18,6 +18,7 @@ export function Dashboard() {
   const minScore = useStore((state) => state.settings.minScore);
   const lastScan = useStore((state) => state.lastScan);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
+  const markJobApplied = useStore((state) => state.markJobApplied);
   const { run, busy } = useScan();
   const workspaceGate = useWorkspaceHydration(false);
   const workspaceReady = workspaceGate.state !== 'loading';
@@ -107,7 +108,7 @@ export function Dashboard() {
         ) : top.length ? (
           <div className="job-list">
             {top.map((job, index) => (
-              <JobRow key={job.id} job={job} compact position={index + 1} onNotRelevant={markJobNotRelevant} />
+              <JobRow key={job.id} job={job} compact position={index + 1} onNotRelevant={markJobNotRelevant} onApplied={markJobApplied} />
             ))}
           </div>
         ) : (
