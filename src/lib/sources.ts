@@ -138,11 +138,42 @@ interface JobicyJob {
   salaryCurrency?: string;
 }
 
+export function classifyJobicyGeo(jobGeo: string | undefined, description: string): { scope: RemoteScope; evidence: string } {
+  const geo = String(jobGeo ?? '').trim();
+
+  if (/\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i.test(description)) {
+    return { scope: 'onsite', evidence: 'Jobicy posting contains explicit hybrid/on-site work requirements.' };
+  }
+  if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) {
+    return { scope: 'country', evidence: 'Jobicy geography explicitly excludes Italy: ' + geo + '.' };
+  }
+  if (/\b(worldwide|global|anywhere in the world|work from anywhere|any location)\b/i.test(geo)) {
+    return { scope: 'worldwide', evidence: 'Jobicy remote listing permits worldwide work: ' + geo + '.' };
+  }
+  if (/\b(italy|italia)\b/i.test(geo)) {
+    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Italy: ' + geo + '.' };
+  }
+  if (/\b(europe|european|emea|european union|eu)\b/i.test(geo)) {
+    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Europe/EMEA: ' + geo + '.' };
+  }
+  if (geo && !/^(remote|remote only|work from home)$/i.test(geo)) {
+    return { scope: 'country', evidence: 'Jobicy remote listing is restricted to the listed geography: ' + geo + '.' };
+  }
+  const detected = detectRemoteScope(description, geo);
+  if (detected.scope === 'worldwide' || detected.scope === 'onsite' || detected.scope === 'country') {
+    return { scope: detected.scope, evidence: detected.evidence };
+  }
+  return {
+    scope: 'unknown',
+    evidence: 'Jobicy publishes this in its remote-jobs API, but eligible countries are not specified' + (geo ? ' (' + geo + ')' : '') + '.'
+  };
+}
+
 async function fetchJobicy(): Promise<Job[]> {
   const endpoints = [
-    'https://jobicy.com/api/v2/remote-jobs?count=50&industry=education',
-    'https://jobicy.com/api/v2/remote-jobs?count=50&tag=instructional%20design',
-    'https://jobicy.com/api/v2/remote-jobs?count=50&tag=learning%20design'
+    'https://jobicy.com/api/jobs?count=50&industry=education',
+    'https://jobicy.com/api/jobs?count=50&tag=instructional%20design',
+    'https://jobicy.com/api/jobs?count=50&tag=learning%20design'
   ];
   const pages = await Promise.all(endpoints.map((url) => getJson<{ jobs: JobicyJob[] }>(url).catch(() => ({ jobs: [] }))));
   const items = pages.flatMap((page) => page.jobs ?? []);
@@ -151,10 +182,11 @@ async function fetchJobicy(): Promise<Job[]> {
       item.annualSalaryMin && item.annualSalaryMax
         ? `${item.salaryCurrency ?? ''} ${item.annualSalaryMin}–${item.annualSalaryMax}`.trim()
         : undefined;
-    const scope = detectRemoteScope(item.jobDescription, item.jobGeo ?? '');
+    const scope = classifyJobicyGeo(item.jobGeo, item.jobDescription);
     return makeJob({
       id: `jobicy:${item.id}`,
       source: 'Jobicy',
+      sourceUrl: 'https://jobicy.com',
       externalId: String(item.id),
       title: item.jobTitle,
       company: item.companyName,
