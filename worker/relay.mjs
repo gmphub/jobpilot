@@ -236,11 +236,11 @@ async function fetchHimalayas(terms) {
   return cached(cacheKey, async () => {
     const jobs = [];
     let rateLimited = false;
-    // Worldwide-only query: halves upstream calls (Cloudflare egress gets 429'd
-    // easily) and covers Italy via the app's own eligibility filtering.
+    // Country=IT returns roles explicitly open to Italy plus worldwide roles;
+    // this prevents country-locked US/Canada listings entering the Italy feed.
     // A 429 downgrades to partial results instead of failing the whole source.
     for (const term of terms) {
-      const query = new URLSearchParams({ q: term, worldwide: 'true', page: '1' });
+      const query = new URLSearchParams({ q: term, country: 'IT', page: '1' });
       let data = null;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
