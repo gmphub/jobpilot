@@ -117,6 +117,7 @@ try {
   assert.equal(europe.salary,'EUR 65000–78000');
   assert.equal(europe.employmentType,'CONTRACTOR, FULL_TIME');
   assert.equal(europe.url,'https://boards.greenhouse.io/example/jobs/123');
+  assert.equal(europe.sourceUrl,'https://www.teamedforlearning.com/job-board/','Teamed records must retain their publisher attribution URL');
   assert.ok(europe.tags.includes('Storyline'));
   assert.ok(us);
   assert.equal(us.remoteScope,'country','US-only remote roles must remain country-restricted for Italy eligibility filtering');
