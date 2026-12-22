@@ -28,7 +28,11 @@ export const TITLE_NEGATIVE_PATTERNS = [
   'account executive',
   'nurse',
   'clinical',
-  'warehouse'
+  'warehouse',
+  'internship',
+  'intern',
+  'trainee',
+  'apprentice'
 ];
 
 /**
@@ -49,7 +53,11 @@ export const RELEVANCE_TITLE_EXCLUSIONS = [
   'ai trainer',
   'data annotation',
   'model evaluation',
-  'model training'
+  'model training',
+  'internship',
+  'intern',
+  'trainee',
+  'apprentice'
 ];
 
 /** Strong LXD/ID phrases that outrank an exclusion word ("Learning Experience Designer, Sales"). */
