@@ -633,6 +633,9 @@ function hasCoreLearningTitle(title: string): boolean {
 /** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
 function hasOffFamilyTitle(title: string): boolean {
   const t = normalize(title);
+  // Exclude internships/trainee roles even when the title also contains a core LXD/ID phrase.
+  // Word boundaries prevent "intern" from matching "international".
+  if (/(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/.test(t)) return true;
   if (hasCoreLearningTitle(title)) return false;
   if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
   // "Enablement" is a learning term only next to learning/education wording;
