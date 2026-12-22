@@ -654,13 +654,13 @@ function xmlField(block, names) {
   return '';
 }
 
-const AQUEENT_EUROPE_COUNTRIES = new Set([
+const AQUENT_EUROPE_COUNTRIES = new Set([
   'AL','AD','AT','BY','BE','BA','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT',
   'XK','LV','LI','LT','LU','MT','MD','MC','ME','NL','MK','NO','PL','PT','RO','SM','RS','SK','SI','ES',
   'SE','CH','UA','GB','VA'
 ]);
 
-const AQUEENT_COUNTRY_NAMES = {
+const AQUENT_COUNTRY_NAMES = {
   US:'United States', CA:'Canada', GB:'United Kingdom', IT:'Italy', DE:'Germany', FR:'France',
   ES:'Spain', NL:'Netherlands', PL:'Poland', SE:'Sweden', CH:'Switzerland', NO:'Norway',
   DK:'Denmark', IE:'Ireland', PT:'Portugal', AU:'Australia', IN:'India', SG:'Singapore',
@@ -673,7 +673,7 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
   const workplaceText = String(workplace || '').toLowerCase();
   const text = (place + ' ' + String(description || '') + ' ' + workplaceText).toLowerCase();
   const code = String(country || '').trim().toUpperCase();
-  const countryName = AQUEENT_COUNTRY_NAMES[code] || country || location || 'country not stated';
+  const countryName = AQUENT_COUNTRY_NAMES[code] || country || location || 'country not stated';
   const remoteSignal = /remote|work from home|telecommut/.test(text);
 
   // An explicit hybrid/onsite workplace overrides generic remote wording.
@@ -683,7 +683,7 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
   if (/worldwide|anywhere in the world|work from anywhere|remote globally|global remote/.test(text) && remoteSignal) {
     return ['worldwide', 'Aquent listing explicitly states worldwide/global remote eligibility.'];
   }
-  if (code && AQUEENT_EUROPE_COUNTRIES.has(code)) {
+  if (code && AQUENT_EUROPE_COUNTRIES.has(code)) {
     return remoteSignal
       ? ['region', 'Aquent lists a remote role in ' + countryName + '; the location is in Europe.']
       : ['unknown', 'Aquent lists ' + countryName + ' but does not confirm that the role is remote.'];
@@ -733,7 +733,7 @@ async function fetchAquent() {
       const city = xmlField(block, ['city']);
       const state = xmlField(block, ['state','region']);
       const country = xmlField(block, ['country','countryCode','country_code']);
-      const countryName = xmlField(block, ['countryName','country_name']) || AQUEENT_COUNTRY_NAMES[String(country).toUpperCase()] || country;
+      const countryName = xmlField(block, ['countryName','country_name']) || AQUENT_COUNTRY_NAMES[String(country).toUpperCase()] || country;
       const workplace = xmlField(block, ['workplace','workplaceType','workLocationType','locationType']);
       const location = [...new Set([legacyLocation, city, state, countryName, workplace].filter(Boolean))].join(', ') || 'Remote — geographic eligibility not stated';
       const scope = fetchAquentScope(location, description, workplace, country);
@@ -780,7 +780,7 @@ function uxJobsScope(item, countryName, location) {
   if (/worldwide|global|anywhere in the world/.test(text)) {
     return ['worldwide', 'UX Jobs explicitly lists worldwide/global remote eligibility.'];
   }
-  if (country && AQUEENT_EUROPE_COUNTRIES.has(country)) {
+  if (country && AQUENT_EUROPE_COUNTRIES.has(country)) {
     return ['region', 'UX Jobs lists a remote role in ' + countryName + '; the country is in Europe.'];
   }
   if (country) {
@@ -817,7 +817,7 @@ async function fetchUxJobs() {
         } catch { continue; }
 
         const country = String(item.country || '').trim().toUpperCase();
-        const countryName = item.country_name || AQUEENT_COUNTRY_NAMES[country] || country;
+        const countryName = item.country_name || AQUENT_COUNTRY_NAMES[country] || country;
         const location = [...new Set([item.location, countryName].filter(Boolean))].join(' · ') || 'Remote — country not stated';
         const scope = uxJobsScope(item, countryName, location);
         let companyLogo;
