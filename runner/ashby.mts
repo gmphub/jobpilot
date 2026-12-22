@@ -70,7 +70,7 @@ export async function fillAshbyForm(
       // container. Exact answer matching must not compare a question with its answer options.
       const text = [labelled, ...ids.map((id) => document.getElementById(id)?.textContent || ''), legend, optionLabel, e.name, e.id]
         .map((value) => value.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      return { type: e.type || e.tagName.toLowerCase(), name: e.name || '', id: e.id || '', text, optionText: optionLabel.replace(/\s+/g, ' ').trim() };
+      return { type: e.type || e.tagName.toLowerCase(), role: e.getAttribute('role') || '', contentEditable: (el as HTMLElement).isContentEditable, name: e.name || '', id: e.id || '', text, optionText: optionLabel.replace(/\s+/g, ' ').trim() };
     });
     // Some ATS forms (and our Ashby fixture) render an email input without an associated
     // label, name or id. Preserve its semantic type so the identity mapper still fills it.
@@ -88,7 +88,7 @@ export async function fillAshbyForm(
     else if (/portfolio|personal website/.test(qn)) value = safeIdentity.portfolio;
     else if (/^location$|current location|where.*located/.test(qn)) value = safeIdentity.location;
     value ??= explicitAnswer(q, answers);
-    if (!value && professionalContext && (meta.type === 'textarea' || meta.type === 'text')) {
+    if (!value && professionalContext && (meta.type === 'textarea' || meta.type === 'text' || meta.role === 'textbox' || meta.contentEditable)) {
       const inferred = contextualProfessionalAnswer(q, professionalContext);
       if (inferred) {
         value = inferred.answer;
