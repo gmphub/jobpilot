@@ -30,7 +30,7 @@ export function mapAutomaticFields(identityFields = {}, settings = {}, site = ''
   return {
     ...fields,
     ...(settings.professional || {}),
-    ...(site === 'careers.firstam.com' ? (settings.address || {}) : {}),
+    ...(settings.address || {}),
     ...(settings.postings?.[key] || {})
   };
 }

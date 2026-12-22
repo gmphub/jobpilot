@@ -11,8 +11,6 @@ registerSW({
   }
 });
 
-import { useStore } from './store/useStore';
-
 // Remove credentials left by pre-Firebase releases; Firebase is now the only account sync.
 localStorage.removeItem('github-gist-id');
 localStorage.removeItem('github-gist-token');
@@ -24,21 +22,6 @@ if (redirect) {
   sessionStorage.removeItem('spa-redirect');
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   window.history.replaceState(null, '', base + redirect);
-}
-
-// Application tracker: the autofill bookmarklet opens #applied=<jobId>&ats=<form url>
-// when the user presses the form's submit button. Record it and move the job to Pipeline.
-if (window.location.hash.startsWith('#applied=')) {
-  const params = new URLSearchParams(window.location.hash.slice(1));
-  const jobId = params.get('applied') ?? '';
-  const ats = params.get('ats') ?? '';
-  if (jobId) {
-    useStore.getState().markJobApplied(jobId, {
-      applicationUrl: ats || undefined
-    });
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    window.dispatchEvent(new CustomEvent('jobpilot:applied', { detail: jobId }));
-  }
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

@@ -8,7 +8,7 @@
   });
   const touched = new WeakSet(), attempts = new WeakMap(), advanced = new WeakMap();
   const request = file => chrome.runtime.sendMessage({type:'jobpilot.autofill',file});
-  const norm = s => (s || '').toLowerCase().replace(/[_*✱-]/g,' ').replace(/\s+/g,' ').trim();
+  const norm = s => (s || '').toLowerCase().replace(/\s*\(?required\)?\s*[:*]?\s*$/,'').replace(/:\s*$/,'').replace(/[_*✱-]/g,' ').replace(/\s+/g,' ').trim();
   const control = 'input,select,textarea,[contenteditable=true][role=textbox]';
   for (const type of ['input','change']) document.addEventListener(type, event => {
     if (event.isTrusted && event.target.matches?.(control)) touched.add(event.target);
@@ -35,7 +35,7 @@
         /communicat|opportunit|updates|notifications|alerts|job|recruit|contact/.test(label) &&
         !/sms|phone|mobile|text message|terms|privacy|certify|third party|unsubscr|opt out|do not|not wish|decline/.test(label)) {
       if(e.type==='checkbox') return true;
-      if(e.tagName==='SELECT' && /consent|agree|receive|subscribe|contact/.test(label)) return 'Yes';
+      if((e.tagName==='SELECT' || e.type==='radio') && /consent|agree|receive|subscribe|contact/.test(label)) return 'Yes';
     }
     if (f.exact && Object.hasOwn(f.exact,label)) return f.exact[label];
     if (/sponsor|work permit|right to work|authori[sz]|immigration|legally|visa|citizen|resident status|race|ethnic|gender|orientation|veteran|disabilit|military|age requirement|birth|consent|agree|certify|salary|compensation|signature|referral|referred|employer name|reference|emergency|colleague/.test(label)) return;
@@ -49,6 +49,9 @@
       [/^(?:e ?mail|email address|your email|contact email)$/, 'email'],
       [/^(?:phone|mobile|phone number|mobile number|contact number)$/, 'phone'],
       [/^(?:country|country of residence|current country|residence country)$/, 'country'],
+      [/^(?:street|street address|street or place name|address line 1|address 1|home address)$/, 'street'],
+      [/^(?:postal code|postcode|zip|zip code|zip or postal code)$/, 'postalCode'],
+      [/^(?:province|state or province|region)$/, 'province'],
       [/^(?:city|city of residence|location \(city\))$/, 'city'],
       [/^(?:location|current location|where are you based\??)$/, 'location'],
       [/^linkedin(?: profile)?(?: url| link)?$/, 'linkedin'],
@@ -71,7 +74,7 @@
     if (e.type==='radio'){
       const group=[...document.querySelectorAll('input[type=radio]')].filter(o=>o.name===e.name && o.form===e.form);
       if (e.name && !group.some(o=>o.checked || touched.has(o)) && group.length===2 &&
-          group.some(o=>title(o)==='yes') && title(e)==='no' && value==='No') {attempts.set(e,(attempts.get(e)||0)+1);e.click();}
+          ['Yes','No'].includes(value) && group.some(o=>title(o)==='yes') && group.some(o=>title(o)==='no') && title(e)===norm(value)) {attempts.set(e,(attempts.get(e)||0)+1);e.click();}
       return;
     }
     if (e.type==='checkbox'){

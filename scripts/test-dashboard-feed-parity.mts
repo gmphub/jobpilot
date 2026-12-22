@@ -7,6 +7,8 @@ const entry = `
   import { createRoot } from 'react-dom/client';
   import { MemoryRouter, Routes, Route } from 'react-router-dom';
   import { useStore, defaultProfile } from './src/store/useStore';
+  import { useEmployerReceipts } from './src/hooks/useEmployerReceipts';
+  function Receipts() { useEmployerReceipts(); return null; }
   import { Dashboard } from './src/pages/Dashboard';
   import { Feed } from './src/pages/Feed';
 
@@ -27,7 +29,7 @@ const entry = `
     location: 'Worldwide',
     remoteScope: 'worldwide',
     remoteEvidence: 'Worldwide remote',
-    url: 'https://example.test/jobs/' + index,
+    url: 'https://jobs.lever.co/example/fixture-' + index,
     description: 'Design instructional learning experiences for a worldwide remote team.',
     tags: ['instructional design'],
     fetchedAt: '2026-12-20T00:00:00.000Z',
@@ -54,7 +56,7 @@ const entry = `
   const root = document.createElement('div');
   document.body.appendChild(root);
   createRoot(root).render(h(MemoryRouter, { initialEntries: ['/'] },
-    h(Routes, null,
+    h(Receipts), h(Routes, null,
       h(Route, { path: '/', element: h(Dashboard) }),
       h(Route, { path: '/feed', element: h(Feed) })
     )
@@ -125,6 +127,17 @@ try {
   await pane.getByRole('menuitem', { name: /Closed \/ not interested/i }).click();
   await page.getByText('3 matching roles (minimum relevance 40%)', { exact: true }).waitFor();
   assert.equal(await page.locator('.job-row').count(), 3);
+  const receipt = (url: string) => page.evaluate(url => !window.dispatchEvent(new CustomEvent(
+    'jobpilot:employer-confirmed', {cancelable:true, detail:JSON.stringify({url,at:Date.now()})}
+  )), url);
+  assert.equal(await receipt('https://jobs.lever.co/other/fixture-2/apply'), false);
+  assert.equal(await receipt('https://jobs.lever.co/example/thanks'), false);
+  const target = await page.locator('.job-row a[href^="https://jobs.lever.co/"]').first().getAttribute('href');
+  assert.ok(target);
+  assert.equal(await receipt(target + '/apply?utm_source=fixture'), true);
+  await page.getByText('2 matching roles (minimum relevance 40%)', {exact:true}).waitFor();
+  assert.equal(await receipt(target), true, 'repeat confirmation acknowledged without removing any other role');
+  assert.equal(await page.locator('.job-row').count(), 2);
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
 
   console.log('Dashboard/Feed preference parity passed: 4 roles meet profile + 40% relevance threshold; sales excluded; hydration does not flash stale counts.');

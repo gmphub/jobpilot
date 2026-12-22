@@ -10,12 +10,6 @@ import { identityValueOrEmpty } from './identity';
 
 export type FieldKind = 'name' | 'firstName' | 'lastName' | 'email' | 'phone' | 'location' | 'linkedin' | 'portfolio';
 
-function siteBase(): string {
-  const env = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
-  const base = (env?.BASE_URL ?? '/').replace(/\/$/, '');
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gmphub.github.io';
-  return `${origin}${base}`;
-}
 
 function withProtocol(value: string): string {
   if (!value) return '';
@@ -98,7 +92,6 @@ interface FillPayload {
   ats: string;
   fields: Partial<Record<FieldKind, string>>;
   cv?: AutofillCv | null;
-  trackUrl?: string;
   showBanner?: boolean;
 }
 
@@ -115,12 +108,6 @@ export function buildFillScript(payload: FillPayload): string {
     else delete fields[field];
   }
   const dJson = JSON.stringify({ ats: payload.ats, fields, cv: payload.cv ?? null });
-  const trackUrl = payload.trackUrl ?? '';
-
-  const tracker = trackUrl
-    ? `let fired=false;const track=()=>{if(fired)return;fired=true;const u=${JSON.stringify(trackUrl)}+encodeURIComponent(location.href);const w=window.open(u,'_blank','noopener,noreferrer');if(!w)location.href=u;};const submit=(e)=>{if(e.target&&e.target.tagName==='FORM')track();};const click=(e)=>{const el=e.target.closest('button,[role="button"],input[type="submit"]');if(!el)return;const t=((el.innerText||el.value||'')+'').toLowerCase();if(/submit|send application|apply now/.test(t))track();};document.addEventListener('submit',submit,true);document.addEventListener('click',click,true);`
-    : '';
-
   return `(function(d){
 var RX={name:[/full.?name/,/legal.?name/,/your.?name/,/candidate.?name/,/applicant.?name/],firstName:[/first.?name/,/given.?name/],lastName:[/last.?name/,/family.?name/,/surname/],email:[/e ?mail/,/email address/],phone:[/phone/,/mobile/,/tel\\b/],location:[/location/,/city/,/where.*based/,/current.*location/],linkedin:[/linkedin/],portfolio:[/portfolio/,/website/,/github/]};
 var KINDS=['name','firstName','lastName','email','phone','location','linkedin','portfolio'];
@@ -150,7 +137,7 @@ document.body.appendChild(banner);
 console.log('JobPilot autofill report',JSON.stringify({filled:report.filled,missing:report.missing,cv:cvResult}));
 report.cv=cvResult;
 window.__jobpilotAutofillReport=report;
-${tracker}
+
 })(${dJson});`;
 }
 
@@ -168,7 +155,6 @@ export function buildAtsAutofillBookmarklet(jobId: string, profile: Profile, opt
       portfolio: opts?.portfolio ? withProtocol(opts.portfolio) : ''
     },
     cv: opts?.cv ?? null,
-    trackUrl: jobId ? `${siteBase()}/#applied=${encodeURIComponent(jobId)}&ats=` : undefined
   };
   return `javascript:` + buildFillScript(payload).replace(/\s*\n\s*/g, '');
 }
