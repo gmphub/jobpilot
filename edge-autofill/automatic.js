@@ -1,17 +1,27 @@
 (() => {
   if (globalThis.__jpAutomatic === chrome.runtime.id) return;
   globalThis.__jpAutomatic = chrome.runtime.id;
+  const aquent = location.hostname === 'talent.aquent.com';
+  const aquentForm = () => aquent && !!document.querySelector('#first-name') &&
+    !!document.querySelector('#last-name') && !!document.querySelector('#resume-file[type=file]');
   const ashby = location.hostname === 'jobs.ashbyhq.com';
   const first = location.hostname === 'careers.firstam.com';
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.type==='jobpilot.auto.status' && sender.id===chrome.runtime.id && !sender.tab) {
       schedule();
-      reply({ready:!!profile,attached:!!attached,error:lastError});
+      const report={ready:!!profile,attached:!!attached,error:lastError};
+      if (aquent && profile && sender.url === chrome.runtime.getURL('popup.html')) {
+        report.fields = [...document.querySelectorAll(control)]
+          .filter(e=>e.getClientRects().length && !e.disabled && !['password','hidden','file','submit','button'].includes(e.type))
+          .map(e=>({label:title(e),value:answer(e,profile.fields)}))
+          .filter(item=>typeof item.value==='string' && item.value);
+      }
+      reply(report);
     }
     return false;
   });
   const touched = new WeakSet(), attempts = new WeakMap(), advanced = new WeakMap();
-  const request = file => chrome.runtime.sendMessage({type:'jobpilot.autofill',file});
+  const request = file => chrome.runtime.sendMessage({type:'jobpilot.autofill',file,application:aquentForm()});
   const norm = s => (s || '').toLowerCase().replace(/\s*\(?required\)?\s*[:*]?\s*$/,'').replace(/:\s*$/,'').replace(/[_*✱-]/g,' ').replace(/\s+/g,' ').trim();
   const control = 'input,select,textarea,[contenteditable=true][role=textbox]';
   for (const type of ['input','change']) document.addEventListener(type, event => {
@@ -23,6 +33,7 @@
   // Ashby renders location controls without an associated label. Only use
   // an exact location prompt in the same field container, never citizenship.
   function locationField(e) {
+    if (aquent && /^(home location|enter your street, city, or postal code)$/.test(title(e))) return 'city';
     if (!ashby || e.getAttribute('role') !== 'combobox') return '';
     const container=e.parentElement?.parentElement;
     if (!container || container.querySelectorAll('input[role=combobox]').length !== 1) return '';
@@ -47,6 +58,17 @@
     if (document.activeElement !== e || norm(e.value)!==norm(value) || attempts.get(e)!==1) return;
     const list=document.getElementById(e.getAttribute('aria-controls')) ||
       e.parentElement?.parentElement?.querySelector('[role=listbox]');
+    if (aquent) {
+      const choices=[...document.querySelectorAll('[role=option],.pac-item,mat-option')].filter(o=>{
+        if (!o.getClientRects().length || o.getAttribute('aria-disabled')==='true') return false;
+        const text=norm(o.innerText.replace(/\n/g,', '));
+        return text.startsWith(norm(value)) && (text===norm(value) ||
+          (fields.country && text.endsWith(norm(fields.country))) ||
+          (fields.country==='Italy' && /(?:italia|, it)$/.test(text)));
+      });
+      if (choices.length===1) { attempts.set(e,2); choices[0].click(); }
+      return;
+    }
     if (!list) return;
     const options=[...list.querySelectorAll('[role=option]')].filter(o=>{
       if (!o.getClientRects().length || o.getAttribute('aria-disabled')==='true') return false;
@@ -80,6 +102,16 @@
     }
   }
   function answer(e,f) {
+    if (aquent && !aquentForm() && /\/start\/?$/.test(location.pathname)) {
+      if (e.id==='email-input' && title(e)==='email or username') return f.email;
+      return;
+    }
+    if (aquent) {
+      const field=title(e);
+      if (field==='professional profile url') return f.linkedin;
+      if (field==='website, vimeo, behance etc') return f.portfolio;
+      if (/^(home location|enter your street, city, or postal code)$/.test(field)) return f.city;
+    }
     if (first) {
       const byId = {
         applicantSource:new URL(location.href).searchParams.get('utm_source')==='linkedin'?'LinkedIn':f.source,
@@ -196,7 +228,8 @@
   async function fill() {
     if (running || document.hidden || !chrome.runtime?.id) return;
     const url=new URL(location.href);
-    const current=first?url.searchParams.get('jobSeqNo'):url.pathname;
+    if (aquent && !/^\/quick-apply\/\d+\/(?:start|submit)\/?$/.test(url.pathname)) return;
+    const current=first?url.searchParams.get('jobSeqNo'):url.pathname+(aquentForm()?'#application':'');
     if (!current || (first && url.pathname!=='/apply')) return;
     if (key!==current) {key=current;retries=0;profile=null;attached=false;lastAttempt=0;lastError='';}
     const controls=[...document.querySelectorAll(control)];
@@ -216,12 +249,14 @@
         lastError='';
       }
       if (document.hidden) return;
+      if (aquentForm() && !profile.fields.firstName) { schedule(); return; }
       if (ashby) fillAshbyChoices(profile.fields);
       const files=controls.filter(e=>e.type==='file' && !e.disabled);
       const resume=files.filter(e=>/resume|résumé|curriculum vitae|\bcv\b/i.test([title(e),e.name,e.id].join(' ')) && !/cover|letter/i.test(title(e)));
+      if (aquent && files.length===1 && !resume.length && document.body.innerText.includes('Upload new resume here')) resume.push(files[0]);
       if (first && files.length===1 && !files[0].id && !files[0].name && document.getElementById('email') &&
           document.body.innerText.includes('Upload Resume') && !resume.length) resume.push(files[0]);
-      if (!attached && resume.length===1 && (first || document.querySelector('form, [name=email], [type=email]')) && !resume[0].files.length && !document.body.innerText.includes('Resume.pdf')) {
+      if ((!aquent || aquentForm() || url.pathname.endsWith('/submit')) && !attached && resume.length===1 && (first || aquent || document.querySelector('form, [name=email], [type=email]')) && !resume[0].files.length && !document.body.innerText.includes('Resume.pdf')) {
         await attach(resume[0],profile.hash);
         if (attached) { schedule(); return; }
       }
@@ -236,7 +271,7 @@
       }
       for (const e of controls) {
         if (!e.isConnected || ['hidden','file','password','submit','button','reset'].includes(e.type)) continue;
-        if (ashby && e.getAttribute('role')==='combobox') {
+        if ((aquent && locationField(e)) || (ashby && e.getAttribute('role')==='combobox')) {
           selectLocation(e,profile.fields);
           continue;
         }

@@ -61,7 +61,7 @@ const popup=read('popup.html');
 const scripts=['status.js','documents.js'].filter(file=>!popup.includes('src="'+file+'"')).map(file=>'<script src="'+file+'"></script>').join('\n');
 if(scripts) writeFileSync(join(root,'popup.html'),popup.replace('</body>',scripts+'</body>'));
 manifest.background.service_worker='auto-worker.js';
-manifest.version='0.11.0';
+manifest.version='0.12.0';
 if (!manifest.permissions.includes('scripting')) manifest.permissions.push('scripting');
 manifest.name='JobPilot ATS Assistant';
 const first='https://careers.firstam.com/apply*';
@@ -69,6 +69,12 @@ const entry=manifest.content_scripts.find(s=>s.js.includes('dist/content.js'));
 if(!manifest.host_permissions.includes(first)) manifest.host_permissions.push(first);
 manifest.content_scripts=manifest.content_scripts.filter(s=>!s.js.includes('automatic.js') && !s.js.includes('confirmation.js'));
 manifest.content_scripts.push({matches:[...entry.matches,first],js:['automatic.js'],run_at:'document_idle',all_frames:true});
+// Only inject in the top-level Quick Apply form, never the account area.
+const aquent='https://talent.aquent.com/quick-apply/*';
+if(JSON.parse(readFileSync(configPath,'utf8')).sites?.includes('talent.aquent.com')){
+  if(!manifest.host_permissions.includes(aquent)) manifest.host_permissions.push(aquent);
+  manifest.content_scripts.push({matches:[aquent],js:['automatic.js'],run_at:'document_idle',all_frames:false});
+}
 copyFileSync(join(src,'confirmation.js'),join(root,'confirmation.js'));
 if (!manifest.permissions.includes('storage')) manifest.permissions.push('storage');
 manifest.content_scripts.push({matches:[...entry.matches,first,'https://gmphub.github.io/jobpilot/*'],js:['confirmation.js'],run_at:'document_idle',all_frames:true});

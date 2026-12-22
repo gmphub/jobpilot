@@ -102,3 +102,14 @@ for (const [url,frameId] of [['https://gmphub.github.io/jobpilot/',1],['https://
   connect({name:'jobpilot.receipts',sender:{id:chrome.runtime.id,tab:{},frameId,url}});
 }
 console.log('Native receipt privacy, expiry, concurrent writes, acknowledgements and restricted access passed.');
+
+const aquentSender={id:chrome.runtime.id,tab:{active:true},frameId:0,url:'https://talent.aquent.com/quick-apply/123/start?locale=en_GB'};
+const requestAquent=(sender,file=false)=>listener({type:'jobpilot.autofill',file},sender,()=>{});
+assert.equal(requestAquent(aquentSender),true);
+assert.equal(sent.at(-1).message.job,'/quick-apply/123/start');
+assert.equal(requestAquent(aquentSender,true),false);
+assert.equal(requestAquent({...aquentSender,frameId:1}),false);
+assert.equal(requestAquent({...aquentSender,url:'https://talent.aquent.com/account'}),false);
+assert.equal(requestAquent({...aquentSender,url:'https://talent.aquent.com/quick-apply/123/submit'},true),true);
+assert.equal(listener({type:'jobpilot.autofill',application:true,file:true},aquentSender,()=>{}),true);
+assert.equal(sent.at(-1).message.application,true,'verified form can remain on the start URL');

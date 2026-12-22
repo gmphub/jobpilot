@@ -56,7 +56,25 @@
   };
   const detail=document.createElement('p');
   panel.append(title,status,detail);
+  const aquent = /^https:\/\/talent\.aquent\.com\/quick-apply\/\d+\/(start|submit)\/?(?:[?#]|$)/.test(tab.url || '');
+  const list=document.createElement('dl');
+  if (aquent) {
+    // The legacy popup planner only understands Ashby, Greenhouse and Lever.
+    for (const el of document.querySelectorAll('#source,section.block,footer')) el.style.display='none';
+    panel.append(list);
+  }
   function render(report) {
+    if (aquent) {
+      list.replaceChildren();
+      for (const field of report.fields || []) {
+        const label=document.createElement('dt'), value=document.createElement('dd');
+        label.style.cssText='font-weight:bold;text-transform:capitalize;margin-top:8px';
+        value.style.cssText='margin:0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text';
+        label.textContent=field.label;
+        value.textContent=field.value;
+        list.append(label,value);
+      }
+    }
     status.textContent=report.ready
     ? 'Local profile connected. Check your answers and any remaining required fields before submitting.'
     : (reasons[report.error] || (report.error ? `Automatic filling stopped: ${report.error}` : 'Waiting for the local profile response. Check the native host if this persists.'));
@@ -69,7 +87,7 @@
       const update=await read();
       if (!update) break;
       render(update);
-      if (update.error || update.attached) break;
+      if (update.error || update.attached || (aquent && update.ready)) break;
     }
   }
 })();
