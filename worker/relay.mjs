@@ -704,7 +704,7 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
       ? ['country', 'Aquent feed is limited to a named country/market: ' + location + '.']
       : ['unknown', 'Aquent location is ' + location + '; remote status is not confirmed.'];
   }
-  if (/\\bitaly\\b|\\bitalia\\b/.test(place)) {
+  if (/\bitaly\b|\bitalia\b/.test(place)) {
     return remoteSignal
       ? ['region', 'Aquent feed location: ' + location + '.']
       : ['unknown', 'Aquent location is ' + location + '; remote status is not confirmed.'];
@@ -720,7 +720,7 @@ function extractAquentJobBlocks(xml) {
   // Aquent's production feed is RSS 2.0: job records are direct <item> children
   // of <channel>. Prioritize these boundaries before generic XML fallback so
   // channel-level title/description/link metadata can never become a fake job.
-  const rssItems = [...String(xml || '').matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\\/item\\s*>/gi)]
+  const rssItems = [...String(xml || '').matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)]
     .map((match) => match[1]);
   if (rssItems.length) return rssItems;
 
