@@ -70,6 +70,7 @@ try {
   const ashby=await browser.newPage();
   await ashby.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:`<form>
     <label>Full Name*<input required id=full></label>
+    <label>Preferred First Name *<input required id=preferred></label>
     <label>Please provide relevant work samples you’d like to share with the hiring team<input type=url id=samples></label>
     <div><label>Location</label><div><input role=combobox aria-controls=cities></div></div>
     <div role=listbox id=cities><div role=option>Example City, Italy</div></div>
@@ -80,7 +81,7 @@ try {
     let calls=0;
     window.chrome={runtime:{id:'test',onMessage:{addListener(){}},sendMessage:async()=>{
       if (!calls++) throw Error('worker starting');
-      return {ok:true,fields:{name:'Sam Example',city:'Example City',country:'Italy',portfolio:'https://portfolio.example.test/'}};
+      return {ok:true,fields:{name:'Sam Example',firstName:'Sam',city:'Example City',country:'Italy',portfolio:'https://portfolio.example.test/'}};
     }}};
     document.querySelector('[role=option]').onclick=()=>window.picked=true;
   });
@@ -88,6 +89,7 @@ try {
   await ashby.addScriptTag(script);
   await ashby.addScriptTag(script);
   await ashby.waitForFunction(()=>window.picked,undefined,{timeout:8500});
+  assert.equal(await ashby.locator('#preferred').inputValue(),'Sam');
   assert.equal(await ashby.locator('#full').inputValue(),'Sam Example');
   assert.equal(await ashby.locator('#samples').inputValue(),'https://portfolio.example.test/');
   assert.equal(await ashby.locator('#citizen').inputValue(),'');

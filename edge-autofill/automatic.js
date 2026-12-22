@@ -81,7 +81,7 @@
       if((e.tagName==='SELECT' || e.type==='radio') && /consent|agree|receive|subscribe|contact/.test(label)) return 'Yes';
     }
     if (f.exact && Object.hasOwn(f.exact,label)) return f.exact[label];
-    if (/sponsor|work permit|right to work|authori[sz]|immigration|legally|visa|citizen|resident status|race|ethnic|gender|orientation|veteran|disabilit|military|age requirement|birth|consent|agree|certify|salary|compensation|signature|referral|referred|employer name|reference|emergency|colleague/.test(label)) return;
+    if (/sponsor|work permit|right to work|authori[sz]|immigration|legally|visa|citizen|resident status|race|ethnic|gender|orientation|veteran|disabilit|military|age requirement|birth|consent|agree|certify|salary|compensation|signature|referral|\breferred\b|employer name|reference|emergency|colleague/.test(label)) return;
     if (/\b(?:have you (?:ever |previously )?(?:worked (?:for|at)|been employed by)|are you (?:a |an )?(?:former|previous) employee)\b/.test(label) &&
         !/industry|sector|how long|years|experience with|clients?|contractors?|other compan|any compan/.test(label)) return f.priorEmployee;
     if (/\b(?:do you know (?:anyone|anybody|someone|any employee)|do you have (?:any )?(?:friends|relatives|family members) (?:who )?(?:work|employed))\b/.test(label)) return f.personalConnection;
