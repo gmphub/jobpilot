@@ -77,21 +77,21 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://clarityconsultants.com/',
     jobsUrl: 'https://clarityconsultants.com/jobs/candidate-pool-instructional-designer-content-developer/',
     access: 'public-link',
-    description: 'Specialist learning and instructional-design consultancy with contract and virtual roles. Public listings are reviewed for location and project requirements.'
+    description: 'Specialist L&D consultancy with contract and virtual project roles. Public candidate-pool listings may carry U.S. W-2, PC-only or other client-specific requirements; verify physical location, work authorization and equipment requirements before treating a role as Italy-eligible. No public feed API confirmed.'
   },
   {
     name: 'Kelly Services',
     rootUrl: 'https://www.kellyservices.com/',
     jobsUrl: 'https://www.kellyservices.com/find-a-job/',
     access: 'public-link',
-    description: 'Staffing agency with education and professional roles, including temporary, contract and permanent work. Filter aggressively for instructional design/LXD and international eligibility.'
+    description: 'Staffing agency with temporary and full-time roles. myKelly search filters currently target the U.S., Canada and Puerto Rico; use only where a specific posting explicitly permits work from Italy/Europe. No public job-feed API confirmed.'
   },
   {
     name: 'Creative Circle',
     rootUrl: 'https://www.creativecircle.com/',
     jobsUrl: 'https://candidateportal.creativecircle.com/search',
     access: 'public-link',
-    description: 'Creative and digital staffing for freelance and full-time roles. Relevant learning-content and digital-learning roles may appear; most listings are geographically restricted.'
+    description: 'Creative/digital staffing with freelance and full-time roles, but candidate guidance requires workers to be physically located in the U.S. or Canada and authorized to work there without sponsorship. Not eligible for an Italy-based applicant unless that policy changes; no public job-feed API confirmed.'
   },
   {
     name: 'Adecco Italia',
