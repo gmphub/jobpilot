@@ -6,7 +6,7 @@
     }
     return false;
   });
-  const touched = new WeakSet(), attempts = new WeakMap();
+  const touched = new WeakSet(), attempts = new WeakMap(), advanced = new WeakMap();
   const request = file => chrome.runtime.sendMessage({type:'jobpilot.autofill',file});
   const norm = s => (s || '').toLowerCase().replace(/[_*✱-]/g,' ').replace(/\s+/g,' ').trim();
   const control = 'input,select,textarea,[contenteditable=true][role=textbox]';
@@ -154,6 +154,37 @@
       for (const e of controls) {
         if (!e.isConnected || ['hidden','file','password','submit','button','reset'].includes(e.type)) continue;
         if(apply(e,answer(e,profile.fields)) && first) return;
+      }
+
+      // First American uses a multi-step Phenom form. Advance only through a clearly
+      // labelled Next/Continue control after all visible required fields in this step
+      // are valid. Never activate a final Submit/Apply control.
+      if (first) {
+        const nextButtons = [...document.querySelectorAll('button,[role=button],input[type=button],input[type=submit]')]
+          .filter(e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible')
+          .filter(e => /^(?:next|continue|next step|continue application)$/i.test(norm(e.innerText || e.value || e.getAttribute('aria-label'))));
+        if (nextButtons.length === 1) {
+          const next = nextButtons[0];
+          const form = next.closest('form') || document.querySelector('form');
+          const invalid = form ? [...form.querySelectorAll(':invalid')].filter(e =>
+            e.getClientRects().length && !e.disabled && !e.closest('[hidden],[inert],[aria-hidden=true]')
+          ) : [];
+          const required = form ? [...form.querySelectorAll('[required],[aria-required=true]')].filter(e =>
+            e.getClientRects().length && !e.disabled && !e.closest('[hidden],[inert],[aria-hidden=true]')
+          ) : [];
+          const unresolved = required.filter(e => {
+            if (e.type === 'checkbox' || e.type === 'radio') return !e.checked;
+            return !(e.value || e.innerText || '').trim();
+          });
+          const fingerprint = required.map(e => `${e.name || e.id || e.getAttribute('aria-label') || e.tagName}=${e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value || e.innerText || ''}`).join('|');
+          if (form && invalid.length === 0 && unresolved.length === 0 && fingerprint &&
+              advanced.get(next) !== fingerprint) {
+            advanced.set(next, fingerprint);
+            next.click();
+            setTimeout(schedule, 900);
+            return;
+          }
+        }
       }
     } catch { /* Leave the form usable if the host is offline. */ }
     finally { running=false; }
