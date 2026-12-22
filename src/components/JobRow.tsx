@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { Job, NotRelevantReason } from '../types';
 import { daysAgo, truncate } from '../lib/text';
@@ -41,7 +41,6 @@ interface Props {
 }
 
 export function JobRow({ job, active, compact, position, onNotRelevant, selectable, selected, onToggleSelect }: Props) {
-  const navigate = useNavigate();
   const age = daysAgo(job.postedAt);
   return (
     <article className={`job-row ${active ? 'is-active' : ''}`}>
