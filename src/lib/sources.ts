@@ -192,7 +192,7 @@ export async function fetchJobicy(): Promise<Job[]> {
         ? `${item.salaryCurrency ?? ''} ${item.annualSalaryMin}–${item.annualSalaryMax}`.trim()
         : undefined;
     const scope = classifyJobicyGeo(item.jobGeo, item.jobDescription);
-    return makeJob({
+    return [makeJob({
       id: `jobicy:${item.id}`,
       source: 'Jobicy',
       sourceUrl: 'https://jobicy.com',
