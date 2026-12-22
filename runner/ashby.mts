@@ -1,5 +1,7 @@
 import type { Page, Locator } from 'playwright';
 import { identityValueOrEmpty } from '../src/lib/identity';
+import { contextualProfessionalAnswer } from './explicitAnswers.mts';
+import type { ProfessionalContext } from '../src/lib/selectedSubmission';
 
 export interface AshbyAnswer {
   question: string;
@@ -11,6 +13,7 @@ export interface AshbyFillResult {
   unanswered: string[];
   uploads: string[];
   warnings: string[];
+  answerEvidence: { question: string; answer: string; source: string; confidence: 'high' | 'medium' }[];
 }
 
 const norm = (value: string) => value.toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -29,9 +32,10 @@ export async function fillAshbyForm(
   page: Page,
   identity: { name: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
   answers: AshbyAnswer[] = [],
-  pdf?: { fileName: string; buffer: Buffer; approved?: boolean }
+  pdf?: { fileName: string; buffer: Buffer; approved?: boolean },
+  professionalContext?: ProfessionalContext
 ): Promise<AshbyFillResult> {
-  const result: AshbyFillResult = { filled: [], unanswered: [], uploads: [], warnings: [] };
+  const result: AshbyFillResult = { filled: [], unanswered: [], uploads: [], warnings: [], answerEvidence: [] };
   const safeIdentity = {
     ...identity,
     name: identityValueOrEmpty('name', identity.name),
@@ -84,6 +88,13 @@ export async function fillAshbyForm(
     else if (/portfolio|personal website/.test(qn)) value = safeIdentity.portfolio;
     else if (/^location$|current location|where.*located/.test(qn)) value = safeIdentity.location;
     value ??= explicitAnswer(q, answers);
+    if (!value && professionalContext && (meta.type === 'textarea' || meta.type === 'text')) {
+      const inferred = contextualProfessionalAnswer(q, professionalContext);
+      if (inferred) {
+        value = inferred.answer;
+        result.answerEvidence.push({ question: q, answer: inferred.answer, source: inferred.source, confidence: inferred.confidence });
+      }
+    }
     if (!value) {
       if (/text|textarea|email|tel|combobox|select/.test(meta.type)) result.unanswered.push(q);
       continue;
