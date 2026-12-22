@@ -47,6 +47,7 @@ assert.equal(n.eligibleForDigest(lock({ title: 'Learning Designer (Remote - Cana
 assert.equal(n.eligibleForDigest(lock({ description: 'Hybrid role, remote across Europe.' })), false, 'on-site evidence vetoes a region');
 assert.equal(n.eligibleForDigest(lock({ description: 'Office based in Milan.' })), false);
 assert.equal(n.eligibleForDigest(lock({ location: 'Remote, Europe' })), true, 'Europe stays eligible');
+assert.equal(n.eligibleForDigest(job('trm', 80, { title: 'Instructional Designer, OSINT Training – TRM Academy', remoteScope: 'region', location: 'EMEA, Argentina, Brazil, Canada, USA', description: 'This is a distributed role with no onsite requirement. Work business hours with overlap across US time zones.', remoteEvidence: 'Jobicy remote listing explicitly includes Europe/EMEA: EMEA, Argentina, Brazil, Canada, USA.' })), true, 'no onsite requirement must not suppress an explicitly EMEA-eligible remote role');
 assert.equal(n.eligibleForDigest(lock({ location: 'Worldwide' })), true);
 
 const asApp = (j: any) => ({ remoteScope: 'unknown', location: '', description: '', remoteEvidence: '', ...j });
