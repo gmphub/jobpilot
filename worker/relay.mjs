@@ -657,8 +657,8 @@ function xmlField(block, names) {
 function fetchAquentScope(location, description) {
   const place = String(location || '').toLowerCase();
   const text = `${place} ${description}`.toLowerCase();
-  if (/united states|\\busa\\b|\\bu\\.s\\.\\b|canada/.test(place)) return ['country', `Aquent feed is limited to a named country/market: ${location}.`];
-  if (/italy|italia|europe|emea|european union|united kingdom|\\buk\\b/.test(place)) return ['region', `Aquent feed location: ${location}.`];
+  if (/united states|\busa\b|\bu\.s\.\b|canada/.test(place)) return ['country', `Aquent feed is limited to a named country/market: ${location}.`];
+  if (/italy|italia|europe|emea|european union|united kingdom|\buk\b/.test(place)) return ['region', `Aquent feed location: ${location}.`];
   if (/hybrid|on.site|onsite|in.office/.test(place)) return ['onsite', `Aquent feed location: ${location}.`];
   if (/worldwide|global remote|anywhere in the world|work from anywhere/.test(text)) return ['worldwide', 'Aquent feed explicitly states worldwide/global remote eligibility.'];
   if (/europe|emea|european union/.test(text)) return ['region', 'Aquent description indicates European/EMEA eligibility.'];
@@ -669,7 +669,7 @@ function fetchAquentScope(location, description) {
 async function fetchAquent() {
   return cached('aquent:active', async () => {
     const xml = await fetchText('https://aquent.com/feeds/jobs.xml', 'application/xml, text/xml', 18000, 1);
-    const blocks = [...xml.matchAll(/<(?:job|JobPosting|posting)\\b[^>]*>([\\s\\S]*?)<\\/(?:job|JobPosting|posting)>/gi)];
+    const blocks = [...xml.matchAll(/<(?:job|JobPosting|posting)\b[^>]*>([\s\S]*?)<\/(?:job|JobPosting|posting)>/gi)];
     const jobs = blocks.flatMap((match, index) => {
       const block = match[1];
       const title = xmlField(block, ['title','jobTitle','job_title','name']);
