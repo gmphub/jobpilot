@@ -468,6 +468,7 @@ export async function submitSelected(
           source: item.source as 'jobpilot-generated' | 'generated' | 'cv' | 'profile',
           confidence: item.confidence
         })));
+        s.answerEvidence = answerEvidence;
         filledSteps.add(currentStepKey);
         console.log('JobPilot Ashby fill report', JSON.stringify({
           ...report,
