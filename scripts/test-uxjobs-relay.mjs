@@ -35,7 +35,8 @@ const fixtures = {
       { id:'ux-it', title:'Senior UX/UI Designer', company:'Example Italy', location:'Remote', country:'IT', country_name:'Italy', workplace:'Remote', remote:true, url:'https://jobs.uxjobs.io/jobs/ux-it/', on_board:true },
       { id:'ux-graphic', title:'Graphic Designer', company:'Example Visual', location:'London', country:'GB', country_name:'United Kingdom', workplace:'Onsite', remote:false, url:'https://jobs.uxjobs.io/jobs/ux-graphic/', on_board:true },
       { id:'ux-removed', title:'Product Designer', company:'Removed Co', location:'Remote', country:'US', country_name:'United States', workplace:'Remote', remote:true, url:'https://jobs.uxjobs.io/jobs/ux-removed/', on_board:false },
-      { id:'ux-invalid', title:'UX Designer', company:'Invalid Link Co', location:'Remote', country:'IT', country_name:'Italy', workplace:'Remote', remote:true, url:'https://evil.example/jobs/ux-invalid/', on_board:true }
+      { id:'ux-invalid', title:'UX Designer', company:'Invalid Link Co', location:'Remote', country:'IT', country_name:'Italy', workplace:'Remote', remote:true, url:'https://evil.example/jobs/ux-invalid/', on_board:true },
+      { id:'ux-unspecified', title:'Product Designer', company:'Example Unspecified', location:'London', country:'GB', country_name:'United Kingdom', workplace:null, remote:false, url:'https://jobs.uxjobs.io/jobs/ux-unspecified/', on_board:true }
     ]
   }
 };
@@ -56,7 +57,7 @@ try {
   assert.equal(response.status,200);
   const payload = await response.json();
   assert.equal(payload.source,'UX Jobs');
-  assert.equal(payload.jobs.length,7,'three partner feeds are unioned and duplicate/removed/unsafe records are dropped');
+  assert.equal(payload.jobs.length,8,'three partner feeds are unioned and duplicate/removed/unsafe records are dropped');
   assert.equal(requests.length,3,'the relay fetches exactly the three documented partner exports');
 
   const byId = new Map(payload.jobs.map(job => [job.externalId,job]));
@@ -67,7 +68,8 @@ try {
   const unknown = byId.get('ux-unknown');
   const onsite = byId.get('ux-onsite');
   const graphic = byId.get('ux-graphic');
-  assert.ok(italy && us && uk && canada && unknown && onsite && graphic);
+  const unspecified = byId.get('ux-unspecified');
+  assert.ok(italy && us && uk && canada && unknown && onsite && graphic && unspecified);
 
   assert.equal(italy.remoteScope,'region');
   assert.match(italy.remoteEvidence,/Europe/);
@@ -84,6 +86,7 @@ try {
   assert.equal(unknown.remoteScope,'unknown','remote without an eligible-country statement stays unknown');
   assert.equal(onsite.remoteScope,'onsite','non-remote roles are not presented as remote');
   assert.equal(graphic.remoteScope,'onsite');
+  assert.equal(unspecified.remoteScope,'unknown','a non-remote flag without workplace type is not proof of onsite work');
   assert.ok(!byId.has('ux-removed'),'roles removed from the partner feed must disappear');
   assert.ok(!byId.has('ux-invalid'),'only HTTPS UX Jobs role URLs are accepted');
   assert.equal(payload.generatedAt,'2026-12-22T12:10:00.000Z');
