@@ -304,6 +304,8 @@ assert.ok(!feedSource.includes('onApply={() => navigate(\x60/apply/'),
   'Feed Apply no longer routes through the extra JobPilot application page');
 assert.ok(jobRowSource.includes('selectable ? (') && jobRowSource.includes('Apply ↗'),
   'Feed row selection stays in the reading pane and its Apply action opens the source link');
+assert.ok(!jobRowSource.includes('>Details</Link>') && !feedSource.includes('Open workspace'),
+  'Feed selection and review do not force navigation to an extra job-details page');
 assert.ok(applicationAssistantSource.includes('Edit full letter in Cover Letter Studio'),
   'Application page links to the editable cover-letter studio');
 assert.ok(coverLetterSource.includes('draft?.coverLetter ?? job?.coverLetter'),
