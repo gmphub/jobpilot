@@ -5,7 +5,7 @@ import { truncate } from './text';
 
 const OPENERS: Record<Tone, (job: Job, focus: string) => string> = {
   direct: (job, focus) =>
-    `Your ${job.title} posting asks for someone who can ${focus}. That is the work I have been doing for two decades — and the reason I am writing.`,
+    `Your ${job.title} posting asks for someone who can ${focus}. It aligns with the work I want to contribute to your team.`,
   warm: (job, focus) =>
     `The first thing that stood out in your ${job.title} posting was the emphasis on ${focus}. It describes the part of learning design I care most about: the moment a concept finally clicks for someone.`,
   formal: (job, focus) =>
@@ -69,7 +69,7 @@ function experienceEvidence(profile: Profile, job: Job): string {
 
   const first = clean(top[0].text);
   const second = top[1] ? ` I also ${clean(top[1].text)}` : '';
-  return `${place}, I ${first}${second} That work reduced preparation time, kept the experience consistent across formats, and gave me first-hand evidence of where learners get stuck.`;
+  return `${place}, I ${first}${second} This experience is relevant to the responsibilities described in your posting.`;
 }
 
 export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'direct'): string {
@@ -88,12 +88,18 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
     ? `Where your posting mentions ${missing.join(' and ')}, I bring adjacent practice and a concrete plan to close the gap quickly; I would rather name it than overstate it.`
     : `What I bring beyond the checklist is range: classroom teaching, information architecture, visual design and business ownership, so I can hold both the learner's view and the organisation's constraints.`;
 
-  const processLine = `My process is deliberately plain: start with the learner and the performance gap, storyboard before building, keep the content system reusable, then test with real learners and revise. I am equally comfortable working in Figma, Adobe XD or a document, and I use AI-assisted workflows for drafting and research while keeping the judgement human.`;
+  const tools = (profile.tools ?? []).slice(0, 4);
+  const languages = (profile.languages ?? []).map((item) => item.name).filter(Boolean);
+  const processLine = [
+    'My approach is grounded in the experience and methods described in my CV.',
+    tools.length ? `My relevant tools include ${tools.join(', ')}.` : '',
+    languages.length ? `I work in ${languages.join(', ')}.` : ''
+  ].filter(Boolean).join(' ');
 
   const remoteLine =
     job.remoteScope === 'worldwide'
-      ? `I am based in ${profile.location || 'Europe'}, and set up for fully remote work across time zones; I write and teach in Italian, Portuguese and English.`
-      : `I am based in ${profile.location || 'Europe'} and experienced in remote, multilingual collaboration; I would be glad to confirm time-zone and location details early.`;
+      ? `I am based in ${profile.location || 'Italy'} and available for worldwide remote collaboration.`
+      : `I am based in ${profile.location || 'Italy'}; I would be glad to confirm the location and time-zone requirements early.`;
 
   const paragraphs = [
     OPENERS[tone](job, focusPhrase(job)),
