@@ -1,0 +1,79 @@
+name: Deploy relay to Cloudflare Workers
+
+on:
+  workflow_run:
+    workflows: ["Quality gates"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-relay-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy and smoke-test production relay
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the tested main commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Validate Cloudflare credentials
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing repository secret CLOUDFLARE_API_TOKEN. Add a least-privilege Cloudflare Workers Edit token in GitHub Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing repository secret CLOUDFLARE_ACCOUNT_ID. Add the Cloudflare account ID in GitHub Actions secrets."
+            exit 1
+          fi
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.151.3"
+          command: deploy --config wrangler.toml
+
+      - name: Verify health endpoint
+        run: |
+          curl --fail --silent --show-error --max-time 20 \
+            https://jobpilot-relay.cyclicgmp.workers.dev/api/health | tee /tmp/relay-health.json
+          jq -e '.ok == true and .service == "gmp-jobpilot-relay"' /tmp/relay-health.json
+
+      - name: Verify specialist route registration
+        shell: bash
+        run: |
+          for source in aquent teamed; do
+            code=$(curl --silent --show-error --max-time 25 -o "/tmp/${source}.json" -w '%{http_code}' \
+              "https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/${source}")
+            if [ "$code" = "404" ]; then
+              echo "::error::Production relay route /${source} is still missing (HTTP 404)."
+              exit 1
+            fi
+            if [ "$code" != "200" ] && [ "$code" != "502" ]; then
+              echo "::error::Unexpected HTTP $code from /${source}."
+              exit 1
+            fi
+            jq -e --arg source "$source" '.source != null and (.jobs | type == "array")' "/tmp/${source}.json" >/dev/null || {
+              echo "::error::/${source} did not return the expected source/jobs JSON shape."
+              exit 1
+            }
+            echo "Registered relay route verified: /${source} (HTTP $code)."
+          done
