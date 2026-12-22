@@ -58,6 +58,23 @@ jobs:
             https://jobpilot-relay.cyclicgmp.workers.dev/api/health | tee /tmp/relay-health.json
           jq -e '.ok == true and .service == "gmp-jobpilot-relay"' /tmp/relay-health.json
 
+      - name: Diagnose Aquent public feed from GitHub runner
+        continue-on-error: true
+        shell: bash
+        run: |
+          # Compare GitHub-runner access with Cloudflare Worker access. This is
+          # diagnostic only; the strict production relay smoke test remains authoritative.
+          for host in www.aquent.com aquent.com; do
+            code=$(curl --location --silent --show-error --max-time 30 \
+              -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
+              -H "Accept: application/xml, text/xml;q=0.9, */*;q=0.8" \
+              -o "/tmp/aquent-${host}.xml" -w '%{http_code}' \
+              "https://${host}/feeds/jobs.xml" || true)
+            bytes=$(wc -c < "/tmp/aquent-${host}.xml" 2>/dev/null || echo 0)
+            items=$(grep -o '<item[ >]' "/tmp/aquent-${host}.xml" 2>/dev/null | wc -l || echo 0)
+            echo "Aquent upstream from GitHub runner: host=$host http=$code bytes=$bytes rss_items=$items"
+          done
+
       - name: Verify specialist route registration
         shell: bash
         run: |
