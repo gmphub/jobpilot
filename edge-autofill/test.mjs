@@ -94,7 +94,7 @@ try {
     });
   });
   await firstPage.addScriptTag({path:fileURLToPath(new URL('./automatic.js',import.meta.url))});
-  await firstPage.waitForFunction(()=>document.querySelector('#final-submit')!==null,{timeout:10000});
+  await firstPage.waitForFunction(()=>window.__nextClicks===2 && document.body.innerText.includes('Final review'),{timeout:10000});
   assert.equal(await firstPage.evaluate(()=>window.__nextClicks),2,'JobPilot advances both completed First American steps');
   assert.equal(await firstPage.evaluate(()=>window.__finalSubmits||0),0,'JobPilot never clicks final Submit');
   assert.equal(await firstPage.locator('#final-submit').count(),1,'owner is left on the final review page');
