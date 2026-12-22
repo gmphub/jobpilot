@@ -38,36 +38,39 @@ globalThis.fetch = async (input) => {
   requests.push(url.toString());
   if (url.hostname === 'aquent.com' && url.pathname === '/feeds/jobs.xml') {
     return new Response(`<?xml version="1.0"?>
-      <jobs>
-        <job>
+      <rss><channel>
+        <title>Aquent Job Opportunities</title>
+        <description>Job opportunities provided by Aquent</description>
+        <url>https://aquent.com/</url>
+        <item>
           <id><![CDATA[aq-us]]></id><title><![CDATA[Instructional Designer]]></title>
           <city><![CDATA[Remote]]></city><state><![CDATA[ZZZ]]></state><country><![CDATA[US]]></country>
           <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Temporary]]></jobtype><workplace><![CDATA[Remote]]></workplace>
           <date><![CDATA[2026-12-22]]></date><salary><![CDATA[USD 85,000]]></salary>
           <url><![CDATA[https://aquent.com/jobs/aq-us]]></url>
           <description><![CDATA[Remote instructional design for a US-based employer.]]></description>
-        </job>
-        <job>
+        </item>
+        <item>
           <id><![CDATA[aq-it]]></id><title><![CDATA[Learning Experience Designer]]></title>
           <city><![CDATA[Remote]]></city><state><![CDATA[ZZZ]]></state><country><![CDATA[IT]]></country>
           <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Contract]]></jobtype><workplace><![CDATA[Remote]]></workplace>
           <date><![CDATA[2026-12-22]]></date><url><![CDATA[https://aquent.com/jobs/aq-it]]></url>
           <description><![CDATA[Remote learning experience design for an Italian team.]]></description>
-        </job>
-        <job>
+        </item>
+        <item>
           <id><![CDATA[aq-uk-onsite]]></id><title><![CDATA[UX Designer]]></title>
           <city><![CDATA[London]]></city><state><![CDATA[ZZZ]]></state><country><![CDATA[GB]]></country>
           <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Permanent]]></jobtype><workplace><![CDATA[Onsite]]></workplace>
           <url><![CDATA[https://aquent.com/jobs/aq-uk-onsite]]></url>
           <description><![CDATA[Office-based role; team also supports remote collaboration.]]></description>
-        </job>
-        <job>
+        </item>
+        <item>
           <id><![CDATA[aq-unknown]]></id><title><![CDATA[Instructional Designer]]></title>
           <city><![CDATA[Remote]]></city><workplace><![CDATA[Remote]]></workplace>
           <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Temporary]]></jobtype>
           <url><![CDATA[https://aquent.com/jobs/aq-unknown]]></url>
           <description><![CDATA[Remote instructional designer; eligible countries are not stated.]]></description>
-        </job>
+        </item>
         <item>
           <job_id>aq-global</job_id>
           <title>&lt;![CDATA[Product Designer [aq-global]]]&gt;</title>
@@ -82,7 +85,7 @@ globalThis.fetch = async (input) => {
           <moddate>Wed, 02 Dec 2026 10:32:37 GMT</moddate>
           <url>https://aquent.com/find-work/aq-global</url>
         </item>
-      </jobs>`,{status:200,headers:{'content-type':'application/xml'}});
+      </channel></rss>`,{status:200,headers:{'content-type':'application/xml'}});
   }
   if (url.hostname !== 'www.teamedforlearning.com') return new Response('unexpected host',{status:404});
   if (url.pathname === '/job-board/') {
