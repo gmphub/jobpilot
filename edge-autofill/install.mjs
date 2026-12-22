@@ -64,6 +64,6 @@ const first='https://careers.firstam.com/apply*';
 const entry=manifest.content_scripts.find(s=>s.js.includes('dist/content.js'));
 if(!manifest.host_permissions.includes(first)) manifest.host_permissions.push(first);
 manifest.content_scripts=manifest.content_scripts.filter(s=>!s.js.includes('automatic.js'));
-manifest.content_scripts.push({matches:[...entry.matches,first],js:['automatic.js'],run_at:'document_idle',all_frames:false});
+manifest.content_scripts.push({matches:[...entry.matches,first],js:['automatic.js'],run_at:'document_idle',all_frames:true});
 writeFileSync(join(root,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 console.log('Previous build saved at',backup);
