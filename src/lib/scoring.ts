@@ -116,7 +116,7 @@ const COUNTRY_LIMIT_PATTERN = new RegExp(
   ].join('|'),
   'i'
 );
-const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
+const EUROPE_HINT = /europe|european|emea|european union|italy|italia|\beu\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
 // Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is
