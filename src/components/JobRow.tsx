@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { Job, NotRelevantReason } from '../types';
-import { daysAgo, truncate } from '../lib/text';
+import { daysAgo, stripHtml, truncate } from '../lib/text';
 import { ScoreRing } from './ScoreRing';
 import { ScopeTag, StatusPill } from './Badges';
 import { NotRelevantMenu } from './NotRelevantMenu';
@@ -78,7 +78,7 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
           <span>{job.source}</span>
           {age !== undefined ? <span>Posted {job.postedAt ? new Date(job.postedAt).toLocaleDateString('en-GB') : age === 0 ? 'today' : `${age}d ago`}</span> : null}
         </div>
-        {!compact ? <p className="job-snippet">{truncate(job.description, 220)}</p> : null}
+        {!compact ? <p className="job-snippet">{truncate(stripHtml(job.description), 220)}</p> : null}
         <div className="row wrap mt-8">
           <ScopeTag scope={job.remoteScope} />
           <StatusPill status={job.status} />
