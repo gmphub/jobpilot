@@ -293,9 +293,16 @@ const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
 const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
+const feedCssSource = await readFile('src/styles/global.css', 'utf8');
+const textUtilsSource = await readFile('src/lib/text.ts', 'utf8');
 const applicationAssistantSource = await readFile('src/pages/ApplicationAssistant.tsx', 'utf8');
 const coverLetterSource = await readFile('src/pages/CoverLetter.tsx', 'utf8');
 const storeSource = await readFile('src/store/useStore.ts', 'utf8');
+assert.ok(feedSource.includes('stripHtml(job.description)') && jobRowSource.includes('truncate(stripHtml(job.description)'),
+  'Feed preview and row snippets render HTML descriptions as clean readable text');
+assert.ok(feedCssSource.includes('grid-template-columns: minmax(0, 1fr) minmax(320px, 0.85fr)') &&
+  feedCssSource.includes('display: block;') && !feedCssSource.includes('display: none;\n  }\n\n  .star-grid'),
+  'Right-hand review pane remains visible at desktop and compact desktop widths');
 assert.ok(feedSource.includes('FULL JOB DESCRIPTION') && feedSource.includes('Open job / apply'),
   'Feed right pane shows the full description and opens the employer application directly');
 assert.ok(feedSource.includes('<NotRelevantMenu onSelect={onNotRelevant} />'),
