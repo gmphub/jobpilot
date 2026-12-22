@@ -786,6 +786,12 @@ async function jobicy() {
     const data = await getJson(url);
     for (const item of data.jobs ?? []) {
       if (item.expiryDate && new Date(item.expiryDate).getTime() <= Date.now()) continue;
+      let safeUrl;
+      try {
+        const parsed = new URL(item.url);
+        if (parsed.protocol !== 'https:') continue;
+        safeUrl = parsed.toString();
+      } catch { continue; }
       if (!relevant(item.jobTitle)) continue;
       const description = strip(item.jobDescription);
       const scope = classifyJobicyGeo(item.jobGeo, description);
