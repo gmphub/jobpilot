@@ -10,6 +10,13 @@ export interface SourceDirectoryEntry {
 
 export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
   {
+    name: 'Jobicy',
+    rootUrl: 'https://jobicy.com/',
+    jobsUrl: 'https://jobicy.com/jobs',
+    access: 'automatic',
+    description: 'Official remote-jobs JSON API. Uses the current unified /api/jobs endpoint; Jobicy requires a clear source credit and all application links to point to the original Jobicy posting. Geographic restrictions are parsed from jobGeo; a listed country is not assumed to mean Italy-eligible.'
+  },
+  {
     name: 'Himalayas',
     rootUrl: 'https://himalayas.app/',
     jobsUrl: 'https://himalayas.app/jobs/worldwide/instructional-design?currency=EUR',
