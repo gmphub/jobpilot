@@ -84,7 +84,7 @@ jobs:
           const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
           let sessionId;
           function parseMessage(text) {
-            const data = text.split(/\\r?\\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\\n');
+            const data = text.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
             const source = data || text.trim();
             try { return JSON.parse(source); } catch { throw new Error('Unrecognized MCP response: ' + source.slice(0, 1200)); }
           }
