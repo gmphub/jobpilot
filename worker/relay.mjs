@@ -649,7 +649,7 @@ function xmlField(block, names) {
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const match = String(block || '').match(new RegExp(`<${escaped}\\b[^>]*>([\\s\\S]*?)</${escaped}>`, 'i'));
-    if (match) return htmlDecode(match[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+    if (match) return htmlDecode(match[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   }
   return '';
 }
@@ -767,11 +767,11 @@ async function fetchAquent() {
       const state = xmlField(block, ['state','region']);
       const country = xmlField(block, ['country','countryCode','country_code']);
       const countryName = xmlField(block, ['countryName','country_name']) || AQUENT_COUNTRY_NAMES[String(country).toUpperCase()] || country;
-      const workplace = xmlField(block, ['workplace','workplaceType','workLocationType','locationType']);
+      const workplace = xmlField(block, ['workplace','workplaceType','workLocationType','locationType','remotetype','remoteType']);
       const location = [...new Set([legacyLocation, city, state, countryName, workplace].filter(Boolean))].join(', ') || 'Remote — geographic eligibility not stated';
       const scope = fetchAquentScope(location, description, workplace, country);
-      const postedAt = xmlField(block, ['datePosted','date_posted','postedAt','createdAt','date','pubDate','updated']);
-      const employmentType = xmlField(block, ['employmentType','employment_type','jobType','job_type','jobtype','type']);
+      const postedAt = xmlField(block, ['datePosted','date_posted','postedAt','createdAt','date','pubDate','pubdate','updated','moddate']);
+      const employmentType = xmlField(block, ['employmentType','employment_type','jobType','job_type','jobtype','placement_type','placementType','type']);
       const salary = xmlField(block, ['salary','salaryRange','salary_range','compensation']);
       const externalId = xmlField(block, ['id','jobId','job_id','requisitionId','requisition_id','referenceNumber']) || safeUrl;
       const category = xmlField(block, ['category','jobCategory']);
