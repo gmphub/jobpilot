@@ -345,9 +345,15 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
         {job.employmentType ? <span className="mono">{job.employmentType}</span> : null}
         {job.postedAt ? <span className="mono">Posted {new Date(job.postedAt).toLocaleDateString('en-GB')}</span> : null}
       </div>
+      <p className="hint mt-8">Remote evidence: {job.remoteEvidence || 'Not stated by source.'}</p>
       {eligibility.eligible ? null : (
         <p className="small muted mt-8">Not remote-eligible: {eligibilityExplanation(eligibility.reason)}</p>
       )}
+      {job.tags.length ? (
+        <div className="row wrap mt-8" aria-label="Job tags">
+          {job.tags.slice(0, 12).map((tag) => <span className="tag" key={tag}>{tag}</span>)}
+        </div>
+      ) : null}
       <div className="stack-sm mt-16">
         {job.score?.components.slice(0, 4).map((component) => (
           <div key={component.key} className="row-between small">
