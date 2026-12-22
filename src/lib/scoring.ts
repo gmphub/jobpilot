@@ -77,7 +77,7 @@ export function detectRemoteScope(text: string, location = ''): { scope: RemoteS
     return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
   }
 
-  if (ONSITE_HINT.test(haystack)) {
+  if (hasPositiveOnsiteEvidence(haystack)) {
     return { scope: 'onsite', evidence: 'Location-bound role.' };
   }
 
@@ -119,6 +119,10 @@ const COUNTRY_LIMIT_PATTERN = new RegExp(
 const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
+const NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't require|not required to (?:be|work)|not expected to be)\s+(?:(?:any|regular|mandatory|weekly|daily)\s+)*(?:on[\s-]?site|in[\s-]?office|in the office|office attendance|office presence|in[\s-]?person)\b/gi;
+function hasPositiveOnsiteEvidence(value: string): boolean {
+  return ONSITE_HINT.test(String(value || '').replace(NEGATED_ONSITE_HINT, ' '));
+}
 // Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is
 // decisive for the country-lock read: "fully remote" is not an eligibility promise.
 const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
@@ -168,7 +172,7 @@ export function italyRemoteEligibility(
   // A detector's negative result must never supply its own positive keyword.
   const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : job.remoteEvidence;
   const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${evidence}`);
-  if (ONSITE_HINT.test(text)) return { eligible: false, reason: 'onsite' };
+  if (hasPositiveOnsiteEvidence(text)) return { eligible: false, reason: 'onsite' };
   const countryLimit = COUNTRY_LIMIT_PATTERN.exec(text);
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
 
