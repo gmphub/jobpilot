@@ -343,7 +343,7 @@ export function availableJobs(
 
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
   const t = normalize(title);
-  if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p)) || /\\b(?:intern|internship|trainee|apprentice)\\b/i.test(title)) {
+  if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p)) || /(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/i.test(title)) {
     return { value: 0.15, reason: 'Title falls outside the LXD/ID target family.' };
   }
   const targets = unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]);
