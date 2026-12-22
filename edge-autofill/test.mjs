@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {mapAutomaticFields} from './field-mapping.mjs';
 const mapped=mapAutomaticFields(
-  {name:'Gian Mario Pintus',email:'gian@example.test',phone:'+39 333 123 4567',location:'Example City, Italy'},
+  {name:'Alex Example',email:'alex@example.test',phone:'+39 333 123 4567',location:'Example City, Italy'},
   {professional:{experience:'Designed learning programmes.'},address:{street:'Via Example 1'}},
   'careers.firstam.com',
   '12345'
 );
-assert.equal(mapped.firstName,'Gian');
-assert.equal(mapped.lastName,'Mario Pintus');
+assert.equal(mapped.firstName,'Alex');
+assert.equal(mapped.lastName,'Example');
 assert.equal(mapped.dial,'+39');
 assert.equal(mapped.nationalPhone,'333 123 4567');
 assert.equal(mapped.city,'Example City');
