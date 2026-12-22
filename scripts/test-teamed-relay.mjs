@@ -68,13 +68,20 @@ globalThis.fetch = async (input) => {
           <url><![CDATA[https://aquent.com/jobs/aq-unknown]]></url>
           <description><![CDATA[Remote instructional designer; eligible countries are not stated.]]></description>
         </job>
-        <job>
-          <id><![CDATA[aq-global]]></id><title><![CDATA[Product Designer]]></title>
-          <city><![CDATA[Remote]]></city><country><![CDATA[US]]></country>
-          <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Contract]]></jobtype><workplace><![CDATA[Remote]]></workplace>
-          <url><![CDATA[https://aquent.com/jobs/aq-global]]></url>
+        <item>
+          <job_id>aq-global</job_id>
+          <title>&lt;![CDATA[Product Designer [aq-global]]]&gt;</title>
+          <location><city><![CDATA[Remote]]></city><state></state><country>US</country></location>
+          <company>Aquent</company>
+          <placement_type>Contract</placement_type>
+          <remotetype>Remote</remotetype>
           <description><![CDATA[Remote worldwide; work from anywhere.]]></description>
-        </job>
+          <salary><![CDATA[USD 90,000]]></salary>
+          <segment>Product Design</segment>
+          <pubdate>Wed, 02 Dec 2026 10:32:37 GMT</pubdate>
+          <moddate>Wed, 02 Dec 2026 10:32:37 GMT</moddate>
+          <url>https://aquent.com/find-work/aq-global</url>
+        </item>
       </jobs>`,{status:200,headers:{'content-type':'application/xml'}});
   }
   if (url.hostname !== 'www.teamedforlearning.com') return new Response('unexpected host',{status:404});
@@ -135,7 +142,11 @@ try {
   assert.equal(aqOnsite.remoteScope,'onsite','workplace=Onsite must override generic remote language');
   assert.equal(aqUnknown.remoteScope,'unknown','remote without country evidence remains unknown');
   assert.equal(aqGlobal.remoteScope,'worldwide','explicit worldwide wording may override a country location');
-  assert.equal(aqGlobal.url,'https://aquent.com/jobs/aq-global');
+  assert.equal(aqGlobal.url,'https://aquent.com/find-work/aq-global');
+  assert.equal(aqGlobal.title,'Product Designer [aq-global]','escaped CDATA title must be decoded without wrapper text');
+  assert.equal(aqGlobal.employmentType,'Contract','Aquent placement_type must map to employment type');
+  assert.equal(aqGlobal.salary,'USD 90,000');
+  assert.equal(aqItaly.sourceUrl,'https://aquent.com/ai-resources','Aquent feed must carry the official publisher credit URL');
 
   console.log('Teamed and Aquent relays: specialist L&D ingestion, public apply links, salary/employment metadata and geographic eligibility passed.');
 } finally {
