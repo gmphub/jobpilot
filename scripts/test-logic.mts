@@ -10,7 +10,7 @@ const store = new Map<string, string>();
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
-const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs } = await import('../src/lib/scoring.ts');
+const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle, filterRelevant } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
@@ -39,6 +39,11 @@ for (const title of [
   assert.equal(isRelevantTitle(title), false, `${title} should not pass the relevant-title gate`);
 }
 assert.equal(isRelevantTitle('Warehouse Associate'), false, 'unrelated titles stay blocked');
+assert.equal(titleMatchScore('Instructional Designer', defaultProfile.targetTitles).value, 1, 'explicit target roles remain eligible');
+assert.equal(titleMatchScore('Education Coordinator', defaultProfile.targetTitles).value, 0.45, 'generic education roles do not pass the direct-title gate');
+assert.equal(titleMatchScore('Learning Assistant', defaultProfile.targetTitles).value, 0.45, 'generic learning support roles do not pass the direct-title gate');
+assert.equal(titleMatchScore('Educational Content and Curriculum Intern', defaultProfile.targetTitles).value, 0.15, 'internships are excluded even when the title mentions curriculum');
+assert.equal(titleMatchScore('Sales Enablement Manager', defaultProfile.targetTitles).value, 0.15, 'sales roles remain excluded');
 
 assert.deepEqual(
   new Set(STARTER_JOBS.map((job) => job.remoteScope)),
