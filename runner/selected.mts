@@ -461,6 +461,13 @@ export async function submitSelected(
           return blocked('The selected CV is not a valid PDF or exceeds the 10 MB limit. Nothing sent.');
         }
         const report = await fillAshbyForm(page, fields, s.formAnswers ?? [], pdf, s.professionalContext);
+        for (const item of report.unanswered) unansweredQuestions.add(item);
+        answerEvidence.push(...report.answerEvidence.map((item) => ({
+          question: item.question,
+          answer: item.answer,
+          source: item.source as 'jobpilot-generated' | 'generated' | 'cv' | 'profile',
+          confidence: item.confidence
+        })));
         filledSteps.add(currentStepKey);
         console.log('JobPilot Ashby fill report', JSON.stringify({
           ...report,
