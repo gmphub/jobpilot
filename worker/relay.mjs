@@ -557,23 +557,37 @@ function teamedLocation(posting) {
 
 function teamedScope(location, description) {
   const place = String(location || '').toLowerCase();
-  const text = `${place} ${description}`.toLowerCase();
-  // Explicit country restrictions in the location always win over broad wording
-  // elsewhere in the employer description (e.g. "global company").
-  if (/united states|\\busa\\b|\\bu\\.s\\.\\b|canada/.test(place)) {
-    return ['country', `Teamed listing is restricted to a named country/market: ${location}.`];
+  const text = place + ' ' + String(description || '').toLowerCase();
+
+  // Explicit onsite/hybrid always wins over remote marketing language.
+  if (/on.site|onsite|in.office|hybrid/.test(place)) {
+    return ['onsite', 'Teamed listing is not fully remote: ' + location + '.'];
   }
-  if (/italy|italia|europe|european union|\\bemea\\b|\\beu\\b|united kingdom|\\buk\\b/.test(place)) {
-    return ['region', `Teamed location evidence: ${location}.`];
+  if (/united states|\busa\b|\bu\.s\.\b|canada/.test(place)) {
+    return ['country', 'Teamed listing is restricted to a named country/market: ' + location + '.'];
   }
-  if (/on.site|onsite|in.office|hybrid/.test(place)) return ['onsite', `Teamed listing is not fully remote: ${location}.`];
-  if (/worldwide|anywhere in the world|global remote|work from anywhere|location independent/.test(text)) {
-    return ['worldwide', 'Teamed listing explicitly states worldwide/global remote eligibility.'];
+  if (/\bitaly\b|\bitalia\b/.test(place)) {
+    return ['region', 'Teamed listing explicitly identifies Italy as an eligible remote location: ' + location + '.'];
   }
-  if (/europe|european union|\\bemea\\b|\\beu\\b/.test(text)) {
-    return ['region', 'Teamed description indicates European/EMEA eligibility.'];
+
+  // A named country is a restriction, not evidence that the whole continent is eligible.
+  const countryNames = [...new Set(Object.values(AQUENT_COUNTRY_NAMES).filter(name => name !== 'Italy'))];
+  const namedCountry = countryNames.find(name => new RegExp('\\b' + name + '\\b', 'i').test(place));
+  if (namedCountry || /\b(?:uk|u\.k\.)\b/.test(place)) {
+    return ['country', 'Teamed listing is restricted to ' + (namedCountry || 'the United Kingdom') + '; Italy eligibility is not established.'];
   }
-  if (/remote/.test(text)) return ['unknown', `Teamed listing says remote but does not state whether Italy is eligible: ${location}.`];
+  if (/europe|european union|\bemea\b|\beu\b/.test(place)) {
+    return ['region', 'Teamed location explicitly indicates Europe/EMEA eligibility: ' + location + '.'];
+  }
+
+  const explicitWorldwide = /(?:remote|work)\s+(?:from\s+)?anywhere(?:\s+in\s+the\s+world)?|open\s+to\s+(?:candidates|applicants)\s+worldwide|worldwide\s+(?:remote|candidates|applicants)|remote\s+globally|global\s+remote|location\s+independent/i.test(description);
+  if (explicitWorldwide) {
+    return ['worldwide', 'Teamed description explicitly confirms worldwide remote eligibility.'];
+  }
+  if (/europe|european union|\bemea\b|\beu\b/.test(description)) {
+    return ['region', 'Teamed description explicitly indicates European/EMEA eligibility.'];
+  }
+  if (/remote/.test(text)) return ['unknown', 'Teamed listing says remote but does not state whether Italy is eligible: ' + location + '.'];
   return ['unknown', 'Teamed listing does not establish remote eligibility.'];
 }
 
