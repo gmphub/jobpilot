@@ -395,7 +395,7 @@ async function himalayas() {
         postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : undefined,
         tags: [...(item.categories ?? []), ...(item.parentCategories ?? [])].filter((t) => typeof t === 'string' && t.length <= 60).slice(0, 10),
         description: description.slice(0, 4000),
-        remoteScope: !item.locationRestrictions?.length ? 'worldwide' : item.locationRestrictions.some((location) => /europe|emea|\\beu\\b|italy|italia/i.test(location)) ? 'region' : 'country',
+        remoteScope: !item.locationRestrictions?.length ? 'worldwide' : item.locationRestrictions.some((location) => /europe|emea|\beu\b|italy|italia/i.test(location)) ? 'region' : 'country',
         remoteEvidence: item.locationRestrictions?.length ? 'Himalayas eligible candidate locations: ' + item.locationRestrictions.join(', ') : 'Himalayas lists the role without a country restriction; worldwide remote.'
       });
     }
