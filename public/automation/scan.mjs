@@ -881,7 +881,7 @@ async function weworkremotely() {
     const title = xmlValue(item, 'title'); const description = xmlValue(item, 'description'); const url = xmlValue(item, 'link');
     if (!title || !description || !url || !relevant(title)) return [];
     const location = xmlValue(item, 'region') || 'Remote'; const scope = detectScope(description, location);
-    return [{ id: `wwr:${url || index}`, source: 'We Work Remotely', sourceUrl: 'https://weworkremotely.com/categories/remote-design-jobs', title, company, title.split(':')[0] || 'We Work Remotely listing',
+    return [{ id: `wwr:${url || index}`, source: 'We Work Remotely', sourceUrl: 'https://weworkremotely.com/categories/remote-design-jobs', title, company: title.split(':')[0] || 'We Work Remotely listing',
       location, url, postedAt: xmlValue(item, 'pubDate'), tags: [xmlValue(item, 'category'), xmlValue(item, 'skills')].filter(Boolean),
       description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
   });
