@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 // @ts-expect-error - plain ESM script without type declarations.
-import { relevant, detectScope, classifyJobicyGeo, isItalyEligibleRemote } from '../public/automation/scan.mjs';
+import { relevant, detectScope, classifyJobicyGeo, classifyHimalayasRestrictions, isItalyEligibleRemote } from '../public/automation/scan.mjs';
 
 // --- title gate: unrelated role families are rejected ----------------------
 for (const title of [
@@ -63,6 +63,11 @@ assert.equal(detectScope('Remote role, US time zones.', 'Remote').scope, 'region
 assert.notEqual(detectScope('Remote role.', 'Europe').scope, 'country', 'a European location is not country-locked');
 
 assert.equal(classifyJobicyGeo('USA', 'Remote role').scope, 'country');
+assert.equal(classifyHimalayasRestrictions([]).scope, 'worldwide');
+assert.equal(classifyHimalayasRestrictions(['Italy']).scope, 'region');
+assert.equal(classifyHimalayasRestrictions(['Europe']).scope, 'region');
+assert.equal(classifyHimalayasRestrictions(['United States']).scope, 'country');
+assert.equal(classifyHimalayasRestrictions(['Germany', 'France']).scope, 'country');
 assert.equal(classifyJobicyGeo('Germany', 'Remote role').scope, 'country', 'a single European country is not automatically Italy-eligible');
 assert.equal(classifyJobicyGeo('Czechia, Hungary, Poland, Romania, Slovakia', 'Remote role').scope, 'country', 'country lists omitting Italy remain restricted');
 assert.equal(classifyJobicyGeo('Italy', 'Remote role').scope, 'region');
