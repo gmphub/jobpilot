@@ -60,10 +60,17 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
       </div>
       <div className="job-main">
         <h3 className="job-title">
-          <Link to={`/jobs/${encodeURIComponent(job.id)}`} onClick={(e) => e.stopPropagation()}>
-            {position ? <span className="mono" style={{ marginRight: 8 }}>{String(position).padStart(2, '0')}.</span> : null}
-            {job.title}
-          </Link>
+          {selectable ? (
+            <>
+              {position ? <span className="mono" style={{ marginRight: 8 }}>{String(position).padStart(2, '0')}.</span> : null}
+              {job.title}
+            </>
+          ) : (
+            <Link to={`/jobs/${encodeURIComponent(job.id)}`}>
+              {position ? <span className="mono" style={{ marginRight: 8 }}>{String(position).padStart(2, '0')}.</span> : null}
+              {job.title}
+            </Link>
+          )}
         </h3>
         <div className="job-meta">
           <span className="company">{job.company}</span>
