@@ -13,6 +13,22 @@
       }
       return false;
     });
+    function accepted(url, at) {
+      return !window.dispatchEvent(new CustomEvent('jobpilot:employer-confirmed', {
+        cancelable:true, detail:JSON.stringify({url,at})
+      }));
+    }
+    function connect() {
+      if (!chrome.runtime.id) return;
+      const port = chrome.runtime.connect({name:'jobpilot.receipts'});
+      port.onMessage.addListener(items => {
+        for (const {id,url,at} of items) if (accepted(url,at)) port.postMessage({id});
+      });
+      port.onDisconnect.addListener(() => {
+        if (chrome.runtime.id) setTimeout(connect,15000);
+      });
+    }
+    connect();
     async function deliver() {
       const entries = await store.get(null);
       for (const [key, at] of Object.entries(entries)) {
@@ -21,11 +37,7 @@
           await store.remove(key);
           continue;
         }
-        const event = new CustomEvent('jobpilot:employer-confirmed', {
-          cancelable: true, detail: JSON.stringify({url:key.slice(prefix.length), at})
-        });
-        // Only acknowledge once the signed-in workspace has matched this posting.
-        if (!window.dispatchEvent(event)) await store.remove(key);
+        if (accepted(key.slice(prefix.length), at)) await store.remove(key);
       }
     }
     chrome.storage.onChanged.addListener((changes, area) => {
@@ -61,7 +73,11 @@
       return;
     }
     recorded = true;
-    void store.set({[prefix+url.href]:Date.now()});
+    const local = () => store.set({[prefix+url.href]:Date.now()});
+    // Keep the original same-profile path as a fallback if the host is offline.
+    chrome.runtime.sendMessage({type:'jobpilot.confirmed'}).then(
+      result => { if (!result?.ok) void local(); }, local
+    );
   }
   function schedule() {
     clearTimeout(timer);
