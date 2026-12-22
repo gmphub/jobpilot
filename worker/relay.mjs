@@ -761,10 +761,29 @@ function extractAquentJobBlocks(xml) {
 
 async function fetchAquent() {
   return cached('aquent:rss-v2', async () => {
-    const xml = await fetchText('https://aquent.com/feeds/jobs.xml', 'application/xml, text/xml', 45000, 2);
-    const blocks = extractAquentJobBlocks(xml);
-    if (!blocks.length && String(xml).trim()) {
-      throw new Error('Aquent XML feed returned no parseable job records; the upstream XML wrapper schema may have changed.');
+    const feedUrls = [
+      'https://www.aquent.com/feeds/jobs.xml',
+      'https://aquent.com/feeds/jobs.xml'
+    ];
+    let xml = '';
+    let blocks = [];
+    let lastFeedError;
+    for (const feedUrl of feedUrls) {
+      try {
+        const candidate = await fetchText(feedUrl, 'application/xml, text/xml', 45000, 2);
+        const candidateBlocks = extractAquentJobBlocks(candidate);
+        if (candidateBlocks.length) {
+          xml = candidate;
+          blocks = candidateBlocks;
+          break;
+        }
+        lastFeedError = new Error('Aquent RSS host returned channel metadata but no <item> job records.');
+      } catch (error) {
+        lastFeedError = error;
+      }
+    }
+    if (!blocks.length) {
+      throw new Error('Aquent feed unavailable: neither www nor apex RSS endpoint returned parseable <item> records. ' + String(lastFeedError?.message || 'Empty response.'));
     }
     const jobs = blocks.flatMap((block) => {
       const title = xmlField(block, ['title','jobTitle','job_title','name']);
