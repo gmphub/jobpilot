@@ -9,7 +9,7 @@ const OPENERS: Record<Tone, (job: Job, focus: string) => string> = {
   warm: (job, focus) =>
     `The first thing that stood out in your ${job.title} posting was the emphasis on ${focus}. It describes the part of learning design I care most about: the moment a concept finally clicks for someone.`,
   formal: (job, focus) =>
-    `I am submitting my application for the ${job.title} position at ${job.company}. Your description of the role centres on ${focus}, an area in which I have built sustained, hands-on expertise.`
+    `I am applying for the ${job.title} position at ${job.company}. The role's focus on ${focus} is closely aligned with my stated professional interests.`
 };
 
 const CLOSERS: Record<Tone, (job: Job) => string> = {
@@ -32,7 +32,7 @@ function focusPhrase(job: Job): string {
 function experienceEvidence(profile: Profile, job: Job): string {
   const tailor = tailorCV(job, profile);
   if (!tailor.bullets.length) {
-    return `In my current practice I design the full learner journey — discovery, onboarding, content delivery and retention — and refine it through direct learner feedback.`;
+    return profile.summary.trim() ? truncate(profile.summary.trim(), 420) : 'My CV provides the detail of my professional background and relevant experience.';
   }
 
   const byExperience = new Map<string, typeof tailor.bullets>();
@@ -52,7 +52,7 @@ function experienceEvidence(profile: Profile, job: Job): string {
   const experience = profile.experiences.find((item) => item.id === chosen?.experienceId) ?? profile.experiences[0];
   const top = chosen?.bullets.slice(0, 2) ?? [];
 
-  if (!experience || !top.length) return `In my current practice I design the full learner journey end to end.`;
+  if (!experience || !top.length) return profile.summary.trim() ? truncate(profile.summary.trim(), 420) : 'My CV provides the detail of my professional background and relevant experience.';
 
   const clean = (value: string) => {
     const trimmed = truncate(value.replace(/\.$/, ''), 190).replace(/…$/, '').trim();
@@ -86,7 +86,7 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
 
   const gapLine = missing.length
     ? `Where your posting mentions ${missing.join(' and ')}, I bring adjacent practice and a concrete plan to close the gap quickly; I would rather name it than overstate it.`
-    : `What I bring beyond the checklist is range: classroom teaching, information architecture, visual design and business ownership, so I can hold both the learner's view and the organisation's constraints.`;
+    : `I would welcome the opportunity to discuss how my documented experience aligns with the requirements of this position.`;
 
   const tools = (profile.tools ?? []).slice(0, 4);
   const languages = (profile.languages ?? []).map((item) => item.name).filter(Boolean);
@@ -104,7 +104,7 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
   const paragraphs = [
     OPENERS[tone](job, focusPhrase(job)),
     experienceEvidence(profile, job),
-    `My strengths line up with the core of this role: ${strengthText.toLowerCase()}. I have redesigned onboarding, built reusable lesson and template systems, and made complex information easier to act on. ${gapLine}`,
+    `The strongest overlap between my profile and this role is ${strengthText.toLowerCase()}. ${gapLine}`,
     processLine,
     `${remoteLine} ${CLOSERS[tone](job)}`
   ];
