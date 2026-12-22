@@ -10,10 +10,10 @@ const fixtures = {
     { id:2, url:'https://jobicy.com/jobs/2', jobTitle:'Instructional Designer', companyName:'Example US', jobGeo:'USA', jobDescription:'Remote role. US work authorization required.', jobType:['Contract'], pubDate:'2026-12-22T10:00:00Z' },
     { id:3, url:'https://jobicy.com/jobs/3', jobTitle:'Senior Learning Designer', companyName:'Example Central Europe', jobGeo:'Czechia, Hungary, Poland, Romania, Slovakia', jobDescription:'Remote role for approved countries.', jobType:['Full-Time'], pubDate:'2026-12-22T10:00:00Z' }
   ],
-  'tag=instructional%20design': [
+  'tag=instructional design': [
     { id:4, url:'https://jobicy.com/jobs/4', jobTitle:'Instructional Designer', companyName:'Example Global', jobGeo:'Worldwide', jobDescription:'Remote work from anywhere.', pubDate:'2026-12-22T10:00:00Z' }
   ],
-  'tag=learning%20design': [
+  'tag=learning design': [
     { id:5, url:'https://jobicy.com/jobs/5', jobTitle:'Instructional Designer Intern', companyName:'Example Intern', jobGeo:'Worldwide', jobDescription:'Remote internship.', pubDate:'2026-12-22T10:00:00Z' },
     { id:6, url:'https://jobicy.com/jobs/6', jobTitle:'Learning Designer', companyName:'Example Expired', jobGeo:'Italy', jobDescription:'Remote role.', expiryDate:'2020-01-01T00:00:00Z' }
   ]
