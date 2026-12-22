@@ -655,6 +655,7 @@ interface ScheduledFeedJob {
   id?: string;
   externalId?: string;
   source?: string;
+  sourceUrl?: string;
   title?: string;
   company?: string;
   location?: string;
@@ -665,6 +666,7 @@ interface ScheduledFeedJob {
   remoteEvidence?: string;
   salary?: string;
   postedAt?: string;
+  active?: boolean;
 }
 
 // The scheduled workflow commits the latest scan to public/automation/jobs.json on main
@@ -701,6 +703,7 @@ async function fetchScheduledFeed(): Promise<Job[]> {
     return [makeJob({
       id: `scheduled:${id}`,
       source: item.source || 'Scheduled feed',
+      sourceUrl: item.sourceUrl,
       externalId: item.externalId || id,
       title: item.title,
       company: item.company || 'Scheduled feed listing',
@@ -711,7 +714,8 @@ async function fetchScheduledFeed(): Promise<Job[]> {
       description: item.description,
       tags: item.tags ?? [],
       salary: item.salary,
-      postedAt: item.postedAt
+      postedAt: item.postedAt,
+      active: item.active !== false
     })];
   });
 }
