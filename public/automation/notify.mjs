@@ -85,6 +85,10 @@ const COUNTRY_LIMIT = new RegExp(
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
+const NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't require|not required to (?:be|work)|not expected to be)\s+(?:(?:any|regular|mandatory|weekly|daily)\s+)*(?:on[\s-]?site|in[\s-]?office|in the office|office attendance|office presence|in[\s-]?person)\b/gi;
+function hasPositiveOnsiteEvidence(value) {
+  return ONSITE_HINT.test(String(value || '').replace(NEGATED_ONSITE_HINT, ' '));
+}
 const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
 const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union|italy|italia)|(?:europe|emea|european union|italy|italia).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 const OPEN_TO_ITALY = /(?:remote.{0,30}(?:worldwide|anywhere|europe|emea|italy|italia)|(?:worldwide|anywhere|europe|emea|italy|italia).{0,30}remote)/i;
@@ -115,7 +119,7 @@ export function eligibleForDigest(job) {
   // The title counts as evidence, like the app: "Learning Designer (Remote - Canada)"
   // is country-locked even when the location field just says Remote.
   const text = `${job.title ?? ''}\n${job.location ?? ''}\n${job.description ?? ''}\n${job.remoteEvidence ?? ''}`.toLowerCase();
-  if (ONSITE_HINT.test(text)) return false;
+  if (hasPositiveOnsiteEvidence(text)) return false;
   if (COUNTRY_LIMIT.test(text)) return false;
 
   const geographicEvidence = `${job.title ?? ''}\n${job.location ?? ''}\n${job.remoteEvidence ?? ''}`.toLowerCase();
