@@ -103,7 +103,7 @@
     if(first) e.blur();
     if (first || e.tagName==='SELECT') {schedule();return true;}
   }
-  let attached=false, profile, running=false, timer, key='', lastAttempt=0;
+  let attached=false, profile, running=false, timer, key='', lastAttempt=0, firstFormConfirmed=false;
   async function attach(e,hash) {
     const pdf=await request(true);
     if (!pdf?.ok || !e.isConnected || e.files.length || touched.has(e) || document.hidden) return;
@@ -121,9 +121,15 @@
     const url=new URL(location.href);
     const current=first?url.searchParams.get('jobSeqNo'):url.pathname;
     if (!current || (first && url.pathname!=='/apply')) return;
-    if (key!==current) {key=current;profile=null;attached=false;lastAttempt=0;}
+    if (key!==current) {key=current;profile=null;attached=false;lastAttempt=0;firstFormConfirmed=false;}
     const controls=[...document.querySelectorAll(control)];
-    if (!controls.length || first && !document.querySelector('#job-description-url')) return;
+    if (!controls.length) return;
+    // The job-description marker is present only on First American's initial step.
+    // Once that employer form is confirmed, allow its own dynamically rendered steps.
+    if (first && !firstFormConfirmed) {
+      if (!document.querySelector('#job-description-url')) return;
+      firstFormConfirmed = true;
+    }
     running=true;
     try {
       if (!profile) {
