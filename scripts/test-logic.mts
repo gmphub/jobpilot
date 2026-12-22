@@ -401,6 +401,7 @@ check('onsite evidence outranks a region signal', () =>
   assert.equal(detectRemoteScope('Hybrid role, EU only.', 'Remote').scope, 'onsite'));
 check('a declared region cannot hide hybrid work', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'region', location: 'EMEA', description: 'Hybrid, two days in the office. Remote across Europe.', remoteEvidence: 'EMEA' }), false));
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'region', location: 'Italy', description: 'Remote role.', remoteEvidence: 'Jobicy remote listing explicitly includes Italy.' }), true, 'Italy is an explicit Europe-eligible location');
 check('a declared worldwide scope cannot override US-only text', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'worldwide', location: 'Remote', description: 'Remote role, but US only.', remoteEvidence: 'worldwide' }), false));
 check('Brazil-located remote is country-limited', () =>
