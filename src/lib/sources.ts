@@ -225,6 +225,8 @@ interface SiteRelayJob {
   externalId?: string;
   title: string;
   company?: string;
+  companyLogo?: string;
+  sourceUrl?: string;
   location?: string;
   description: string;
   url: string;
@@ -362,7 +364,33 @@ async function fetchSiteRelay(source: string, path: string, terms: string[], pro
     externalId: item.externalId || item.id,
     title: item.title,
     company: item.company || source,
+    companyLogo: item.companyLogo,
+    sourceUrl: item.sourceUrl,
     location: item.location || 'Remote',
+    remoteScope: item.remoteScope,
+    remoteEvidence: item.remoteEvidence,
+    url: item.url,
+    description: item.description,
+    salary: item.salary,
+    postedAt: item.postedAt,
+    active: item.active !== false,
+    tags: item.tags ?? [],
+    employmentType: item.employmentType
+  }));
+}
+
+
+async function fetchUxJobs(proxyUrl: string): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: SiteRelayJob[] }>('uxjobs', [], proxyUrl);
+  return (data.jobs ?? []).map((item) => makeJob({
+    id: item.id,
+    source: 'UX Jobs',
+    sourceUrl: item.sourceUrl,
+    externalId: item.externalId || item.id,
+    title: item.title,
+    company: item.company || 'UX Jobs listing',
+    companyLogo: item.companyLogo,
+    location: item.location || 'Remote — country not stated',
     remoteScope: item.remoteScope,
     remoteEvidence: item.remoteEvidence,
     url: item.url,
@@ -662,6 +690,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.TES !== false) tasks.push({ name: 'TES', run: () => fetchSiteRelay('TES', 'tes', terms, settings.proxyUrl) });
   if (settings.enabledSources['Teamed for Learning'] !== false) tasks.push({ name: 'Teamed for Learning', run: () => fetchSiteRelay('Teamed for Learning', 'teamed', terms, settings.proxyUrl) });
   if (settings.enabledSources.Aquent !== false) tasks.push({ name: 'Aquent', run: () => fetchSiteRelay('Aquent', 'aquent', terms, settings.proxyUrl) });
+  if (settings.enabledSources['UX Jobs'] !== false) tasks.push({ name: 'UX Jobs', run: () => fetchUxJobs(settings.proxyUrl) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
