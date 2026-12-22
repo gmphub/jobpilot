@@ -11,15 +11,17 @@ assert.ok(
   adapter.includes('return matches.length === 1 ? matches[0].answer : undefined;'),
   'ambiguous question mappings must not be guessed'
 );
+assert.ok(adapter.includes('return key && key === target;'), 'Ashby free-text answers require exact question matches');
+assert.ok(!adapter.includes('target.includes(key)') && !adapter.includes('key.includes(target)'), 'Ashby never fuzzy-matches a long employer question to an identity answer');
 
 // Resume upload: identify a single resume field and verify the actual selected filename.
 assert.ok(adapter.includes("page.locator('input[type=file]')"), 'inspects file inputs');
 assert.ok(adapter.includes('candidates.length === 1'), 'only one unambiguous resume input is used');
 assert.ok(adapter.includes('setInputFiles'), 'uploads the selected PDF');
 assert.ok(adapter.includes('attached.includes(pdf.fileName)'), 'verifies the selected PDF filename');
-assert.ok(adapter.includes('optionLabel, legend, parent, e.name, e.id'), 'uses associated labels and accessible field metadata');
+assert.ok(adapter.includes('legend, optionLabel, e.name, e.id'), 'uses associated labels and accessible field metadata');
 assert.ok(adapter.includes("meta.type === 'email'"), 'maps email inputs by input type');
-assert.ok(adapter.includes('meta.text || meta.name || meta.id || meta.type'), 'unlabelled semantic inputs retain their type for identity mapping');
+assert.ok(adapter.includes('meta.text.find((candidate: string) => candidate.trim()) || meta.name || meta.id || meta.type'), 'unlabelled semantic inputs retain their type for identity mapping');
 assert.ok(adapter.includes('|^name$|preferred name/.test(qn)'), 'maps a plain Name label');
 assert.ok(adapter.includes('/linkedin/.test(qn)'), 'maps LinkedIn URL labels');
 assert.ok(adapter.includes('Multiple resume upload controls found'), 'reports ambiguous upload controls');

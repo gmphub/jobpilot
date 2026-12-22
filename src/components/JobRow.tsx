@@ -1,10 +1,11 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { Job, NotRelevantReason } from '../types';
-import { daysAgo, truncate } from '../lib/text';
+import { daysAgo, stripHtml, truncate } from '../lib/text';
 import { ScoreRing } from './ScoreRing';
 import { ScopeTag, StatusPill } from './Badges';
 import { NotRelevantMenu } from './NotRelevantMenu';
+import { feedDestination } from '../lib/jobLinks';
 
 export function competencyLevel(title: string): string {
   const value = title.toLowerCase();
@@ -40,8 +41,8 @@ interface Props {
 }
 
 export function JobRow({ job, active, compact, position, onNotRelevant, selectable, selected, onToggleSelect }: Props) {
-  const navigate = useNavigate();
   const age = daysAgo(job.postedAt);
+  const applicationDestination = feedDestination(job);
   return (
     <article className={`job-row ${active ? 'is-active' : ''}`}>
       <div className="job-score">
@@ -59,10 +60,17 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
       </div>
       <div className="job-main">
         <h3 className="job-title">
-          <Link to={`/jobs/${encodeURIComponent(job.id)}`} onClick={(e) => e.stopPropagation()}>
-            {position ? <span className="mono" style={{ marginRight: 8 }}>{String(position).padStart(2, '0')}.</span> : null}
-            {job.title}
-          </Link>
+          {selectable ? (
+            <>
+              {position ? <span className="mono" style={{ marginRight: 8 }}>{String(position).padStart(2, '0')}.</span> : null}
+              {job.title}
+            </>
+          ) : (
+            <Link to={`/jobs/${encodeURIComponent(job.id)}`}>
+              {position ? <span className="mono" style={{ marginRight: 8 }}>{String(position).padStart(2, '0')}.</span> : null}
+              {job.title}
+            </Link>
+          )}
         </h3>
         <div className="job-meta">
           <span className="company">{job.company}</span>
@@ -70,7 +78,7 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
           <span>{job.source}</span>
           {age !== undefined ? <span>Posted {job.postedAt ? new Date(job.postedAt).toLocaleDateString('en-GB') : age === 0 ? 'today' : `${age}d ago`}</span> : null}
         </div>
-        {!compact ? <p className="job-snippet">{truncate(job.description, 220)}</p> : null}
+        {!compact ? <p className="job-snippet">{truncate(stripHtml(job.description), 220)}</p> : null}
         <div className="row wrap mt-8">
           <ScopeTag scope={job.remoteScope} />
           <StatusPill status={job.status} />
@@ -81,14 +89,10 @@ export function JobRow({ job, active, compact, position, onNotRelevant, selectab
       </div>
       <div className="job-side">
         <span className="job-salary">{job.salary || 'Salary not stated'}</span>
-        {job.url ? (
-          <button className="btn btn-sm" onClick={(event) => { event.stopPropagation(); navigate(`/apply/${encodeURIComponent(job.id)}`); }}>
-            Apply
-          </button>
+        {applicationDestination ? (
+          <a className="btn btn-sm" href={applicationDestination} target="_blank" rel="noopener noreferrer"
+            onClick={(event) => event.stopPropagation()}>Apply ↗</a>
         ) : null}
-        <Link className="btn btn-ghost btn-sm" to={`/jobs/${encodeURIComponent(job.id)}`}>
-          Open
-        </Link>
         <span onClick={(event) => event.stopPropagation()}>
           <NotRelevantMenu
             onSelect={(reason) => {

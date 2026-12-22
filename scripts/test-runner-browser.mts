@@ -86,12 +86,29 @@ try {
   await page.evaluate(buildExtrasScript({ answers: { 'Years of Experience': '25', 'Professional Summary': 'Experienced information designer.' } }));
   assert.equal(await page.locator('#years').inputValue(), '25');
   assert.equal(await page.locator('#summary').inputValue(), 'Experienced information designer.');
+  await page.setContent(`<label>Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)<textarea id="colleague"></textarea></label>`);
+  await page.evaluate(buildExtrasScript({ answers: { 'Name': 'Riley Example', 'Full name': 'Riley Example' } }));
+  assert.equal(await page.locator('#colleague').inputValue(), '', 'generic identity answers never populate a colleague/referral question');
+  await page.setContent('<label>Name<input id="exact-name"></label>');
+  await page.evaluate(buildExtrasScript({ answers: { 'Name': 'Verified Candidate' } }));
+  assert.equal(await page.locator('#exact-name').inputValue(), 'Verified Candidate', 'an exact Name field still receives its explicit answer');
   await page.setContent(`<section><label>General Skills *</label><div id="tags"></div><div><input placeholder="Type a skill and press Enter…"><button type="button" onclick="document.querySelector('#tags').textContent += ' '+this.previousElementSibling.value;this.previousElementSibling.value=''">Add</button></div></section>`);
   assert.deepEqual(await fillSkillTags(page, { 'General Skills': 'User-Centred Design|Accessibility' }), ['User-Centred Design', 'Accessibility']);
   assert.deepEqual(await fillSkillTags(page, { 'General Skills': 'User-Centred Design|Accessibility' }), [], 'skills are not duplicated');
   await page.setContent('<input placeholder="First name">');
   await page.evaluate(buildFillScript({ ats: 'generic', fields: { firstName: 'Test' }, showBanner: false }));
   assert.equal(await page.locator('input').inputValue(), 'Test');
+  await page.setContent(`<form>
+    <label>Full name<input name="name"></label>
+    <label>Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)<textarea name="cards[field5]"></textarea></label>
+  </form>`);
+  await page.evaluate(buildFillScript({ ats: 'generic', fields: { name: 'Verified Candidate' }, showBanner: false }));
+  assert.equal(await page.locator('input[name=name]').inputValue(), 'Verified Candidate');
+  assert.equal(await page.locator('textarea[name="cards[field5]"]').inputValue(), '', 'applicant name must not answer a question about a previous colleague');
+  await page.setContent('<label>Full name<input name="name"></label><label>Email<input name="email" type="email"></label>');
+  await page.evaluate(buildFillScript({ ats: 'generic', fields: { name: 'Riley Example', email: 'riley.example@example.com' }, showBanner: false }));
+  assert.equal(await page.locator('input[name=name]').inputValue(), '', 'synthetic names are stripped before autofill');
+  assert.equal(await page.locator('input[name=email]').inputValue(), '', 'example-domain emails are stripped before autofill');
   assert.equal(await page.getByText('JobPilot autofill').count(), 0, 'runner does not cover the application');
   assert.ok(await page.evaluate(() => (window as any).__jobpilotAutofillReport), 'report remains available');
   await page.setContent('<h1>Profile</h1><input placeholder="Name"><button disabled>Next</button>');

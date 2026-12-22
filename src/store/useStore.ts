@@ -49,7 +49,7 @@ const defaultProfile: Profile = {
     'E-Learning Designer',
     'Curriculum Designer'
   ],
-  excludeKeywords: ['Arabic'],
+  excludeKeywords: ['Arabic', 'Sales'],
   timezone: 'Europe/Rome',
   remoteOnly: true,
   experiences: [
@@ -134,7 +134,7 @@ function withCurrentContent(profile: Profile): Profile {
       bullet.includes('Selected projects on Behance') ? PORTFOLIO_BULLET : bullet
     )
   }));
-  return { ...withPortfolioLinks(profile), experiences };
+  return { ...withPortfolioLinks(profile), excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords), experiences };
 }
 
 function withCurrentCv(cv: CVAsset): CVAsset {
@@ -172,7 +172,7 @@ const defaultSettings: Settings = {
     HigherEdJobs: true,
     TES: true,
     Arbeitnow: true,
-    'Remote OK': true,
+    'Remote OK': false,
     'We Work Remotely': true,
     Foundever: false,
     'Remote Leaf': true // now served via sitemap scrape (see sources.ts)
@@ -310,7 +310,7 @@ function humanApprovalMode<T extends { approvalMode?: string }>(item: T): T {
 
 /** Keep the owner's exclusions usable: trim, collapse whitespace and de-duplicate case-insensitively. */
 function mergeExcludeKeywords(value: unknown): string[] {
-  const merged = ['Arabic', ...(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])];
+  const merged = ['Arabic', 'Sales', ...(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])];
   const seen = new Set<string>();
   const result: string[] = [];
   for (const raw of merged) {
@@ -691,21 +691,24 @@ export const useStore = create<Store>()(
         })),
 
       saveCoverLetter: (id, letter, timelineLabel = 'Cover letter drafted', autoDraft = false) =>
-        set((state) => ({
-          jobs: state.jobs.map((job) => {
-            if (job.id !== id) return job;
-            // An auto-draft only ever fills an empty slot; it never overwrites the owner's text.
-            if (autoDraft && !isEmptyCoverLetter(job.coverLetter)) return job;
-            const at = new Date().toISOString();
-            const event = { id: `${Date.now()}-c`, date: at, label: timelineLabel };
-            // A machine draft is bookkeeping, not a user mutation: it stamps autoDraftAt and
-            // never userStateUpdatedAt, so the merge clock cannot let a replayed stale draft
-            // outrank a letter the owner wrote in another browser.
-            return autoDraft
-              ? { ...withAutoDraftAt(job, at), coverLetter: letter, timeline: [...job.timeline, event] }
-              : withUserJobMutation(job, at, { coverLetter: letter, timeline: [...job.timeline, event] });
-          })
-        })),
+        set((state) => {
+          const at = new Date().toISOString();
+          const job = state.jobs.find((item) => item.id === id);
+          if (!job || (autoDraft && !isEmptyCoverLetter(job.coverLetter))) return state;
+          const event = { id: `${Date.now()}-c`, date: at, label: timelineLabel };
+          const updatedJob = autoDraft
+            ? { ...withAutoDraftAt(job, at), coverLetter: letter, timeline: [...job.timeline, event] }
+            : withUserJobMutation(job, at, { coverLetter: letter, timeline: [...job.timeline, event] });
+          const draftId = job.applicationDraftId ?? `application:${job.id}`;
+          const draft = state.applicationDrafts[draftId];
+          const canUpdateDraft = !!draft && (!draft.sendAttempt || draft.sendAttempt.status === 'blocked');
+          return {
+            jobs: state.jobs.map((item) => item.id === id ? updatedJob : item),
+            applicationDrafts: canUpdateDraft
+              ? { ...state.applicationDrafts, [draftId]: { ...draft, coverLetter: letter, updatedAt: at } }
+              : state.applicationDrafts
+          };
+        }),
 
       upsertCv: (cv) => set((state) => ({ cvs: [...state.cvs.filter((item) => item.id !== cv.id), withCurrentCv(cv)] })),
 
@@ -929,7 +932,7 @@ export const useStore = create<Store>()(
         };
       },
       merge: (persisted, current) => {
-        const saved = persisted as Partial<AppState>;
+        const saved = (persisted ?? {}) as Partial<AppState>;
         const savedSettings = { ...(saved.settings ?? {}) } as Record<string, unknown>;
         delete savedSettings.dailyScanEnabled;
         delete savedSettings.dailyScanTime;

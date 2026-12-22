@@ -45,8 +45,8 @@ const result = await build({
       return {id:s.id,jobId:s.jobId,draftId:s.draftId,url:s.url,at:new Date().toISOString(),result:'confirmed',message:'Confirmed by fixture'};
     };
     const job={id:'test',title:'Learning Designer',company:'Fixture Labs',url:'${employer}',status:'saved',timeline:[],description:'Design learner journeys, adult learning, LMS courses and storyboards. Figma. SCORM.',location:'Remote',tags:[],applicationDraftId:'application:test',remoteScope:'worldwide',score:{total:90}};
-    const cv={id:'cv',fileName:'Sample.pdf',label:'Sample.pdf',active:true,defaultForCategories:[],category:'lxd',profile:useStore.getState().profile};
-    const draft={id:'application:test',jobId:'test',cvAssetId:'cv',state:'ready-for-approval',decision:{reasons:[],ruleScore:1},ats:'generic',uploads:[],answers:[{id:'name',label:'Name',value:'Test Person',approved:true},{id:'email',label:'Email',value:'person@fixture.invalid',approved:true}],checks:[{key:'location',required:true,status:'pass'}],blockers:[],warnings:[],evidence:[]};
+    const cv={id:'cv',fileName:'Sample.pdf',label:'Sample.pdf',mimeType:'application/pdf',localDataUrl:'data:application/pdf;base64,JVBERi0xLjQ=',active:true,defaultForCategories:[],category:'lxd',profile:useStore.getState().profile};
+    const draft={id:'application:test',jobId:'test',cvAssetId:'cv',state:'ready-for-approval',decision:{reasons:[],ruleScore:1},ats:'generic',uploads:[],answers:[{id:'name',label:'Name',value:'Test Person',approved:true},{id:'email',label:'Email',value:'person@fixturelabs.org',approved:true}],checks:[{key:'location',required:true,status:'pass'}],blockers:[],warnings:[],evidence:[]};
     if(!useStore.getState().jobs.length)useStore.setState({jobs:[job],cvs:[cv],applicationDrafts:{[draft.id]:draft}});
     window.store=useStore;
     createRoot(document.body).render(h(MemoryRouter,{initialEntries:['/apply/test']},h(Routes,null,

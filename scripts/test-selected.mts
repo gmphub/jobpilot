@@ -78,8 +78,8 @@ const result = await build({
     import {Pipeline} from './src/pages/Pipeline';
     const h=React.createElement;
     const job={id:'test',title:'Learning Designer',company:'Fixture Labs',url:'${url}',status:'saved',timeline:[],description:'',location:'Remote',tags:[],applicationDraftId:'application:test',remoteScope:'worldwide',score:{total:90}};
-    const cv={id:'cv',fileName:'Sample.pdf',label:'Sample.pdf',active:true,defaultForCategories:[],category:'lxd',profile:useStore.getState().profile};
-    const draft={id:'application:test',jobId:'test',cvAssetId:'cv',state:'ready-for-approval',decision:{reasons:[],ruleScore:1},ats:'generic',uploads:[],answers:[{id:'name',label:'Name',value:'Test Person',approved:true},{id:'email',label:'Email',value:'person@fixture.invalid',approved:true}],checks:[{key:'location',required:true,status:'pass'}],blockers:[],warnings:[],evidence:[]};
+    const cv={id:'cv',fileName:'Sample.pdf',label:'Sample.pdf',mimeType:'application/pdf',localDataUrl:'data:application/pdf;base64,JVBERi0xLjQ=',active:true,defaultForCategories:[],category:'lxd',profile:useStore.getState().profile};
+    const draft={id:'application:test',jobId:'test',cvAssetId:'cv',state:'ready-for-approval',decision:{reasons:[],ruleScore:1},ats:'generic',uploads:[],answers:[{id:'name',label:'Name',value:'Test Person',approved:true},{id:'email',label:'Email',value:'person@fixturelabs.org',approved:true}],checks:[{key:'location',required:true,status:'pass'}],blockers:[],warnings:[],evidence:[]};
     if(!useStore.getState().jobs.length)useStore.setState({jobs:[job],cvs:[cv],applicationDrafts:{[draft.id]:draft}});
     window.store=useStore;
     createRoot(document.body).render(h(MemoryRouter,{initialEntries:['/apply/test']},h(Routes,null,
@@ -124,7 +124,7 @@ try {
       d.querySelectorAll('input[type="radio"]').forEach(r=>r.addEventListener('change',()=>{document.getElementById('review').disabled=false}));
       document.getElementById('review').onclick=()=>{
         const picked=[...d.querySelectorAll('input[type="radio"]')].find(r=>r.checked).value;
-        d.innerHTML='Apply to Fixture Labs<p>Review your application</p><p>Test Person</p><p>person@fixture.invalid</p><p>'+picked+'</p><button>Submit application</button>';
+        d.innerHTML='Apply to Fixture Labs<p>Review your application</p><p>Test Person</p><p>person@fixturelabs.org</p><p>'+picked+'</p><button>Submit application</button>';
         d.querySelector('button').onclick=()=>{fetch('/linkedin-resume-send',{method:'POST'}).then(()=>d.innerHTML='Application submitted')};
       };
       </script>`;
@@ -152,8 +152,8 @@ try {
       <script>
       const d=document.querySelector('dialog');
       document.getElementById('next').onclick=()=>{
-        if(d.querySelector('input').value!=='person@fixture.invalid')return;
-        d.innerHTML='Apply to Fixture Labs<p>2/2 pages</p><p>Review your application</p><p>Test Person</p><p>person@fixture.invalid</p><p>Sample.pdf</p><button>Submit application</button>';
+        if(d.querySelector('input').value!=='person@fixturelabs.org')return;
+        d.innerHTML='Apply to Fixture Labs<p>2/2 pages</p><p>Review your application</p><p>Test Person</p><p>person@fixturelabs.org</p><p>Sample.pdf</p><button>Submit application</button>';
         d.querySelector('button').onclick=()=>{fetch('/test-send',{method:'POST'}).then(()=>d.innerHTML='${confirm ? 'Application submitted' : 'Waiting for receipt'}')};
       }
       </script>`
@@ -175,7 +175,7 @@ try {
         <script>
         document.getElementById('continue').onclick=()=>{
           const email=document.querySelector('[name=email]').value;
-          if(email!=='person@fixture.invalid')return;
+          if(email!=='person@fixturelabs.org')return;
           document.getElementById('application').innerHTML=
             '<h2>Personal details</h2>'+
             '<form><label>Full name<input name="name" required></label>'+
@@ -189,7 +189,7 @@ try {
             e.preventDefault();
             const f=e.target;
             if(f.elements.name.value==='Test Person' &&
-               f.elements.email.value==='person@fixture.invalid' &&
+               f.elements.email.value==='person@fixturelabs.org' &&
                f.elements.resume.files.length===1)
               fetch('/multistep-verified',{method:'POST'});
             fetch('/direct-send',{method:'POST'}).then(()=>
@@ -315,9 +315,9 @@ try {
     company: 'Fixture Labs',
     file: 'Sample.pdf',
     name: 'Test Person',
-    email: 'person@fixture.invalid',
+    email: 'person@fixturelabs.org',
     phone: '',
-    location: 'Sennori, Italy', linkedin: 'https://linkedin.com/in/fixture', portfolio: 'https://example.org/portfolio'
+    location: 'Sennori, Italy', linkedin: 'https://linkedin.com/in/fixture', portfolio: 'https://design-studio.org/portfolio'
   };
   const page = await ctx.newPage();
   const run = async (directory: string, humanWait = 4000) => {

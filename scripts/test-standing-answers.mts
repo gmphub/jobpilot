@@ -39,8 +39,8 @@ assert.deepEqual(Object.keys(globalThis).sort(), globalsBefore, 'importing the m
 
 useStore.getState().resetAll();
 const defaultSettings = useStore.getState().settings;
-const profile: Profile = { ...useStore.getState().profile, name: 'Test Owner', email: 'owner@example.test' };
-const cvs: CVAsset[] = [defaultCv];
+const profile: Profile = { ...useStore.getState().profile, name: 'Test Owner', email: 'owner@company.org' };
+const cvs: CVAsset[] = [{ ...defaultCv, id: 'cv:standing-test', label: 'standing-test.pdf', fileName: 'standing-test.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', active: true, category: 'lxd', defaultForCategories: ['lxd'] } as CVAsset];
 // The Apply page prepares drafts with exactly this normalization of the stored settings.
 const standing = standingAnswersOf(defaultSettings);
 
@@ -142,7 +142,7 @@ assert.equal(draftReady(salaryless), false, 'a fresh draft is not ready until th
 const approvalRecord = { ...salaryless, answers: salaryless.answers.map((answer) => ({ ...answer, approved: true })) };
 assert.equal(draftReady(approvalRecord), true, 'draftReady holds once the owner approves the profile answers');
 assert.equal(salaryless.answers.every((answer) => !answer.approved), true, 'nothing is pre-approved on the fresh draft');
-assert.equal(selectionBlock(worldwideJob, salaryless, defaultCv, []), undefined, 'Apply is unblocked with zero prompts and zero prior approvals');
+assert.equal(selectionBlock(worldwideJob, salaryless, cvs[0], []), undefined, 'Apply is unblocked with zero prompts and zero prior approvals');
 
 // --- Hard scope blocks survive the standing answer ----------------------------------
 
@@ -154,7 +154,7 @@ for (const scope of ['country', 'onsite'] as const) {
   assert.deepEqual(advisory.blockers, [], `${scope} location warning does not block the application workflow`);
   assert.equal(advisory.state, 'ready-for-approval', `${scope} role can reach the employer form`);
   assert.equal(draftReady({ ...advisory, answers: advisory.answers.map((answer) => ({ ...answer, approved: true })) }), true, `${scope} role can pass the Apply readiness check after owner approval`);
-  assert.equal(selectionBlock(job({ remoteScope: scope }), advisory, defaultCv, []), undefined, `${scope} location must not prevent the one-click Apply action`);
+  assert.equal(selectionBlock(job({ remoteScope: scope }), advisory, cvs[0], []), undefined, `${scope} location must not prevent the one-click Apply action`);
 }
 
 // A saved 'blocker' location answer blocks even a worldwide posting, and says so.

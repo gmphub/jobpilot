@@ -15,6 +15,8 @@ try {
       <label>First name<input name="firstName"></label>
       <label>Last name<input name="lastName"></label>
       <label>Phone number<input type="tel" name="phone"></label>
+      <label>Portfolio<input type="url" name="portfolio" required></label>
+      <label>Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)<textarea name="referral"></textarea></label>
 
       <fieldset>
         <legend>Are you authorized to work?</legend>
@@ -36,6 +38,8 @@ try {
         <textarea aria-labelledby="why-label why-help"></textarea>
       </div>
 
+      <label>Why are you interested in this role?<textarea name="motivation"></textarea></label>
+
       <div>
         <span id="cv-label">CV</span>
         <span id="cv-help">Upload your CV as a PDF</span>
@@ -56,31 +60,52 @@ try {
     page,
     {
       name: 'Test Person',
-      email: 'test@example.org',
-      phone: '+39 333 000 0000',
+      email: 'person@fixturelabs.org',
+      phone: '+39 333 123 4567',
       location: 'Italy',
       linkedin: 'https://www.linkedin.com/in/test',
-      portfolio: 'https://example.org'
+      portfolio: 'design-studio.org/work · classes.org/free'
     },
     [
       { question: 'Are you authorized to work?', answer: 'No' },
       { question: 'Country of residence', answer: 'Italy' },
-      { question: 'Describe relevant experience', answer: 'I design and evaluate digital learning.' }
+      { question: 'Describe relevant experience', answer: 'I design and evaluate digital learning.' },
+      { question: 'Full name', answer: 'Test Person' }
     ],
     {
       fileName: 'owner-cv.pdf',
       buffer: Buffer.from('%PDF-1.4\\n% JobPilot test fixture')
+    },
+    {
+      summary: 'Learning experience designer focused on digital learning, curriculum and learner-centred content.',
+      skills: ['Instructional design', 'Learning experience design', 'Curriculum development'],
+      tools: ['Articulate Storyline', 'Moodle'],
+      languages: [{ name: 'Italian', level: 'Native' }, { name: 'English', level: 'Professional' }],
+      experiences: [{ role: 'Learning Experience Designer', organisation: 'Independent', period: '2020–2026', bullets: ['Designed digital learning pathways and reusable instructional content.'] }],
+      education: [{ degree: 'Education', institution: 'University', period: '2010–2014' }],
+      certifications: [],
+      portfolio: 'https://portfolio.example.test',
+      linkedin: 'https://www.linkedin.com/in/example',
+      targetRole: 'Learning Experience Designer',
+      company: 'Example Employer',
+      jobDescription: 'Design digital learning.'
     }
   );
+  assert.equal(await page.locator('[name=portfolio]').inputValue(), 'https://design-studio.org/work');
 
-  assert.equal(await page.locator('input[type=email]').inputValue(), 'test@example.org');
+  assert.equal(await page.locator('input[type=email]').inputValue(), 'person@fixturelabs.org');
   assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Test');
   assert.equal(await page.locator('input[name=lastName]').inputValue(), 'Person');
-  assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 000 0000');
+  assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 123 4567');
   assert.equal(await page.locator('input[name=auth][value=No]').isChecked(), true);
   assert.equal(await page.locator('input[name=auth][value=Yes]').isChecked(), false);
   assert.equal(await page.locator('select[name=country]').inputValue(), 'Italy');
-  assert.equal(await page.locator('textarea').inputValue(), 'I design and evaluate digital learning.');
+  assert.equal(await page.locator('textarea[aria-labelledby]').inputValue(), 'I design and evaluate digital learning.');
+  assert.equal(await page.locator('textarea[name=referral]').inputValue(), '', 'full-name answer must not be reused for a colleague question');
+  assert.ok((await page.locator('textarea[name=motivation]').inputValue()).includes('Learning Experience Designer'),
+    'Ashby narrative fields are drafted from the supplied professional context');
+  assert.equal(report.answerEvidence.length, 1, 'contextual narrative answer is recorded as evidence');
+  assert.equal(report.answerEvidence[0].confidence, 'medium');
   assert.deepEqual(
     await page.locator('input[type=file]').evaluate(el =>
       Array.from((el as HTMLInputElement).files ?? [], file => file.name)
@@ -90,6 +115,35 @@ try {
   assert.deepEqual(report.uploads, ['owner-cv.pdf']);
   assert.ok(report.filled.length >= 7, 'identity and approved answers should be filled');
   assert.notEqual(await page.locator('form').getAttribute('data-submitted'), 'true');
+
+  // Ashby may embed the live form in an iframe. The runner must fill the selected frame,
+  // and support ARIA textbox/contenteditable controls without touching the parent page.
+  await page.setContent('<iframe title="Ashby application" srcdoc="<label>Email address<input type=email></label><div role=textbox aria-label=\'Why are you interested in this role?\' contenteditable=true></div>"></iframe>');
+  const ashbyFrame = page.frames().find((frame) => frame !== page.mainFrame());
+  assert.ok(ashbyFrame, 'Ashby iframe fixture exists');
+  const frameReport = await fillAshbyForm(
+    ashbyFrame!,
+    { name: 'Frame Person', email: 'frame@fixturelabs.org' },
+    [],
+    undefined,
+    {
+      summary: 'Learning experience designer focused on digital learning and curriculum.',
+      skills: ['Instructional design', 'Curriculum development'],
+      tools: ['Moodle'],
+      languages: [{ name: 'Italian', level: 'Native' }],
+      experiences: [{ role: 'Learning Designer', organisation: 'Independent', period: '2020–2026', bullets: ['Designed digital learning pathways.'] }],
+      education: [],
+      certifications: [],
+      portfolio: '',
+      linkedin: '',
+      targetRole: 'Learning Experience Designer',
+      company: 'Example Employer',
+      jobDescription: 'Design learning.'
+    }
+  );
+  assert.equal(await ashbyFrame!.locator('input[type=email]').inputValue(), 'frame@fixturelabs.org');
+  assert.ok((await ashbyFrame!.locator('[role=textbox]').textContent()).includes('Learning Experience Designer'));
+  assert.equal(frameReport.answerEvidence.length, 1);
 
   // A second fixture proves existing user-entered values and attachments are never overwritten.
   await page.setContent(`

@@ -19,23 +19,21 @@ export function CoverLetter() {
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
   const saveCoverLetter = useStore((state) => state.saveCoverLetter);
+  const applicationDrafts = useStore((state) => state.applicationDrafts);
 
   const jobId = params.get('job') ?? jobs[0]?.id ?? '';
   const job = jobs.find((item) => item.id === jobId);
+  const draft = job ? applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+  const savedLetter = draft?.coverLetter ?? job?.coverLetter ?? '';
   const [tone, setTone] = useState<Tone>(job?.coverLetterTone ?? 'direct');
-  const [letter, setLetter] = useState(job?.coverLetter ?? '');
-  const [generated, setGenerated] = useState(Boolean(job?.coverLetter));
+  const [letter, setLetter] = useState(savedLetter);
+  const [generated, setGenerated] = useState(Boolean(savedLetter));
 
   useEffect(() => {
-    if (job?.coverLetter) {
-      setLetter(job.coverLetter);
-      setTone(job.coverLetterTone ?? 'direct');
-      setGenerated(true);
-    } else {
-      setLetter('');
-      setGenerated(false);
-    }
-  }, [jobId, job?.coverLetter, job?.coverLetterTone]);
+    setLetter(savedLetter);
+    setTone(job?.coverLetterTone ?? 'direct');
+    setGenerated(Boolean(savedLetter));
+  }, [jobId, savedLetter, job?.coverLetterTone]);
 
   const analysis = useMemo(() => {
     if (!job) return undefined;

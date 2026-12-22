@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
@@ -10,9 +10,11 @@ import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
-import { eligibilityExplanation, isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob, italyRemoteEligibility } from '../lib/scoring';
-import { truncate } from '../lib/text';
+import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
+import { feedDestination } from '../lib/jobLinks';
+import { stripHtml } from '../lib/text';
 import { useScan } from '../hooks/useScan';
+import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import type { Job, NotRelevantReason, RemoteScope } from '../types';
 
 type ScopeFilter = 'all' | RemoteScope;
@@ -37,9 +39,13 @@ export function Feed() {
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const settings = useStore((state) => state.settings);
   const { run, busy } = useScan();
+  const workspaceGate = useWorkspaceHydration(false);
+  const workspaceReady = workspaceGate.state !== 'loading';
 
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [scope, setScope] = useState<ScopeFilter>('all');
+  // Keep the owner's relevance threshold: the feed should contain only roles
+  // that meet the profile and score preferences.
   const [minScore, setMinScore] = useState(settings.minScore);
   const [source, setSource] = useState(params.get('source') ?? 'all');
   const [sort, setSort] = useState<'score' | 'date'>('score');
@@ -55,6 +61,10 @@ export function Feed() {
   const [importOpen, setImportOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  // A signed-in workspace can hydrate after this page mounts. Reconcile the
+  // local filter control with the owner's restored relevance preference.
+  useEffect(() => setMinScore(settings.minScore), [settings.minScore]);
 
   // Keep the clicked job in view instead of jumping to the top of the page.
   useEffect(() => {
@@ -87,20 +97,14 @@ export function Feed() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = jobs.filter((job) => {
-      if (job.active === false) return false;
-      if (!isItalyEligibleRemote(job)) {
-        const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
-        if (!showLimited || !countryLimited) return false;
-      }
-      if (isExcludedByProfile(job, profile)) return false;
-      if (isExcludedByFeedback(job, irrelevantFeedback)) return false;
-      if (isPipelineJob(job)) return false;
-      if (!showClosed && (job.status === 'dismissed' || job.status === 'rejected')) return false;
+    const list = availableJobs(jobs, profile, irrelevantFeedback, {
+      includeClosed: showClosed,
+      includeCountryLimited: showLimited,
+      includeUnknownRemote: settings.includeUnknownRemote,
+      minScore
+    }).filter((job) => {
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
-      if (!settings.includeUnknownRemote && job.remoteScope === 'unknown') return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
-      if ((job.score?.total ?? 0) < minScore) return false;
       if (source !== 'all' && job.source !== source) return false;
       if (seniority.length && !seniority.includes(seniorityCategory(job.title))) return false;
       return true;
@@ -232,7 +236,7 @@ export function Feed() {
       <div className="feed-layout">
         <div>
           <div className="mono mb-16">
-            {filtered.length} active role{filtered.length === 1 ? '' : 's'}
+            {workspaceReady ? `${filtered.length} matching role${filtered.length === 1 ? "" : "s"} (minimum relevance ${minScore}%)` : 'Restoring your synced workspace…'}
           </div>
           <div className="row wrap mb-16" style={{ alignItems: 'center', gap: 8 }}>
             <label className="row small">
@@ -246,7 +250,9 @@ export function Feed() {
               </>
             ) : null}
           </div>
-          {filtered.length ? (
+          {!workspaceReady ? (
+            <EmptyState title="Restoring workspace" text={workspaceGate.detail} />
+          ) : filtered.length ? (
             <div className="job-list">
               {filtered.map((job, index) => {
                 const eligibility = italyRemoteEligibility(job);
@@ -290,12 +296,11 @@ export function Feed() {
           )}
         </div>
 
-        <aside className="feed-aside">
+        <aside className="feed-aside" key={active?.id}>
           {active ? (
             <Preview
               job={active}
               onNotRelevant={(reason: NotRelevantReason) => handleNotRelevant(active.id, reason)}
-              onApply={() => navigate(`/apply/${encodeURIComponent(active.id)}`)}
             />
           ) : null}
         </aside>
@@ -307,16 +312,18 @@ export function Feed() {
         onSave={(job) => {
           upsertJobs([job]);
           setImportOpen(false);
-          toast('Job imported and scored');
-          navigate(`/jobs/${encodeURIComponent(job.id)}`);
+          setActiveId(job.id);
+          setSelected(new Set());
+          toast('Job imported and selected in the feed');
         }}
       />
     </div>
   );
 }
 
-function Preview({ job, onNotRelevant, onApply }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void; onApply: () => void }) {
+function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void }) {
   const eligibility = italyRemoteEligibility(job);
+  const employerUrl = feedDestination(job);
   return (
     <div className="card card-pad">
       <div className="row-between mb-16">
@@ -327,39 +334,47 @@ function Preview({ job, onNotRelevant, onApply }: { job: Job; onNotRelevant: (re
         {job.title}
       </h2>
       <div className="detail-company mt-8">{job.company}</div>
+      <div className="row wrap mt-24">
+        {employerUrl ? (
+          <a className="btn btn-primary" href={employerUrl} target="_blank" rel="noopener noreferrer">
+            Apply ↗
+          </a>
+        ) : null}
+        <NotRelevantMenu onSelect={onNotRelevant} />
+      </div>
       <div className="row wrap mt-16">
         <ScopeTag scope={job.remoteScope} />
         <StatusPill status={job.status} />
         <span className="mono">Level: {competencyLevel(job.title)}</span>
         <span className="mono">Location: {job.location}</span>
-        {job.salary ? <span className="job-salary">{job.salary}</span> : null}
-        {!job.salary ? <span className="job-salary">Salary not stated</span> : null}
+        {job.salary ? <span className="job-salary">{job.salary}</span> : <span className="job-salary">Salary not stated</span>}
+        {job.employmentType ? <span className="mono">{job.employmentType}</span> : null}
+        {job.postedAt ? <span className="mono">Posted {new Date(job.postedAt).toLocaleDateString('en-GB')}</span> : null}
       </div>
-      <p className="job-snippet mt-16" style={{ WebkitLineClamp: 6, display: '-webkit-box' }}>
-        {truncate(job.description, 520)}
-      </p>
+      <p className="hint mt-8">Remote evidence: {job.remoteEvidence || 'Not stated by source.'}</p>
       {eligibility.eligible ? null : (
         <p className="small muted mt-8">Not remote-eligible: {eligibilityExplanation(eligibility.reason)}</p>
       )}
+      {job.tags.length ? (
+        <div className="row wrap mt-8" aria-label="Job tags">
+          {job.tags.slice(0, 12).map((tag) => <span className="tag" key={tag}>{tag}</span>)}
+        </div>
+      ) : null}
       <div className="stack-sm mt-16">
-        {job.score?.components.slice(0, 3).map((component) => (
+        {job.score?.components?.slice(0, 4).map((component) => (
           <div key={component.key} className="row-between small">
             <span className="muted">{component.label}</span>
             <span className="mono">{component.points} pts</span>
           </div>
         ))}
       </div>
-      <div className="row mt-24">
-        {job.url ? (
-          <button className="btn" onClick={onApply}>
-            Apply
-          </button>
-        ) : null}
-        <Link className="btn" to={`/jobs/${encodeURIComponent(job.id)}`}>
-          Open workspace
-        </Link>
-        <NotRelevantMenu onSelect={onNotRelevant} />
+      <div className="mt-16">
+        <div className="mono mb-8">FULL JOB DESCRIPTION</div>
+        <div className="small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, maxHeight: 440, overflowY: 'auto' }}>
+          {stripHtml(job.description) || 'The source did not provide a job description.'}
+        </div>
       </div>
+      <p className="hint mt-8">The employer page opens in a new tab. Use the JobPilot Edge extension there to fill the application. You review and submit it.</p>
     </div>
   );
 }

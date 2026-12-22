@@ -5,18 +5,18 @@ import { truncate } from './text';
 
 const OPENERS: Record<Tone, (job: Job, focus: string) => string> = {
   direct: (job, focus) =>
-    `Your ${job.title} posting asks for someone who can ${focus}. That is the work I have been doing for two decades — and the reason I am writing.`,
+    `Your ${job.title} posting asks for someone who can ${focus}. It aligns with the work I want to contribute to your team.`,
   warm: (job, focus) =>
     `The first thing that stood out in your ${job.title} posting was the emphasis on ${focus}. It describes the part of learning design I care most about: the moment a concept finally clicks for someone.`,
   formal: (job, focus) =>
-    `I am submitting my application for the ${job.title} position at ${job.company}. Your description of the role centres on ${focus}, an area in which I have built sustained, hands-on expertise.`
+    `I am applying for the ${job.title} position at ${job.company}. The role's focus on ${focus} is closely aligned with my stated professional interests.`
 };
 
 const CLOSERS: Record<Tone, (job: Job) => string> = {
   direct: (job) =>
-    `I would welcome a conversation about how I can help ${job.company} ship learning that people actually finish. Thank you for considering my application.`,
+    `I would welcome a conversation about how my experience could contribute to ${job.company}. Thank you for considering my application.`,
   warm: (job) =>
-    `I would love to talk about the learners behind this role and how ${job.company} wants to serve them. Thank you for reading — I would be glad to share work samples.`,
+    `I would welcome the opportunity to discuss the learners this role serves and how my experience may be relevant. Thank you for reading.`,
   formal: (job) =>
     `I would welcome the opportunity to discuss how my background aligns with ${job.company}'s objectives. Thank you for your time and consideration.`
 };
@@ -32,7 +32,7 @@ function focusPhrase(job: Job): string {
 function experienceEvidence(profile: Profile, job: Job): string {
   const tailor = tailorCV(job, profile);
   if (!tailor.bullets.length) {
-    return `In my current practice I design the full learner journey — discovery, onboarding, content delivery and retention — and refine it through direct learner feedback.`;
+    return profile.summary.trim() ? truncate(profile.summary.trim(), 420) : 'My CV provides the detail of my professional background and relevant experience.';
   }
 
   const byExperience = new Map<string, typeof tailor.bullets>();
@@ -52,7 +52,7 @@ function experienceEvidence(profile: Profile, job: Job): string {
   const experience = profile.experiences.find((item) => item.id === chosen?.experienceId) ?? profile.experiences[0];
   const top = chosen?.bullets.slice(0, 2) ?? [];
 
-  if (!experience || !top.length) return `In my current practice I design the full learner journey end to end.`;
+  if (!experience || !top.length) return profile.summary.trim() ? truncate(profile.summary.trim(), 420) : 'My CV provides the detail of my professional background and relevant experience.';
 
   const clean = (value: string) => {
     const trimmed = truncate(value.replace(/\.$/, ''), 190).replace(/…$/, '').trim();
@@ -69,7 +69,7 @@ function experienceEvidence(profile: Profile, job: Job): string {
 
   const first = clean(top[0].text);
   const second = top[1] ? ` I also ${clean(top[1].text)}` : '';
-  return `${place}, I ${first}${second} That work reduced preparation time, kept the experience consistent across formats, and gave me first-hand evidence of where learners get stuck.`;
+  return `${place}, I ${first}${second} This experience is relevant to the responsibilities described in your posting.`;
 }
 
 export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'direct'): string {
@@ -86,24 +86,29 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
 
   const gapLine = missing.length
     ? `Where your posting mentions ${missing.join(' and ')}, I bring adjacent practice and a concrete plan to close the gap quickly; I would rather name it than overstate it.`
-    : `What I bring beyond the checklist is range: classroom teaching, information architecture, visual design and business ownership, so I can hold both the learner's view and the organisation's constraints.`;
+    : `I would welcome the opportunity to discuss how my documented experience aligns with the requirements of this position.`;
 
-  const processLine = `My process is deliberately plain: start with the learner and the performance gap, storyboard before building, keep the content system reusable, then test with real learners and revise. I am equally comfortable working in Figma, Adobe XD or a document, and I use AI-assisted workflows for drafting and research while keeping the judgement human.`;
+  const tools = (profile.tools ?? []).slice(0, 4);
+  const languages = (profile.languages ?? []).map((item) => item.name).filter(Boolean);
+  const processLine = [
+    'My approach is grounded in the experience and methods described in my CV.',
+    tools.length ? `My relevant tools include ${tools.join(', ')}.` : '',
+    languages.length ? `I work in ${languages.join(', ')}.` : ''
+  ].filter(Boolean).join(' ');
 
-  const remoteLine =
-    job.remoteScope === 'worldwide'
-      ? `I am based in ${profile.location || 'Europe'}, and set up for fully remote work across time zones; I write and teach in Italian, Portuguese and English.`
-      : `I am based in ${profile.location || 'Europe'} and experienced in remote, multilingual collaboration; I would be glad to confirm time-zone and location details early.`;
+  const remoteLine = profile.location.trim()
+    ? `I am based in ${profile.location}. I would be glad to confirm the location and time-zone requirements for this role.`
+    : '';
 
   const paragraphs = [
     OPENERS[tone](job, focusPhrase(job)),
     experienceEvidence(profile, job),
-    `My strengths line up with the core of this role: ${strengthText.toLowerCase()}. I have redesigned onboarding, built reusable lesson and template systems, and made complex information easier to act on. ${gapLine}`,
+    `The strongest overlap between my profile and this role is ${strengthText.toLowerCase()}. ${gapLine}`,
     processLine,
     `${remoteLine} ${CLOSERS[tone](job)}`
   ];
 
-  return `Dear Madam or Sir,\n\n${paragraphs.join('\n\n')}\n\nGreetings,\n${profile.name}`;
+  return `Dear Hiring Team,\n\n${paragraphs.join('\n\n')}\n\nKind regards,\n${profile.name}`;
 }
 
 export function wordCount(text: string): number {

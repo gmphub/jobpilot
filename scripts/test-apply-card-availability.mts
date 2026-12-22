@@ -50,11 +50,11 @@ const result = await build({
       description:'Design learner journeys and LMS courses.',location:'Remote',tags:[],
       applicationDraftId:'application:'+jobId,remoteScope:'worldwide',score:{total:90},
       notes:'',research:'',contacts:[],fetchedAt:'2026-12-21T00:00:00.000Z'};
-    const answers=[{id:'name',label:'Name',value:'Test Person',approved:true},{id:'email',label:'Email',value:'person@fixture.invalid',approved:true}];
+    const answers=[{id:'name',label:'Name',value:'Test Person',approved:true},{id:'email',label:'Email',value:'person@fixturelabs.org',approved:true}];
     const draft={id:'application:'+jobId,jobId,cvAssetId:'cv',state:'approved',decision:{reasons:[],ruleScore:1},
       ats:'generic',uploads:[],answers,checks:[],blockers:[],warnings:[],evidence:[],selectedReason:'Fixture selection.',
       createdAt:'2026-12-21T00:00:00.000Z',updatedAt:'2026-12-21T00:00:00.000Z'};
-    const cv={id:'cv',fileName:'Sample.pdf',label:'Sample.pdf',active:true,defaultForCategories:[],category:'lxd',profile:useStore.getState().profile};
+    const cv={id:'cv',fileName:'Sample.pdf',label:'Sample.pdf',mimeType:'application/pdf',localDataUrl:'data:application/pdf;base64,JVBERi0xLjQ=',active:true,defaultForCategories:[],category:'lxd',profile:useStore.getState().profile};
     const pendingAttempt={id:'attempt-1',url:job.url,status:'pending',message:'${PROMISE} - you review and click Submit yourself.'};
     if(scenario==='blocked'){
       // The confirmed workspace state: no active CV, and an attempt still pending whose stored

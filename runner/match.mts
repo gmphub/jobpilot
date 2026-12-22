@@ -40,6 +40,9 @@ export function scoreAnswerLabel(label: string, matcher: AnswerMatcher): number 
   const normalized = (label || '').toLowerCase().replace(/\s+/g, ' ').trim();
   if (!normalized || !matcher.key) return 0;
   if (normalized === matcher.key) return 10;
+  // Generic identity labels are only safe on an exact field label; a long employer question
+  // mentioning someone's "name" must never receive the applicant's own name as its answer.
+  if (/^(?:name|email|phone|location|linkedin|portfolio)$/.test(matcher.key)) return 0;
   if (!matcher.tokens.length) return 0;
   const labelTokens = tokens(label);
   // Whole tokens only: "gender" must not match "transgender".

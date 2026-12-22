@@ -59,7 +59,7 @@ try {
     file: 'Gian_Mario_Pintus_LearningExperience_Fixture_Labs.pdf',
     fileSha256,
     name: 'Test Person',
-    email: 'person@fixture.invalid',
+    email: 'person@fixturelabs.org',
     phone: '',
     location: 'Sennori, Italy'
   });

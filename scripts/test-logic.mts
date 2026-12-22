@@ -10,13 +10,13 @@ const store = new Map<string, string>();
 };
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
-const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback } = await import('../src/lib/scoring.ts');
+const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle, filterRelevant } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
 const { defaultCv } = await import('../src/store/useStore.ts');
-const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, markSubmissionSent, markSubmissionOutcome, retryAllowed, detectSubmissionConfirmation, prepareApplicationDraft, draftReady, validateApplicationConfig, reconcileApplicationAssets } = await import('../src/lib/applicationAssistant.ts');
+const { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES, findDuplicateApplication, markUploadUploaded, markSubmissionSent, markSubmissionOutcome, retryAllowed, detectSubmissionConfirmation, prepareApplicationDraft, draftReady, validateApplicationConfig, reconcileApplicationAssets, isUploadablePdfAsset } = await import('../src/lib/applicationAssistant.ts');
 
 assert.equal(STARTER_JOBS.length, 8, 'starter fixtures should cover the complete logic sample set');
 for (const title of [
@@ -90,10 +90,7 @@ for (const item of ELIGIBILITY_CASES) {
 for (const job of STARTER_JOBS) {
   assert.equal(isItalyEligibleRemote(job), italyRemoteEligibility(job).eligible, `${job.id}: wrapper and explainable decision must agree`);
 }
-// A LinkedIn alert arrives with unknown scope and no posting text, but the scope
-// detector's evidence sentence still carries the word "remote", so the app rule
-// admits it — the reason names that signal instead of pretending there was proof.
-// scripts/test-notify.mts guards the stricter server-side digest parity.
+// An unknown-scope alert needs positive evidence from the posting.
 const alertScope = {
   remoteScope: 'unknown' as const,
   location: 'Austin, TX',
@@ -101,8 +98,8 @@ const alertScope = {
   remoteEvidence: 'No explicit remote statement found.'
 };
 const alertVerdict = italyRemoteEligibility(alertScope);
-assert.equal(alertVerdict.eligible, true, 'an unknown-scope alert keeps its current (admitted) verdict');
-assert.equal(alertVerdict.reason, 'ok: remote signal', 'an admitted alert must name the signal that admitted it');
+assert.equal(alertVerdict.eligible, false, 'a negative detector message cannot qualify a vacancy');
+assert.equal(alertVerdict.reason, 'no remote evidence', 'an empty alert should explain why it was excluded');
 console.log('Eligibility reason checks passed: every reason branch keeps its verdict and now explains it.');
 assert.equal(
   jobChangedAt({ fetchedAt: '2026-12-08T07:00:00.000Z', timeline: [{ id: 'applied', date: '2026-12-08T07:05:00.000Z', label: 'Application sent' }] }),
@@ -128,8 +125,8 @@ console.log('\n--- SAMPLE LETTER ---\n' + generateCoverLetter(STARTER_JOBS[0], d
 const worldwideDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv]);
 if (worldwideDraft.decision.fallback || worldwideDraft.decision.matchedRuleId !== 'learning-experience-design') throw new Error('Rule evaluator did not select the expected LXD rule');
 if (!worldwideDraft.evidence.length || worldwideDraft.evidence.every((item) => item.kind !== 'decision')) throw new Error('Application draft has no decision evidence');
-if (!worldwideDraft.evidence.some((item) => item.kind === 'upload')) throw new Error('Draft must record an upload-ready evidence entry for the selected CV');
-if (!worldwideDraft.uploads.every((upload) => upload.status === 'ready' && upload.assetId)) throw new Error('Upload entries must carry asset ids and ready status');
+if (worldwideDraft.evidence.some((item) => item.kind === 'upload') || worldwideDraft.uploads.length) throw new Error('The built-in profile-editor placeholder must never create upload evidence or an upload');
+if (!worldwideDraft.blockers.some((item) => /CV|résumé|resume/i.test(item))) throw new Error('A draft without a real PDF must have an explicit CV blocker');
 if (draftReady(worldwideDraft)) throw new Error('Draft should not be ready before answer approval and required checks');
 const previousApplication = {
   ...STARTER_JOBS[0],
@@ -139,9 +136,11 @@ const previousApplication = {
   timeline: [{ id: 'previous-application', date: '2026-12-07T07:00:00.000Z', label: 'Application sent' }]
 };
 if (findDuplicateApplication(STARTER_JOBS[0], [previousApplication])?.id !== previousApplication.id) throw new Error('Canonical URL duplicate was not detected');
-const uploadId = worldwideDraft.uploads[0]?.id;
-if (!uploadId) throw new Error('Expected an upload entry for the selected CV');
-const confirmedDraft = markUploadUploaded(worldwideDraft, uploadId);
+const uploadTestCv = { ...defaultCv, id: 'cv:upload-test', label: 'upload-test.pdf', fileName: 'upload-test.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', isMaster: true, category: 'lxd' as const, defaultForCategories: ['lxd' as const] };
+const uploadTestDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [uploadTestCv]);
+const uploadId = uploadTestDraft.uploads[0]?.id;
+if (!uploadId) throw new Error('Expected an upload entry for a real PDF CV');
+const confirmedDraft = markUploadUploaded(uploadTestDraft, uploadId);
 if (confirmedDraft.uploads[0]?.status !== 'uploaded') throw new Error('Upload was not marked uploaded');
 if (!confirmedDraft.evidence.some((item) => item.id.startsWith('upload:uploaded:'))) throw new Error('Upload confirmation evidence missing');
 const sentDraft = markSubmissionSent(confirmedDraft);
@@ -173,13 +172,20 @@ if (restrictedDraft.blockers.some((item) => item === restrictedLocation.detail))
 // The shipped rules point at the built-in placeholder id. With a library of uploaded
 // CVs that id must resolve to the real master CV, otherwise every draft is invalid.
 const uploadedCvs = [
-  { ...defaultCv, id: 'cv:lxd', label: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', fileName: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', mimeType: 'application/pdf', isMaster: true, category: 'lxd' as const, defaultForCategories: ['lxd' as const] },
-  { ...defaultCv, id: 'cv:id', label: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', fileName: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', mimeType: 'application/pdf', isMaster: false, category: 'instructional-design' as const, defaultForCategories: ['instructional-design' as const] }
+  { ...defaultCv, id: 'cv:lxd', label: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', fileName: 'Gian_Mario_Pintus_LearningExperience_EN.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', isMaster: true, category: 'lxd' as const, defaultForCategories: ['lxd' as const] },
+  { ...defaultCv, id: 'cv:id', label: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', fileName: 'Gian_Mario_Pintus_InstructionalDesign_EN.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=', isMaster: false, category: 'instructional-design' as const, defaultForCategories: ['instructional-design' as const] }
 ];
+assert.equal(isUploadablePdfAsset(defaultCv), false, 'the built-in profile-editor placeholder is not a real CV');
+assert.equal(isUploadablePdfAsset({ ...defaultCv, id: 'cv:fake', fileName: 'profile-editor', mimeType: 'text/plain' }), false, 'text-only profile metadata cannot be uploaded as a CV');
+assert.equal(isUploadablePdfAsset({ ...defaultCv, id: 'cv:pdf', fileName: 'verified.pdf', mimeType: 'application/pdf', localDataUrl: 'data:application/pdf;base64,JVBERi0xLjQ=' }), true, 'a real local PDF is uploadable');
+const placeholderOnlyDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, [defaultCv], DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG);
+if (placeholderOnlyDraft.uploads.length) throw new Error('The built-in profile placeholder must never be treated as an uploadable CV');
+if (!placeholderOnlyDraft.blockers.some((item) => /CV|résumé|resume/i.test(item))) throw new Error('A missing real CV must be an explicit blocker');
 const uploadedDraft = prepareApplicationDraft(STARTER_JOBS[0], defaultProfile, uploadedCvs, DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG);
 if (uploadedDraft.blockers.some((item) => item.includes('configuration'))) throw new Error('Uploaded CVs must satisfy the placeholder CV reference');
 if (uploadedDraft.warnings.some((item) => item.includes('unavailable'))) throw new Error('Uploaded CVs must not report unavailable assets');
 if (uploadedDraft.uploads.length !== 1 || uploadedDraft.uploads[0].assetId !== 'cv:lxd') throw new Error('Draft must attach the master uploaded CV');
+if (!uploadedDraft.evidence.some((item) => item.kind === 'upload')) throw new Error('A real uploaded PDF must produce upload-ready evidence');
 if (uploadedDraft.uploads[0].mimeType !== 'application/pdf') throw new Error('Attached CV must keep its PDF mime type');
 const instructionalJob = { ...STARTER_JOBS[0], title: 'Instructional Designer', description: 'ADDIE, Articulate Storyline, SCORM and LMS curriculum design for adult learners.' };
 const instructionalDraft = prepareApplicationDraft(instructionalJob, defaultProfile, uploadedCvs, DEFAULT_APPLICATION_RULES, undefined, DEFAULT_APPLICATION_ASSET_CONFIG);
@@ -249,6 +255,79 @@ const fixtureJob = (over: Record<string, unknown>): FixtureJob => ({
   ...over
 } as FixtureJob);
 
+// Dashboard, Feed and navigation must count only roles matching the owner's
+// preferences: relevant title family, exclusions, location and the 40% score floor.
+const availableFixtureJobs = Array.from({ length: 51 }, (_, index) => fixtureJob({
+  id: `fixture:available-${index}`,
+  title: index === 4 ? 'Sales Executive' : 'Instructional Designer',
+  remoteScope: 'worldwide' as const,
+  remoteEvidence: 'Worldwide remote',
+  score: { total: index < 4 || index === 4 ? 60 : 20 }
+}));
+assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).length, 4,
+  'only four roles meet the owner profile and 40% relevance threshold');
+const highScoringOffTarget = [
+  fixtureJob({ id: 'fixture:ai-training', title: 'AI Training Specialist', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 95 } }),
+  fixtureJob({ id: 'fixture:revenue-enablement', title: 'Director, Revenue Enablement', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 95 } })
+];
+assert.equal(availableJobs(highScoringOffTarget, defaultProfile, [], { minScore: 40 }).length, 0,
+  'high keyword scores cannot admit AI training or revenue-enablement roles outside target titles');
+assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).some((job) => /\bsales?\b/i.test(job.title)), false,
+  'sales vacancies are excluded even when their score is high');
+assert.ok(defaultProfile.excludeKeywords.some((keyword) => keyword.toLowerCase() === 'sales'),
+  'Sales is visible in the default profile exclusions');
+assert.equal(isExcludedByProfile(fixtureJob({
+  title: 'Instructional Designer',
+  description: 'Partner with the sales department to design learning.'
+}), defaultProfile), false,
+  'a learning-design role is not excluded just because its description mentions sales');
+assert.equal(availableFixtureJobs.length, 51,
+  'the broader scanned dataset remains intact; filtering does not delete jobs');
+assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as { minScore: number }).minScore, 40,
+  'local persisted workspaces preserve the owner relevance threshold');
+
+const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
+const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
+const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
+const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
+const feedCssSource = await readFile('src/styles/global.css', 'utf8');
+const textUtilsSource = await readFile('src/lib/text.ts', 'utf8');
+const applicationAssistantSource = await readFile('src/pages/ApplicationAssistant.tsx', 'utf8');
+const coverLetterSource = await readFile('src/pages/CoverLetter.tsx', 'utf8');
+const storeSource = await readFile('src/store/useStore.ts', 'utf8');
+assert.ok(feedSource.includes('stripHtml(job.description)') && jobRowSource.includes('truncate(stripHtml(job.description)'),
+  'Feed preview and row snippets render HTML descriptions as clean readable text');
+assert.ok(feedCssSource.includes('grid-template-columns: minmax(0, 1fr) minmax(320px, 0.85fr)') &&
+  feedCssSource.includes('display: block;') && !feedCssSource.includes('display: none;\n  }\n\n  .star-grid'),
+  'Right-hand review pane remains visible at desktop and compact desktop widths');
+assert.ok(feedSource.includes('FULL JOB DESCRIPTION') && feedSource.includes('Apply ↗') && feedSource.includes('href={employerUrl}'),
+  'Feed right pane shows the full description and opens the employer application directly');
+assert.ok(feedSource.includes('<NotRelevantMenu onSelect={onNotRelevant} />'),
+  'Feed right pane can dismiss a role without opening another page');
+assert.ok(!feedSource.includes('onApply={() => navigate(\x60/apply/'),
+  'Feed Apply no longer routes through the extra JobPilot application page');
+assert.ok(jobRowSource.includes('selectable ? (') && jobRowSource.includes('Apply ↗'),
+  'Feed row selection stays in the reading pane and its Apply action opens the source link');
+assert.ok(!jobRowSource.includes('>Details</Link>') && !feedSource.includes('Open workspace'),
+  'Feed selection and review do not force navigation to an extra job-details page');
+assert.ok(applicationAssistantSource.includes('Edit full letter in Cover Letter Studio'),
+  'Application page links to the editable cover-letter studio');
+assert.ok(coverLetterSource.includes('draft?.coverLetter ?? job?.coverLetter'),
+  'Cover Letter Studio edits the same saved application draft letter');
+assert.ok(storeSource.includes('applicationDrafts: canUpdateDraft'),
+  'Saving a cover letter updates the unsent application draft');
+assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
+  'Dashboard uses the canonical available-role selector');
+assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
+  'Feed uses the same canonical available-role selector');
+assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
+  'navigation badge uses the canonical available-role selector');
+assert.ok(dashboardSource.includes('useWorkspaceHydration(false)') && dashboardSource.includes('workspaceReady ? open.length :'),
+  'Dashboard waits for the signed-in workspace before displaying role counts');
+assert.ok(feedSource.includes('useWorkspaceHydration(false)') && feedSource.includes('Restoring your synced workspace'),
+  'Feed waits for the signed-in workspace before displaying role counts');
+assert.ok(feedSource.includes('useState(settings.minScore)'),
+  'Feed uses the owner preference after legacy default migration');
 const robustness: string[] = [];
 const check = (name: string, assertion: () => void) => {
   try {

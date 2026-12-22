@@ -25,7 +25,7 @@ const baseSelection = {
   company: 'Fixture Labs',
   file: 'Gian_Mario_Pintus_LearningExperience_Fixture_Labs.pdf',
   name: 'Test Person',
-  email: 'person@fixture.invalid',
+  email: 'person@fixturelabs.org',
   phone: '',
   location: 'Sennori, Italy'
 } as Selection;

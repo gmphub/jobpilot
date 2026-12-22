@@ -1,4 +1,7 @@
-import type { Page, Locator } from 'playwright';
+import type { Page, Frame, Locator } from 'playwright';
+import { portfolioForForm, identityValueOrEmpty } from '../src/lib/identity';
+import { contextualProfessionalAnswer } from './explicitAnswers.mts';
+import type { ProfessionalContext } from '../src/lib/selectedSubmission';
 
 export interface AshbyAnswer {
   question: string;
@@ -10,6 +13,7 @@ export interface AshbyFillResult {
   unanswered: string[];
   uploads: string[];
   warnings: string[];
+  answerEvidence: { question: string; answer: string; source: string; confidence: 'high' | 'medium' }[];
 }
 
 const norm = (value: string) => value.toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -18,21 +22,31 @@ function explicitAnswer(label: string, answers: AshbyAnswer[]): string | undefin
   const target = norm(label);
   const matches = answers.filter((item) => {
     const key = norm(item.question);
-    return key && (key === target || target.includes(key) || key.includes(target));
+    return key && key === target;
   });
   return matches.length === 1 ? matches[0].answer : undefined;
 }
 
 /** Fills Ashby text/select/radio/checkbox controls only from explicit approved answers or identity data. */
 export async function fillAshbyForm(
-  page: Page,
+  page: Page | Frame,
   identity: { name: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
   answers: AshbyAnswer[] = [],
-  pdf?: { fileName: string; buffer: Buffer; approved?: boolean }
+  pdf?: { fileName: string; buffer: Buffer; approved?: boolean },
+  professionalContext?: ProfessionalContext
 ): Promise<AshbyFillResult> {
-  const result: AshbyFillResult = { filled: [], unanswered: [], uploads: [], warnings: [] };
+  const result: AshbyFillResult = { filled: [], unanswered: [], uploads: [], warnings: [], answerEvidence: [] };
+  const safeIdentity = {
+    ...identity,
+    name: identityValueOrEmpty('name', identity.name),
+    email: identityValueOrEmpty('email', identity.email),
+    phone: identityValueOrEmpty('phone', identity.phone),
+    location: identityValueOrEmpty('location', identity.location),
+    linkedin: identityValueOrEmpty('linkedin', identity.linkedin),
+    portfolio: portfolioForForm(identity.portfolio)
+  };
   const labels = await page.locator('label').evaluateAll((els) => els.map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
-  const controls = page.locator('input:visible:not([type=hidden]):not([type=submit]), textarea:visible, [role=combobox]:visible, select:visible');
+  const controls = page.locator('input:visible:not([type=hidden]):not([type=submit]), textarea:visible, [role=combobox]:visible, [role=textbox]:visible, [contenteditable=true]:visible, select:visible');
   const count = await controls.count();
 
   for (let i = 0; i < count; i++) {
@@ -42,32 +56,45 @@ export async function fillAshbyForm(
       const labelled = e.getAttribute('aria-label') || e.getAttribute('placeholder') || '';
       const ids = (e.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
       const byId = ids.map((id) => document.getElementById(id)?.textContent || '').join(' ');
-      const optionLabel = e.labels ? Array.from(e.labels).map((x) => x.textContent || '').join(' ') : '';
+      const optionLabel = e.labels ? Array.from(e.labels).map((label) => {
+        // A wrapping <label> also contains a select's option text. Remove the control
+        // before reading its question, otherwise exact answer matching sees
+        // "Country of residence Italy Germany" instead of "Country of residence".
+        const clone = label.cloneNode(true) as HTMLLabelElement;
+        clone.querySelectorAll('input, textarea, select').forEach((control) => control.remove());
+        return clone.textContent || '';
+      }).join(' ') : '';
       const group = e.closest('fieldset, [role="group"], [data-testid*="question"], [class*="Field-module"], [class*="field-container"]');
       const legend = group?.querySelector('legend, [data-testid*="question-title"], [class*="question-title"]')?.textContent || '';
-      const parent = group?.textContent || '';
-      // Native Ashby fields often expose their question only through an associated <label>.
-      // Keep that label in the question text, with name/id as reliable fallbacks.
-      const text = [labelled, byId, optionLabel, legend, parent, e.name, e.id]
-        .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-      return { type: e.type || e.tagName.toLowerCase(), name: e.name || '', id: e.id || '', text, optionText: optionLabel.replace(/\s+/g, ' ').trim() };
+      // Keep question labels separate from help text, option labels and the whole parent
+      // container. Exact answer matching must not compare a question with its answer options.
+      const text = [labelled, ...ids.map((id) => document.getElementById(id)?.textContent || ''), legend, optionLabel, e.name, e.id]
+        .map((value) => String(value ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+      return { type: e.type || e.tagName.toLowerCase(), role: e.getAttribute('role') || '', contentEditable: (el as HTMLElement).isContentEditable, name: e.name || '', id: e.id || '', text, optionText: optionLabel.replace(/\s+/g, ' ').trim() };
     });
     // Some ATS forms (and our Ashby fixture) render an email input without an associated
     // label, name or id. Preserve its semantic type so the identity mapper still fills it.
-    const q = meta.text || meta.name || meta.id || meta.type;
+    const q = meta.text.find((candidate: string) => candidate.trim()) || meta.name || meta.id || meta.type;
     const qn = norm(q);
     if (!qn || /resume|curriculum vitae|cv upload|cover letter/.test(qn)) continue;
     let value: string | undefined;
-    const nameParts = identity.name.trim().split(/\s+/).filter(Boolean);
-    if (meta.type === 'email' || /email address|email/.test(qn)) value = identity.email;
-    else if (/legal first and last name|full name|your name|^name$|preferred name/.test(qn)) value = identity.name;
+    const nameParts = safeIdentity.name.trim().split(/\s+/).filter(Boolean);
+    if (meta.type === 'email' || /email address|email/.test(qn)) value = safeIdentity.email;
+    else if (/legal first and last name|full name|your name|^name$|preferred name/.test(qn)) value = safeIdentity.name;
     else if (/first name|given name/.test(qn)) value = nameParts[0] || undefined;
     else if (/last name|family name|surname/.test(qn)) value = nameParts.length > 1 ? nameParts.slice(1).join(' ') : undefined;
-    else if (meta.type === 'tel' || /phone number|mobile|telephone/.test(qn)) value = identity.phone;
-    else if (/linkedin/.test(qn)) value = identity.linkedin;
-    else if (/portfolio|personal website/.test(qn)) value = identity.portfolio;
-    else if (/^location$|current location|where.*located/.test(qn)) value = identity.location;
+    else if (meta.type === 'tel' || /phone number|mobile|telephone/.test(qn)) value = safeIdentity.phone;
+    else if (/linkedin/.test(qn)) value = safeIdentity.linkedin;
+    else if (/portfolio|personal website/.test(qn)) value = safeIdentity.portfolio;
+    else if (/^location$|current location|where.*located/.test(qn)) value = safeIdentity.location;
     value ??= explicitAnswer(q, answers);
+    if (!value && professionalContext && (meta.type === 'textarea' || meta.type === 'text' || meta.role === 'textbox' || meta.contentEditable)) {
+      const inferred = contextualProfessionalAnswer(q, professionalContext);
+      if (inferred) {
+        value = inferred.answer;
+        result.answerEvidence.push({ question: q, answer: inferred.answer, source: inferred.source, confidence: inferred.confidence });
+      }
+    }
     if (!value) {
       if (/text|textarea|email|tel|combobox|select/.test(meta.type)) result.unanswered.push(q);
       continue;
@@ -124,7 +151,10 @@ export async function fillAshbyForm(
             result.filled.push(q);
           } else result.warnings.push(`No unique exact combobox option for ${q}: ${value}`);
         } else {
-          const existing = await control.inputValue().catch(() => '');
+          const editable = role === 'textbox' || await control.evaluate((el) => (el as HTMLElement).isContentEditable).catch(() => false);
+          const existing = editable
+            ? (await control.textContent().catch(() => '')) ?? ''
+            : await control.inputValue().catch(() => '');
           if (existing.trim()) {
             result.warnings.push(`Existing value preserved for ${q}.`);
             continue;

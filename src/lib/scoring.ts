@@ -1,3 +1,4 @@
+import { feedDestination } from './jobLinks';
 import {
   COMPETENCY_TAXONOMY,
   REMOTE_RESTRICTION_SIGNALS,
@@ -163,7 +164,9 @@ export function italyRemoteEligibility(
 
   // The title counts as evidence: "Learning Designer (Remote - USA)" is a US-only posting even when
   // the location field just says Remote.
-  const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${job.remoteEvidence}`);
+  // A detector's negative result must never supply its own positive keyword.
+  const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : job.remoteEvidence;
+  const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${evidence}`);
   if (ONSITE_HINT.test(text)) return { eligible: false, reason: 'onsite' };
   const countryLimit = COUNTRY_LIMIT_PATTERN.exec(text);
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
@@ -212,10 +215,15 @@ export function isItalyEligibleRemote(job: Pick<Job, 'remoteScope' | 'location' 
 export function isExcludedByProfile(job: Pick<Job, 'title' | 'description' | 'tags'>, profile: Pick<Profile, 'excludeKeywords'>): boolean {
   // Persisted/imported shapes may lack tags or carry non-string keywords; a bad
   // entry must never crash the filter or silently switch the exclusion off.
+  const title = normalize(job.title ?? '');
   const text = normalize(`${job.title ?? ''}\n${job.description ?? ''}\n${(job.tags ?? []).join(' ')}`).replace(/\s+/g, ' ');
   return (profile.excludeKeywords ?? []).some((keyword) => {
     const needle = typeof keyword === 'string' ? normalize(keyword).replace(/\s+/g, ' ').trim() : '';
-    return Boolean(needle) && text.includes(needle);
+    if (!needle) return false;
+    // Sales is a role-family exclusion: match job titles only, not a genuine
+    // learning-design role that merely mentions a sales department in its copy.
+    if (needle === 'sales') return /\bsales?\b/.test(title);
+    return text.includes(needle);
   });
 }
 
@@ -300,6 +308,37 @@ export function sanitizeRelevanceFeedback(value: unknown): RelevanceFeedback[] {
 
 export function isPipelineJob(job: Pick<Job, 'status'>): boolean {
   return ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status);
+}
+
+/**
+ * Canonical baseline for roles shown as available in Dashboard, Feed and the
+ * navigation count. Feed-specific controls (score, source, scope and search)
+ * are applied only after this shared eligibility decision.
+ */
+export function availableJobs(
+  jobs: Job[],
+  profile: Profile,
+  feedback: RelevanceFeedback[],
+  options: { includeClosed?: boolean; includeCountryLimited?: boolean; includeUnknownRemote?: boolean; minScore?: number } = {}
+): Job[] {
+  return jobs.filter((job) => {
+    if (job.active === false) return false;
+    // A high keyword score must not turn an unrelated job family into a match.
+    // The title must first fit the owner's explicit target titles or the curated
+    // LXD/Instructional Design title patterns.
+    if (titleMatchScore(job.title, profile.targetTitles).value < 0.6) return false;
+    if ((job.score?.total ?? 0) < (options.minScore ?? 0)) return false;
+    if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
+    if (!feedDestination(job)) return false;
+    if (!isItalyEligibleRemote(job)) {
+      const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
+      if (!options.includeCountryLimited || !countryLimited) return false;
+    }
+    return !isExcludedByProfile(job, profile) &&
+      !isExcludedByFeedback(job, feedback) &&
+      !isPipelineJob(job) &&
+      (options.includeClosed || (job.status !== 'dismissed' && job.status !== 'rejected'));
+  });
 }
 
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {

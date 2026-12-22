@@ -70,6 +70,17 @@ try {
   assert.match(contextualProfessionalAnswer('What are your key strengths?', context)?.answer ?? '', /Information Architecture/);
   assert.equal(contextualProfessionalAnswer('Are you legally authorized to work in this country?', context), undefined);
   assert.equal(contextualProfessionalAnswer('What salary do you expect?', context), undefined);
+  for (const question of [
+    'Tell us about yourself and your visa sponsorship needs',
+    'Describe your learning design experience and whether you are authorized to work here',
+    'What are your key strengths and salary expectations?'
+  ]) assert.equal(contextualProfessionalAnswer(question, context), undefined);
+  const aiQuestion = 'What AI tools do you currently use in your work, and how have they changed how you operate?';
+  assert.equal(contextualProfessionalAnswer(aiQuestion, context), undefined);
+  const aiEvidence = 'I use Copilot to draft practice exercises and check each example against lesson objectives.';
+  assert.equal(contextualProfessionalAnswer(aiQuestion, {
+    ...context, experiences: [{ ...context.experiences[0], bullets: [aiEvidence] }]
+  })?.answer, aiEvidence);
   const contextual = await fillContextualProfessionalAnswers(page.locator('body'), context);
   assert.equal(contextual.length, 2, 'only safe generic narrative textareas are completed');
   assert.match(await page.locator('#why').inputValue(), /Fixture Labs/);

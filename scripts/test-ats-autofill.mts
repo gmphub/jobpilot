@@ -33,6 +33,9 @@ assert.ok(scoreField({ label: 'Current city' }, 'location') > 0, 'location label
 // while company/file names must NOT.
 assert.ok(scoreField({ name: '_systemfield_name', label: 'Name' }, 'name') > 0, 'plain Name field');
 assert.equal(scoreField({ name: 'file', label: 'Company name' }, 'name'), 0, 'company/file names rejected');
+assert.ok(scoreField({ name: 'name', label: 'Full name' }, 'name') > 0, 'real full-name control is recognized');
+assert.equal(scoreField({ name: 'cards[field5]', label: 'Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)' }, 'name'), 0, 'name inside a long employer question is not a full-name field');
+assert.equal(scoreField({ label: 'Please specify their name and role if applicable' }, 'name'), 0, 'contextual name question is not an identity field');
 assert.equal(scoreField({ name: 'notes' }, 'email'), 0, 'unrelated field scores 0');
 
 const profile: Profile = {
@@ -46,6 +49,12 @@ const profile: Profile = {
 
 // Script contains ATS-aware selectors and the review banner; no submit clicks.
 const script = buildFillScript({ ats: 'ashby', fields: { name: 'Test Person', email: 'test@example.com' } });
+const syntheticScript = buildFillScript({ ats: 'generic', fields: { name: 'Riley Example', email: 'riley.example@example.com', phone: '+1 555 0199', location: 'Springfield, Example State', linkedin: 'https://www.linkedin.com/in/riley-example' } });
+assert.ok(!syntheticScript.includes('Riley Example'), 'synthetic name is removed from the payload');
+assert.ok(!syntheticScript.includes('riley.example@example.com'), 'synthetic email is removed from the payload');
+assert.ok(!syntheticScript.includes('+1 555 0199'), 'synthetic phone is removed from the payload');
+assert.ok(!syntheticScript.includes('Springfield, Example State'), 'synthetic location is removed from the payload');
+assert.ok(!syntheticScript.includes('riley-example'), 'synthetic LinkedIn URL is removed from the payload');
 assert.ok(script.includes('data-testid'), 'uses data-testid attribute matching');
 assert.ok(script.includes('REVIEW AND SUBMIT YOURSELF'), 'review banner present');
 assert.ok(script.includes("__jobpilotAutofillReport"), 'report exposed for tests');

@@ -5,18 +5,24 @@ import { useStore } from '../store/useStore';
 import { JobRow, EmptyState } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
 import { formatDistanceToNow } from 'date-fns';
-import { isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { availableJobs } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
+import { useWorkspaceHydration } from '../lib/workspaceHydration';
 
 export function Dashboard() {
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
+  const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
+  const includeUnknownRemote = useStore((state) => state.settings.includeUnknownRemote);
+  const minScore = useStore((state) => state.settings.minScore);
   const lastScan = useStore((state) => state.lastScan);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
   const { run, busy } = useScan();
+  const workspaceGate = useWorkspaceHydration(false);
+  const workspaceReady = workspaceGate.state !== 'loading';
 
-  const open = useMemo(() => jobs.filter((job) => !isExcludedByProfile(job, profile) && !isPipelineJob(job) && isItalyEligibleRemote(job) && job.active !== false && job.status !== 'dismissed' && job.status !== 'rejected'), [jobs, profile]);
+  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
@@ -28,11 +34,13 @@ export function Dashboard() {
     .slice(0, 4);
 
   const today = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  const headline = strong.length
-    ? `${strong.length} role${strong.length === 1 ? '' : 's'} worth your morning.`
-    : open.length
-      ? `${open.length} roles on the desk.`
-      : 'Start with a clean desk.';
+  const headline = !workspaceReady
+    ? 'Restoring your synced workspace…'
+    : strong.length
+      ? `${strong.length} role${strong.length === 1 ? '' : 's'} worth your morning.`
+      : open.length
+        ? `${open.length} roles on the desk.`
+        : 'Start with a clean desk.';
 
   return (
     <div className="page">
@@ -40,7 +48,7 @@ export function Dashboard() {
         <div>
           <div className="eyebrow">{today} · {profile?.location ?? 'Remote'}</div>
           <h1 className="page-title">
-            {strong.length ? (
+            {workspaceReady && strong.length ? (
               <>
                 {strong.length} role{strong.length === 1 ? '' : 's'} worth <em>your morning.</em>
               </>
@@ -65,22 +73,22 @@ export function Dashboard() {
 
       <div className="stat-grid mb-16">
         <div className="stat">
-          <div className="stat-value">{open.length}</div>
-          <div className="stat-label">Open roles</div>
-          <div className="stat-note">{jobs.length - open.length} not on the desk: dismissed, closed or in the pipeline</div>
+          <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
+          <div className="stat-label">Matching roles</div>
+          <div className="stat-note">{workspaceReady ? `Matches your profile, excluded job families, location and ${minScore}% relevance threshold.` : workspaceGate.detail}</div>
         </div>
         <div className="stat">
-          <div className="stat-value">{strong.length}</div>
+          <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
           <div className="stat-label">Strong fits</div>
           <div className="stat-note">Score 80 or above</div>
         </div>
         <div className="stat">
-          <div className="stat-value">{pipeline.length}</div>
+          <div className="stat-value">{workspaceReady ? pipeline.length : '—'}</div>
           <div className="stat-label">In pipeline</div>
           <div className="stat-note">{jobs.filter((job) => job.status === 'applied').length} applications sent</div>
         </div>
         <div className="stat">
-          <div className="stat-value">{interviews.length}</div>
+          <div className="stat-value">{workspaceReady ? interviews.length : '—'}</div>
           <div className="stat-label">Interviews</div>
           <div className="stat-note">{jobs.filter((job) => job.status === 'offer').length} offers</div>
         </div>
@@ -93,7 +101,9 @@ export function Dashboard() {
           <span className="section-rule" />
         </div>
 
-        {top.length ? (
+        {!workspaceReady ? (
+          <div className="card card-pad"><p className="hint">{workspaceGate.detail}</p></div>
+        ) : top.length ? (
           <div className="job-list">
             {top.map((job, index) => (
               <JobRow key={job.id} job={job} compact position={index + 1} onNotRelevant={markJobNotRelevant} />
@@ -200,7 +210,7 @@ export function Dashboard() {
                           <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>{source.status}</span>
                         </td>
                         <td className="right"><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.count}</Link></td>
-                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.visibleCount ?? jobs.filter((job) => job.source === source.name && !isExcludedByProfile(job, profile) && !isPipelineJob(job) && job.active !== false && isItalyEligibleRemote(job) && job.status !== 'dismissed' && job.status !== 'rejected').length}</Link></strong></td>
+                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.visibleCount ?? availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }).filter((job) => job.source === source.name).length}</Link></strong></td>
                       </tr>
                     ))}
                   </tbody>

@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, parseDataUrl, pickCv, toBase64 } from '../runner/input.mts';
 import { attachToBrowser, cdpEndpoint, cdpPort, launchArgs, launchCommand, portIsOpen, profileDir } from '../runner/launcher.mts';
 import { buildExtrasScript } from '../runner/extras.mts';
-import { bestMatcher, buildMatchers, scoreOption } from '../runner/match.mts';
+import { bestMatcher, buildMatchers, scoreAnswerLabel, scoreOption } from '../runner/match.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from '../runner/ats.mts';
 import { hostOf, upsertSiteEntry } from '../runner/sites.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from '../runner/draft.mts';
@@ -40,7 +40,7 @@ assert.equal(cvFromAsset(cvs[0])?.fileName, 'lxd.pdf');
 assert.equal(cvFromAsset(cvs[2]), undefined, 'cloud-only asset has no local bytes');
 
 const fields = fieldsFromProfile(
-  { name: ' Gian Mario ', email: 'e@x', phone: ' 1 ', location: 'Rome', linkedin: 'li', portfolio: 'p' },
+  { name: ' Gian Mario ', email: 'e@x', phone: ' 1 ', location: 'Rome', linkedin: 'li', portfolio: 'studio.org/work · school.org/classes' },
   { email: ' override@x ' }
 );
 assert.equal(fields.name, 'Gian Mario');
@@ -48,7 +48,10 @@ assert.equal(fields.firstName, 'Gian');
 assert.equal(fields.lastName, 'Mario');
 assert.equal(fields.email, 'override@x');
 assert.equal(fields.phone, '1');
-assert.equal(fields.portfolio, 'p');
+assert.equal(fields.portfolio, 'https://studio.org/work');
+assert.equal(fieldsFromProfile({ portfolio: 'p' }).portfolio, '');
+const fixtureFields = fieldsFromProfile({ name: 'Riley Example', email: 'riley.example@example.com', phone: '+1 555 0199', location: 'Springfield, Example State', linkedin: 'https://www.linkedin.com/in/riley-example' });
+assert.deepEqual(fixtureFields, { name: '', firstName: '', lastName: '', email: '', phone: '', location: '', linkedin: '', portfolio: '' }, 'native runner must never fill synthetic fixture identity values');
 
 assert.equal(toBase64(new Uint8Array([65, 66, 67])), 'QUJD');
 
@@ -71,6 +74,11 @@ assert.equal(bestMatcher('Are you legally authorized to work?', matchers)?.answe
 assert.equal(bestMatcher('What is your favourite colour?', matchers), null, 'unrelated questions do not match');
 assert.equal(bestMatcher('Do you identify as transgender?', buildMatchers({ Gender: 'Male' })), null, '"gender" does not match "transgender"');
 assert.equal(bestMatcher('Gender', buildMatchers({ Gender: 'Male' }))?.answer, 'Male', 'the plain Gender label still matches');
+const nameOnly = buildMatchers({ Name: 'Verified Candidate' });
+assert.equal(bestMatcher('Name', nameOnly)?.answer, 'Verified Candidate', 'exact Name field label remains supported');
+assert.equal(bestMatcher('Have you previously worked with anyone from Laminar Projects or Shape Construction? Please specify their name and role if applicable.', nameOnly), null, 'generic Name answer cannot leak into a colleague question');
+assert.equal(bestMatcher('Have you previously worked with anyone from Laminar Projects or Shape Construction? Please specify their name and role if applicable.', buildMatchers({ 'Full name': 'Verified Candidate' })), null, 'Full name answer cannot be reused for a colleague question');
+assert.equal(scoreAnswerLabel('Please specify their name and role', buildMatchers({ Name: 'Verified Candidate' })[0]), 0, 'generic identity answer labels require exact matching');
 assert.equal(scoreOption('Italy', 'Italy'), 10);
 assert.equal(scoreOption('Italy (Remote)', 'Italy'), 6, 'prefix option');
 assert.equal(scoreOption('Yes', 'Yes'), 10);

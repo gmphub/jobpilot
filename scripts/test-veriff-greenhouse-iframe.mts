@@ -80,12 +80,12 @@ try {
     title: 'Senior Director of Product Marketing',
     company: 'Veriff',
     file: 'Veriff-CV.pdf',
-    name: 'Test Candidate',
-    email: 'candidate@example.test',
+    name: 'Verified Candidate',
+    email: 'verified.person@fixturelabs.org',
     phone: '+39 333 123 4567',
     location: 'Sample City, Country',
     linkedin: 'https://www.linkedin.com/in/test-candidate',
-    portfolio: 'https://example.test/portfolio',
+    portfolio: 'https://gmp-portfolio.org/',
     formAnswers: [{ question: 'Will you now or in the future require visa sponsorship?', answer: 'Yes' }]
   };
 
@@ -101,9 +101,9 @@ try {
 
   const frame = page.frames().find((item) => item.url() === greenhouseUrl);
   assert.ok(frame, 'the real Greenhouse form iframe was loaded');
-  assert.equal(await frame.locator('#first_name').inputValue(), 'Test', 'first name filled in iframe');
+  assert.equal(await frame.locator('#first_name').inputValue(), 'Verified', 'first name filled in iframe');
   assert.equal(await frame.locator('#last_name').inputValue(), 'Candidate', 'last name filled in iframe');
-  assert.equal(await frame.locator('#email').inputValue(), 'candidate@example.test', 'email filled in iframe');
+  assert.equal(await frame.locator('#email').inputValue(), 'verified.person@fixturelabs.org', 'email filled in iframe');
   assert.equal(await frame.locator('#phone').inputValue(), '+39 333 123 4567', 'phone filled in iframe');
   assert.equal(await frame.locator('#location').inputValue(), 'Sample City, Country', 'location filled in iframe');
   assert.equal(await frame.locator('#visa').inputValue(), 'Yes');
@@ -116,7 +116,7 @@ try {
   assert.equal(await frame.locator('#salary').inputValue(), 'Negotiable');
   assert.equal(await frame.locator('#visa').inputValue(), 'Yes', 'preserve existing input');
   assert.equal(await frame.locator('#linkedin').inputValue(), 'https://www.linkedin.com/in/test-candidate', 'LinkedIn filled in iframe');
-  assert.equal(await frame.locator('#website').inputValue(), 'https://example.test/portfolio', 'portfolio filled in iframe');
+  assert.equal(await frame.locator('#website').inputValue(), 'https://gmp-portfolio.org/', 'portfolio filled in iframe');
   assert.equal(await frame.locator('#cover').inputValue(), '', 'cover letter untouched');
   assert.deepEqual(await frame.locator('#resume').evaluate((el) => Array.from((el as HTMLInputElement).files ?? []).map((file) => file.name)), ['Veriff-CV.pdf'], 'CV attached in iframe');
   assert.match(await frame.getByRole('button', { name: 'Submit application' }).evaluate((el) => (el as HTMLElement).style.outline), /solid/, 'Submit is highlighted for owner review');
