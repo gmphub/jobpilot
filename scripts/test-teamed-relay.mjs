@@ -36,6 +36,19 @@ const postings = new Map([
 globalThis.fetch = async (input) => {
   const url = new URL(String(input));
   requests.push(url.toString());
+  if (url.hostname === 'aquent.com' && url.pathname === '/feeds/jobs.xml') {
+    return new Response(`<?xml version="1.0"?>
+      <jobs><job id="aq-123">
+        <title><![CDATA[Learning Experience Designer]]></title>
+        <company><![CDATA[Example Global]]></company>
+        <location><![CDATA[Remote · Europe]]></location>
+        <url><![CDATA[https://aquent.com/jobs/aq-123]]></url>
+        <datePosted><![CDATA[2026-12-22]]></datePosted>
+        <employmentType><![CDATA[Contract]]></employmentType>
+        <salary><![CDATA[EUR 60,000–70,000]]></salary>
+        <description><![CDATA[Design instructional learning experiences for a European client.]]></description>
+      </job></jobs>`,{status:200,headers:{'content-type':'application/xml'}});
+  }
   if (url.hostname !== 'www.teamedforlearning.com') return new Response('unexpected host',{status:404});
   if (url.pathname === '/job-board/') {
     const body = listings.map(href => `<a href="${href}">Open role</a>`).join('');
@@ -74,7 +87,19 @@ try {
   assert.equal(us.remoteScope,'country','US-only remote roles must remain country-restricted for Italy eligibility filtering');
   assert.match(us.remoteEvidence,/United States/);
   assert.ok(requests.length <= 8,'the relay bounds upstream requests');
-  console.log('Teamed relay: public listing discovery, JobPosting extraction, employer apply link, salary, employment type and US-only geography passed.');
+
+  const aquentResponse = await relay.fetch(new Request('https://relay.test/api/relay/aquent'));
+  assert.equal(aquentResponse.status,200);
+  const aquentPayload = await aquentResponse.json();
+  assert.equal(aquentPayload.source,'Aquent');
+  assert.equal(aquentPayload.jobs.length,1);
+  assert.equal(aquentPayload.jobs[0].title,'Learning Experience Designer');
+  assert.equal(aquentPayload.jobs[0].company,'Example Global');
+  assert.equal(aquentPayload.jobs[0].remoteScope,'region');
+  assert.equal(aquentPayload.jobs[0].employmentType,'Contract');
+  assert.equal(aquentPayload.jobs[0].url,'https://aquent.com/jobs/aq-123');
+
+  console.log('Teamed and Aquent relays: specialist L&D ingestion, public apply links, salary/employment metadata and geographic eligibility passed.');
 } finally {
   globalThis.fetch = originalFetch;
 }
