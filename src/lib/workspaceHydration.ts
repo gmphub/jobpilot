@@ -62,7 +62,7 @@ export function useWorkspaceHydration(jobPresent: boolean, timeoutMs = 12_000) {
       if (status === 'signed-out') setRemote('signed-out');
       else if (status === 'synced' && window.__jobPilotWorkspaceHydrated) setRemote('settled');
       else if (status === 'error' || status === 'offline') setRemote('error');
-      else if (status === 'connecting' || status === 'saving') setRemote('waiting');
+      else if (status === 'connecting' || (status === 'saving' && !window.__jobPilotWorkspaceHydrated)) setRemote('waiting');
     };
     const onHydrated = () => setRemote('settled');
     const onDisconnected = () => setRemote('signed-out');

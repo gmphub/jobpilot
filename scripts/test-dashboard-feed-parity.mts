@@ -107,10 +107,19 @@ try {
   });
   assert.equal(await openRoles.textContent(), '4', 'Dashboard shows only the four preference-matching roles after workspace hydration');
 
+  const startSave = () => page.evaluate(async () => {
+    window.dispatchEvent(new CustomEvent('jobpilot:firebase-status', { detail: { status: 'saving' } }));
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await startSave();
+  assert.equal(await openRoles.textContent(), '4', 'background saves keep the hydrated dashboard visible');
+
   await page.getByRole('link', { name: /Open job feed/ }).click();
   await page.getByText('4 matching roles (minimum relevance 40%)', { exact: true }).waitFor();
   assert.equal(await page.locator('.job-row').count(), 4, 'Feed shows only the four roles meeting the 40% relevance threshold');
   assert.equal(await page.getByLabel('Minimum score').inputValue(), '40', 'the intentional 40% relevance floor is preserved');
+  await startSave();
+  assert.equal(await page.locator('.job-row').count(), 4, 'background saves keep the hydrated feed visible');
   const pane = page.locator('.feed-aside');
   await pane.getByRole('button', { name: /Not relevant/i }).click();
   await pane.getByRole('menuitem', { name: /Closed \/ not interested/i }).click();
