@@ -60,7 +60,7 @@ globalThis.fetch = async (input) => {
           <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Temporary]]></jobtype><workplace><![CDATA[Remote]]></workplace>
           <date><![CDATA[2026-12-22]]></date><salary><![CDATA[USD 85,000]]></salary>
           <url><![CDATA[https://aquent.com/jobs/aq-us]]></url>
-          <description><![CDATA[Remote instructional design for a US-based employer.]]></description>
+          <description><![CDATA[Remote instructional design for a US-based employer serving millions of users worldwide; the role is restricted to US candidates.]]></description>
         </item>
         <item>
           <id><![CDATA[aq-it]]></id><title><![CDATA[Learning Experience Designer]]></title>
