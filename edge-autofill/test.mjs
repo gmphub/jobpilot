@@ -1,6 +1,24 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
+import {mapAutomaticFields} from './field-mapping.mjs';
+const mapped=mapAutomaticFields(
+  {name:'Gian Mario Pintus',email:'gian@example.test',phone:'+39 333 123 4567',location:'Cagliari, Italy'},
+  {professional:{experience:'Designed learning programmes.'},address:{street:'Via Example 1'}},
+  'careers.firstam.com',
+  '12345'
+);
+assert.equal(mapped.firstName,'Gian');
+assert.equal(mapped.lastName,'Mario Pintus');
+assert.equal(mapped.dial,'+39');
+assert.equal(mapped.nationalPhone,'333 123 4567');
+assert.equal(mapped.city,'Cagliari');
+assert.equal(mapped.country,'Italy');
+assert.equal(mapped.street,'Via Example 1');
+assert.equal(mapped.experience,'Designed learning programmes.');
+assert.equal(mapped.source,'JobPilot');
+assert.equal(mapAutomaticFields({name:'Sam Example'},{},'jobs.ashbyhq.com','/role').lastName,'Example');
+
 const browser=await chromium.launch();
 try {
   const p=await browser.newPage();
