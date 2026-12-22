@@ -712,6 +712,13 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
 }
 
 function extractAquentJobBlocks(xml) {
+  // Aquent's production feed is RSS 2.0: job records are direct <item> children
+  // of <channel>. Prioritize these boundaries before generic XML fallback so
+  // channel-level title/description/link metadata can never become a fake job.
+  const rssItems = [...String(xml || '').matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\\/item\\s*>/gi)]
+    .map((match) => match[1]);
+  if (rssItems.length) return rssItems;
+
   const valid = (block) =>
     Boolean(
       xmlField(block, ['title','jobTitle','job_title','name']) &&
