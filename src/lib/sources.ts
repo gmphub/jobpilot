@@ -133,28 +133,69 @@ interface JobicyJob {
   jobExcerpt?: string;
   jobDescription: string;
   pubDate?: string;
+  expiryDate?: string;
   annualSalaryMin?: number | string;
   annualSalaryMax?: number | string;
   salaryCurrency?: string;
 }
 
-async function fetchJobicy(): Promise<Job[]> {
+export function classifyJobicyGeo(jobGeo: string | undefined, description: string): { scope: RemoteScope; evidence: string } {
+  const geo = String(jobGeo ?? '').trim();
+
+  if (/\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i.test(description)) {
+    return { scope: 'onsite', evidence: 'Jobicy posting contains explicit hybrid/on-site work requirements.' };
+  }
+  if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) {
+    return { scope: 'country', evidence: 'Jobicy geography explicitly excludes Italy: ' + geo + '.' };
+  }
+  if (/\b(worldwide|global|anywhere in the world|work from anywhere|any location)\b/i.test(geo)) {
+    return { scope: 'worldwide', evidence: 'Jobicy remote listing permits worldwide work: ' + geo + '.' };
+  }
+  if (/\b(italy|italia)\b/i.test(geo)) {
+    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Italy: ' + geo + '.' };
+  }
+  if (/\b(europe|european|emea|european union|eu)\b/i.test(geo)) {
+    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Europe/EMEA: ' + geo + '.' };
+  }
+  if (geo && !/^(remote|remote only|work from home)$/i.test(geo)) {
+    return { scope: 'country', evidence: 'Jobicy remote listing is restricted to the listed geography: ' + geo + '.' };
+  }
+  const detected = detectRemoteScope(description, geo);
+  if (detected.scope === 'worldwide' || detected.scope === 'onsite' || detected.scope === 'country') {
+    return { scope: detected.scope, evidence: detected.evidence };
+  }
+  return {
+    scope: 'unknown',
+    evidence: 'Jobicy publishes this in its remote-jobs API, but eligible countries are not specified' + (geo ? ' (' + geo + ')' : '') + '.'
+  };
+}
+
+export async function fetchJobicy(): Promise<Job[]> {
   const endpoints = [
-    'https://jobicy.com/api/v2/remote-jobs?count=50&industry=education',
-    'https://jobicy.com/api/v2/remote-jobs?count=50&tag=instructional%20design',
-    'https://jobicy.com/api/v2/remote-jobs?count=50&tag=learning%20design'
+    'https://jobicy.com/api/jobs?count=50&industry=education',
+    'https://jobicy.com/api/jobs?count=50&tag=instructional%20design',
+    'https://jobicy.com/api/jobs?count=50&tag=learning%20design'
   ];
-  const pages = await Promise.all(endpoints.map((url) => getJson<{ jobs: JobicyJob[] }>(url).catch(() => ({ jobs: [] }))));
-  const items = pages.flatMap((page) => page.jobs ?? []);
-  return items.map((item) => {
+  const pages = await Promise.all(endpoints.map((url) => getJson<{ jobs: JobicyJob[] }>(url)));
+  const uniqueItems = new Map<string, JobicyJob>();
+  for (const item of pages.flatMap((page) => page.jobs ?? [])) uniqueItems.set(String(item.id || item.url), item);
+  const items = [...uniqueItems.values()];
+  return items.flatMap((item) => {
+    let safeUrl: string;
+    try {
+      const parsed = new URL(item.url);
+      if (parsed.protocol !== 'https:') return [];
+      safeUrl = parsed.toString();
+    } catch { return []; }
     const salary =
       item.annualSalaryMin && item.annualSalaryMax
         ? `${item.salaryCurrency ?? ''} ${item.annualSalaryMin}–${item.annualSalaryMax}`.trim()
         : undefined;
-    const scope = detectRemoteScope(item.jobDescription, item.jobGeo ?? '');
-    return makeJob({
+    const scope = classifyJobicyGeo(item.jobGeo, item.jobDescription);
+    return [makeJob({
       id: `jobicy:${item.id}`,
       source: 'Jobicy',
+      sourceUrl: 'https://jobicy.com',
       externalId: String(item.id),
       title: item.jobTitle,
       company: item.companyName,
@@ -162,13 +203,14 @@ async function fetchJobicy(): Promise<Job[]> {
       location: item.jobGeo || 'Remote',
       remoteScope: scope.scope,
       remoteEvidence: scope.evidence,
-      url: item.url,
+      url: safeUrl,
       description: item.jobDescription,
       tags: [...(item.jobIndustry ?? []), ...(item.jobType ?? []), item.jobLevel ?? ''].filter(Boolean),
       salary,
       employmentType: item.jobType?.join(', '),
-      postedAt: item.pubDate
-    });
+      postedAt: item.pubDate,
+      active: !item.expiryDate || new Date(item.expiryDate).getTime() > Date.now()
+    })];
   });
 }
 
@@ -225,6 +267,8 @@ interface SiteRelayJob {
   externalId?: string;
   title: string;
   company?: string;
+  companyLogo?: string;
+  sourceUrl?: string;
   location?: string;
   description: string;
   url: string;
@@ -272,27 +316,32 @@ async function fetchRelay<T>(path: string, terms: string[], proxyUrl = ''): Prom
   return getJson<T>(`${resolveRelayBase(proxyUrl)}/api/relay/${path}?${query}`);
 }
 
+export function classifyHimalayasRestrictions(restrictions: string[]): { scope: RemoteScope; evidence: string } {
+  const values = restrictions.filter(Boolean);
+  if (!values.length || values.some((value) => /worldwide|anywhere|global/i.test(value))) {
+    return { scope: 'worldwide', evidence: 'Himalayas lists the role without a country restriction; worldwide applicants are eligible.' };
+  }
+  const location = values.join(', ');
+  if (/(europe|european|emea|\beu\b|\bitaly\b|\bitalia\b|\bit\b)/i.test(location)) {
+    return { scope: 'region', evidence: 'Himalayas eligible candidate locations include Europe/Italy: ' + location + '.' };
+  }
+  return { scope: 'country', evidence: 'Himalayas requires candidates to be located in: ' + location + '.' };
+}
+
 async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]> {
   const data = await fetchRelay<{ jobs: HimalayasRelayJob[] }>('himalayas', terms, proxyUrl);
   return (data.jobs ?? []).flatMap((item, index) => {
     const restrictions = (item.locationRestrictions ?? []).filter(Boolean);
     const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
-    const restrictionText = restrictions.join(' ');
-    const remoteScope: RemoteScope = !restrictions.length || /worldwide|anywhere|global/i.test(restrictionText)
-      ? 'worldwide'
-      : /europe|european|emea|\beu\b/i.test(restrictionText)
-        ? 'region'
-        : /italy|\bit\b/i.test(restrictionText)
-          ? 'unknown'
-          : 'country';
-    const remoteEvidence = restrictions.length
-      ? `Himalayas location restriction: ${location}.`
-      : 'Himalayas lists the role without a country restriction.';
+    const geo = classifyHimalayasRestrictions(restrictions);
+    const remoteScope = geo.scope;
+    const remoteEvidence = geo.evidence;
     const url = item.applicationLink || item.guid;
     if (!item.title || !item.description || !url) return [];
     return [makeJob({
       id: `himalayas:${item.guid || url || index}`,
       source: 'Himalayas',
+      sourceUrl: 'https://himalayas.app',
       externalId: item.guid || url || String(index),
       title: item.title,
       company: item.companyName || 'Himalayas listing',
@@ -362,7 +411,33 @@ async function fetchSiteRelay(source: string, path: string, terms: string[], pro
     externalId: item.externalId || item.id,
     title: item.title,
     company: item.company || source,
+    companyLogo: item.companyLogo,
+    sourceUrl: item.sourceUrl,
     location: item.location || 'Remote',
+    remoteScope: item.remoteScope,
+    remoteEvidence: item.remoteEvidence,
+    url: item.url,
+    description: item.description,
+    salary: item.salary,
+    postedAt: item.postedAt,
+    active: item.active !== false,
+    tags: item.tags ?? [],
+    employmentType: item.employmentType
+  }));
+}
+
+
+async function fetchUxJobs(proxyUrl: string): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: SiteRelayJob[] }>('uxjobs', [], proxyUrl);
+  return (data.jobs ?? []).map((item) => makeJob({
+    id: item.id,
+    source: 'UX Jobs',
+    sourceUrl: item.sourceUrl,
+    externalId: item.externalId || item.id,
+    title: item.title,
+    company: item.company || 'UX Jobs listing',
+    companyLogo: item.companyLogo,
+    location: item.location || 'Remote — country not stated',
     remoteScope: item.remoteScope,
     remoteEvidence: item.remoteEvidence,
     url: item.url,
@@ -571,6 +646,9 @@ function hasCoreLearningTitle(title: string): boolean {
 /** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
 function hasOffFamilyTitle(title: string): boolean {
   const t = normalize(title);
+  // Exclude internships/trainee roles even when the title also contains a core LXD/ID phrase.
+  // Word boundaries prevent "intern" from matching "international".
+  if (/(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/.test(t)) return true;
   if (hasCoreLearningTitle(title)) return false;
   if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
   // "Enablement" is a learning term only next to learning/education wording;
@@ -581,8 +659,8 @@ function hasOffFamilyTitle(title: string): boolean {
 export function isRelevantTitle(title: string): boolean {
   const t = normalize(title);
   if (hasOffFamilyTitle(title)) return false;
-  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d)/.test(t);
-  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer)/.test(t);
+  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|ux|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
+  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer|researcher)/.test(t);
   return learningFamily && roleFamily;
 }
 
@@ -590,6 +668,7 @@ interface ScheduledFeedJob {
   id?: string;
   externalId?: string;
   source?: string;
+  sourceUrl?: string;
   title?: string;
   company?: string;
   location?: string;
@@ -600,6 +679,7 @@ interface ScheduledFeedJob {
   remoteEvidence?: string;
   salary?: string;
   postedAt?: string;
+  active?: boolean;
 }
 
 // The scheduled workflow commits the latest scan to public/automation/jobs.json on main
@@ -636,6 +716,7 @@ async function fetchScheduledFeed(): Promise<Job[]> {
     return [makeJob({
       id: `scheduled:${id}`,
       source: item.source || 'Scheduled feed',
+      sourceUrl: item.sourceUrl,
       externalId: item.externalId || id,
       title: item.title,
       company: item.company || 'Scheduled feed listing',
@@ -646,7 +727,8 @@ async function fetchScheduledFeed(): Promise<Job[]> {
       description: item.description,
       tags: item.tags ?? [],
       salary: item.salary,
-      postedAt: item.postedAt
+      postedAt: item.postedAt,
+      active: item.active !== false
     })];
   });
 }
@@ -662,6 +744,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.TES !== false) tasks.push({ name: 'TES', run: () => fetchSiteRelay('TES', 'tes', terms, settings.proxyUrl) });
   if (settings.enabledSources['Teamed for Learning'] !== false) tasks.push({ name: 'Teamed for Learning', run: () => fetchSiteRelay('Teamed for Learning', 'teamed', terms, settings.proxyUrl) });
   if (settings.enabledSources.Aquent !== false) tasks.push({ name: 'Aquent', run: () => fetchSiteRelay('Aquent', 'aquent', terms, settings.proxyUrl) });
+  if (settings.enabledSources['UX Jobs'] !== false) tasks.push({ name: 'UX Jobs', run: () => fetchUxJobs(settings.proxyUrl) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
   if (settings.enabledSources['Remote OK'] !== false) tasks.push({ name: 'Remote OK', run: fetchRemoteOk });
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
