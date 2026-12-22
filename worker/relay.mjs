@@ -580,7 +580,7 @@ function teamedScope(location, description) {
     return ['region', 'Teamed location explicitly indicates Europe/EMEA eligibility: ' + location + '.'];
   }
 
-  const explicitWorldwide = /(?:remote|work)\s+(?:from\s+)?anywhere(?:\s+in\s+the\s+world)?|open\s+to\s+(?:candidates|applicants)\s+worldwide|worldwide\s+(?:remote|candidates|applicants)|remote\s+globally|global\s+remote|location\s+independent/i.test(description);
+  const explicitWorldwide = /(?:remote|work)\s+(?:from\s+)?anywhere(?:\s+in\s+the\s+world)?|open\s+to\s+(?:candidates|applicants)\s+worldwide|worldwide\s+(?:remote|candidates|applicants)|remote\s+globally|global\s+remote|location\s+independent/i.test(place + ' ' + String(description || ''));
   if (explicitWorldwide) {
     return ['worldwide', 'Teamed description explicitly confirms worldwide remote eligibility.'];
   }
