@@ -69,7 +69,7 @@ export async function fillAshbyForm(
       // Keep question labels separate from help text, option labels and the whole parent
       // container. Exact answer matching must not compare a question with its answer options.
       const text = [labelled, ...ids.map((id) => document.getElementById(id)?.textContent || ''), legend, optionLabel, e.name, e.id]
-        .map((value) => value.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        .map((value) => String(value ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
       return { type: e.type || e.tagName.toLowerCase(), role: e.getAttribute('role') || '', contentEditable: (el as HTMLElement).isContentEditable, name: e.name || '', id: e.id || '', text, optionText: optionLabel.replace(/\s+/g, ' ').trim() };
     });
     // Some ATS forms (and our Ashby fixture) render an email input without an associated
