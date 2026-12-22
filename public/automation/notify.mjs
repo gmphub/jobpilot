@@ -85,8 +85,9 @@ const COUNTRY_LIMIT = new RegExp(
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
-const WORLDWIDE_HINT = /worldwide|anywhere in the world|work from anywhere|global|international/i;
-const OPEN_TO_ITALY = /\b(worldwide|anywhere|global|emea|europe|european|eu|italy|italia|international)\b/i;
+const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union|italy|italia)|(?:europe|emea|european union|italy|italia).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
+const OPEN_TO_ITALY = /(?:remote.{0,30}(?:worldwide|anywhere|europe|emea|italy|italia)|(?:worldwide|anywhere|europe|emea|italy|italia).{0,30}remote)/i;
 
 // Mirrors hasNonEuropeLocation() in src/lib/scoring.ts.
 const NON_EUROPE_COUNTRIES = [
@@ -116,15 +117,26 @@ export function eligibleForDigest(job) {
   const text = `${job.title ?? ''}\n${job.location ?? ''}\n${job.description ?? ''}\n${job.remoteEvidence ?? ''}`.toLowerCase();
   if (ONSITE_HINT.test(text)) return false;
   if (COUNTRY_LIMIT.test(text)) return false;
-  let remoteOk;
-  if (job.remoteScope === 'worldwide') remoteOk = true;
-  else if (job.remoteScope === 'region') remoteOk = EUROPE_HINT.test(text);
-  else remoteOk = REMOTE_HINT.test(text);
-  // Located outside Europe and nothing says it is open worldwide or to Europe: not for you.
-  if (job.remoteScope !== 'worldwide' && !EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location)) return false;
-  // Alert emails carry no posting text: on top of the app rule, the location itself must say
-  // worldwide / Europe / Italy, otherwise a bare "(Remote)" in a US city would slip through.
-  if (job.source === 'LinkedIn alert' && job.remoteScope !== 'worldwide') return remoteOk && OPEN_TO_ITALY.test(job.location ?? '');
+
+  const geographicEvidence = `${job.title ?? ''}\n${job.location ?? ''}\n${job.remoteEvidence ?? ''}`.toLowerCase();
+  const explicitWorldwide = WORLDWIDE_HINT.test(text);
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(text) ||
+    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence));
+
+  let remoteOk = false;
+  if (job.remoteScope === 'worldwide' || explicitWorldwide) remoteOk = true;
+  else if (job.remoteScope === 'region' || job.remoteScope === 'unknown') remoteOk = explicitEuropeRemote;
+
+  // A location outside Europe is decisive unless the posting explicitly opens
+  // the role to Europe/Italy or worldwide. Generic "global company" wording is
+  // not a work-location permission.
+  if (!explicitWorldwide && !explicitEuropeRemote && hasNonEuropeLocation(job.location)) return false;
+
+  // LinkedIn alerts have little or no posting text. Their location itself must
+  // explicitly say remote + Europe/Italy or remote + worldwide.
+  if (job.source === 'LinkedIn alert' && job.remoteScope !== 'worldwide') {
+    return remoteOk && OPEN_TO_ITALY.test(job.location ?? '');
+  }
   return remoteOk;
 }
 
