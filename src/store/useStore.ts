@@ -171,6 +171,7 @@ const defaultSettings: Settings = {
     'eLearning Industry': true,
     HigherEdJobs: true,
     TES: true,
+    'Teamed for Learning': true,
     Arbeitnow: true,
     'Remote OK': false,
     'We Work Remotely': true,
