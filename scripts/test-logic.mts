@@ -11,7 +11,7 @@ const store = new Map<string, string>();
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
-const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL } = await import('../src/lib/sources.ts');
+const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
@@ -39,6 +39,25 @@ for (const title of [
   assert.equal(isRelevantTitle(title), false, `${title} should not pass the relevant-title gate`);
 }
 assert.equal(isRelevantTitle('Warehouse Associate'), false, 'unrelated titles stay blocked');
+assert.equal(isRelevantTitle('Learning Experience Designer Intern'), false, 'internships are excluded even when the title has a core LXD phrase');
+assert.equal(isRelevantTitle('Instructional Designer Trainee'), false, 'trainee roles are excluded');
+assert.equal(isRelevantTitle('International Learning Experience Designer'), true, 'international must not be mistaken for intern');
+assert.equal(isRelevantTitle('Senior UX/UI Designer'), true, 'UX/UI target roles pass the relevance gate');
+assert.equal(isRelevantTitle('Product Designer'), true, 'product design target roles pass the relevance gate');
+assert.equal(isRelevantTitle('UX Researcher'), true, 'UX research target roles pass the relevance gate');
+assert.equal(classifyJobicyGeo('USA', 'Remote role').scope, 'country', 'US-only Jobicy geography remains country-locked');
+assert.equal(classifyHimalayasRestrictions([]).scope, 'worldwide', 'empty Himalayas restrictions mean worldwide');
+assert.equal(classifyHimalayasRestrictions(['Italy']).scope, 'region', 'Himalayas explicitly permits candidates in Italy');
+assert.equal(classifyHimalayasRestrictions(['Europe']).scope, 'region', 'Himalayas Europe-wide restrictions include Italy');
+assert.equal(classifyHimalayasRestrictions(['United States']).scope, 'country', 'Himalayas US-only restrictions remain country-locked');
+assert.equal(classifyHimalayasRestrictions(['Germany', 'France']).scope, 'country', 'a list of countries omitting Italy is not Europe-wide');
+assert.equal(classifyJobicyGeo('Germany', 'Remote role').scope, 'country', 'a single European country is not automatically Italy-eligible');
+assert.equal(classifyJobicyGeo('Czechia, Hungary, Poland, Romania, Slovakia', 'Remote role').scope, 'country', 'a list of allowed European countries that omits Italy remains restricted');
+assert.equal(classifyJobicyGeo('Italy', 'Remote role').scope, 'region', 'Jobicy explicitly includes Italy');
+assert.equal(classifyJobicyGeo('Europe', 'Remote role').scope, 'region', 'Jobicy explicitly includes Europe');
+assert.equal(classifyJobicyGeo('Worldwide', 'Remote role').scope, 'worldwide', 'Jobicy explicitly permits worldwide work');
+assert.equal(classifyJobicyGeo('Remote', 'Remote role').scope, 'unknown', 'generic remote without eligible countries remains unknown');
+assert.equal(classifyJobicyGeo('USA', 'Hybrid, two days in office').scope, 'onsite', 'explicit hybrid/on-site requirement wins');
 assert.equal(titleMatchScore('Instructional Designer', defaultProfile.targetTitles).value, 1, 'explicit target roles remain eligible');
 assert.equal(titleMatchScore('Senior UX/UI Designer', defaultProfile.targetTitles).value, 1, 'explicit UX/UI roles remain eligible');
 assert.equal(titleMatchScore('Product Designer', defaultProfile.targetTitles).value, 1, 'explicit product design roles remain eligible');
@@ -387,6 +406,7 @@ check('onsite evidence outranks a region signal', () =>
   assert.equal(detectRemoteScope('Hybrid role, EU only.', 'Remote').scope, 'onsite'));
 check('a declared region cannot hide hybrid work', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'region', location: 'EMEA', description: 'Hybrid, two days in the office. Remote across Europe.', remoteEvidence: 'EMEA' }), false));
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'region', location: 'Italy', description: 'Remote role.', remoteEvidence: 'Jobicy remote listing explicitly includes Italy.' }), true, 'Italy is an explicit Europe-eligible location');
 check('a declared worldwide scope cannot override US-only text', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'worldwide', location: 'Remote', description: 'Remote role, but US only.', remoteEvidence: 'worldwide' }), false));
 check('Brazil-located remote is country-limited', () =>
