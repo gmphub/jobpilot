@@ -60,7 +60,7 @@ const popup=read('popup.html');
 const scripts=['status.js','documents.js'].filter(file=>!popup.includes('src="'+file+'"')).map(file=>'<script src="'+file+'"></script>').join('\n');
 if(scripts) writeFileSync(join(root,'popup.html'),popup.replace('</body>',scripts+'</body>'));
 manifest.background.service_worker='auto-worker.js';
-manifest.version='0.10.2';
+manifest.version='0.10.3';
 if (!manifest.permissions.includes('scripting')) manifest.permissions.push('scripting');
 manifest.name='JobPilot ATS Assistant';
 const first='https://careers.firstam.com/apply*';

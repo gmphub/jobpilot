@@ -13,3 +13,5 @@ Version 0.10 adds **Tailor cover letter** and **Tailored CV · PDF** to the popu
 Version 0.10.1 uses the Edge scripting permission to restore the automatic form and confirmation listeners when a supported application is already open during a reload. Recovery is restricted to the active tab and the existing ATS application paths. The extension cannot override a denied site permission. Ashby location suggestions require a unique match. Country of employment uses a separate explicit employmentCountry setting, independent of residence or citizenship.
 
 From 0.10.2, **Reload extension** in the popup loads the installed version and closes the popup without refreshing the employer form. Reopen the popup to check the version. An older installation needs the usual one-time reload in Manage extensions to show this new control.
+
+Version 0.10.3 recognizes Ashby’s paired Yes/No buttons. Only exact saved answers select these controls. A previously selected choice is preserved. The local profile accepts github, twitter, remoteExperience and openSource fields. Posting-specific exact answers override matching profile answers. Residence never determines passport country.

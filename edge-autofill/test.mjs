@@ -98,6 +98,36 @@ try {
   assert.equal(await ashby.locator('#citizen').inputValue(),'');
   await ashby.close();
 
+  const binary=await browser.newPage();
+  const pair=question=>`<div class="ashby-application-form-field-entry">
+    <label class="ashby-application-form-question-title">${question}</label>
+    <div role=group class="ashby-application-form-input-yesno">
+      <button type=button aria-pressed=false data-option=yes>Yes</button>
+      <button type=button aria-pressed=false data-option=no>No</button>
+      <input type=checkbox hidden>
+    </div></div>`;
+  await binary.route('**/*',r=>r.fulfill({contentType:'text/html',body:`<form>
+    <label>Github Profile<input id=github></label>
+    <label>Passport Country<input id=passport></label>
+    <label>Country of Residence<input id=residence></label>
+    ${pair('Are you over the age of 18?')}${pair('Will you need sponsorship?')}${pair('Unknown declaration?')}
+    <button type=submit>Submit Application</button></form>`}));
+  await binary.goto('https://jobs.ashbyhq.com/example/design/application');
+  await binary.evaluate(()=>{
+    window.chrome={runtime:{id:'test',onMessage:{addListener(){}},sendMessage:async()=>({ok:true,fields:{
+      github:'https://github.com/example',country:'Italy',exact:{'are you over the age of 18?':'Yes','will you need sponsorship?':'No'}
+    }})}};
+    document.querySelectorAll('button[type=button]').forEach(n=>n.onclick=()=>n.setAttribute('aria-pressed','true'));
+    document.querySelector('form').onsubmit=e=>{e.preventDefault();window.sent=true};
+  });
+  await binary.addScriptTag(script);
+  await binary.waitForFunction(()=>document.querySelector('#github').value,undefined,{timeout:5000});
+  assert.equal(await binary.locator('#residence').inputValue(),'Italy');
+  assert.equal(await binary.locator('#passport').inputValue(),'');
+  assert.deepEqual(await binary.locator('[aria-pressed=true]').allTextContents(),['Yes','No']);
+  assert.equal(await binary.evaluate(()=>!!window.sent),false);
+  await binary.close();
+
   // First American: fill every known required field, advance through Next controls,
   // fill the next page, and stop at the final Submit button.
   const firstPage=await browser.newPage();
@@ -158,7 +188,7 @@ try {
   const popup=await browser.newPage();
   await popup.setContent('<button id="existing-control">Existing JobPilot control</button>');
   await popup.evaluate(() => {
-    window.chrome={runtime:{getManifest:()=>({version:'0.10.2'}),reload:()=>{window.reloads=(window.reloads||0)+1}},tabs:{
+    window.chrome={runtime:{getManifest:()=>({version:'0.10.3'}),reload:()=>{window.reloads=(window.reloads||0)+1}},tabs:{
       query:async()=>[{id:7,url:'https://jobs.lever.co/example/123/apply?ref=private#hidden'}],
       sendMessage:async()=>({ready:true,attached:true})
     }};
@@ -172,7 +202,7 @@ try {
   const links=await popup.locator('#jobpilot-documents a').evaluateAll(nodes=>nodes.map(a=>a.href));
   assert.deepEqual(links,['letter','cv'].map(kind=>'https://gmphub.github.io/jobpilot/cover-letter?document='+kind+'#posting=https%3A%2F%2Fjobs.lever.co%2Fexample%2F123%2Fapply'));
   assert.equal(await popup.locator('#existing-control').count(),1);
-  assert.equal(await popup.locator('#jobpilot-release span').innerText(),'JobPilot · v0.10.2');
+  assert.equal(await popup.locator('#jobpilot-release span').innerText(),'JobPilot · v0.10.3');
   await popup.getByRole('button',{name:/Reload extension/}).click();
   assert.equal(await popup.evaluate(()=>window.reloads),1);
   assert.equal(await popup.locator('#jobpilot-reload').isDisabled(),true);

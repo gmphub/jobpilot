@@ -62,6 +62,23 @@
       schedule();
     }
   }
+  // Ashby presents binary answers as paired buttons next to a hidden checkbox.
+  // Never infer legal answers from location, a default checkbox, or a nearby label.
+  function fillAshbyChoices(fields) {
+    for (const group of document.querySelectorAll('.ashby-application-form-input-yesno[role=group]')) {
+      if (!group.getClientRects().length || group.closest('[hidden],[inert],[aria-hidden=true]') || attempts.has(group)) continue;
+      const label=group.closest('.ashby-application-form-field-entry')?.querySelector('.ashby-application-form-question-title');
+      const question=norm(label?.innerText);
+      const value=fields.exact?.[question];
+      if (!['Yes','No'].includes(value)) continue;
+      const choices=[...group.querySelectorAll('button[type=button][data-option]')];
+      if (choices.length!==2 || choices.some(o=>o.disabled || o.getAttribute('aria-pressed')!=='false')) continue;
+      const choice=choices.find(o=>o.dataset.option===norm(value) && norm(o.innerText)===norm(value));
+      if (!choice || !choice.getClientRects().length || getComputedStyle(choice).visibility!=='visible') continue;
+      attempts.set(group,1);
+      choice.click();
+    }
+  }
   function answer(e,f) {
     if (first) {
       const byId = {
@@ -100,6 +117,10 @@
       [/^(?:province|state or province|region)$/, 'province'],
       [/^(?:city|city of residence|location \(city\))$/, 'city'],
       [/^(?:location|current location|where are you based\??)$/, 'location'],
+      [/^github(?: profile)?(?: url| link)?$/, 'github'],
+      [/^(?:twitter|twitter \/ x|x)(?: profile)?(?: url| link)?$/, 'twitter'],
+      [/^tell us about your experience working in an async and\/or remote environment\./, 'remoteExperience'],
+      [/^have you made any open source contributions in the past that you['’]d like to share with us\?$/, 'openSource'],
       [/^linkedin(?: profile)?(?: url| link)?$/, 'linkedin'],
       [/^please provide relevant work samples you[’']d like to share with the hiring team$/, 'portfolio'],
       [/^(?:portfolio|website|personal website|portfolio website)(?: url| link)?$/, 'portfolio'],
@@ -195,6 +216,7 @@
         lastError='';
       }
       if (document.hidden) return;
+      if (ashby) fillAshbyChoices(profile.fields);
       const files=controls.filter(e=>e.type==='file' && !e.disabled);
       const resume=files.filter(e=>/resume|résumé|curriculum vitae|\bcv\b/i.test([title(e),e.name,e.id].join(' ')) && !/cover|letter/i.test(title(e)));
       if (first && files.length===1 && !files[0].id && !files[0].name && document.getElementById('email') &&
