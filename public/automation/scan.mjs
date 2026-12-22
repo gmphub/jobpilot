@@ -378,6 +378,7 @@ async function himalayas() {
       const id = item.guid || item.applicationLink || item.title;
       if (!id || seen.has(id)) continue;
       seen.add(id);
+      if (item.expiryDate && new Date(item.expiryDate).getTime() <= Date.now()) continue;
       if (!relevant(item.title)) continue;
       const description = strip(item.description ?? '');
       const salary = item.minSalary && item.maxSalary
@@ -784,6 +785,7 @@ async function jobicy() {
   for (const url of urls) {
     const data = await getJson(url).catch(() => ({ jobs: [] }));
     for (const item of data.jobs ?? []) {
+      if (item.expiryDate && new Date(item.expiryDate).getTime() <= Date.now()) continue;
       if (!relevant(item.jobTitle)) continue;
       const description = strip(item.jobDescription);
       const scope = classifyJobicyGeo(item.jobGeo, description);
@@ -950,7 +952,7 @@ async function main() {
   // The scheduled artifact and digest must never publish jobs that the app itself
   // would reject for Italy: role-family fit, remote evidence and country locks
   // are applied before scoring, not merely used as a low score component.
-  const eligible = dedupe(jobs).filter((job) => relevant(job.title) && isItalyEligibleRemote(job));
+  const eligible = dedupe(jobs).filter((job) => job.active !== false && relevant(job.title) && isItalyEligibleRemote(job));
   const scored = eligible.map((job) => ({ ...job, ...scoreJob(job) }))
     .filter((job) => job.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score);
