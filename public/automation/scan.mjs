@@ -783,7 +783,7 @@ async function jobicy() {
   ];
   const jobs = [];
   for (const url of urls) {
-    const data = await getJson(url).catch(() => ({ jobs: [] }));
+    const data = await getJson(url);
     for (const item of data.jobs ?? []) {
       if (item.expiryDate && new Date(item.expiryDate).getTime() <= Date.now()) continue;
       if (!relevant(item.jobTitle)) continue;
