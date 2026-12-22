@@ -28,6 +28,7 @@
     if (!container || container.querySelectorAll('input[role=combobox]').length !== 1) return '';
     const question=norm(container.innerText.split('\n')[0]);
     if (question === 'location' || question === 'current location') return 'city';
+    if (question === 'what is your work location') return 'workLocation';
     if (question === 'select your country of employment') return 'employmentCountry';
     return '';
   }
@@ -51,11 +52,13 @@
       if (!o.getClientRects().length || o.getAttribute('aria-disabled')==='true') return false;
       const parts=o.innerText.split(',').map(norm);
       return parts[0]===norm(value) && (parts.length===1 ||
-        (field==='city' && fields.country && parts.at(-1)===norm(fields.country)));
+        (['city','workLocation'].includes(field) && fields.country && parts.at(-1)===norm(fields.country)));
     });
     if (options.length===1) {
       attempts.set(e,2);
       options[0].click();
+      // A selected Ashby combobox can retain focus and block the next one.
+      if (document.activeElement===e && !touched.has(e)) e.blur();
       schedule();
     }
   }

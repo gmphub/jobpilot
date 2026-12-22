@@ -74,6 +74,8 @@ try {
     <label>Please provide relevant work samples you’d like to share with the hiring team<input type=url id=samples></label>
     <div><label>Location</label><div><input role=combobox aria-controls=cities></div></div>
     <div role=listbox id=cities><div role=option>Example City, Italy</div></div>
+    <div><label>Select your country of employment</label><div><input role=combobox aria-controls=countries></div></div>
+    <div role=listbox id=countries><div role=option>Italy</div></div>
     <div><label>Please select the country you hold citizenship in</label><div><input role=combobox id=citizen></div></div>
     <button>Submit Application</button></form>`}));
   await ashby.goto('https://jobs.ashbyhq.com/example/job-123/application');
@@ -81,14 +83,15 @@ try {
     let calls=0;
     window.chrome={runtime:{id:'test',onMessage:{addListener(){}},sendMessage:async()=>{
       if (!calls++) throw Error('worker starting');
-      return {ok:true,fields:{name:'Sam Example',firstName:'Sam',city:'Example City',country:'Italy',portfolio:'https://portfolio.example.test/'}};
+      return {ok:true,fields:{name:'Sam Example',firstName:'Sam',city:'Example City',country:'Italy',employmentCountry:'Italy',portfolio:'https://portfolio.example.test/'}};
     }}};
-    document.querySelector('[role=option]').onclick=()=>window.picked=true;
+    document.querySelector('#cities [role=option]').onclick=()=>window.picked=true;
+    document.querySelector('#countries [role=option]').onclick=()=>window.countryPicked=true;
   });
   const script={path:fileURLToPath(new URL('./automatic.js',import.meta.url))};
   await ashby.addScriptTag(script);
   await ashby.addScriptTag(script);
-  await ashby.waitForFunction(()=>window.picked,undefined,{timeout:8500});
+  await ashby.waitForFunction(()=>window.picked && window.countryPicked,undefined,{timeout:10000});
   assert.equal(await ashby.locator('#preferred').inputValue(),'Sam');
   assert.equal(await ashby.locator('#full').inputValue(),'Sam Example');
   assert.equal(await ashby.locator('#samples').inputValue(),'https://portfolio.example.test/');
