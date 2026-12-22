@@ -111,7 +111,7 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'Europe title stays eligible', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - Europe)' }, eligible: true, reason: 'ok: region covers Europe' },
   // A bare non-European country in the location is decisive, even without "only" wording.
   { name: 'USA location, remote only', job: eligibilityJob('unknown', 'USA', 'Join our distributed team.', ''), eligible: false, reason: 'country-limited: US only' },
-  { name: 'USA location but worldwide wording', job: eligibilityJob('unknown', 'USA', 'Work from anywhere in the world.', ''), eligible: true, reason: 'ok: remote signal' },
+  { name: 'USA location but worldwide wording', job: eligibilityJob('unknown', 'USA', 'Work from anywhere in the world.', ''), eligible: true, reason: 'ok: worldwide' },
   { name: 'Canada location', job: eligibilityJob('unknown', 'Toronto, Canada', 'Remote role.', ''), eligible: false, reason: 'country-limited: Canada only' },
   { name: 'UK location', job: eligibilityJob('unknown', 'London, UK', 'Remote role.', ''), eligible: false, reason: 'country-limited: UK only' }
 ];
