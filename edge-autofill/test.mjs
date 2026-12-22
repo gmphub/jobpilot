@@ -103,5 +103,21 @@ try {
   assert.equal(await firstPage.locator('#final-submit').count(),1,'owner is left on the final review page');
   await firstPage.close();
 
-  console.log('Automatic fill, standing answers, consent boundaries, dynamic fields, First American multi-step navigation and stop-before-Submit passed.');
+  // Popup status must be additive: it must not destroy the existing extension controls.
+  const popup=await browser.newPage();
+  await popup.setContent('<button id="existing-control">Existing JobPilot control</button>');
+  await popup.evaluate(() => {
+    window.chrome={tabs:{
+      query:async()=>[{id:7}],
+      sendMessage:async()=>({ready:true,attached:true})
+    }};
+  });
+  await popup.addScriptTag({path:fileURLToPath(new URL('./status.js',import.meta.url))});
+  await popup.locator('#jobpilot-auto-status').waitFor();
+  assert.equal(await popup.locator('#existing-control').count(),1,'autofill status preserves existing popup controls');
+  assert.match(await popup.locator('#jobpilot-auto-status').innerText(),/Local profile connected/);
+  assert.match(await popup.locator('#jobpilot-auto-status').innerText(),/CV attached/);
+  await popup.close();
+
+  console.log('Automatic fill, standing answers, consent boundaries, dynamic fields, First American multi-step navigation, iframe messaging, popup preservation and stop-before-Submit passed.');
 } finally {await browser.close();}
