@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {mapAutomaticFields} from './field-mapping.mjs';
 const mapped=mapAutomaticFields(
-  {name:'Gian Mario Pintus',email:'gian@example.test',phone:'+39 333 123 4567',location:'Cagliari, Italy'},
+  {name:'Gian Mario Pintus',email:'gian@example.test',phone:'+39 333 123 4567',location:'Example City, Italy'},
   {professional:{experience:'Designed learning programmes.'},address:{street:'Via Example 1'}},
   'careers.firstam.com',
   '12345'
@@ -12,7 +12,7 @@ assert.equal(mapped.firstName,'Gian');
 assert.equal(mapped.lastName,'Mario Pintus');
 assert.equal(mapped.dial,'+39');
 assert.equal(mapped.nationalPhone,'333 123 4567');
-assert.equal(mapped.city,'Cagliari');
+assert.equal(mapped.city,'Example City');
 assert.equal(mapped.country,'Italy');
 assert.equal(mapped.street,'Via Example 1');
 assert.equal(mapped.experience,'Designed learning programmes.');
@@ -60,7 +60,7 @@ try {
       <input id="cntryFields.addressLine1" required>
       <input id="cntryFields.postalCode" required>
       <input id="cntryFields.city" required>
-      <select id="cntryFields.region" required><option value="">Region</option><option>Sardinia</option></select>
+      <select id="cntryFields.region" required><option value="">Region</option><option>Example Region</option></select>
       <input id="email" type="email" required>
       <select id="phoneWidget.countryPhoneCode" required><option value="">Dial code</option><option>+39</option></select>
       <input id="phoneWidget.phoneNumber" required>
@@ -76,7 +76,7 @@ try {
         ? {error:'no-file-request-in-this-fixture'}
         : {ok:true,hash:'fixture-hash',fields:{
           source:'JobPilot',priorEmployee:'No',country:'Italy',firstName:'Sam',lastName:'Candidate',
-          street:'Via Example 1',postalCode:'09100',city:'Cagliari',province:'Sardinia',
+          street:'Via Example 1',postalCode:'00000',city:'Example City',province:'Example Region',
           email:'sam.candidate@example.test',device:'Laptop',dial:'+39',nationalPhone:'3331234567',
           emailConsent:false,experience:'Designed digital learning programmes and curriculum.'
         }}
