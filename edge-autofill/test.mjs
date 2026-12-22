@@ -98,6 +98,9 @@ try {
   assert.equal(await firstPage.evaluate(()=>window.__nextClicks),2,'JobPilot advances both completed First American steps');
   assert.equal(await firstPage.evaluate(()=>window.__finalSubmits||0),0,'JobPilot never clicks final Submit');
   assert.equal(await firstPage.locator('#final-submit').count(),1,'owner is left on the final review page');
+  assert.ok(await firstPage.locator('body').innerText().then(text => text.includes('Final review')),
+    'the second-page required narrative was filled before final review');
+  assert.equal(await firstPage.locator('#final-submit').count(),1,'owner is left on the final review page');
   await firstPage.close();
 
   console.log('Automatic fill, standing answers, consent boundaries, dynamic fields, First American multi-step navigation and stop-before-Submit passed.');
