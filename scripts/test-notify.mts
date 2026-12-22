@@ -27,7 +27,8 @@ assert.equal(n.eligibleForDigest(li('Trumbull, CT (Remote)')), false, '"(Remote)
 assert.equal(n.eligibleForDigest(li('Remote, Europe')), true);
 assert.equal(n.eligibleForDigest(li('Milan, Lombardy, Italy')), false, 'an on-site Milan role is not remote-eligible');
 assert.equal(n.eligibleForDigest(li('Remote, Italy')), true);
-assert.equal(n.eligibleForDigest(li('Worldwide')), true);
+assert.equal(n.eligibleForDigest(li('Worldwide')), false, 'a bare worldwide label without a remote signal is not enough');
+assert.equal(n.eligibleForDigest(li('Remote, Worldwide')), true, 'explicit remote worldwide location is eligible');
 assert.equal(n.eligibleForDigest(li('Remote, United States only')), false);
 assert.equal(n.eligibleForDigest(job('w', 80, { remoteScope: 'worldwide', location: 'Anywhere', description: 'Fully remote.', remoteEvidence: '' })), true);
 assert.equal(n.eligibleForDigest(job('c', 80, { remoteScope: 'country', location: 'Germany', description: 'x', remoteEvidence: '' })), false);
@@ -39,6 +40,8 @@ assert.equal(n.eligibleForDigest(lock({ location: 'US' })), false, 'a bare US lo
 assert.equal(n.eligibleForDigest(lock({ location: 'Columbus, Ohio' })), true, 'a city containing "us" is not a US abbreviation');
 assert.equal(n.eligibleForDigest(lock({ description: 'You are US-based.' })), false, '"US-based" is a country lock');
 assert.equal(n.eligibleForDigest(lock({ description: 'Must be authorized to work in Canada.' })), false);
+assert.equal(n.eligibleForDigest(lock({ description: 'Remote role at a global company serving users worldwide.' })), false, 'worldwide customers do not prove worldwide work eligibility');
+assert.equal(n.eligibleForDigest(lock({ description: 'Remote role open to candidates across Europe.' })), true, 'explicit Europe remote eligibility is allowed');
 assert.equal(n.eligibleForDigest(lock({ description: 'Remote within the United States.' })), false);
 assert.equal(n.eligibleForDigest(lock({ title: 'Learning Designer (Remote - Canada)' })), false, 'country lock in the title');
 assert.equal(n.eligibleForDigest(lock({ description: 'Hybrid role, remote across Europe.' })), false, 'on-site evidence vetoes a region');
