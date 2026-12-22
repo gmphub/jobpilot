@@ -180,7 +180,13 @@ export async function fetchJobicy(): Promise<Job[]> {
   const uniqueItems = new Map<string, JobicyJob>();
   for (const item of pages.flatMap((page) => page.jobs ?? [])) uniqueItems.set(String(item.id || item.url), item);
   const items = [...uniqueItems.values()];
-  return items.map((item) => {
+  return items.flatMap((item) => {
+    let safeUrl: string;
+    try {
+      const parsed = new URL(item.url);
+      if (parsed.protocol !== 'https:') return [];
+      safeUrl = parsed.toString();
+    } catch { return []; }
     const salary =
       item.annualSalaryMin && item.annualSalaryMax
         ? `${item.salaryCurrency ?? ''} ${item.annualSalaryMin}–${item.annualSalaryMax}`.trim()
@@ -197,14 +203,14 @@ export async function fetchJobicy(): Promise<Job[]> {
       location: item.jobGeo || 'Remote',
       remoteScope: scope.scope,
       remoteEvidence: scope.evidence,
-      url: item.url,
+      url: safeUrl,
       description: item.jobDescription,
       tags: [...(item.jobIndustry ?? []), ...(item.jobType ?? []), item.jobLevel ?? ''].filter(Boolean),
       salary,
       employmentType: item.jobType?.join(', '),
       postedAt: item.pubDate,
       active: !item.expiryDate || new Date(item.expiryDate).getTime() > Date.now()
-    });
+    })];
   });
 }
 
