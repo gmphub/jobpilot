@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T07:07:25.992Z",
-  "count": 2,
+  "generatedAt": "2026-12-22T07:30:32.787Z",
+  "count": 3,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -11,9 +11,42 @@
       "name": "Jobicy",
       "status": "ok",
       "count": 2
+    },
+    {
+      "name": "Himalayas",
+      "status": "ok",
+      "count": 1
     }
   ],
   "jobs": [
+    {
+      "id": "himalayas:https://himalayas.app/companies/oakode/jobs/educational-content-and-curriculum-intern-remote-position-fortune-100-brand",
+      "source": "Himalayas",
+      "title": "Educational Content and Curriculum Intern (remote position) - Fortune 100 brand",
+      "company": "Oakode",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/oakode/jobs/educational-content-and-curriculum-intern-remote-position-fortune-100-brand?utm_source=api",
+      "postedAt": "2026-12-22T03:40:16.000Z",
+      "tags": [
+        "Educational-Content-Intern",
+        "Curriculum-Development",
+        "Instructional-Design",
+        "Education-Content-Intern"
+      ],
+      "description": "We, a global brands regional representative firm based in Dubai, are looking for an Educational Content and Curriculum Intern (remote position, international applicants are encouraged to apply) to help us develop engaging and effective learning materials for our client's brand in the Middle East. This role is perfect for someone with a passion for education who wants to apply their knowledge to create innovative content. Additional work may also be assigned for the North America market for other brands.\n Responsibilities:\n \n• Research and help develop educational content for various age groups and learning levels.\n\n• Assist in designing and structuring curriculum modules.\n\n• Contribute to the creation of teaching aids, lesson plans, and interactive activities.\n\n• Review and edit existing educational materials for clarity and accuracy.\n\n• Collaborate with the team to ensure our content aligns with educational standards and best practices.\n\n Qualifications:\n \n• Currently enrolled in or recently graduated from an Education, Curriculum & Instruction, or related program.\n\n• Strong interest in educational technology and content creation.\n\n• Excellent writing, editing, and communication skills.\n\n• Creative and able to think from a learner's perspective.\n\n• Self-motivated and capable of managing multiple tasks.\n\n• University students and graduates from all countries can apply.\n\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
+      "score": 83,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "Curriculum design",
+        "AI-assisted learning",
+        "curriculum",
+        "learning",
+        "education"
+      ],
+      "missingKeywords": []
+    },
     {
       "id": "jobicy:169873",
       "source": "Jobicy",
