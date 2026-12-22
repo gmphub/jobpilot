@@ -176,10 +176,15 @@
             if (e.type === 'checkbox' || e.type === 'radio') return !e.checked;
             return !(e.value || e.innerText || '').trim();
           });
-          const fingerprint = required.map(e => `${e.name || e.id || e.getAttribute('aria-label') || e.tagName}=${e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value || e.innerText || ''}`).join('|');
-          if (form && invalid.length === 0 && unresolved.length === 0 && fingerprint &&
-              advanced.get(next) !== fingerprint) {
-            advanced.set(next, fingerprint);
+          // Include every visible control in the step, not only required controls.
+          // Some Phenom pages have optional-only steps and still require an explicit Next.
+          const fingerprint = [...(form ? form.querySelectorAll('input:not([type=hidden]):not([type=submit]),select,textarea,[contenteditable=true]') : [])]
+            .filter(e => e.getClientRects().length && !e.disabled)
+            .map(e => `${e.name || e.id || e.getAttribute('aria-label') || e.tagName}=${e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value || e.innerText || ''}`).join('|');
+          if (form && invalid.length === 0 && unresolved.length === 0 &&
+              advanced.get(next) !== (fingerprint || '__optional-step__')) {
+            const stepFingerprint = fingerprint || '__optional-step__';
+            advanced.set(next, stepFingerprint);
             next.click();
             setTimeout(schedule, 900);
             return;
