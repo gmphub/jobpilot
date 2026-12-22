@@ -18,7 +18,7 @@ const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'i
  * re-fetched from the source board.
  */
 const FEED_JOB_FIELDS = [
-  'id', 'title', 'company', 'source', 'url', 'status', 'fetchedAt', 'userStateUpdatedAt',
+  'id', 'title', 'company', 'source', 'sourceUrl', 'url', 'status', 'fetchedAt', 'userStateUpdatedAt',
   'active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
   'externalId', 'applicationDraftId', 'selectedCvId'
 ] as const;
