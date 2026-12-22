@@ -42,6 +42,15 @@
     });
   }
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message?.type === 'jobpilot.confirmed') {
+      if (sender.id !== chrome.runtime.id || !sender.tab || !sender.url) return false;
+      const url = new URL(sender.url);
+      if (url.protocol !== 'https:' || !sites.has(url.host)) return false;
+      chrome.runtime.sendNativeMessage('com.jobpilot.host', {
+        type:'application.auto', receipt:{action:'save',url:url.href}
+      }).then(reply, () => reply({ok:false}));
+      return true;
+    }
     if (message?.type !== 'jobpilot.autofill') return false;
     if (sender.id !== chrome.runtime.id || !sender.tab?.active || !sender.url || !Number.isInteger(sender.frameId)) return false;
     const url = new URL(sender.url);
@@ -54,3 +63,22 @@
     return true;
   });
 })();
+
+// Keep one native connection per open JobPilot tab. Poll in the worker so
+// background employer tabs never receive records from another profile.
+chrome.runtime.onConnect?.addListener(port => {
+  const sender = port.sender;
+  if (port.name !== 'jobpilot.receipts' || sender?.id !== chrome.runtime.id ||
+      !sender.tab || sender.frameId !== 0 || !sender.url?.startsWith('https://gmphub.github.io/jobpilot/')) return;
+  const host = chrome.runtime.connectNative('com.jobpilot.host');
+  const send = receipt => host.postMessage({type:'application.auto',receipt});
+  const poll = () => send({action:'list'});
+  const timer = setInterval(poll, 5000);
+  host.onMessage.addListener(response => {
+    if (response.items?.length) port.postMessage(response.items);
+  });
+  port.onMessage.addListener(({id}) => send({action:'ack',id}));
+  port.onDisconnect.addListener(() => { clearInterval(timer); host.disconnect(); });
+  host.onDisconnect.addListener(() => { clearInterval(timer); port.disconnect(); });
+  poll();
+});

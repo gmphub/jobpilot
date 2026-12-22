@@ -54,6 +54,7 @@ try {
   assert.equal(await p.locator('#street').inputValue(),'Test Lane');
   await p.evaluate(()=>{
     window.receipts=[];
+    window.chrome.runtime.sendMessage=async()=>({ok:false});
     window.chrome.storage={local:{set:async data=>window.receipts.push(data)}};
   });
   await p.addScriptTag({path:fileURLToPath(new URL('./confirmation.js',import.meta.url))});
@@ -188,7 +189,7 @@ try {
   const popup=await browser.newPage();
   await popup.setContent('<button id="existing-control">Existing JobPilot control</button>');
   await popup.evaluate(() => {
-    window.chrome={runtime:{getManifest:()=>({version:'0.10.3'}),reload:()=>{window.reloads=(window.reloads||0)+1}},tabs:{
+    window.chrome={runtime:{getManifest:()=>({version:'0.11.0'}),reload:()=>{window.reloads=(window.reloads||0)+1}},tabs:{
       query:async()=>[{id:7,url:'https://jobs.lever.co/example/123/apply?ref=private#hidden'}],
       sendMessage:async()=>({ready:true,attached:true})
     }};
@@ -202,7 +203,7 @@ try {
   const links=await popup.locator('#jobpilot-documents a').evaluateAll(nodes=>nodes.map(a=>a.href));
   assert.deepEqual(links,['letter','cv'].map(kind=>'https://gmphub.github.io/jobpilot/cover-letter?document='+kind+'#posting=https%3A%2F%2Fjobs.lever.co%2Fexample%2F123%2Fapply'));
   assert.equal(await popup.locator('#existing-control').count(),1);
-  assert.equal(await popup.locator('#jobpilot-release span').innerText(),'JobPilot · v0.10.3');
+  assert.equal(await popup.locator('#jobpilot-release span').innerText(),'JobPilot · v0.11.0');
   await popup.getByRole('button',{name:/Reload extension/}).click();
   assert.equal(await popup.evaluate(()=>window.reloads),1);
   assert.equal(await popup.locator('#jobpilot-reload').isDisabled(),true);

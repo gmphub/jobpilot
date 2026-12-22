@@ -43,6 +43,8 @@ const entry = `
   }));
 
   jobs.push(
+    { ...jobs[5], id:'due', company:'Due Company', status:'applied', followUpAt:'2020-01-01T10:00:00Z' },
+    { ...jobs[6], id:'later', company:'Future Company', status:'applied', followUpAt:'2100-01-01T10:00:00Z' },
     { ...jobs[0], id: 'expired', url: 'https://board.test/pricing' },
     { ...jobs[0], id: 'premium', source: 'Remote OK', url: 'https://remoteok.com/remote-jobs/123' },
     { ...jobs[0], id: 'unrelated', title: 'Senior Data Scientist (Applied ML) - Canada' }
@@ -112,6 +114,8 @@ try {
   });
   assert.equal(await openRoles.textContent(), '4', 'Dashboard shows only the four preference-matching roles after workspace hydration');
 
+  assert.equal(await page.getByText('Due Company', {exact:true}).count(), 1);
+  assert.equal(await page.getByText('Future Company', {exact:true}).count(), 0);
   const startSave = () => page.evaluate(async () => {
     window.dispatchEvent(new CustomEvent('jobpilot:firebase-status', { detail: { status: 'saving' } }));
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

@@ -28,8 +28,9 @@ export function Dashboard() {
   const interviews = jobs.filter((job) => job.status === 'interview');
   const top = [...open].sort((a, b) => (b.score?.total ?? 0) - (a.score?.total ?? 0)).slice(0, 5);
 
+  const endOfToday = new Date().setHours(23, 59, 59, 999);
   const followUps = pipeline
-    .filter((job) => job.followUpAt)
+    .filter((job) => job.followUpAt && Date.parse(job.followUpAt) <= endOfToday)
     .sort((a, b) => (a.followUpAt ?? '').localeCompare(b.followUpAt ?? ''))
     .slice(0, 4);
 
@@ -147,8 +148,7 @@ export function Dashboard() {
           ) : (
             <div className="card card-pad">
               <p className="hint">
-                No follow-ups scheduled. When you apply, set a follow-up date on the job detail page — a polite nudge
-                after seven to ten days is still the cheapest interview you will ever book.
+                No follow-ups due today. Upcoming dates are shown in the pipeline.
               </p>
             </div>
           )}

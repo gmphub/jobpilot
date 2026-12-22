@@ -1,3 +1,4 @@
+import {receipts} from './receipts.mjs';
 import {readFile} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
@@ -7,6 +8,7 @@ import {mapAutomaticFields} from './field-mapping.mjs';
 // Only the owner-configured, hash-pinned PDF is eligible for automatic use.
 // Explicit employer decisions never transfer between postings.
 export async function automatic(message) {
+  if (message.receipt) return receipts(message.receipt);
   const settings = JSON.parse(await readFile(join(homedir(), '.config/jobpilot/automatic.json'), 'utf8'));
   const {site,job,file} = message;
   if (!settings.sites?.includes(site) || !job) return {error:'site-disabled'};
