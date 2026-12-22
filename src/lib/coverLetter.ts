@@ -14,9 +14,9 @@ const OPENERS: Record<Tone, (job: Job, focus: string) => string> = {
 
 const CLOSERS: Record<Tone, (job: Job) => string> = {
   direct: (job) =>
-    `I would welcome a conversation about how I can help ${job.company} ship learning that people actually finish. Thank you for considering my application.`,
+    `I would welcome a conversation about how my experience could contribute to ${job.company}. Thank you for considering my application.`,
   warm: (job) =>
-    `I would love to talk about the learners behind this role and how ${job.company} wants to serve them. Thank you for reading — I would be glad to share work samples.`,
+    `I would welcome the opportunity to discuss the learners this role serves and how my experience may be relevant. Thank you for reading.`,
   formal: (job) =>
     `I would welcome the opportunity to discuss how my background aligns with ${job.company}'s objectives. Thank you for your time and consideration.`
 };
@@ -98,7 +98,7 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
 
   const remoteLine =
     job.remoteScope === 'worldwide'
-      ? `I am based in ${profile.location || 'Italy'} and available for worldwide remote collaboration.`
+      ? `I am based in ${profile.location || 'Italy'}. I would be glad to confirm the location and time-zone requirements for this role.`
       : `I am based in ${profile.location || 'Italy'}; I would be glad to confirm the location and time-zone requirements early.`;
 
   const paragraphs = [
@@ -109,7 +109,7 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
     `${remoteLine} ${CLOSERS[tone](job)}`
   ];
 
-  return `Dear Madam or Sir,\n\n${paragraphs.join('\n\n')}\n\nGreetings,\n${profile.name}`;
+  return `Dear Hiring Team,\n\n${paragraphs.join('\n\n')}\n\nKind regards,\n${profile.name}`;
 }
 
 export function wordCount(text: string): number {
