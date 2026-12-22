@@ -691,21 +691,24 @@ export const useStore = create<Store>()(
         })),
 
       saveCoverLetter: (id, letter, timelineLabel = 'Cover letter drafted', autoDraft = false) =>
-        set((state) => ({
-          jobs: state.jobs.map((job) => {
-            if (job.id !== id) return job;
-            // An auto-draft only ever fills an empty slot; it never overwrites the owner's text.
-            if (autoDraft && !isEmptyCoverLetter(job.coverLetter)) return job;
-            const at = new Date().toISOString();
-            const event = { id: `${Date.now()}-c`, date: at, label: timelineLabel };
-            // A machine draft is bookkeeping, not a user mutation: it stamps autoDraftAt and
-            // never userStateUpdatedAt, so the merge clock cannot let a replayed stale draft
-            // outrank a letter the owner wrote in another browser.
-            return autoDraft
-              ? { ...withAutoDraftAt(job, at), coverLetter: letter, timeline: [...job.timeline, event] }
-              : withUserJobMutation(job, at, { coverLetter: letter, timeline: [...job.timeline, event] });
-          })
-        })),
+        set((state) => {
+          const at = new Date().toISOString();
+          const job = state.jobs.find((item) => item.id === id);
+          if (!job || (autoDraft && !isEmptyCoverLetter(job.coverLetter))) return state;
+          const event = { id: `${Date.now()}-c`, date: at, label: timelineLabel };
+          const updatedJob = autoDraft
+            ? { ...withAutoDraftAt(job, at), coverLetter: letter, timeline: [...job.timeline, event] }
+            : withUserJobMutation(job, at, { coverLetter: letter, timeline: [...job.timeline, event] });
+          const draftId = job.applicationDraftId ?? `application:${job.id}`;
+          const draft = state.applicationDrafts[draftId];
+          const canUpdateDraft = !!draft && (!draft.sendAttempt || draft.sendAttempt.status === 'blocked');
+          return {
+            jobs: state.jobs.map((item) => item.id === id ? updatedJob : item),
+            applicationDrafts: canUpdateDraft
+              ? { ...state.applicationDrafts, [draftId]: { ...draft, coverLetter: letter, updatedAt: at } }
+              : state.applicationDrafts
+          };
+        }),
 
       upsertCv: (cv) => set((state) => ({ cvs: [...state.cvs.filter((item) => item.id !== cv.id), withCurrentCv(cv)] })),
 
