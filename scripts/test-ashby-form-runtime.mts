@@ -37,6 +37,8 @@ try {
         <textarea aria-labelledby="why-label why-help"></textarea>
       </div>
 
+      <label>Why are you interested in this role?<textarea name="motivation"></textarea></label>
+
       <div>
         <span id="cv-label">CV</span>
         <span id="cv-help">Upload your CV as a PDF</span>
@@ -72,6 +74,20 @@ try {
     {
       fileName: 'owner-cv.pdf',
       buffer: Buffer.from('%PDF-1.4\\n% JobPilot test fixture')
+    },
+    {
+      summary: 'Learning experience designer focused on digital learning, curriculum and learner-centred content.',
+      skills: ['Instructional design', 'Learning experience design', 'Curriculum development'],
+      tools: ['Articulate Storyline', 'Moodle'],
+      languages: [{ name: 'Italian', level: 'Native' }, { name: 'English', level: 'Professional' }],
+      experiences: [{ role: 'Learning Experience Designer', organisation: 'Independent', period: '2020–2026', bullets: ['Designed digital learning pathways and reusable instructional content.'] }],
+      education: [{ degree: 'Education', institution: 'University', period: '2010–2014' }],
+      certifications: [],
+      portfolio: 'https://portfolio.example.test',
+      linkedin: 'https://www.linkedin.com/in/example',
+      targetRole: 'Learning Experience Designer',
+      company: 'Example Employer',
+      jobDescription: 'Design digital learning.'
     }
   );
 
@@ -84,6 +100,10 @@ try {
   assert.equal(await page.locator('select[name=country]').inputValue(), 'Italy');
   assert.equal(await page.locator('textarea[aria-labelledby]').inputValue(), 'I design and evaluate digital learning.');
   assert.equal(await page.locator('textarea[name=referral]').inputValue(), '', 'full-name answer must not be reused for a colleague question');
+  assert.ok((await page.locator('textarea[name=motivation]').inputValue()).includes('Learning Experience Designer'),
+    'Ashby narrative fields are drafted from the supplied professional context');
+  assert.equal(report.answerEvidence.length, 1, 'contextual narrative answer is recorded as evidence');
+  assert.equal(report.answerEvidence[0].confidence, 'medium');
   assert.deepEqual(
     await page.locator('input[type=file]').evaluate(el =>
       Array.from((el as HTMLInputElement).files ?? [], file => file.name)
