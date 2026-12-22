@@ -296,7 +296,7 @@ const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
 const applicationAssistantSource = await readFile('src/pages/ApplicationAssistant.tsx', 'utf8');
 const coverLetterSource = await readFile('src/pages/CoverLetter.tsx', 'utf8');
 const storeSource = await readFile('src/store/useStore.ts', 'utf8');
-assert.ok(feedSource.includes('FULL JOB DESCRIPTION') && feedSource.includes('Apply on employer site'),
+assert.ok(feedSource.includes('FULL JOB DESCRIPTION') && feedSource.includes('Open job / apply'),
   'Feed right pane shows the full description and opens the employer application directly');
 assert.ok(feedSource.includes('<NotRelevantMenu onSelect={onNotRelevant} />'),
   'Feed right pane can dismiss a role without opening another page');
