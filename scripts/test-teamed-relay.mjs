@@ -177,7 +177,7 @@ try {
     assert.equal(emptyResponse.status,502);
     const emptyPayload = await emptyResponse.json();
     assert.equal(emptyPayload.jobs.length,0);
-    assert.match(emptyPayload.message,/no parseable job records/i);
+    assert.match(emptyPayload.message,/no <item> job records/i);
   } finally {
     globalThis.fetch = populatedFetch;
   }
