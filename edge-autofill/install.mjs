@@ -1,4 +1,5 @@
 import {readFileSync, writeFileSync, copyFileSync, mkdirSync, existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {homedir} from 'node:os';
@@ -7,6 +8,32 @@ const root=resolve(process.argv[2] || join(homedir(),'JobPilot-Edge-Extension'))
 const src=fileURLToPath(new URL('.',import.meta.url));
 const read=f=>readFileSync(join(root,f),'utf8');
 const manifest=JSON.parse(read('manifest.json'));
+const configDir=join(homedir(),'.config/jobpilot');
+const configPath=join(configDir,'automatic.json');
+const profilePath=join(configDir,'extension-profile.json');
+const cvPath=join(configDir,'approved-cv.pdf');
+if (!existsSync(profilePath) || !existsSync(cvPath)) {
+  throw Error('Verified local JobPilot profile and approved-cv.pdf are required before installing automatic filling.');
+}
+const cvBytes=readFileSync(cvPath);
+if (cvBytes.subarray(0,5).toString() !== '%PDF-') throw Error('Approved CV is not a valid PDF.');
+const approvedHash=createHash('sha256').update(cvBytes).digest('hex');
+if (!existsSync(configPath)) {
+  mkdirSync(configDir,{recursive:true,mode:0o700});
+  const settings={
+    sites:['boards.greenhouse.io','job-boards.greenhouse.io','jobs.lever.co','jobs.ashbyhq.com','careers.firstam.com'],
+    approvedHash,
+    professional:{},
+    address:{},
+    postings:{}
+  };
+  writeFileSync(configPath,JSON.stringify(settings,null,2)+'\\n',{mode:0o600,flag:'wx'});
+  console.log('Created local automatic-filling settings with a SHA-256-pinned approved CV.');
+} else {
+  const settings=JSON.parse(readFileSync(configPath,'utf8'));
+  if (settings.approvedHash !== approvedHash) throw Error('automatic.json CV hash differs from approved-cv.pdf. Reconcile the approved CV before installation.');
+  console.log('Existing automatic-filling settings and CV hash verified; settings preserved.');
+}
 if(manifest.background.service_worker!=='dist/background.js' && manifest.background.service_worker!=='auto-worker.js') throw Error('Unsupported extension build');
 const backup=join(homedir(),'.config/jobpilot','before-auto-'+Date.now());
 mkdirSync(backup,{recursive:true,mode:0o700});
