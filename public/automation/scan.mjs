@@ -138,6 +138,7 @@ const REMOTE_GENERIC_WORLDWIDE_SIGNALS = new Set([
 ]);
 const REMOTE_STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !REMOTE_GENERIC_WORLDWIDE_SIGNALS.has(signal));
 const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
 
@@ -352,19 +353,7 @@ export function classifyJobicyGeo(jobGeo, description = '') {
   };
 }
 
-const COUNTRY_LIMIT_PATTERN = new RegExp(
-  [
-    '(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)\\\\s*-?\\\\s*only',
-    'only\\\\s+(?:in|within)\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
-    'residents?\\\\s+of\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
-    'must\\\\s+be\\\\s+located\\\\s+in',
-    'must\\\\s+(?:be\\\\s+based|reside|live)\\\\s+in\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
-    'based\\\\s+in\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
-    'remote\\\\s+in\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)',
-    '(?:authorized|authorised|eligible)\\\\s+to\\\\s+work\\\\s+in\\\\s+(?:the\\\\s+)?(us|usa|u\\\\.s\\\\.|united states|canada|uk|united kingdom|india|australia)'
-  ].join('|'),
-  'i'
-);
+const COUNTRY_LIMIT_PATTERN = /(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)\s*-?\s*only|only\s+(?:in|within)\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|residents?\s+of\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|must\s+be\s+located\s+in|must\s+(?:be\s+based|reside|live)\s+in\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|based\s+in\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|remote\s+in\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|(?:authorized|authorised|eligible)\s+to\s+work\s+in\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)/i;
 
 export function isItalyEligibleRemote(job) {
   const scope = job.remoteScope ?? detectScope(job.description ?? '', job.location ?? '').scope;
@@ -373,7 +362,7 @@ export function isItalyEligibleRemote(job) {
   const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
   if (ONSITE_HINT.test(text) || COUNTRY_LIMIT_PATTERN.test(text)) return false;
   if (scope === 'worldwide') return true;
-  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
+  if (!EUROPE_HINT.test(text) && !STRONG_WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
   if (scope === 'region') return EUROPE_HINT.test(text) || /\b(italy|italia)\b/.test(text);
   return REMOTE_WORLDWIDE_SIGNALS.some(signal => text.includes(normalize(signal))) || REMOTE_HINT.test(text);
 }
