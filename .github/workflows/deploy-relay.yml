@@ -106,6 +106,13 @@ jobs:
               clientInfo: { name: 'JobPilot', version: '1.0.0' }
             }, 1);
             console.log('Aquent MCP initialize:', JSON.stringify(initialized.result || initialized.error));
+            const notification = await fetch(endpoint, {
+              method: 'POST',
+              headers: { ...headers, ...(sessionId ? { 'mcp-session-id': sessionId } : {}) },
+              body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })
+            });
+            if (!notification.ok) throw new Error('Aquent MCP initialized notification HTTP ' + notification.status);
+            await notification.text();
             const response = await rpc('tools/list', {}, 2);
             const tools = response.result?.tools || [];
             console.log('Aquent MCP public tools:', JSON.stringify(tools.map(tool => ({
