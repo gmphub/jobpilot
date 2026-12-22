@@ -4,6 +4,11 @@ import { directApplicationUrl, safeListingUrl } from '../src/lib/jobLinks.ts';
 assert.equal(safeListingUrl('https://job-boards.greenhouse.io/acme/jobs/123'), 'https://job-boards.greenhouse.io/acme/jobs/123');
 assert.equal(safeListingUrl('https://jobs.ashbyhq.com/acme/123/application'), 'https://jobs.ashbyhq.com/acme/123/application');
 assert.equal(safeListingUrl('https://my.greenhouse.io/jobs/search?query=learning'), undefined, 'candidate search pages are not job listings');
+assert.equal(
+  safeListingUrl('https://gmphub.github.io/jobpilot/apply/scheduled%3Ahimalayas%3Ahttps%3A%2F%2Fhimalayas.app%2Fcompanies%2Foakode%2Fjobs%2Feducational-content-and-curriculum-intern-remote-position-fortune-100-brand'),
+  'https://himalayas.app/companies/oakode/jobs/educational-content-and-curriculum-intern-remote-position-fortune-100-brand',
+  'scheduled JobPilot runner URLs resolve to the original Himalayas listing, never the internal capture route'
+);
 assert.equal(safeListingUrl('https://remoteok.com/premium?skip_url=https%3A%2F%2Fremoteok.com%2Fl%2F123'), undefined, 'premium redirects are rejected');
 assert.equal(safeListingUrl('javascript:alert(1)'), undefined, 'non-HTTPS links are rejected');
 assert.equal(safeListingUrl(''), undefined, 'missing links are rejected');
