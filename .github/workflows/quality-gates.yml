@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 concurrency:
   group: quality-gates-${{ github.workflow }}-${{ github.ref }}
@@ -77,3 +78,20 @@ jobs:
           path: artifacts/*.png
           if-no-files-found: warn
           retention-days: 7
+
+      # Branch protection currently requires this legacy commit-status context.
+      # GitHub Actions reports a check_run with the same display name, but that
+      # does not satisfy the repository's legacy status requirement by itself.
+      # Publish the status only after every quality gate above has succeeded.
+      - name: Publish required legacy commit status
+        if: success() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api --method POST \
+            "repos/$GITHUB_REPOSITORY/statuses/$PR_HEAD_SHA" \
+            -f state=success \
+            -f context="Typecheck, logic, persistence tests, and build" \
+            -f description="All quality gates passed" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

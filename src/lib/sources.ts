@@ -703,7 +703,7 @@ export function getScheduledFeedHealth(): ScheduledFeedHealth | undefined {
 
 async function fetchScheduledFeed(): Promise<Job[]> {
   if (typeof window === 'undefined') return [];
-  const baseUrl = import.meta.env.BASE_URL || '/';
+  const baseUrl = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
   const basePath = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   const localUrl = new URL(`${basePath}automation/jobs.json`, window.location.origin).toString();
   const data = await getJson<{ jobs?: ScheduledFeedJob[]; generatedAt?: string; sources?: ScheduledFeedHealth['sources'] }>(localUrl).catch(() =>
