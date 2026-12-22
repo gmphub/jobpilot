@@ -13,6 +13,17 @@ export function safeListingUrl(value: string | undefined): string | undefined {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password) return undefined;
+
+    // Old scheduled-feed records can contain JobPilot's own runner URL with the original
+    // board URL encoded in the path. Never send the owner back into that internal capture route.
+    if (url.hostname.toLowerCase() === 'gmphub.github.io' && url.pathname.startsWith('/jobpilot/apply/')) {
+      let scheduled = url.pathname.slice('/jobpilot/apply/'.length);
+      try { scheduled = decodeURIComponent(scheduled); } catch { return undefined; }
+      const match = /^scheduled:[^:]+:(https:\/\/.+)$/i.exec(scheduled);
+      if (!match) return undefined;
+      return safeListingUrl(match[1]);
+    }
+
     const host = url.hostname.toLowerCase();
     if (!host.includes('.') || host === 'localhost') return undefined;
     if (/\/(?:premium|subscribe|subscription|pricing|checkout)(?:\/|$)/i.test(url.pathname)) return undefined;
