@@ -90,10 +90,7 @@ for (const item of ELIGIBILITY_CASES) {
 for (const job of STARTER_JOBS) {
   assert.equal(isItalyEligibleRemote(job), italyRemoteEligibility(job).eligible, `${job.id}: wrapper and explainable decision must agree`);
 }
-// A LinkedIn alert arrives with unknown scope and no posting text, but the scope
-// detector's evidence sentence still carries the word "remote", so the app rule
-// admits it — the reason names that signal instead of pretending there was proof.
-// scripts/test-notify.mts guards the stricter server-side digest parity.
+// An unknown-scope alert needs positive evidence from the posting.
 const alertScope = {
   remoteScope: 'unknown' as const,
   location: 'Austin, TX',
@@ -101,8 +98,8 @@ const alertScope = {
   remoteEvidence: 'No explicit remote statement found.'
 };
 const alertVerdict = italyRemoteEligibility(alertScope);
-assert.equal(alertVerdict.eligible, true, 'an unknown-scope alert keeps its current (admitted) verdict');
-assert.equal(alertVerdict.reason, 'ok: remote signal', 'an admitted alert must name the signal that admitted it');
+assert.equal(alertVerdict.eligible, false, 'a negative detector message cannot qualify a vacancy');
+assert.equal(alertVerdict.reason, 'no remote evidence', 'an empty alert should explain why it was excluded');
 console.log('Eligibility reason checks passed: every reason branch keeps its verdict and now explains it.');
 assert.equal(
   jobChangedAt({ fetchedAt: '2026-12-08T07:00:00.000Z', timeline: [{ id: 'applied', date: '2026-12-08T07:05:00.000Z', label: 'Application sent' }] }),

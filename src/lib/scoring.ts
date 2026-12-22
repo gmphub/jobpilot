@@ -164,7 +164,9 @@ export function italyRemoteEligibility(
 
   // The title counts as evidence: "Learning Designer (Remote - USA)" is a US-only posting even when
   // the location field just says Remote.
-  const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${job.remoteEvidence}`);
+  // A detector's negative result must never supply its own positive keyword.
+  const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : job.remoteEvidence;
+  const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${evidence}`);
   if (ONSITE_HINT.test(text)) return { eligible: false, reason: 'onsite' };
   const countryLimit = COUNTRY_LIMIT_PATTERN.exec(text);
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };

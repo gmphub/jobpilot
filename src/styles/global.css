@@ -1637,9 +1637,6 @@ ol {
 
   .feed-aside {
     display: block;
-    position: static;
-    max-height: none;
-    overflow: visible;
   }
 
   .star-grid {
@@ -1848,4 +1845,10 @@ ol {
 
 .not-relevant-item:hover {
   background: var(--chip, rgba(20, 17, 15, 0.06));
+}
+
+
+@media (max-width: 700px) {
+  .feed-layout { grid-template-columns: minmax(0, 1fr); }
+  .feed-aside { grid-row: 1; position: static; max-height: none; overflow: visible; }
 }

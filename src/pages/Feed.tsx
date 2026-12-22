@@ -236,7 +236,7 @@ export function Feed() {
       <div className="feed-layout">
         <div>
           <div className="mono mb-16">
-            {workspaceReady ? `${filtered.length} matching roles (minimum relevance ${minScore}%)` : 'Restoring your synced workspace…'}
+            {workspaceReady ? `${filtered.length} matching role${filtered.length === 1 ? "" : "s"} (minimum relevance ${minScore}%)` : 'Restoring your synced workspace…'}
           </div>
           <div className="row wrap mb-16" style={{ alignItems: 'center', gap: 8 }}>
             <label className="row small">
@@ -296,9 +296,9 @@ export function Feed() {
           )}
         </div>
 
-        <aside className="feed-aside">
+        <aside className="feed-aside" key={active?.id}>
           {active ? (
-            <Preview key={active.id}
+            <Preview
               job={active}
               onNotRelevant={(reason: NotRelevantReason) => handleNotRelevant(active.id, reason)}
             />
