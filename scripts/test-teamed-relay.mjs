@@ -38,16 +38,44 @@ globalThis.fetch = async (input) => {
   requests.push(url.toString());
   if (url.hostname === 'aquent.com' && url.pathname === '/feeds/jobs.xml') {
     return new Response(`<?xml version="1.0"?>
-      <jobs><job id="aq-123">
-        <title><![CDATA[Learning Experience Designer]]></title>
-        <company><![CDATA[Example Global]]></company>
-        <location><![CDATA[Remote · Europe]]></location>
-        <url><![CDATA[https://aquent.com/jobs/aq-123]]></url>
-        <datePosted><![CDATA[2026-12-22]]></datePosted>
-        <employmentType><![CDATA[Contract]]></employmentType>
-        <salary><![CDATA[EUR 60,000–70,000]]></salary>
-        <description><![CDATA[Design instructional learning experiences for a European client.]]></description>
-      </job></jobs>`,{status:200,headers:{'content-type':'application/xml'}});
+      <jobs>
+        <job>
+          <id><![CDATA[aq-us]]></id><title><![CDATA[Instructional Designer]]></title>
+          <city><![CDATA[Remote]]></city><state><![CDATA[ZZZ]]></state><country><![CDATA[US]]></country>
+          <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Temporary]]></jobtype><workplace><![CDATA[Remote]]></workplace>
+          <date><![CDATA[2026-12-22]]></date><salary><![CDATA[USD 85,000]]></salary>
+          <url><![CDATA[https://aquent.com/jobs/aq-us]]></url>
+          <description><![CDATA[Remote instructional design for a US-based employer.]]></description>
+        </job>
+        <job>
+          <id><![CDATA[aq-it]]></id><title><![CDATA[Learning Experience Designer]]></title>
+          <city><![CDATA[Remote]]></city><state><![CDATA[ZZZ]]></state><country><![CDATA[IT]]></country>
+          <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Contract]]></jobtype><workplace><![CDATA[Remote]]></workplace>
+          <date><![CDATA[2026-12-22]]></date><url><![CDATA[https://aquent.com/jobs/aq-it]]></url>
+          <description><![CDATA[Remote learning experience design for an Italian team.]]></description>
+        </job>
+        <job>
+          <id><![CDATA[aq-uk-onsite]]></id><title><![CDATA[UX Designer]]></title>
+          <city><![CDATA[London]]></city><state><![CDATA[ZZZ]]></state><country><![CDATA[GB]]></country>
+          <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Permanent]]></jobtype><workplace><![CDATA[Onsite]]></workplace>
+          <url><![CDATA[https://aquent.com/jobs/aq-uk-onsite]]></url>
+          <description><![CDATA[Office-based role; team also supports remote collaboration.]]></description>
+        </job>
+        <job>
+          <id><![CDATA[aq-unknown]]></id><title><![CDATA[Instructional Designer]]></title>
+          <city><![CDATA[Remote]]></city><workplace><![CDATA[Remote]]></workplace>
+          <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Temporary]]></jobtype>
+          <url><![CDATA[https://aquent.com/jobs/aq-unknown]]></url>
+          <description><![CDATA[Remote instructional designer; eligible countries are not stated.]]></description>
+        </job>
+        <job>
+          <id><![CDATA[aq-global]]></id><title><![CDATA[Product Designer]]></title>
+          <city><![CDATA[Remote]]></city><country><![CDATA[US]]></country>
+          <company><![CDATA[Aquent]]></company><jobtype><![CDATA[Contract]]></jobtype><workplace><![CDATA[Remote]]></workplace>
+          <url><![CDATA[https://aquent.com/jobs/aq-global]]></url>
+          <description><![CDATA[Remote worldwide; work from anywhere.]]></description>
+        </job>
+      </jobs>`,{status:200,headers:{'content-type':'application/xml'}});
   }
   if (url.hostname !== 'www.teamedforlearning.com') return new Response('unexpected host',{status:404});
   if (url.pathname === '/job-board/') {
@@ -92,12 +120,22 @@ try {
   assert.equal(aquentResponse.status,200);
   const aquentPayload = await aquentResponse.json();
   assert.equal(aquentPayload.source,'Aquent');
-  assert.equal(aquentPayload.jobs.length,1);
-  assert.equal(aquentPayload.jobs[0].title,'Learning Experience Designer');
-  assert.equal(aquentPayload.jobs[0].company,'Example Global');
-  assert.equal(aquentPayload.jobs[0].remoteScope,'region');
-  assert.equal(aquentPayload.jobs[0].employmentType,'Contract');
-  assert.equal(aquentPayload.jobs[0].url,'https://aquent.com/jobs/aq-123');
+  assert.equal(aquentPayload.jobs.length,5);
+  const aqUs = aquentPayload.jobs.find(job => job.externalId === 'aq-us');
+  const aqItaly = aquentPayload.jobs.find(job => job.externalId === 'aq-it');
+  const aqOnsite = aquentPayload.jobs.find(job => job.externalId === 'aq-uk-onsite');
+  const aqUnknown = aquentPayload.jobs.find(job => job.externalId === 'aq-unknown');
+  const aqGlobal = aquentPayload.jobs.find(job => job.externalId === 'aq-global');
+  assert.ok(aqUs && aqItaly && aqOnsite && aqUnknown && aqGlobal);
+  assert.equal(aqUs.remoteScope,'country','remote US roles must remain country-locked');
+  assert.match(aqUs.location,/United States/,'ISO country code must be retained as a readable location');
+  assert.equal(aqUs.employmentType,'Temporary');
+  assert.equal(aqItaly.remoteScope,'region','remote Italy roles are eligible within the Europe search scope');
+  assert.match(aqItaly.location,/Italy/);
+  assert.equal(aqOnsite.remoteScope,'onsite','workplace=Onsite must override generic remote language');
+  assert.equal(aqUnknown.remoteScope,'unknown','remote without country evidence remains unknown');
+  assert.equal(aqGlobal.remoteScope,'worldwide','explicit worldwide wording may override a country location');
+  assert.equal(aqGlobal.url,'https://aquent.com/jobs/aq-global');
 
   console.log('Teamed and Aquent relays: specialist L&D ingestion, public apply links, salary/employment metadata and geographic eligibility passed.');
 } finally {
