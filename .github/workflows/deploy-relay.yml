@@ -75,7 +75,8 @@ jobs:
               all(.jobs[];
                 ((.url | type) == "string") and (.url | startswith("https://")) and
                 ((.sourceUrl | type) == "string") and (.sourceUrl | startswith("https://"))
-              )
+              ) and
+              ($source != "aquent" or all(.jobs[]; ((.title | ascii_downcase) != "aquent job opportunities")))
             ' "/tmp/${source}.json" >/dev/null || {
               echo "::error::/$source returned empty jobs, unsafe/missing application URLs, or missing publisher attribution."
               exit 1
