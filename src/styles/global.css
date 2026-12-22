@@ -1795,9 +1795,6 @@ ol {
   display: inline-flex;
 }
 
-.feed-aside .not-relevant-menu:has([aria-expanded="true"]) { flex-direction: column; align-items: flex-start; width: 100%; }
-.feed-aside .not-relevant-panel { position: static; width: 100%; margin-top: 6px; max-height: 320px; }
-
 .not-relevant-panel {
   position: absolute;
   /* The fixed sidebar is z-index 40 and the sticky topbar 30; the panel must stay above both. */
@@ -1813,6 +1810,9 @@ ol {
   box-shadow: 0 16px 36px rgba(20, 17, 15, 0.16);
   border-radius: 10px;
 }
+
+.feed-aside .not-relevant-menu:has([aria-expanded="true"]) { flex-direction: column; align-items: flex-start; width: 100%; }
+.feed-aside .not-relevant-panel { position: static; width: 100%; margin-top: 6px; max-height: 320px; }
 
 .not-relevant-hint {
   padding: 6px 8px;
