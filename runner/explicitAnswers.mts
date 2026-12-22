@@ -99,7 +99,7 @@ export async function fillExplicitLeverAnswers(
 }
 
 const ownerDecisionQuestion =
-  /\\b(?:work authori[sz]ation|legally authori[sz]ed|right to work|visa sponsorship|sponsorship|citizenship|nationality|salary|compensation|pay expectation|notice period|start date|availability|criminal record|background check|consent|agree to|gender|sex(?:ual)? orientation|race|ethnic(?:ity)?|hispanic|latino|transgender|veteran|armed forces|disabilit(?:y|ies)|pronouns?|date of birth|marital status|religion|national origin|age)\\b/i;
+  /\b(?:work authori[sz]ation|(?:legally )?authori[sz]ed to work|eligible to work|work permit|right to work|visa|immigration|sponsorship|citizenship|nationality|salary|compensation|pay expectation|notice period|start date|availability|criminal record|background check|consent|agree to|gender|sex(?:ual)? orientation|race|ethnic(?:ity)?|hispanic|latino|transgender|veteran|armed forces|disabilit(?:y|ies)|pronouns?|date of birth|marital status|religion|national origin|age)\b/i;
 
 export interface ContextualProfessionalAnswer {
   answer: string;
@@ -126,6 +126,18 @@ export function contextualProfessionalAnswer(
   const bullets = experiences.flatMap((item) => item.bullets).filter(Boolean);
   const role = context.targetRole.trim() || 'this role';
   const company = context.company.trim() || 'your organisation';
+
+  // A general software list is not evidence for a question about AI use.
+  if (/\b(?:ai|artificial intelligence|llms?|generative ai)\b/.test(q) && /tools|workflow|use|using/.test(q)) {
+    const ai = /\b(?:ai|artificial intelligence|llms?|chatgpt|openai|copilot|claude|gemini|perplexity|midjourney)\b/i;
+    const evidence = bullets.filter(item => ai.test(item)).slice(0, 2);
+    const names = context.tools.filter(item => ai.test(item));
+    if (evidence.length) return { answer: evidence.join(' '), source: 'cv', confidence: 'high' };
+    if (names.length && !/how|example|impact|change/.test(q)) {
+      return { answer: names.join(', '), source: 'cv', confidence: 'medium' };
+    }
+    return undefined;
+  }
 
   if (/tell us about yourself|introduce yourself|professional summary|about you/.test(q)) {
     if (summary) return { answer: summary, source: 'cv', confidence: 'high' };
