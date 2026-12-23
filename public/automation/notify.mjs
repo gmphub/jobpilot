@@ -168,10 +168,10 @@ export function digestHourUtc(env = process.env) {
 const MS_PER_DAY = 86_400_000;
 
 /**
- * @param {{ mintedOn?: string, now?: Date, linkedInStatus?: string }} input
+ * @param {{ mintedOn?: string, now?: Date, linkedInStatus?: string, production?: boolean }} input
  * @returns {{ level: 'ok'|'warn'|'expired'|'unknown', daysLeft?: number, expiresOn?: string, message: string }}
  */
-export function tokenHealth({ mintedOn, now = new Date(), linkedInStatus } = {}) {
+export function tokenHealth({ mintedOn, production = false, now = new Date(), linkedInStatus } = {}) {
   const reminter =
     'Re-mint: `node scripts/gmail-refresh-token.mjs`, then `gh secret set GMAIL_REFRESH_TOKEN` and `gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`.';
   if (linkedInStatus === 'token-expired') {
@@ -180,6 +180,11 @@ export function tokenHealth({ mintedOn, now = new Date(), linkedInStatus } = {})
   if (linkedInStatus === 'error') {
     // Gmail API failures, quota errors, a broken parser: the importer is dead without invalid_grant.
     return { level: 'error', daysLeft: 0, message: 'LinkedIn importer is failing (the feed reports a source error). Check the job-scan log for the Gmail error.' };
+  }
+  if (production) {
+    return linkedInStatus === 'ok'
+      ? { level: 'ok', message: 'Gmail accepted the production token.' }
+      : { level: 'unknown', message: 'No Gmail scan result available.' };
   }
   if (linkedInStatus === 'not-configured' || !mintedOn) {
     return { level: 'unknown', message: 'LinkedIn Gmail token age unknown (set GMAIL_TOKEN_MINTED_ON to get expiry reminders).' };
@@ -311,7 +316,7 @@ export async function runNotify({ current, previous, previousUnreadable = false,
   const due = digestDue(now, hourUtc, force, lastDigestDate);
   const result = { due, sent: [], newCount: 0, digestText: '', alert: null, markdown: '', health: null, date: now.toISOString().slice(0, 10) };
 
-  const health = tokenHealth({ mintedOn: env.GMAIL_TOKEN_MINTED_ON, now, linkedInStatus: linkedInStatusFromFeed(current) });
+  const health = tokenHealth({ production: env.GMAIL_OAUTH_MODE === 'production', mintedOn: env.GMAIL_TOKEN_MINTED_ON, now, linkedInStatus: linkedInStatusFromFeed(current) });
   result.health = health;
   if (health.level === 'warn' || health.level === 'expired' || health.level === 'error') result.alert = health;
 

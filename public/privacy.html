@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · JobPilot</title>
+<link rel="stylesheet" href="about.css">
+</head><body>
+<header><a class="brand" href="about.html">JobPilot<span>.</span></a><a href="about.html">About JobPilot</a></header>
+<main>
+<p class="label">Effective 23 December 2026</p>
+<h1>Privacy policy</h1>
+<p>JobPilot is a personal job search tool maintained by <a href="https://github.com/gmphub">gmphub</a>. Only the owner connects a mailbox to the scheduled importer.</p>
+<h2>Google access</h2>
+<p>JobPilot uses Google sign-in to identify authorized workspace users. The separate Gmail importer requests read-only mailbox access (gmail.readonly). This permission allows reading mail across the account. The importer searches recent messages from LinkedIn or labeled linkedin-jobs, reads matching messages and checks the sender before extracting job details. It cannot send, edit or delete mail.</p>
+<h2>What is shared</h2>
+<p>GitHub Actions runs the importer. JobPilot processes messages in memory and publishes extracted job titles, companies, locations, listing links, posting dates based on message receipt time, and aggregate counts in a public GitHub feed. The feed can reveal job interests. Listings can also appear in the owner’s configured notifications. The importer does not publish raw emails, Gmail message IDs, sender or recipient addresses, or OAuth credentials in the feed.</p>
+<p>JobPilot uses Google data to provide these features. It does not sell Google data, target ads with it or use it to train generalized AI models. Its use and transfer of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including Limited Use requirements.</p>
+<h2>Storage and retention</h2>
+<p>GitHub Actions secrets protect the importer credentials. Requests use HTTPS. The private workspace stores preferences, job records and application materials in the browser and can sync data to Google Firebase. Workspace data remains until removed. Public job listings may remain in Git history or independent copies after a feed refresh.</p>
+<h2>Control and deletion</h2>
+<p>Remove JobPilot from <a href="https://myaccount.google.com/connections">Google Account connections</a> to stop future access. Revocation does not erase existing data. The owner can remove the repository secrets and delete stored workspace records and local copies separately.</p>
+<p>For privacy or removal requests, <a href="https://github.com/gmphub/jobpilot/issues/new">contact the maintainer</a> with a general request for private follow-up. Issues are public. Keep personal details and credentials out of them.</p>
+</main><footer><a href="about.html">About JobPilot</a></footer>
+</body></html>

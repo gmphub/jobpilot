@@ -144,6 +144,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NOTIFY_MIN_SCORE: ${{ vars.NOTIFY_MIN_SCORE }}
           DIGEST_HOUR_UTC: ${{ vars.DIGEST_HOUR_UTC }}
+          GMAIL_OAUTH_MODE: ${{ vars.GMAIL_OAUTH_MODE }}
           GMAIL_TOKEN_MINTED_ON: ${{ vars.GMAIL_TOKEN_MINTED_ON }}
         run: |
           # Only a manual dispatch with force_digest=true forces the digest. The heartbeat
