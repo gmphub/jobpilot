@@ -3,7 +3,7 @@ import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeNewest, restoreRecord 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
-import { dedupeJobs, filterRelevant } from '../lib/sources';
+import { dedupeJobs } from '../lib/sources';
 import { isExcludedByFeedback, isPipelineJob, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
