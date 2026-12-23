@@ -907,7 +907,6 @@ async function relaySource(path, source) {
 
 async function elearningIndustry() { return relaySource('elearning-industry', 'eLearning Industry'); }
 async function aquent() { return relaySource('aquent', 'Aquent'); }
-async function elearningIndustry() { return relaySource('elearning-industry', 'eLearning Industry'); }
 async function teamed() { return relaySource('teamed', 'Teamed for Learning'); }
 async function uxjobs() { return relaySource('uxjobs', 'UX Jobs'); }
 
