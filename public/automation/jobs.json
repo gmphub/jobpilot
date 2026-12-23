@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-23T09:52:47.427Z",
-  "fetched": 732,
-  "eligible": 9,
-  "count": 9,
+  "generatedAt": "2026-12-23T13:27:21.563Z",
+  "fetched": 745,
+  "eligible": 11,
+  "count": 11,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -21,7 +21,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 7,
+      "count": 9,
       "visibleCount": 0
     },
     {
@@ -39,8 +39,8 @@
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 21,
-      "visibleCount": 6
+      "count": 23,
+      "visibleCount": 8
     },
     {
       "name": "Himalayas",
@@ -49,9 +49,15 @@
       "visibleCount": 0
     },
     {
+      "name": "eLearning Industry",
+      "status": "ok",
+      "count": 6,
+      "visibleCount": 0
+    },
+    {
       "name": "Aquent",
       "status": "ok",
-      "count": 569,
+      "count": 571,
       "visibleCount": 0
     },
     {
@@ -63,7 +69,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 116,
+      "count": 117,
       "visibleCount": 2
     }
   ],
@@ -182,6 +188,52 @@
       "remoteScope": "worldwide",
       "remoteEvidence": "anywhere in the world",
       "score": 79,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "wwr:https://weworkremotely.com/remote-jobs/gitlab-staff-product-designer-ai-automations-and-events?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
+      "source": "We Work Remotely",
+      "title": "GitLab: Staff Product Designer, AI Automations and Events",
+      "company": "GitLab",
+      "location": "EMEA Only",
+      "url": "https://weworkremotely.com/remote-jobs/gitlab-staff-product-designer-ai-automations-and-events?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
+      "postedAt": "Wed, 23 Dec 2026 10:20:21 +0000",
+      "tags": [
+        "Design"
+      ],
+      "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7068/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; Remote, Israel; Remote, Poland; Remote, United Kingdom\n&lt;/p&gt;\n\n&lt;div&gt;&lt;p&gt;GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the Fortune 100* trust GitLab to ship better, more secure software faster.&lt;/p&gt;\n&lt;p&gt;The same principles built into our products are reflected in how our team works: we embrace AI as a core productivity multiplier, with all team members expected to incorporate AI into their daily workflows to drive efficiency, innovation, and impact. GitLab is where careers accelerate, innovation flourishes, and every voice is valued. Our high-performance culture is driven by our values&nbsp;and continuous knowledge exchange, enabling our team members to reach their full potential while collaborating with industry leaders to solve complex problems. &lt;a href=\"https://www.youtube.com/watch?v=OuZIb5zszQI\"&gt;Co-create the future with us&lt;/a&gt; as we build technology that transforms how the world develops software.&lt;/p&gt;\n&lt;p&gt;*&lt;em&gt;Fortune 500® is a registered trademark of Fortune Media IP Limited, used under license. Claim based on GitLab data. Fortune 100 refers to the top 20% ranked companies in the 2025 Fortune 500 list, published in June 2025. Fortune and Fortune Media IP Limited are not affiliated with, and do not endorse products or services of GitLab.&lt;/em&gt;&lt;/p&gt;&lt;/div&gt;&lt;h4&gt;&lt;strong&gt;An overview of this role&lt;/strong&gt;&lt;/h4&gt;\n&lt;p&gt;You'll design how GitLab customers put AI agents to work on their own. Instead of asking an agent for help each time, customers will set up automations that run when something happens, like a merge request opening or a pipeline failing, or on a schedule. Making that feel safe, understandable, and powerful is one of the hardest open design problems in software delivery.&lt;/p&gt;\n&lt;p&gt;As a Staff Product Designer on the AI Product Design team, you'll own the experience for creating and managing automations and flows, including event-based and scheduled workflows that trigger agents. You'll define how agents run autonomously through the platform, with a small amount of related administrative work. The work is customer-facing and applies across GitLab.com and self-managed.&lt;/p&gt;\n&lt;p&gt;This is a new role at the center of GitLab's AI strategy and our move toward automated software delivery. Goals and roadmap for the coming year are still taking shape, so you'll help set them. The role is open to candidates in the UK, Poland, and Israel, and reports to the Senior Manager, Product Design, AI.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;What You’ll Do&lt;/strong&gt;&nbsp;&nbsp;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Own the end-to-end design of the experience for creating, configuring, and managing automations and flows, including event-based and scheduled workflows that trigger agents&lt;/li&gt;\n&lt;li&gt;Define how agents run autonomously through the platform, and design the visibility, control, and approval patterns that let customers trust work happening without them&lt;/li&gt;\n&lt;li&gt;Design the full automation lifecycle: authoring, testing, monitoring, and debugging failures&lt;/li&gt;\n&lt;li&gt;Take on the smaller administrative surfaces that govern automations, such as permissions and organization-level settings&lt;/li&gt;\n&lt;li&gt;Work through technical constraints with Engineering and Product Management, and turn complex system behavior into clear, trustworthy interfaces&lt;/li&gt;\n&lt;li&gt;Bring customer evidence and a strong point of view to roadmap discussions before direction is set, and",
+      "remoteScope": "region",
+      "remoteEvidence": "EMEA only",
+      "score": 78,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "wwr:https://weworkremotely.com/remote-jobs/gitlab-staff-product-designer-ai-models?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
+      "source": "We Work Remotely",
+      "title": "GitLab: Staff Product Designer, AI Models",
+      "company": "GitLab",
+      "location": "EMEA Only",
+      "url": "https://weworkremotely.com/remote-jobs/gitlab-staff-product-designer-ai-models?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
+      "postedAt": "Wed, 23 Dec 2026 10:00:23 +0000",
+      "tags": [
+        "Design"
+      ],
+      "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7068/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; Remote, Israel; Remote, Poland; Remote, United Kingdom\n&lt;/p&gt;\n\n&lt;div&gt;&lt;p&gt;GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the Fortune 100* trust GitLab to ship better, more secure software faster.&lt;/p&gt;\n&lt;p&gt;The same principles built into our products are reflected in how our team works: we embrace AI as a core productivity multiplier, with all team members expected to incorporate AI into their daily workflows to drive efficiency, innovation, and impact. GitLab is where careers accelerate, innovation flourishes, and every voice is valued. Our high-performance culture is driven by our values&nbsp;and continuous knowledge exchange, enabling our team members to reach their full potential while collaborating with industry leaders to solve complex problems. &lt;a href=\"https://www.youtube.com/watch?v=OuZIb5zszQI\"&gt;Co-create the future with us&lt;/a&gt; as we build technology that transforms how the world develops software.&lt;/p&gt;\n&lt;p&gt;*&lt;em&gt;Fortune 500® is a registered trademark of Fortune Media IP Limited, used under license. Claim based on GitLab data. Fortune 100 refers to the top 20% ranked companies in the 2025 Fortune 500 list, published in June 2025. Fortune and Fortune Media IP Limited are not affiliated with, and do not endorse products or services of GitLab.&lt;/em&gt;&lt;/p&gt;&lt;/div&gt;&lt;h4&gt;&lt;strong&gt;An overview of this role&lt;/strong&gt;&lt;/h4&gt;\n&lt;p&gt;You'll shape how GitLab customers choose, route, and control the AI models behind every agent and feature on the platform. Model selection used to be an engineering detail. Today it decides the cost, quality, speed, and trust of every action an agent takes, and most of the design patterns for it don't exist yet. You'll define them.&lt;/p&gt;\n&lt;p&gt;As a Staff Product Designer on the AI Product Design team, you'll own the experience for model selection and routing: how the right model is matched to a particular job, how administrators set instance-level defaults, and how customers weigh model cost against suitability. The work applies across GitLab.com and self-managed, so you'll design for individual developers and for the administrators who govern AI use across an enterprise.&lt;/p&gt;\n&lt;p&gt;This is a new role at the center of GitLab's AI strategy and our move toward automated software delivery. Goals and roadmap for the coming year are still taking shape, so you'll help set them. The role is open to candidates in the UK, Poland, and Israel, and reports to the Senior Manager, Product Design, AI.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;What You’ll Do&lt;/strong&gt;&nbsp;&nbsp;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Own the end-to-end design of model selection, routing, and instance-level defaults, from early exploration through shipped experiences&lt;/li&gt;\n&lt;li&gt;Design how customers understand model cost, quality, and suitability for different jobs, so they can make informed tradeoffs without being ML experts&lt;/li&gt;\n&lt;li&gt;Define how the right model reaches the right action across GitLab, and how administrators, teams, and developers set and override those choices&lt;/li&gt;\n&lt;li&gt;Work through technical constraints with Engineering and Product Management, and turn complex system behavior into clear, trustworthy interfaces&lt;/li&gt;\n&lt;li&gt;Bring customer evidence and a strong point of view to roadmap discussions before direction is set, and help define the team's goals for the year ahead&lt;/li&gt;\n&lt;li&gt;Prototype quickly, often with AI tools, to validate concepts with custo",
+      "remoteScope": "region",
+      "remoteEvidence": "EMEA only",
+      "score": 78,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "AI-assisted learning",
