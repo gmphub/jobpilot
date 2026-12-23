@@ -30,7 +30,7 @@ function explicitAnswer(label: string, answers: AshbyAnswer[]): string | undefin
 /** Fills Ashby text/select/radio/checkbox controls only from explicit approved answers or identity data. */
 export async function fillAshbyForm(
   page: Page | Frame,
-  identity: { name: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
+  identity: { name: string; firstName?: string; lastName?: string; preferredFirstName?: string; country?: string; email: string; phone?: string; location?: string; linkedin?: string; portfolio?: string },
   answers: AshbyAnswer[] = [],
   pdf?: { fileName: string; buffer: Buffer; approved?: boolean },
   professionalContext?: ProfessionalContext
@@ -81,9 +81,15 @@ export async function fillAshbyForm(
     const nameParts = safeIdentity.name.trim().split(/\s+/).filter(Boolean);
     if (meta.type === 'email' || /email address|email/.test(qn)) value = safeIdentity.email;
     else if (/legal first and last name|full name|your name|^name$|preferred name/.test(qn)) value = safeIdentity.name;
-    else if (/first name|given name/.test(qn)) value = nameParts[0] || undefined;
-    else if (/last name|family name|surname/.test(qn)) value = nameParts.length > 1 ? nameParts.slice(1).join(' ') : undefined;
+    else if (/preferred first name/.test(qn)) value = safeIdentity.preferredFirstName || safeIdentity.firstName || nameParts[0] || undefined;
+    else if (/first name|given name/.test(qn)) value = safeIdentity.firstName || nameParts[0] || undefined;
+    else if (/last name|family name|surname/.test(qn)) value = safeIdentity.lastName || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : undefined);
+    else if (/country of residence|current country|^country$/.test(qn)) value = safeIdentity.country;
     else if (meta.type === 'tel' || /phone number|mobile|telephone/.test(qn)) value = safeIdentity.phone;
+    else if (/phone country|country code|calling code|dial code/.test(qn)) {
+      const dialCode = safeIdentity.phone?.match(/^\s*(\+\d{1,4})/)?.[1];
+      value = dialCode;
+    }
     else if (/linkedin/.test(qn)) value = safeIdentity.linkedin;
     else if (/portfolio|personal website/.test(qn)) value = safeIdentity.portfolio;
     else if (/^location$|current location|where.*located/.test(qn)) value = safeIdentity.location;
@@ -103,16 +109,17 @@ export async function fillAshbyForm(
       const tag = await control.evaluate((el) => el.tagName.toLowerCase());
       if (tag === 'select') {
         const existing = await control.inputValue();
-        if (existing.trim()) {
+        const phoneCode = /phone country|country code|calling code|dial code/.test(qn);
+        if (existing.trim() && (!phoneCode || !String(value).startsWith('+') || existing.includes(String(value)))) {
           result.warnings.push(`Existing selection preserved for ${q}.`);
           continue;
         }
         const options = await control.locator('option').allTextContents();
-        const match = options.filter((x) => norm(x) === norm(value!));
+        const match = options.filter((x) => norm(x) === norm(value!) || (/^\+\d/.test(value!) && x.includes(value!)));
         if (match.length === 1) {
           await control.selectOption({ label: match[0] });
           result.filled.push(q);
-        } else result.warnings.push(`No exact option match for ${q}: ${value}`);
+        } else result.warnings.push(`No unique option match for ${q}: ${value}`);
       } else {
         const type = await control.getAttribute('type');
         const role = await control.getAttribute('role');
@@ -138,16 +145,23 @@ export async function fillAshbyForm(
         } else if (role === 'combobox') {
           const existing = await control.evaluate((el) => {
             const input = el as HTMLInputElement;
-            return ('value' in input ? String(input.value) : el.getAttribute('aria-valuetext') || '').trim();
+            return ('value' in input ? String(input.value) : el.getAttribute('aria-valuetext') || el.textContent || '').trim();
           });
-          if (existing) {
+          const phoneCode = /phone country|country code|calling code|dial code/.test(qn);
+          if (existing && (!phoneCode || !String(value).startsWith('+') || existing.includes(String(value)))) {
             result.warnings.push(`Existing selection preserved for ${q}.`);
             continue;
           }
           await control.click();
-          const options = page.getByRole('option', { name: value, exact: true });
-          if (await options.count() === 1) {
-            await options.click();
+          const options = page.getByRole('option');
+          const optionCount = await options.count();
+          const matching: number[] = [];
+          for (let oi = 0; oi < optionCount; oi++) {
+            const optionText = await options.nth(oi).innerText().catch(() => '');
+            if (norm(optionText) === norm(value) || (/^\+\d/.test(value) && optionText.includes(value))) matching.push(oi);
+          }
+          if (matching.length === 1) {
+            await options.nth(matching[0]).click();
             result.filled.push(q);
           } else result.warnings.push(`No unique exact combobox option for ${q}: ${value}`);
         } else {
