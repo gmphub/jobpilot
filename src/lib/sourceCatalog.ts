@@ -213,6 +213,13 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     description: 'Work-from-Home Global page and RSS feed; direct PWA fetch is blocked by the site CORS policy, so use the browser link.'
   },
   {
+    name: 'Adzuna',
+    rootUrl: 'https://www.adzuna.com/',
+    jobsUrl: 'https://www.adzuna.com/',
+    access: 'automatic',
+    description: 'Optional personal-search API. Needs your own app_id/app_key, stored only in this browser and sent to the JobPilot relay in a POST body; refreshes are rate limited. Jobs by Adzuna, and the original Adzuna redirect link is preserved. US/UK/Canada results are country-limited unless the posting is explicitly worldwide, Europe or Italy eligible.'
+  },
+  {
     name: 'Landing.jobs',
     rootUrl: 'https://landing.jobs/',
     jobsUrl: 'https://landing.jobs/jobs/remote',

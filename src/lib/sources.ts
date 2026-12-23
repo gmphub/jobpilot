@@ -742,6 +742,128 @@ async function fetchScheduledFeed(): Promise<Job[]> {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Adzuna (optional, personal job search). Credentials are the owner's own and
+// live only in this browser's localStorage: never in Zustand Settings, cloud
+// sync, backups, logs or source URLs. The app sends them to the relay in a POST
+// body and the relay never echoes them back.
+// ---------------------------------------------------------------------------
+
+export const ADZUNA_CREDENTIALS_KEY = 'gmp-jobpilot-adzuna-creds-v1';
+export const ADZUNA_LAST_FETCH_KEY = 'gmp-jobpilot-adzuna-last-fetch-v1';
+export const ADZUNA_ATTRIBUTION_URL = 'https://www.adzuna.com/';
+/** The free personal-search tier is rate limited: at most one refresh per interval. */
+export const ADZUNA_MIN_INTERVAL_MS = 10 * 60_000;
+
+export interface AdzunaCredentials {
+  appId: string;
+  appKey: string;
+}
+
+export function readAdzunaCredentials(): AdzunaCredentials | undefined {
+  if (typeof window === 'undefined' || !window.localStorage) return undefined;
+  try {
+    const raw = window.localStorage.getItem(ADZUNA_CREDENTIALS_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Partial<AdzunaCredentials>;
+    const appId = String(parsed.appId ?? '').trim();
+    const appKey = String(parsed.appKey ?? '').trim();
+    return appId && appKey ? { appId, appKey } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Saves to localStorage only, or clears both values when either is empty. */
+export function saveAdzunaCredentials(credentials: Partial<AdzunaCredentials> | undefined): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  const appId = String(credentials?.appId ?? '').trim();
+  const appKey = String(credentials?.appKey ?? '').trim();
+  if (!appId || !appKey) {
+    window.localStorage.removeItem(ADZUNA_CREDENTIALS_KEY);
+    return;
+  }
+  window.localStorage.setItem(ADZUNA_CREDENTIALS_KEY, JSON.stringify({ appId, appKey }));
+}
+
+interface AdzunaRelayJob {
+  id?: string;
+  country?: string;
+  market?: string;
+  marketDomain?: string;
+  title?: string;
+  company?: string;
+  location?: string;
+  description?: string;
+  url?: string;
+  postedAt?: string;
+  salary?: string;
+  contractType?: string;
+  contractTime?: string;
+  category?: string;
+}
+
+/**
+ * Maps one relay-normalized Adzuna ad to a Job. The redirect URL is preserved
+ * exactly as Adzuna returned it; an ad without a safe http(s) URL is dropped
+ * rather than given an invented employer link.
+ */
+export function adzunaJobToJob(item: AdzunaRelayJob): Job | undefined {
+  const title = String(item.title ?? '').trim();
+  const url = String(item.url ?? '').trim();
+  if (!title || !/^https?:\/\//i.test(url)) return undefined;
+  // The market label is part of the location text so US/UK/Canada results are
+  // classified by the same geography rules as every other source.
+  const location = [item.location, item.market].filter(Boolean).join(' · ') || 'Remote';
+  const description = [
+    item.description,
+    item.contractType ? 'Contract: ' + item.contractType : '',
+    item.contractTime ? 'Time: ' + item.contractTime : ''
+  ].filter(Boolean).join('\n');
+  return makeJob({
+    id: `adzuna:${item.id || url}`,
+    source: 'Adzuna',
+    sourceUrl: item.marketDomain || ADZUNA_ATTRIBUTION_URL,
+    externalId: String(item.id || url),
+    title,
+    company: String(item.company ?? 'Adzuna listing'),
+    location,
+    url,
+    description,
+    tags: ['Adzuna', item.category, item.contractType].filter((tag): tag is string => Boolean(tag)),
+    postedAt: item.postedAt,
+    salary: item.salary
+  });
+}
+
+export async function fetchAdzuna(terms: string[], now = Date.now()): Promise<Job[]> {
+  const credentials = readAdzunaCredentials();
+  if (!credentials) return [];
+  if (typeof window !== 'undefined' && window.localStorage) {
+    const last = Number(window.localStorage.getItem(ADZUNA_LAST_FETCH_KEY) ?? 0) || 0;
+    if (now - last < ADZUNA_MIN_INTERVAL_MS) return [];
+    window.localStorage.setItem(ADZUNA_LAST_FETCH_KEY, String(now));
+  }
+  const response = await fetch(`${resolveRelayBase('')}/api/relay/adzuna`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      appId: credentials.appId,
+      appKey: credentials.appKey,
+      what: terms.slice(0, 3).join(' ') || 'instructional designer'
+    })
+  });
+  if (!response.ok) throw new Error(`Adzuna relay HTTP ${response.status}`);
+  const payload = (await response.json()) as { jobs?: AdzunaRelayJob[] };
+  const seen = new Set<string>();
+  return (payload.jobs ?? []).flatMap((item) => {
+    const job = adzunaJobToJob(item);
+    if (!job || seen.has(job.url)) return [];
+    seen.add(job.url);
+    return [job];
+  });
+}
+
 export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   const tasks: { name: string; run: () => Promise<Job[]> }[] = [];
   const terms = settings.searchTerms.length ? settings.searchTerms : ROLE_TERMS;
@@ -759,6 +881,8 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources['We Work Remotely'] !== false) tasks.push({ name: 'We Work Remotely', run: fetchWeWorkRemotely });
   if (settings.enabledSources.Foundever !== false) tasks.push({ name: 'Foundever', run: fetchFoundever });
   if (settings.enabledSources['Remote Leaf'] !== false) tasks.push({ name: 'Remote Leaf', run: () => fetchRemoteLeaf(terms, settings.proxyUrl) });
+  // Adzuna also needs the owner's own credentials; without them the source is skipped.
+  if (settings.enabledSources.Adzuna !== false && readAdzunaCredentials()) tasks.push({ name: 'Adzuna', run: () => fetchAdzuna(terms) });
   tasks.push({ name: 'Scheduled feed', run: fetchScheduledFeed });
 
   const results = await Promise.all(
