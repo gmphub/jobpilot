@@ -7,6 +7,7 @@ import { useScan } from '../hooks/useScan';
 import { availableJobs } from '../lib/scoring';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
+import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBatchExecution, recordRunnerBatchReceipt, persistRunnerBatchState, verifyRunnerBatchItem, isRunnerBatchLive, recoverRunnerBatchBeforeSubmit } from '../lib/batchRunnerBridge';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -16,7 +17,8 @@ const NAV = [
   { num: '05', label: 'Cover letters', path: '/cover-letter' },
   { num: '06', label: 'Interview desk', path: '/interview' },
   { num: '07', label: 'Automation', path: '/automation' },
-  { num: '08', label: 'Settings', path: '/settings' }
+  { num: '08', label: 'Settings', path: '/settings' },
+  { num: '09', label: 'Batch review', path: '/batch' }
 ];
 
 const TITLES: Record<string, string> = {
@@ -27,11 +29,35 @@ const TITLES: Record<string, string> = {
   '/cover-letter': 'Cover letters',
   '/interview': 'Interview desk',
   '/automation': 'Automation',
-  '/settings': 'Settings'
+  '/settings': 'Settings',
+  '/batch': 'Batch review'
 };
 
 export function Layout() {
   useEmployerReceipts();
+  // The dedicated desktop Runner can inspect only authenticated, owner-bound batch records.
+  // Its per-job preparation bridge rechecks the manifest and live document bytes immediately
+  // before the employer page is opened.
+  useEffect(() => {
+    window.jobPilotBatchSnapshot = getRunnerApprovedBatches;
+    window.jobPilotPrepareBatchItem = prepareRunnerBatchSelection;
+    window.jobPilotPersistBatchExecution = persistRunnerBatchExecution;
+    window.jobPilotRecordBatchReceipt = recordRunnerBatchReceipt;
+    window.jobPilotPersistBatchState = persistRunnerBatchState;
+    window.jobPilotVerifyBatchItem = verifyRunnerBatchItem;
+    window.jobPilotBatchLive = isRunnerBatchLive;
+    window.jobPilotRecoverBatchBeforeSubmit = recoverRunnerBatchBeforeSubmit;
+    return () => {
+      delete window.jobPilotBatchSnapshot;
+      delete window.jobPilotPrepareBatchItem;
+      delete window.jobPilotPersistBatchExecution;
+      delete window.jobPilotRecordBatchReceipt;
+      delete window.jobPilotPersistBatchState;
+      delete window.jobPilotVerifyBatchItem;
+      delete window.jobPilotBatchLive;
+      delete window.jobPilotRecoverBatchBeforeSubmit;
+    };
+  }, []);
   const location = useLocation();
   const drafts = useStore(s => s.applicationDrafts);
   useEffect(() => {
@@ -67,6 +93,7 @@ export function Layout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [batchAlerts, setBatchAlerts] = useState<string[]>([]);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [firebaseBusy, setFirebaseBusy] = useState(false);
@@ -96,6 +123,15 @@ export function Layout() {
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
   }, [settings.theme]);
+
+  useEffect(() => {
+    const onBatchNotification = (event: Event) => {
+      const message = (event as CustomEvent<{ message?: string }>).detail?.message;
+      if (message) setBatchAlerts(current => [message, ...current].slice(0, 8));
+    };
+    window.addEventListener('jobpilot:batch-notification', onBatchNotification);
+    return () => window.removeEventListener('jobpilot:batch-notification', onBatchNotification);
+  }, []);
 
   useEffect(() => {
     setOpen(false);
@@ -235,7 +271,7 @@ export function Layout() {
                 title="Notifications"
               >
                 <Bell size={15} />
-                {lastScan?.sources.some((source) => source.status === 'error') ? <span className="notification-dot" /> : null}
+                {lastScan?.sources.some((source) => source.status === 'error') || batchAlerts.length ? <span className="notification-dot" /> : null}
               </button>
               {notificationsOpen ? (
                 <div className="notification-menu" role="menu" aria-label="Notifications">
@@ -243,6 +279,12 @@ export function Layout() {
                     <strong>Notifications</strong>
                     <span className="mono">{lastScan ? `${lastScan.fetched} checked` : 'No scan yet'}</span>
                   </div>
+                  {batchAlerts.map((message, index) => (
+                    <div className="notification-item notification-error" key={index}>
+                      <strong>Application paused — owner action required</strong>
+                      <span>{message}</span>
+                    </div>
+                  ))}
                   {lastScan?.sources.some((source) => source.status === 'error') ? (
                     <div className="notification-item notification-error">
                       <strong>Source access needs attention</strong>

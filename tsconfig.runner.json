@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "noUnusedLocals": false },
-  "include": ["runner/**/*.mts"]
+  "include": ["runner/**/*.mts", "src/vite-env.d.ts", "src/vite-url.d.ts"]
 }

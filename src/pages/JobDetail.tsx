@@ -12,6 +12,7 @@ import { eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
 import type { JobStatus, NotRelevantReason } from '../types';
 import { daysAgo, stripHtml } from '../lib/text';
 import { competencyLevel } from '../components/JobRow';
+import { safeExternalPostingUrl } from '../lib/posting';
 
 const STAGES: { value: JobStatus; label: string }[] = [
   { value: 'saved', label: 'Saved' },
@@ -62,6 +63,7 @@ export function JobDetail() {
   }
 
   const age = daysAgo(job.postedAt);
+  const externalPostingUrl = safeExternalPostingUrl(job.url);
 
   function tailor() {
     if (!job) return;
@@ -128,8 +130,8 @@ export function JobDetail() {
               <Link className="btn btn-ghost" to={`/interview?job=${encodeURIComponent(job.id)}`}>
                 <MessagesSquare size={14} /> Interview prep
               </Link>
-              {job.url ? (
-                <a className="btn btn-ghost" href={job.url} target="_blank" rel="noreferrer">
+              {externalPostingUrl ? (
+                <a className="btn btn-ghost" href={externalPostingUrl} target="_blank" rel="noopener noreferrer">
                   <ExternalLink size={14} /> View original posting
                 </a>
               ) : null}
