@@ -112,8 +112,8 @@ try {
     const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Relevant roles'));
     return stat?.querySelector('.stat-value')?.textContent === '4';
   });
-  assert.equal(await collectedRoles.textContent(), '4', 'Dashboard shows only qualified roles');
-  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /Match your target titles, exclusions, location and 40% relevance threshold/, 'Dashboard explains the qualified-role threshold');
+  assert.equal(await collectedRoles.textContent(), '4', 'Dashboard count matches the four roles visible in the filtered Job Feed');
+  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /Match your target roles, exclusions, location and 40% relevance threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
 
   assert.equal(await page.getByText('Due Company', {exact:true}).count(), 1);
   assert.equal(await page.getByText('Future Company', {exact:true}).count(), 0);
@@ -179,7 +179,7 @@ try {
   assert.equal(await page.getByRole('button',{name:'Download tailored CV'}).count(),0);
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
 
-  console.log('Dashboard/Feed parity passed: 4 profile-matching roles are shown; unrelated collected roles are excluded; sales excluded; hydration does not flash stale counts.');
+  console.log('Dashboard/Feed parity passed: 4 profile-matching roles are shown without inflating the count with unrelated collected listings; sales excluded; hydration does not flash stale counts.');
 } finally {
   await browser.close();
 }

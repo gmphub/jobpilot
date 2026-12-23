@@ -186,6 +186,7 @@ const defaultSettings: Settings = {
     'Remote OK': false,
     'We Work Remotely': true,
     Foundever: false,
+    Adzuna: false, // enabled only after the owner's own app_id/app_key are saved in this browser
     'Remote Leaf': true // now served via sitemap scrape (see sources.ts)
   },
   scanOnOpen: true,
@@ -548,9 +549,11 @@ export const useStore = create<Store>()(
             added += 1;
           }
         }
-        // Preserve every fetched source candidate. Dashboard, Feed and navigation
-        // apply availableJobs() as the sole visibility gate; filtering here
-        // permanently erased candidates before that shared selector could run.
+        // Keep every real fetched candidate in the workspace. Do not apply a
+        // second, lossy relevance filter during persistence: Dashboard and Feed
+        // already share availableJobs() as their single display gate. Filtering
+        // here permanently erased jobs before that selector could evaluate them,
+        // which produced source counts > 0 while every in-app count stayed 0.
         const jobs = [...existing.values()];
 
         set({ jobs });

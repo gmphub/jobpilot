@@ -1133,6 +1133,61 @@ async function fetchFoundever() {
   });
 }
 
+// Adzuna requires an app_id/app_key that belong to the person searching. They are
+// sent by the app in a POST body (never a query string), used only for the upstream
+// call, and never logged or echoed back in the response.
+const ADZUNA_MARKETS = {
+  it: { domain: 'https://www.adzuna.it/', label: 'Italy' },
+  gb: { domain: 'https://www.adzuna.co.uk/', label: 'United Kingdom' },
+  us: { domain: 'https://www.adzuna.com/', label: 'United States' },
+  ca: { domain: 'https://www.adzuna.ca/', label: 'Canada' }
+};
+
+async function fetchAdzuna({ appId, appKey, what, countries }) {
+  const requested = Array.isArray(countries) && countries.length ? countries : Object.keys(ADZUNA_MARKETS);
+  const markets = requested.filter((country) => ADZUNA_MARKETS[country]);
+  if (!markets.length) throw new Error('No supported Adzuna market requested.');
+  const jobs = [];
+  for (const country of markets) {
+    const params = new URLSearchParams({
+      app_id: appId,
+      app_key: appKey,
+      results_per_page: '50',
+      what: what || 'job',
+      'content-type': 'application/json'
+    });
+    const response = await fetch('https://api.adzuna.com/v1/api/jobs/' + country + '/search/1?' + params);
+    // Never include the URL (it carries the credentials) in the error message.
+    if (!response.ok) throw new Error('Adzuna ' + country + ' returned HTTP ' + response.status);
+    const data = await response.json();
+    for (const item of data.results ?? []) {
+      if (!item?.title || !item?.redirect_url) continue;
+      const area = Array.isArray(item.location?.area) ? item.location.area.filter(Boolean) : [];
+      const location = [item.location?.display_name, area.join(', ')].filter(Boolean).join(' · ');
+      const salary = item.salary_min || item.salary_max
+        ? [item.salary_min, item.salary_max].filter(Boolean).join(' – ')
+        : undefined;
+      jobs.push({
+        id: country + ':' + item.id,
+        country,
+        market: ADZUNA_MARKETS[country].label,
+        marketDomain: ADZUNA_MARKETS[country].domain,
+        title: item.title,
+        company: item.company?.display_name || 'Adzuna listing',
+        location: location || ADZUNA_MARKETS[country].label,
+        description: item.description || '',
+        url: item.redirect_url,
+        postedAt: item.created,
+        salary,
+        contractType: item.contract_type || undefined,
+        contractTime: item.contract_time || undefined,
+        category: item.category?.label || undefined
+      });
+    }
+  }
+  return { source: 'Adzuna', fetchedAt: new Date().toISOString(), jobs };
+}
+
 const ROUTES = {
   '/api/relay/himalayas': fetchHimalayas,
   '/api/relay/elearning-industry': fetchElearningIndustry,
@@ -1150,6 +1205,31 @@ export default {
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders });
+    }
+    if (request.method === 'POST') {
+      if (url.pathname !== '/api/relay/adzuna') return json(405, { error: 'Method not allowed' });
+      let payload;
+      try {
+        payload = await request.json();
+      } catch {
+        return json(400, { source: 'Adzuna', status: 'error', message: 'Invalid JSON body.', jobs: [] });
+      }
+      const appId = String(payload?.appId ?? '').trim();
+      const appKey = String(payload?.appKey ?? '').trim();
+      if (!appId || !appKey) {
+        return json(400, { source: 'Adzuna', status: 'error', message: 'Missing Adzuna app_id/app_key.', jobs: [] });
+      }
+      try {
+        const result = await fetchAdzuna({
+          appId,
+          appKey,
+          what: typeof payload?.what === 'string' ? payload.what.slice(0, 200) : '',
+          countries: payload?.countries
+        });
+        return json(200, result);
+      } catch (error) {
+        return json(502, { source: 'Adzuna', status: 'error', message: String(error?.message || error), jobs: [] });
+      }
     }
     if (request.method !== 'GET') {
       return json(405, { error: 'Method not allowed' });
