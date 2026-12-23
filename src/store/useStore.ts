@@ -47,7 +47,14 @@ const defaultProfile: Profile = {
     'Senior Instructional Designer',
     'Learning Designer',
     'E-Learning Designer',
-    'Curriculum Designer'
+    'Curriculum Designer',
+    'UX Designer',
+    'UI Designer',
+    'UX/UI Designer',
+    'Product Designer',
+    'Product Design',
+    'Interaction Designer',
+    'User Experience Designer'
   ],
   excludeKeywords: ['Arabic', 'Sales'],
   timezone: 'Europe/Rome',
