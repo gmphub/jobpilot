@@ -2,7 +2,7 @@
 
 The hourly scan (`public/automation/scan.mjs`) can also read LinkedIn **job-alert emails** from a Gmail
 mailbox and add those jobs to the same scored feed the app already reads. Issue #183 completed the OAuth setup;
-the app is deliberately left in *Testing*, so the 7-day refresh-token clock below applies.
+the seven-day expiry applies only to grants issued in Testing. After publishing, authorize again and verify a fresh production token before switching the scheduled importer.
 
 What is kept: title, company, location, canonical `https://www.linkedin.com/jobs/view/<id>` link.
 What is never stored or published: email bodies, senders, recipients. (The feed branch is public.)
@@ -48,4 +48,4 @@ and the importer ignores any message whose sender is not `@linkedin.com`.
 - Failures never block the other sources; they appear under "Source errors" in the digest.
 
 ## Token expiry reminders
-After minting a token also run `gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"` so the scan can warn you 2 days before the 7-day expiry. See `docs/notifications.md`.
+For a verified production grant, set `gh variable set GMAIL_OAUTH_MODE --body production`. This disables calendar warnings while keeping live rejection and importer errors. For Testing, remove that variable and run `gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"` so the scan can warn you 2 days before the 7-day expiry. See `docs/notifications.md`.

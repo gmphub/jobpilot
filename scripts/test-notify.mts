@@ -218,3 +218,9 @@ assert.equal(r.due, false);
 assert.equal(calls.length, 0);
 
 console.log('notify checks passed');
+
+for (const [status, level] of [['ok', 'ok'], ['token-expired', 'expired'], ['error', 'error'], ['not-configured','unknown']] as const) {
+  const result = n.tokenHealth({ production:true, mintedOn:'2026-12-14', now:at('2026-12-20'), linkedInStatus:status });
+  assert.equal(result.level,level);
+  assert.equal(result.expiresOn,undefined);
+}

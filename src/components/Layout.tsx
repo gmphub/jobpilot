@@ -249,7 +249,7 @@ export function Layout() {
                       <span>{lastScan.sources.filter((source) => source.status === 'error').map((source) => source.name).join(', ')}</span>
                       {feedFailing && linkedInTokenExpired ? (
                         <span>
-                          The scheduled feed failure is the LinkedIn alert importer’s Gmail token — Google expires it every 7 days while the OAuth app is in Testing, so re-mint it in Settings › Sources rather than checking browser access.
+                          The scheduled feed failure is the LinkedIn alert importer’s Gmail token — open Settings › Sources for reconnection instructions.
                         </span>
                       ) : null}
                     </div>

@@ -206,20 +206,17 @@ export function Settings() {
               </p>
               {linkedInAlert?.status === 'error' ? (
                 <p className="small muted mb-16">
-                  <strong>Last scheduled scan:</strong> {linkedInAlert.message ?? 'the importer errored.'} The token dies
-                  every 7 days while the Google OAuth app is in Testing, so re-mint it:
+                  <strong>Last scheduled scan:</strong> {linkedInAlert.message ?? 'the importer errored.'} Reconnect only if Google rejected the token.
                 </p>
               ) : linkedInAlert ? (
                 <p className="small muted mb-16">
                   Last scheduled scan read the alerts
                   {typeof linkedInAlert.emails === 'number' ? ` from ${linkedInAlert.emails} emails` : ''}
-                  {typeof linkedInAlert.entries === 'number' ? ` and added ${linkedInAlert.entries} jobs` : ''}. The
-                  refresh token still expires every 7 days while the app is in Testing, so re-mint it before it does:
+                  {typeof linkedInAlert.entries === 'number' ? ` and added ${linkedInAlert.entries} jobs` : ''}. No action needed.
                 </p>
               ) : (
                 <p className="small muted mb-16">
-                  The latest scheduled-feed report does not mention this importer, so its state is unknown here. The
-                  refresh token expires every 7 days while the Google app is in Testing, so re-mint it:
+                  The latest scheduled-feed report does not mention this importer, so its state is unknown here. Check the next scheduled scan.
                 </p>
               )}
               <div className="code mb-16">

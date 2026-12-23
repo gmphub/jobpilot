@@ -129,9 +129,8 @@ public/automation/scan.mjs
             </p>
             <p className="small muted mb-16">
               It needs three repository secrets: <code>GMAIL_CLIENT_ID</code>, <code>GMAIL_CLIENT_SECRET</code> and{' '}
-              <code>GMAIL_REFRESH_TOKEN</code>. Without them the importer is skipped silently. The Google OAuth app is
-              left in Testing, and Google then expires the refresh token every 7 days (the importer fails with{' '}
-              <code>invalid_grant</code>), so plan a re-mint every 7 days — or move the app to In production to stop the clock:
+              <code>GMAIL_REFRESH_TOKEN</code>. Without them the importer is skipped silently. Production grants avoid the seven-day testing limit.
+              Reconnect if Google rejects the token with <code>invalid_grant</code>.
             </p>
             <div className="code mb-16">
               {`GMAIL_CLIENT_ID=... GMAIL_CLIENT_SECRET=... node scripts/gmail-refresh-token.mjs
