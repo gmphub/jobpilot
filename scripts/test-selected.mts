@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync as readText } from 'node:fs';
 import { connectDesk, submitSelected, start } from '../runner/selected.mts';
 import { attachToBrowser } from '../runner/launcher.mts';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { approveBatch, batchJobSnapshotSha256, type BatchManifest, type StoredApplicationBatch } from '../src/lib/batchApproval';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { posting } from '../src/lib/posting';
@@ -409,7 +410,7 @@ try {
     async () => Buffer.from('%PDF-1.4 fixture').toString('base64')
   );
   assert.equal(cancelled.result, 'blocked');
-  assert.match(cancelled.message, /Posting changed or interview detected/);
+  assert.match(cancelled.message, /approved posting selection changed|Posting changed or interview detected/);
   assert.equal(directSends, 3);
 
   // ---- Supervised mode: fill, stop, and let the OWNER click the final button -----------------------
@@ -417,19 +418,94 @@ try {
   const pdf = async () => Buffer.from('%PDF-1.4 fixture').toString('base64');
   const before = directSends;
 
+  // Immutable-batch mode: only a complete owner/digest-bound approval may authorize the final click.
+  const batchDir = mkdtempSync(join(dir, 'approved-batch-'));
+  const batchPage = await ctx.newPage();
+  const pdfBytes = Buffer.from('%PDF-1.4 fixture');
+  const cvSha256 = createHash('sha256').update(pdfBytes).digest('hex');
+  const createdAt = new Date().toISOString();
+  const snapshot = {
+    jobId: 'test', title: 'Learning Designer', employer: 'Fixture Labs',
+    sourceUrl: 'https://jobicy.com/jobs/test', employerUrl: direct[0],
+    description: '', salary: '', location: 'Remote', postedAt: '', fetchedAt: '', status: 'saved'
+  };
+  const manifest: BatchManifest = {
+    version: 1, ownerId: 'fixture-owner', createdAt,
+    items: [{
+      jobId: 'test', employer: 'Fixture Labs', title: 'Learning Designer',
+      sourceUrl: snapshot.sourceUrl, employerUrl: direct[0], employerUrlVerified: true,
+      cvAssetId: 'cv-fixture', cvSha256, coverLetterSha256: 'b'.repeat(64),
+      jobSnapshotSha256: await batchJobSnapshotSha256(snapshot),
+      answers: [], answersComplete: true,
+      eligibility: [
+        { key: 'location', value: 'Owner confirmed remote scope', source: 'owner-profile', confirmed: true },
+        { key: 'workAuthorization', value: 'Owner confirmed work authorisation', source: 'owner-profile', confirmed: true },
+        { key: 'sponsorship', value: 'No sponsorship required', source: 'owner-profile', confirmed: true },
+        { key: 'salary', value: 'Owner approved unstated salary', source: 'owner-profile', confirmed: true },
+        { key: 'availability', value: 'Immediate', source: 'owner-profile', confirmed: true },
+        { key: 'consent', value: 'Owner approved this exact batch', source: 'owner-entered', confirmed: true }
+      ], eligible: true, blockers: []
+    }]
+  };
+  const approval = await approveBatch(manifest, 'fixture-owner', createdAt);
+  const approvedBatch: StoredApplicationBatch = {
+    id: 'batch-fixture', manifest, manifestSha256: approval.manifestSha256, approval,
+    state: 'approved',
+    execution: { test: { jobId: 'test', status: 'queued', updatedAt: createdAt } },
+    createdAt, updatedAt: createdAt
+  };
+  const batchSelection = { ...req, id: randomUUID(), url: direct[0], fileSha256: cvSha256 };
+  const batchReceipt = await submitSelected(
+    batchPage, batchSelection, batchDir, async () => true, sup({ humanWait: 4000 }),
+    async () => pdfBytes.toString('base64'),
+    { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: approval.manifestSha256, batch: approvedBatch },
+    async () => true
+  );
+  assert.equal(batchReceipt.result, 'confirmed', batchReceipt.message);
+  assert.equal(directSends, before + 1, 'the verified immutable batch path performs exactly one authorized final click');
+  const attemptLock = readdirSync(batchDir).find((name) => name.endsWith('.attempt'));
+  assert.ok(attemptLock, 'the batch submission leaves a durable attempt lock');
+  const lockState = JSON.parse(readText(join(batchDir, attemptLock), 'utf8'));
+  assert.equal(lockState.state, 'finished');
+  assert.equal(lockState.outcome, 'confirmed');
+  await batchPage.close();
+
+  const deniedPage = await ctx.newPage();
+  const denied = await submitSelected(
+    deniedPage, { ...batchSelection, id: randomUUID() }, batchDir, async () => true,
+    sup({ humanWait: 1000 }), async () => pdfBytes.toString('base64'),
+    { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: '0'.repeat(64), batch: approvedBatch },
+    async () => true
+  );
+  assert.equal(denied.result, 'blocked', 'a mismatched approval digest is refused before navigation');
+  assert.equal(directSends, before + 1, 'a mismatched digest cannot produce a second submission');
+  await deniedPage.close();
+
+  const wrongCvPage = await ctx.newPage();
+  const wrongCv = await submitSelected(
+    wrongCvPage, { ...batchSelection, id: randomUUID(), fileSha256: 'c'.repeat(64) }, batchDir,
+    async () => true, sup({ humanWait: 1000 }), async () => pdfBytes.toString('base64'),
+    { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: approval.manifestSha256, batch: approvedBatch },
+    async () => true
+  );
+  assert.equal(wrongCv.result, 'blocked', 'a CV hash outside the approved manifest is refused');
+  assert.equal(directSends, before + 1, 'an unapproved CV cannot produce a submission');
+  await wrongCvPage.close();
+  const supervisedBefore = directSends;
+
   // 1) It stops at the button without clicking, then records the owner's own click as confirmed.
   const supDir = mkdtempSync(join(dir, 'supervised-'));
   const humanPage = await ctx.newPage();
   const humanReq = { ...req, id: randomUUID(), url: direct[0] };
   const running = submitSelected(humanPage, humanReq, supDir, async () => true, sup(), pdf);
   await waitUntilReady(supDir, humanReq.id);
-  assert.equal(directSends, before, 'supervised mode must not click Submit');
+  assert.equal(directSends, supervisedBefore, 'supervised mode must not click Submit');
   assert.ok(!readdirSync(supDir).some((name) => name.endsWith('.attempt')), 'no attempt lock before the owner clicks');
   assert.match(await humanPage.getByRole('button', { name: 'Submit application' }).evaluate((el) => (el as HTMLElement).style.outline), /solid/, 'final button is highlighted');
   await humanPage.getByRole('button', { name: 'Submit application' }).click(); // the owner
   const confirmedByHuman = await running;
   assert.equal(confirmedByHuman.result, 'confirmed', confirmedByHuman.message);
-  assert.equal(directSends, before + 1, 'exactly the owner click was sent');
+  assert.equal(directSends, supervisedBefore + 1, 'exactly the owner click was sent');
   assert.ok(readdirSync(supDir).some((name) => name.endsWith('.attempt')), 'lock is recorded once a submission happened');
   await humanPage.close();
 
@@ -443,7 +519,7 @@ try {
   const closed = await cancelRun;
   assert.equal(closed.result, 'blocked');
   assert.match(closed.message, /closed before you submitted/);
-  assert.equal(directSends, before + 1, 'closing the form sent nothing');
+  assert.equal(directSends, supervisedBefore + 1, 'closing the form sent nothing');
   assert.ok(!readdirSync(cancelDir).some((name) => name.endsWith('.attempt')), 'no lock after a cancelled preparation');
 
   // 3) Never submitted within the wait: blocked, nothing sent, no lock.
@@ -452,7 +528,7 @@ try {
   const idle = await submitSelected(idlePage, { ...req, id: randomUUID(), url: direct[2] }, idleDir, async () => true, sup({ humanWait: 1500 }), pdf);
   assert.equal(idle.result, 'blocked');
   assert.match(idle.message, /not submitted/);
-  assert.equal(directSends, before + 1);
+  assert.equal(directSends, supervisedBefore + 1);
   assert.ok(!readdirSync(idleDir).some((name) => name.endsWith('.attempt')));
   await idlePage.close();
 
@@ -464,7 +540,7 @@ try {
   const raceRun = submitSelected(racePage, raceReq, raceDir, async () => true, sup(), pdf);
   await waitUntilReady(raceDir, raceReq.id);
   await racePage.waitForFunction(() => typeof (window as any).jobpilotSubmitClick === 'function');
-  assert.ok(!readdirSync(raceDir).some((name) => name.endsWith('.attempt')), 'no attempt lock before the owner clicks');
+  assert.ok(!readdirSync(raceDir).some((name) => name.endsWith('.attempt')), 'no attempt lock supervisedBefore the owner clicks');
   await Promise.all([
     racePage.waitForResponse((response) => response.url().includes('/race-send')),
     racePage.getByRole('button', { name: 'Submit application' }).click() // the owner

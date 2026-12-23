@@ -7,8 +7,8 @@ export interface BatchManifestItem {
   jobId: string; employer: string; title: string; sourceUrl: string; employerUrl: string;
   /** True only after the direct employer ATS destination has been verified, not copied from the source listing. */
   employerUrlVerified: boolean;
-  cvAssetId: string; cvSha256: string; tailoredCvSha256?: string; coverLetterSha256: string;
-  answers: BatchAnswer[]; answersComplete: boolean; eligibility: BatchEligibilityDecision[]; eligible: boolean; blockers: string[];
+  cvAssetId: string; cvSha256: string; tailoredCvSha256?: string; coverLetterSha256: string; jobSnapshotSha256?: string;
+  answers: BatchAnswer[]; answersComplete: boolean; eligibility: BatchEligibilityDecision[]; eligible: boolean; readyForApproval?: boolean; blockers: string[];
 }
 export interface BatchManifest { version: 1; ownerId: string; createdAt: string; items: BatchManifestItem[]; }
 export interface BatchApproval { manifestSha256: string; ownerId: string; approvedAt: string; }
@@ -26,6 +26,16 @@ function canonicalValue(value: unknown): unknown {
 }
 export function canonicalBatchManifest(manifest: BatchManifest): string {
   return JSON.stringify(canonicalValue(manifest));
+}
+
+export interface BatchJobSnapshot {
+  jobId: string; title: string; employer: string; sourceUrl: string; employerUrl: string;
+  description: string; salary: string; location: string; postedAt: string; fetchedAt: string; status: string;
+}
+export async function batchJobSnapshotSha256(snapshot: BatchJobSnapshot): Promise<string> {
+  if (!globalThis.crypto?.subtle) throw new Error('Secure SHA-256 is unavailable.');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonicalValue(snapshot))));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 export function validateBatchManifest(manifest: BatchManifest): string[] {
   const errors: string[] = [];
@@ -45,6 +55,7 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
     if (item.eligible && (!employerTarget || employerTarget.site === 'wwr')) errors.push(`Application ${item.jobId} does not have a supported direct employer ATS destination.`);
     if (item.eligible && item.sourceUrl.trim() === item.employerUrl.trim() && employerTarget?.site !== 'linkedin') errors.push(`Application ${item.jobId} cannot use its source listing URL as the employer destination.`);
     if (!clean(item.cvAssetId) || !SHA256.test(item.cvSha256) || !SHA256.test(item.coverLetterSha256)) errors.push(`Application ${item.jobId} needs byte-verified CV and cover letter hashes.`);
+    if (item.eligible && !SHA256.test(item.jobSnapshotSha256 ?? '')) errors.push(`Application ${item.jobId} needs a hash-bound posting snapshot.`);
     if (item.tailoredCvSha256 && !SHA256.test(item.tailoredCvSha256)) errors.push(`Application ${item.jobId} has an invalid tailored CV hash.`);
     const keys = item.eligibility.map((d) => d.key);
     if (new Set(keys).size !== keys.length) errors.push(`Application ${item.jobId} has duplicate eligibility decisions.`);
@@ -81,5 +92,89 @@ export async function eligibleApprovedItems(manifest: BatchManifest, approval: B
   return manifest.items.filter((item) => item.eligible && item.blockers.length === 0 && item.employerUrlVerified && item.answersComplete &&
     REQUIRED_ELIGIBILITY.every((key) => item.eligibility.some((d) => d.key === key && d.confirmed && clean(d.value))) &&
     !!posting(item.employerUrl) && posting(item.employerUrl)?.site !== 'wwr' &&
-    HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256));
+    HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256) && SHA256.test(item.jobSnapshotSha256 ?? ''));
+}
+
+export type BatchExecutionStatus = 'queued' | 'running' | 'blocked' | 'prepared' | 'submitted' | 'confirmed' | 'uncertain';
+export interface BatchExecutionItem {
+  jobId: string;
+  status: BatchExecutionStatus;
+  updatedAt: string;
+  receiptId?: string;
+  receiptMessage?: string;
+  blocker?: string;
+  retryAuthorizedBy?: string;
+  retryAuthorizedAt?: string;
+}
+export interface StoredApplicationBatch {
+  id: string;
+  manifest: BatchManifest;
+  manifestSha256: string;
+  approval?: BatchApproval;
+  state: 'draft' | 'approved' | 'running' | 'completed' | 'partial' | 'blocked';
+  execution: Record<string, BatchExecutionItem>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A stored approval is usable only for its exact immutable manifest and owner. */
+export function storedBatchApprovalMatches(batch: StoredApplicationBatch, ownerId: string): boolean {
+  return !!batch.approval &&
+    batch.approval.ownerId === ownerId &&
+    batch.manifest.ownerId === ownerId &&
+    batch.approval.manifestSha256 === batch.manifestSha256;
+}
+
+
+export type VerifiedBatchResult =
+  | { ok: true; digest: string; eligibleItems: BatchManifestItem[] }
+  | { ok: false; reason: string };
+
+/**
+ * Runner-side verification. The stored digest is not trusted: recompute it from
+ * the complete canonical manifest and compare it independently with both stored
+ * digest fields and the authenticated workspace owner.
+ */
+export async function verifyStoredApplicationBatch(
+  batch: StoredApplicationBatch,
+  authenticatedOwnerId: string
+): Promise<VerifiedBatchResult> {
+  if (!authenticatedOwnerId.trim()) return { ok: false, reason: 'Authenticated owner identity is missing.' };
+  if (!batch || !batch.id || !batch.manifest || !batch.approval) {
+    return { ok: false, reason: 'The stored batch or its owner approval is missing.' };
+  }
+  if (!['approved', 'running', 'partial'].includes(batch.state)) {
+    return { ok: false, reason: 'The batch is not in an executable or recoverable state.' };
+  }
+  if (batch.manifest.ownerId !== authenticatedOwnerId || batch.approval.ownerId !== authenticatedOwnerId) {
+    return { ok: false, reason: 'The authenticated owner does not match the manifest and approval owner.' };
+  }
+  let digest: string;
+  try {
+    digest = await batchManifestSha256(batch.manifest);
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : 'The manifest is invalid.' };
+  }
+  if (digest !== batch.manifestSha256 || digest !== batch.approval.manifestSha256) {
+    return { ok: false, reason: 'The manifest changed after approval. Rebuild and approve a new batch.' };
+  }
+  const knownJobs = new Set(batch.manifest.items.map((item) => item.jobId));
+  for (const [jobId, execution] of Object.entries(batch.execution ?? {})) {
+    if (!knownJobs.has(jobId) || execution.jobId !== jobId) {
+      return { ok: false, reason: 'Execution state contains a job outside the approved manifest.' };
+    }
+    if (!Number.isFinite(Date.parse(execution.updatedAt)) ||
+        !['queued', 'running', 'blocked', 'prepared', 'submitted', 'confirmed', 'uncertain'].includes(execution.status) ||
+        ((execution.retryAuthorizedBy || execution.retryAuthorizedAt) &&
+          (execution.retryAuthorizedBy !== authenticatedOwnerId || !Number.isFinite(Date.parse(execution.retryAuthorizedAt ?? ''))))) {
+      return { ok: false, reason: 'Execution state contains an invalid status or timestamp.' };
+    }
+  }
+  const eligibleItems = await eligibleApprovedItems(batch.manifest, batch.approval, authenticatedOwnerId);
+  for (const item of eligibleItems) {
+    if (!batch.execution?.[item.jobId]) {
+      return { ok: false, reason: `Eligible application ${item.jobId} has no persisted queue state; execution is refused.` };
+    }
+  }
+  return { ok: true, digest, eligibleItems };
 }
