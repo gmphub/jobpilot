@@ -357,7 +357,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
 
   return {
     profile: savedProfile
-      ? { ...defaultProfile, ...savedProfile, excludeKeywords: mergeExcludeKeywords(savedProfile.excludeKeywords) }
+      ? withCurrentContent({ ...defaultProfile, ...savedProfile, excludeKeywords: mergeExcludeKeywords(savedProfile.excludeKeywords) })
       : defaultProfile,
     jobs: withoutStarterJobs(saved.jobs),
     preps: asRecord(saved.preps) as AppState['preps'] ?? {},
