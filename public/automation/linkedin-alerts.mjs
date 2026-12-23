@@ -244,7 +244,7 @@ export function linkedInConfigFromEnv(env = process.env) {
   const refreshToken = env.GMAIL_REFRESH_TOKEN;
   if (!clientId || !clientSecret || !refreshToken) return null;
   const days = Number(env.GMAIL_ALERT_DAYS) > 0 ? Math.min(30, Number(env.GMAIL_ALERT_DAYS)) : 3;
-  const query = env.GMAIL_ALERT_QUERY || `(label:linkedin-jobs OR from:linkedin.com) newer_than:${days}d`;
+  const query = env.GMAIL_ALERT_QUERY || \`from:(linkedin.com) {subject:"job alert" subject:"job recommendations" subject:"vagas" subject:"oportunidades de emprego"} newer_than:\${days}d\`;
   return { clientId, clientSecret, refreshToken, query, maxMessages: 100 };
 }
 
