@@ -186,6 +186,7 @@ const defaultSettings: Settings = {
     'Remote OK': false,
     'We Work Remotely': true,
     Foundever: false,
+    Adzuna: false, // enabled only after the owner's own app_id/app_key are saved in this browser
     'Remote Leaf': true // now served via sitemap scrape (see sources.ts)
   },
   scanOnOpen: true,
