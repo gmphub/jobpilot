@@ -1,8 +1,7 @@
 # Deploying the relay (makes Himalayas / eLearning Industry / HigherEdJobs work in-browser)
 
 GitHub Pages is static, so `/api/relay/*` does not exist there and those three sources
-(and TES, Remote.co) return 404. The app already supports a `proxyUrl` setting that
-points the same fetches at any deployment of the relay.
+(and TES, Remote.co) return 404. The app uses the deployed JobPilot Cloudflare relay automatically when `proxyUrl` is blank. The setting remains available to override it with another deployment.
 
 ## Recommended: Cloudflare Worker (free, no card required)
 
@@ -30,11 +29,6 @@ Cloudflare. Deploy options documented in git history of this file.
 
 ## Wire it into the app
 
-1. Sign in on the live site → Settings → **Source directory** → **Source relay URL** —
-   paste the relay URL (e.g. `https://jobpilot-relay.<subdomain>.workers.dev`).
-   The value syncs to every signed-in browser via Firebase.
-2. Click **Scan now** and check the source rows — Himalayas / eLearning Industry /
-   HigherEdJobs should now show non-zero counts.
-3. Leave the relay URL set permanently; without it those sources yield 0 again.
-   If it points at a dead host, those sources fail fast (HTTP 502) and the rest of the
-   scan is unaffected.
+1. The live app defaults to `https://jobpilot-relay.cyclicgmp.workers.dev` when the field is blank.
+2. To use another deployment, sign in → Settings → **Source directory** → **Source relay URL** and enter its base URL. The override syncs to every signed-in browser via Firebase.
+3. Click **Scan sources** and check the per-source health rows. Himalayas may still be rate-limited from Cloudflare egress; the other relay-backed sources should report their own status. A failed relay source does not block the rest of the scan.

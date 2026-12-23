@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Job, NotRelevantReason } from '../types';
 import { daysAgo, stripHtml, truncate } from '../lib/text';
@@ -6,6 +7,7 @@ import { ScoreRing } from './ScoreRing';
 import { ScopeTag, StatusPill } from './Badges';
 import { NotRelevantMenu } from './NotRelevantMenu';
 import { feedDestination } from '../lib/jobLinks';
+import { safeExternalPostingUrl } from '../lib/posting';
 
 export function competencyLevel(title: string): string {
   const value = title.toLowerCase();
@@ -43,8 +45,10 @@ interface Props {
 
 export function JobRow({ job, active, compact, position, onNotRelevant, onApplied, selectable, selected, onToggleSelect }: Props) {
   const age = daysAgo(job.postedAt);
+  const navigate = useNavigate();
   const applicationDestination = feedDestination(job);
   const canMarkApplied = ['new', 'saved', 'tailoring'].includes(job.status);
+  const externalPostingUrl = safeExternalPostingUrl(job.url);
   return (
     <article className={`job-row ${active ? 'is-active' : ''}`}>
       <div className="job-score">
@@ -110,6 +114,23 @@ export function JobRow({ job, active, compact, position, onNotRelevant, onApplie
         {applicationDestination ? (
           <a className="btn btn-sm" href={applicationDestination} target="_blank" rel="noopener noreferrer"
             onClick={(event) => event.stopPropagation()}>Apply ↗</a>
+        ) : null}
+        {externalPostingUrl ? (
+          <a
+            className="btn btn-ghost btn-sm"
+            href={externalPostingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`View original posting for ${job.title}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <ExternalLink size={13} /> View posting
+          </a>
+        ) : null}
+        {job.url ? (
+          <button className="btn btn-sm" onClick={(event) => { event.stopPropagation(); navigate(`/apply/${encodeURIComponent(job.id)}`); }}>
+            Prepare application
+          </button>
         ) : null}
         <span onClick={(event) => event.stopPropagation()}>
           <NotRelevantMenu
