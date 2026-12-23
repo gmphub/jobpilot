@@ -25,8 +25,6 @@ export function Dashboard() {
 
   const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
-  const collected = jobs.filter((job) => job.active !== false);
-  const newMatches = open.filter((job) => job.status === 'new');
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
   const top = [...open].sort((a, b) => (b.score?.total ?? 0) - (a.score?.total ?? 0)).slice(0, 5);
@@ -77,9 +75,9 @@ export function Dashboard() {
 
       <div className="stat-grid mb-16">
         <div className="stat">
-          <div className="stat-value">{workspaceReady ? collected.length : '—'}</div>
-          <div className="stat-label">Collected roles</div>
-          <div className="stat-note">{workspaceReady ? `${open.length} match your profile and location; ${newMatches.length} are new at the ${minScore}% threshold.` : workspaceGate.detail}</div>
+          <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
+          <div className="stat-label">Relevant roles</div>
+          <div className="stat-note">{workspaceReady ? `Match your target roles, exclusions, location and ${minScore}% relevance threshold.` : workspaceGate.detail}</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
@@ -186,21 +184,13 @@ export function Dashboard() {
             {lastScan ? (
               <>
                 <div className="mono mb-16">
-                  Last scan {formatDistanceToNow(new Date(lastScan.finishedAt), { addSuffix: true })} · {lastScan.fetched} fetched ·{' '}
-                  {lastScan.added} new
+                  Last scan {formatDistanceToNow(new Date(lastScan.finishedAt), { addSuffix: true })} · {availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).filter((job) => job.status === 'new').length} new relevant roles
                 </div>
                 <table className="table">
                   <thead>
                     <tr>
                       <th>Source</th>
-                      <th>Status</th>
-                      <th
-                        className="right"
-                        title="Listings this source reported for the scan. The scheduled feed reports the listings it parsed, and some of them are filtered out before they reach the app."
-                      >
-                        Fetched
-                      </th>
-                      <th className="right" title="Roles from this source currently held in your workspace.">
+                      <th>Status</th><th className="right" title="Roles from this source currently held in your workspace.">
                         In app
                       </th>
                     </tr>
@@ -212,8 +202,7 @@ export function Dashboard() {
                         <td>
                           <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>{source.status}</span>
                         </td>
-                        <td className="right"><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.count}</Link></td>
-                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.visibleCount ?? availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }).filter((job) => job.source === source.name).length}</Link></strong></td>
+                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).filter((job) => job.source === source.name).length}</Link></strong></td>
                       </tr>
                     ))}
                   </tbody>
