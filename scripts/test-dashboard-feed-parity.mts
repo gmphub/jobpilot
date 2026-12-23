@@ -112,8 +112,8 @@ try {
     const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Relevant roles'));
     return stat?.querySelector('.stat-value')?.textContent === '56';
   });
-  assert.equal(await collectedRoles.textContent(), '56', 'Dashboard shows only profile-matching active roles');
-  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /4 match your profile and location; 4 are new at the 40% threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
+  assert.equal(await collectedRoles.textContent(), '4', 'Dashboard count matches the four roles visible in the filtered Job Feed');
+  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /4 qualified roles match your profile, location and 40% relevance threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
 
   assert.equal(await page.getByText('Due Company', {exact:true}).count(), 1);
   assert.equal(await page.getByText('Future Company', {exact:true}).count(), 0);
@@ -122,7 +122,7 @@ try {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
   await startSave();
-  assert.equal(await collectedRoles.textContent(), '56', 'background saves keep collected-role totals stable');
+  assert.equal(await collectedRoles.textContent(), '4', 'background saves keep relevant-role totals stable');
 
   await page.getByRole('link', { name: /Open job feed/ }).click();
   await page.getByText('4 matching roles (minimum relevance 40%)', { exact: true }).waitFor();
