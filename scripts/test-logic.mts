@@ -465,6 +465,14 @@ useStore.setState({ jobs: [savedIrrelevant], irrelevantFeedback: [], deletedJobI
 useStore.getState().upsertJobs([fixtureJob({ id: 'fixture:new-relevant', title: 'Instructional Designer' })]);
 check('a stricter filter never deletes a saved pipeline job', () =>
   assert.ok(useStore.getState().jobs.some((item) => item.id === 'fixture:saved-irrelevant')));
+useStore.setState({ jobs: [], irrelevantFeedback: [], deletedJobIds: [], deletedCvIds: [] });
+const fetchedOffTarget = fixtureJob({ id: 'fixture:fetched-off-target', title: 'AI Training Specialist' });
+useStore.getState().upsertJobs([fetchedOffTarget]);
+check('fetched source candidates are persisted for audit even when not display-relevant', () =>
+  assert.ok(useStore.getState().jobs.some((item) => item.id === 'fixture:fetched-off-target')));
+check('persisting off-target source candidates does not make them visible in the feed', () =>
+  assert.equal(availableJobs(useStore.getState().jobs, defaultProfile, [], { minScore: 40 }).some((item) => item.id === 'fixture:fetched-off-target'), false));
+
 
 if (robustness.length) throw new Error(`Relevance robustness fixtures failed (${robustness.length}):\n${robustness.join('\n')}`);
 console.log('Relevance robustness fixtures passed.');
