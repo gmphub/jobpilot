@@ -77,7 +77,7 @@ export function Dashboard() {
         <div className="stat">
           <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
           <div className="stat-label">Relevant roles</div>
-          <div className="stat-note">{workspaceReady ? `Match your target titles, exclusions, location and ${minScore}% relevance threshold.` : workspaceGate.detail}</div>
+          <div className="stat-note">{workspaceReady ? `Match your target roles, exclusions, location and ${minScore}% relevance threshold.` : workspaceGate.detail}</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
