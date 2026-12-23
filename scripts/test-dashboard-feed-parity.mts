@@ -99,7 +99,7 @@ try {
   });
   await page.goto('http://localhost/');
 
-  const collectedRoles = page.locator('.stat').filter({ hasText: 'Collected roles' }).locator('.stat-value');
+  const collectedRoles = page.locator('.stat').filter({ hasText: 'Relevant roles' }).locator('.stat-value');
   await collectedRoles.waitFor();
   assert.equal(await collectedRoles.textContent(), '—', 'Dashboard must not flash the stale local count while cloud hydration is pending');
   await page.getByText('Restoring your synced workspace…', { exact: true }).waitFor();
@@ -109,11 +109,11 @@ try {
     window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
   });
   await page.waitForFunction(() => {
-    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Collected roles'));
+    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Relevant roles'));
     return stat?.querySelector('.stat-value')?.textContent === '56';
   });
-  assert.equal(await collectedRoles.textContent(), '56', 'Dashboard distinguishes all collected active roles from qualified matches');
-  assert.match(await page.locator('.stat').filter({ hasText: 'Collected roles' }).textContent() || '', /4 match your profile and location; 4 are new at the 40% threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
+  assert.equal(await collectedRoles.textContent(), '56', 'Dashboard shows only profile-matching active roles');
+  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /4 match your profile and location; 4 are new at the 40% threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
 
   assert.equal(await page.getByText('Due Company', {exact:true}).count(), 1);
   assert.equal(await page.getByText('Future Company', {exact:true}).count(), 0);
@@ -179,7 +179,7 @@ try {
   assert.equal(await page.getByRole('button',{name:'Download tailored CV'}).count(),0);
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
 
-  console.log('Dashboard/Feed parity passed: 56 collected roles are distinguished from 4 profile-matching new roles; sales excluded; hydration does not flash stale counts.');
+  console.log('Dashboard/Feed parity passed: 4 profile-matching roles are shown without inflating the count with unrelated collected listings; sales excluded; hydration does not flash stale counts.');
 } finally {
   await browser.close();
 }
