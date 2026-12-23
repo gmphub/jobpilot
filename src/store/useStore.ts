@@ -47,7 +47,14 @@ const defaultProfile: Profile = {
     'Senior Instructional Designer',
     'Learning Designer',
     'E-Learning Designer',
-    'Curriculum Designer'
+    'Curriculum Designer',
+    'UX Designer',
+    'UI Designer',
+    'UX/UI Designer',
+    'Product Designer',
+    'Product Design',
+    'Interaction Designer',
+    'User Experience Designer'
   ],
   excludeKeywords: ['Arabic', 'Sales'],
   timezone: 'Europe/Rome',
@@ -134,7 +141,8 @@ function withCurrentContent(profile: Profile): Profile {
       bullet.includes('Selected projects on Behance') ? PORTFOLIO_BULLET : bullet
     )
   }));
-  return { ...withPortfolioLinks(profile), excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords), experiences };
+  const targetTitles = [...new Set([...(profile.targetTitles ?? []), 'UX Designer', 'UI Designer', 'UX/UI Designer', 'Product Designer', 'Product Design', 'Interaction Designer', 'User Experience Designer'])];
+  return { ...withPortfolioLinks(profile), targetTitles, excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords), experiences };
 }
 
 function withCurrentCv(cv: CVAsset): CVAsset {
@@ -349,7 +357,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
 
   return {
     profile: savedProfile
-      ? { ...defaultProfile, ...savedProfile, excludeKeywords: mergeExcludeKeywords(savedProfile.excludeKeywords) }
+      ? withCurrentContent({ ...defaultProfile, ...savedProfile, excludeKeywords: mergeExcludeKeywords(savedProfile.excludeKeywords) })
       : defaultProfile,
     jobs: withoutStarterJobs(saved.jobs),
     preps: asRecord(saved.preps) as AppState['preps'] ?? {},
