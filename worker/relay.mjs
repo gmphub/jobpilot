@@ -1193,7 +1193,7 @@ const ROUTES = {
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,
-  '/api/relay/aquent': () => fetchAquent(),
+  '/api/relay/aquent': (terms) => fetchAquent(terms),
   '/api/relay/uxjobs': () => fetchUxJobs(),
   '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf),
   '/api/relay/foundever': fetchFoundever
