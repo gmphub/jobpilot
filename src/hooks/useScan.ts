@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
-import { dedupeJobs, filterRelevant, getScheduledFeedHealth, scanSources } from '../lib/sources';
+import { dedupeJobs, getScheduledFeedHealth, scanSources } from '../lib/sources';
 import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import { AUTO_DRAFT_LABEL, hasUserCoverLetter, planAutoDrafts } from '../lib/autoDraft';
@@ -103,12 +103,14 @@ export function useScan() {
       const currentProfile = fresh.profile;
       const currentFeedback = fresh.irrelevantFeedback;
       const results = await scanSources(currentSettings);
-      const combined = filterRelevant(dedupeJobs(results.flatMap((result) => result.jobs))).filter(
-        (job) =>
-          isItalyEligibleRemote(job) &&
-          !isExcludedByProfile(job, currentProfile) &&
-          !isExcludedByFeedback(job, currentFeedback)
-      );
+      // Persist the real source results before applying display eligibility.
+      // Previously filterRelevant + Italy/profile gates ran here, before upsert,
+      // so a source could report parsed listings while every candidate vanished
+      // from the workspace with no per-job rejection reason. availableJobs()
+      // is the single authoritative selector shared by Dashboard and Job Feed.
+      // Keeping source records in the workspace lets that selector evaluate the
+      // owner's current profile/feedback and makes source counts auditable.
+      const combined = dedupeJobs(results.flatMap((result) => result.jobs));
       const { added, updated } = upsertJobs(combined);
       // Draft a first cover letter for strong matches with real posting text. Never overwrites
       // an existing letter, never changes status; the owner reviews before anything is used.

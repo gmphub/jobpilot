@@ -766,7 +766,187 @@ function extractAquentJobBlocks(xml) {
     .map((candidate) => candidate.block);
 }
 
-async function fetchAquent() {
+const AQUENT_MCP_ENDPOINT = 'https://jobs.mcp.skill.com/mcp';
+
+function parseMcpBody(raw, contentType = '') {
+  const source = String(raw || '').trim();
+  if (!source) return null;
+  if (contentType.includes('text/event-stream') || source.startsWith('event:') || source.startsWith('data:')) {
+    const data = [...source.matchAll(/^data:\s*(.+)$/gm)].map((match) => match[1]);
+    for (const item of data.reverse()) {
+      try { return JSON.parse(item); } catch { /* Continue to the preceding event. */ }
+    }
+    throw new Error('Aquent MCP returned an unparseable event stream.');
+  }
+  try { return JSON.parse(source); } catch {
+    throw new Error('Aquent MCP returned an unparseable response.');
+  }
+}
+
+async function aquentMcpRequest(method, params, sessionId, id) {
+  const response = await fetch(AQUENT_MCP_ENDPOINT, {
+    method: 'POST',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: {
+      Accept: 'application/json, text/event-stream',
+      'Content-Type': 'application/json',
+      'MCP-Protocol-Version': '2025-03-26',
+      ...(sessionId ? { 'mcp-session-id': sessionId } : {})
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', ...(id ? { id } : {}), method, ...(params ? { params } : {}) })
+  });
+  const nextSession = response.headers.get('mcp-session-id') || sessionId;
+  if (!response.ok) throw new Error('Aquent MCP ' + method + ' HTTP ' + response.status);
+  if (response.status === 202 || method === 'notifications/initialized') return { result: null, sessionId: nextSession };
+  const raw = await response.text();
+  const payload = parseMcpBody(raw, response.headers.get('content-type') || '');
+  if (payload?.error) throw new Error('Aquent MCP ' + method + ': ' + (payload.error.message || 'JSON-RPC error'));
+  return { result: payload?.result ?? payload, sessionId: nextSession };
+}
+
+function aquentMcpValue(result) {
+  if (result?.structuredContent) return result.structuredContent;
+  for (const item of result?.content || []) {
+    if (item.type !== 'text' || !item.text) continue;
+    try { return JSON.parse(item.text); } catch { /* Some MCP servers return explanatory text alongside structured data. */ }
+  }
+  return result;
+}
+
+function aquentMcpRecords(value) {
+  if (Array.isArray(value)) return value;
+  if (!value || typeof value !== 'object') return [];
+  for (const key of ['jobs', 'postings', 'results', 'items', 'records', 'data']) {
+    if (Array.isArray(value[key])) return value[key];
+    if (value[key] && typeof value[key] === 'object') {
+      const nested = aquentMcpRecords(value[key]);
+      if (nested.length) return nested;
+    }
+  }
+  return [];
+}
+
+function aquentMcpDetail(value) {
+  if (!value || typeof value !== 'object') return {};
+  for (const key of ['job', 'posting', 'jobPosting', 'details', 'data']) {
+    if (value[key] && typeof value[key] === 'object' && !Array.isArray(value[key])) return aquentMcpDetail(value[key]);
+  }
+  return value;
+}
+
+function aquentMcpField(value, keys) {
+  for (const key of keys) {
+    const item = value?.[key];
+    if (typeof item === 'string' && item.trim()) return item.trim();
+    if (typeof item === 'number') return String(item);
+    if (item && typeof item === 'object') {
+      const nested = item.name || item.label || item.value;
+      if (typeof nested === 'string' && nested.trim()) return nested.trim();
+    }
+  }
+  return '';
+}
+
+function normalizeAquentMcpPosting(item) {
+  const id = aquentMcpField(item, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
+  const title = aquentMcpField(item, ['title', 'jobTitle', 'job_title', 'name']);
+  const company = aquentMcpField(item, ['company', 'companyName', 'clientName', 'employer', 'hiringOrganization']) || 'Aquent client';
+  const description = plainText(aquentMcpField(item, ['description', 'jobDescription', 'summary', 'job_description']));
+  const rawUrl = aquentMcpField(item, ['applyUrl', 'applicationUrl', 'jobUrl', 'postingUrl', 'url', 'externalUrl', 'link']);
+  if (!id || !title || !rawUrl) return null;
+  let url;
+  try {
+    url = new URL(rawUrl);
+    if (url.protocol !== 'https:') return null;
+  } catch { return null; }
+  const location = aquentMcpField(item, ['location', 'locations', 'eligibleLocations', 'workLocation']) || 'Remote — geographic eligibility not stated';
+  const country = aquentMcpField(item, ['countryCode', 'country_code', 'country']);
+  const workplace = aquentMcpField(item, ['offSitePreference', 'workplaceType', 'workplace', 'workArrangement']);
+  const scope = fetchAquentScope(location, description, workplace, country);
+  const postedAt = aquentMcpField(item, ['postedAt', 'posted_at', 'datePosted', 'createdAt', 'postingDate']);
+  const employmentType = aquentMcpField(item, ['placementType', 'employmentType', 'jobType', 'type']);
+  const salary = aquentMcpField(item, ['salary', 'salaryRange', 'compensation']);
+  return {
+    id: 'Aquent:' + id,
+    externalId: id,
+    source: 'Aquent',
+    sourceUrl: 'https://aquent.com/',
+    title,
+    company,
+    location,
+    description: description.slice(0, 7000),
+    url: url.toString(),
+    postedAt: postedAt || undefined,
+    active: true,
+    remoteScope: scope[0],
+    remoteEvidence: scope[1],
+    employmentType: employmentType || undefined,
+    salary: salary || undefined,
+    tags: ['Aquent', 'Creative & Digital Staffing', workplace].filter(Boolean)
+  };
+}
+
+async function fetchAquentMcp(terms) {
+  let sessionId;
+  const initialized = await aquentMcpRequest('initialize', {
+    protocolVersion: '2025-03-26',
+    capabilities: {},
+    clientInfo: { name: 'jobpilot-relay', version: '1.0.0' }
+  }, undefined, 1);
+  sessionId = initialized.sessionId;
+  await aquentMcpRequest('notifications/initialized', undefined, sessionId, undefined);
+  const byId = new Map();
+  const rawById = new Map();
+  let requestId = 2;
+  const queries = [...new Set((terms?.length ? terms : DEFAULT_TERMS).map((term) => term.trim()).filter(Boolean))].slice(0, 6);
+  for (const keyword of queries) {
+    const response = await aquentMcpRequest('tools/call', {
+      name: 'jobs_search_postings',
+      arguments: { keyword, offSitePreference: 'remote', limit: 100, offset: 0 }
+    }, sessionId, requestId++);
+    sessionId = response.sessionId;
+    const payload = aquentMcpValue(response.result);
+    for (const item of aquentMcpRecords(payload)) {
+      const id = aquentMcpField(item, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
+      if (id && !rawById.has(id)) rawById.set(id, item);
+    }
+  }
+  for (const [id, summary] of rawById) {
+    let item = summary;
+    const summaryJob = normalizeAquentMcpPosting(summary);
+    if (!summaryJob?.description || !summaryJob?.url) {
+      if (/^\\d+$/.test(id)) {
+        const detailResponse = await aquentMcpRequest('tools/call', {
+          name: 'jobs_get_details',
+          arguments: { jobPostingId: Number(id) }
+        }, sessionId, requestId++);
+        sessionId = detailResponse.sessionId;
+        item = { ...summary, ...aquentMcpDetail(aquentMcpValue(detailResponse.result)) };
+      }
+    }
+    const job = normalizeAquentMcpPosting(item);
+    if (job && job.description && !byId.has(job.id)) byId.set(job.id, job);
+  }
+  const jobs = [...byId.values()];
+  if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records for the requested specialist terms.');
+  return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180) };
+}
+
+async function fetchAquent(terms) {
+  return cached('aquent:public-mcp-v1:' + (terms || []).join('|'), async () => {
+    try { return await fetchAquentMcp(terms); }
+    catch (mcpError) {
+      // Keep RSS as a secondary route for future upstream recovery; MCP is the
+      // primary source because the public RSS endpoints currently contain no jobs.
+      try { return await fetchAquentRssFallback(); }
+      catch (rssError) {
+        throw new Error('Aquent public MCP unavailable: ' + String(mcpError?.message || mcpError) + '; RSS fallback unavailable: ' + String(rssError?.message || rssError));
+      }
+    }
+  });
+}
+
+async function fetchAquentRssFallback() {
   return cached('aquent:rss-v2', async () => {
     const feedUrls = [
       'https://www.aquent.com/feeds/jobs.xml',
@@ -937,6 +1117,77 @@ async function fetchUxJobs() {
     return { source: 'UX Jobs', fetchedAt: new Date().toISOString(), generatedAt, jobs: [...jobsById.values()] };
   });
 }
+// Foundever's job board sends no CORS headers, so the browser can never read it
+// directly. This route fetches the RSS server-side and hands the XML back verbatim,
+// keeping the item parsing in one place (src/lib/sources.ts).
+async function fetchFoundever() {
+  return cached('foundever:rss-v1', async () => {
+    const response = await fetch('https://jobs.foundever.com/services/rss/category/?catid=9234100', {
+      headers: { Accept: 'application/rss+xml, application/xml, text/xml' }
+    });
+    if (!response.ok) throw new Error('Foundever RSS HTTP ' + response.status);
+    const xml = await response.text();
+    const items = (xml.match(/<item[ >]/g) || []).length;
+    if (!items) throw new Error('Foundever RSS returned no <item> records.');
+    return { source: 'Foundever', fetchedAt: new Date().toISOString(), items, xml };
+  });
+}
+
+// Adzuna requires an app_id/app_key that belong to the person searching. They are
+// sent by the app in a POST body (never a query string), used only for the upstream
+// call, and never logged or echoed back in the response.
+const ADZUNA_MARKETS = {
+  it: { domain: 'https://www.adzuna.it/', label: 'Italy' },
+  gb: { domain: 'https://www.adzuna.co.uk/', label: 'United Kingdom' },
+  us: { domain: 'https://www.adzuna.com/', label: 'United States' },
+  ca: { domain: 'https://www.adzuna.ca/', label: 'Canada' }
+};
+
+async function fetchAdzuna({ appId, appKey, what, countries }) {
+  const requested = Array.isArray(countries) && countries.length ? countries : Object.keys(ADZUNA_MARKETS);
+  const markets = requested.filter((country) => ADZUNA_MARKETS[country]);
+  if (!markets.length) throw new Error('No supported Adzuna market requested.');
+  const jobs = [];
+  for (const country of markets) {
+    const params = new URLSearchParams({
+      app_id: appId,
+      app_key: appKey,
+      results_per_page: '50',
+      what: what || 'job',
+      'content-type': 'application/json'
+    });
+    const response = await fetch('https://api.adzuna.com/v1/api/jobs/' + country + '/search/1?' + params);
+    // Never include the URL (it carries the credentials) in the error message.
+    if (!response.ok) throw new Error('Adzuna ' + country + ' returned HTTP ' + response.status);
+    const data = await response.json();
+    for (const item of data.results ?? []) {
+      if (!item?.title || !item?.redirect_url) continue;
+      const area = Array.isArray(item.location?.area) ? item.location.area.filter(Boolean) : [];
+      const location = [item.location?.display_name, area.join(', ')].filter(Boolean).join(' · ');
+      const salary = item.salary_min || item.salary_max
+        ? [item.salary_min, item.salary_max].filter(Boolean).join(' – ')
+        : undefined;
+      jobs.push({
+        id: country + ':' + item.id,
+        country,
+        market: ADZUNA_MARKETS[country].label,
+        marketDomain: ADZUNA_MARKETS[country].domain,
+        title: item.title,
+        company: item.company?.display_name || 'Adzuna listing',
+        location: location || ADZUNA_MARKETS[country].label,
+        description: item.description || '',
+        url: item.redirect_url,
+        postedAt: item.created,
+        salary,
+        contractType: item.contract_type || undefined,
+        contractTime: item.contract_time || undefined,
+        category: item.category?.label || undefined
+      });
+    }
+  }
+  return { source: 'Adzuna', fetchedAt: new Date().toISOString(), jobs };
+}
+
 const ROUTES = {
   '/api/relay/himalayas': fetchHimalayas,
   '/api/relay/elearning-industry': fetchElearningIndustry,
@@ -944,7 +1195,8 @@ const ROUTES = {
   '/api/relay/teamed': fetchTeamed,
   '/api/relay/aquent': () => fetchAquent(),
   '/api/relay/uxjobs': () => fetchUxJobs(),
-  '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf)
+  '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf),
+  '/api/relay/foundever': fetchFoundever
 };
 
 export default {
@@ -953,6 +1205,31 @@ export default {
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders });
+    }
+    if (request.method === 'POST') {
+      if (url.pathname !== '/api/relay/adzuna') return json(405, { error: 'Method not allowed' });
+      let payload;
+      try {
+        payload = await request.json();
+      } catch {
+        return json(400, { source: 'Adzuna', status: 'error', message: 'Invalid JSON body.', jobs: [] });
+      }
+      const appId = String(payload?.appId ?? '').trim();
+      const appKey = String(payload?.appKey ?? '').trim();
+      if (!appId || !appKey) {
+        return json(400, { source: 'Adzuna', status: 'error', message: 'Missing Adzuna app_id/app_key.', jobs: [] });
+      }
+      try {
+        const result = await fetchAdzuna({
+          appId,
+          appKey,
+          what: typeof payload?.what === 'string' ? payload.what.slice(0, 200) : '',
+          countries: payload?.countries
+        });
+        return json(200, result);
+      } catch (error) {
+        return json(502, { source: 'Adzuna', status: 'error', message: String(error?.message || error), jobs: [] });
+      }
     }
     if (request.method !== 'GET') {
       return json(405, { error: 'Method not allowed' });

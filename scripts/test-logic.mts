@@ -236,6 +236,8 @@ console.log(`\nApplication assistant checks passed: ${worldwideDraft.evidence.le
 const fixturePath = (name: string) => path.join(process.cwd(), 'scripts', 'fixtures', name);
 const legacyFixture = JSON.parse(await readFile(fixturePath('persistence-legacy.json'), 'utf8')) as unknown;
 const migrated = migratePersistedState(legacyFixture);
+const legacyRoleProfile = migratePersistedState({ profile: { ...defaultProfile, targetTitles: ['Instructional Designer'] } }).profile!;
+for (const title of ['UX Designer', 'UI Designer', 'UX/UI Designer', 'Product Designer', 'Interaction Designer', 'User Experience Designer']) assert.ok(legacyRoleProfile.targetTitles.includes(title), `existing saved profiles gain ${title} without losing prior targets`);
 if (migrated.profile?.name !== 'Legacy profile') throw new Error('Legacy profile was not migrated');
 if (migrated.profile?.headline !== defaultProfile.headline) throw new Error('Legacy migration dropped a default profile field');
 if (migrated.profile?.excludeKeywords.filter((item) => item === 'Arabic').length !== 1) throw new Error('Legacy exclusions were not deduplicated');
@@ -323,6 +325,7 @@ assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as 
   'local persisted workspaces preserve the owner relevance threshold');
 
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
+const scanHookSource = await readFile('src/hooks/useScan.ts', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
 const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
@@ -352,6 +355,8 @@ assert.ok(coverLetterSource.includes('draft?.coverLetter ?? job?.coverLetter'),
   'Cover Letter Studio edits the same saved application draft letter');
 assert.ok(storeSource.includes('applicationDrafts: canUpdateDraft'),
   'Saving a cover letter updates the unsent application draft');
+assert.ok(scanHookSource.includes('const combined = dedupeJobs(results.flatMap((result) => result.jobs));') && !scanHookSource.includes('filterRelevant(dedupeJobs'),
+  'scan retains fetched source jobs in the workspace; dashboard/feed apply the single canonical eligibility selector');
 assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'Dashboard uses the canonical available-role selector');
 assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
@@ -359,7 +364,7 @@ assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback')
 assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'navigation badge uses the canonical available-role selector');
 assert.ok(dashboardSource.includes('useWorkspaceHydration(false)') && dashboardSource.includes('workspaceReady ? open.length :'),
-  'Dashboard waits for the signed-in workspace before displaying role counts');
+  'Dashboard waits for the signed-in workspace before displaying relevant-role counts');
 assert.ok(feedSource.includes('useWorkspaceHydration(false)') && feedSource.includes('Restoring your synced workspace'),
   'Feed waits for the signed-in workspace before displaying role counts');
 assert.ok(feedSource.includes('useState(settings.minScore)'),
@@ -460,6 +465,14 @@ useStore.setState({ jobs: [savedIrrelevant], irrelevantFeedback: [], deletedJobI
 useStore.getState().upsertJobs([fixtureJob({ id: 'fixture:new-relevant', title: 'Instructional Designer' })]);
 check('a stricter filter never deletes a saved pipeline job', () =>
   assert.ok(useStore.getState().jobs.some((item) => item.id === 'fixture:saved-irrelevant')));
+useStore.setState({ jobs: [], irrelevantFeedback: [], deletedJobIds: [], deletedCvIds: [] });
+const fetchedOffTarget = fixtureJob({ id: 'fixture:fetched-off-target', title: 'AI Training Specialist' });
+useStore.getState().upsertJobs([fetchedOffTarget]);
+check('fetched source candidates are persisted for audit even when not display-relevant', () =>
+  assert.ok(useStore.getState().jobs.some((item) => item.id === 'fixture:fetched-off-target')));
+check('persisting off-target source candidates does not make them visible in the feed', () =>
+  assert.equal(availableJobs(useStore.getState().jobs, defaultProfile, [], { minScore: 40 }).some((item) => item.id === 'fixture:fetched-off-target'), false));
+
 
 if (robustness.length) throw new Error(`Relevance robustness fixtures failed (${robustness.length}):\n${robustness.join('\n')}`);
 console.log('Relevance robustness fixtures passed.');
