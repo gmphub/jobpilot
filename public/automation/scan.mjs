@@ -857,6 +857,7 @@ async function relaySource(path, source) {
   }));
 }
 
+async function elearningIndustry() { return relaySource('elearning-industry', 'eLearning Industry'); }
 async function aquent() { return relaySource('aquent', 'Aquent'); }
 async function teamed() { return relaySource('teamed', 'Teamed for Learning'); }
 async function uxjobs() { return relaySource('uxjobs', 'UX Jobs'); }
@@ -948,6 +949,7 @@ async function main() {
     { name: 'Remote OK', run: remoteok },
     { name: 'We Work Remotely', run: weworkremotely },
     { name: 'Himalayas', run: himalayas },
+    { name: 'eLearning Industry', run: elearningIndustry },
     { name: 'Aquent', run: aquent },
     { name: 'Teamed for Learning', run: teamed },
     { name: 'UX Jobs', run: uxjobs }
