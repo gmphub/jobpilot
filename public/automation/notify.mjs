@@ -88,6 +88,17 @@ const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office b
 const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
 const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union|italy|italia)|(?:europe|emea|european union|italy|italia).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 const OPEN_TO_ITALY = /(?:remote.{0,30}(?:worldwide|anywhere|europe|emea|italy|italia)|(?:worldwide|anywhere|europe|emea|italy|italia).{0,30}remote)/i;
+// Mirrors ITALY_EXCLUSION in src/lib/scoring.ts: an explicit exclusion of Italy beats
+// any "worldwide" wording or location label.
+const ITALY_EXCLUSION = new RegExp(
+  [
+    "(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
+    "\\b(?:excluding|except|excepting|other than|not including)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b",
+    "\\b(?:italy|italia)\\b[^.;\\n]{0,30}\\b(?:excluded|not eligible|ineligible|not supported|not available)\\b",
+    "\\bnot\\s+(?:open|available|eligible)\\s+(?:to|for|in)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b"
+  ].join('|'),
+  'i'
+);
 
 // Mirrors hasNonEuropeLocation() in src/lib/scoring.ts.
 const NON_EUROPE_COUNTRIES = [
@@ -115,6 +126,7 @@ export function eligibleForDigest(job) {
   // The title counts as evidence, like the app: "Learning Designer (Remote - Canada)"
   // is country-locked even when the location field just says Remote.
   const text = `${job.title ?? ''}\n${job.location ?? ''}\n${job.description ?? ''}\n${job.remoteEvidence ?? ''}`.toLowerCase();
+  if (ITALY_EXCLUSION.test(text)) return false;
   if (ONSITE_HINT.test(text)) return false;
   if (COUNTRY_LIMIT.test(text)) return false;
 
