@@ -143,6 +143,10 @@ const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|any
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
+const NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't require|not required to (?:be|work)|not expected to be)\s+(?:(?:any|regular|mandatory|weekly|daily)\s+)*(?:on[\s-]?site|in[\s-]?office|in the office|office attendance|office presence|in[\s-]?person)\b/gi;
+function hasPositiveOnsiteEvidence(value) {
+  return ONSITE_HINT.test(String(value || '').replace(NEGATED_ONSITE_HINT, ' '));
+}
 
 // A remote posting located in a non-European country is not reachable from Italy.
 // European countries are deliberately absent: the product treats Europe as reachable.
@@ -329,7 +333,7 @@ export function detectScope(text, location = '') {
     return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
   }
 
-  if (ONSITE_HINT.test(haystack)) {
+  if (hasPositiveOnsiteEvidence(haystack)) {
     return { scope: 'onsite', evidence: 'Location-bound role.' };
   }
 
@@ -350,7 +354,7 @@ export function classifyHimalayasRestrictions(restrictions = []) {
 
 export function classifyJobicyGeo(jobGeo, description = '') {
   const geo = String(jobGeo ?? '').trim();
-  if (ONSITE_HINT.test(String(description))) {
+  if (hasPositiveOnsiteEvidence(description)) {
     return { scope: 'onsite', evidence: 'Jobicy posting contains explicit hybrid/on-site work requirements.' };
   }
   if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) {
@@ -422,7 +426,7 @@ export function isItalyEligibleRemote(job) {
   if (scope === 'onsite' || scope === 'country') return false;
   const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : (job.remoteEvidence ?? '');
   const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
-  if (ONSITE_HINT.test(text) || COUNTRY_LIMIT_PATTERN.test(text)) return false;
+  if (hasPositiveOnsiteEvidence(text) || COUNTRY_LIMIT_PATTERN.test(text)) return false;
   if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
 
   // Mirror the app's stricter Italy gate: generic remote does not establish
@@ -835,6 +839,7 @@ async function remotive() {
       jobs.push({
         id: `remotive:${item.id}`,
         source: 'Remotive',
+        sourceUrl: 'https://remotive.com/',
         title: item.title,
         company: item.company_name,
         location: item.candidate_required_location || 'Remote',
@@ -916,7 +921,7 @@ async function remoteok() {
     if (!item.position || !item.company || !item.description || !relevant(item.position)) return [];
     const description = strip(item.description);
     const scope = detectScope(description, item.location);
-    return [{ id: `remoteok:${item.id}`, source: 'Remote OK', title: item.position, company: item.company,
+    return [{ id: `remoteok:${item.id}`, source: 'Remote OK', sourceUrl: 'https://remoteok.com/', title: item.position, company: item.company,
       location: item.location || 'Remote', url: item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`,
       postedAt: item.date, tags: item.tags ?? [], description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
   });
@@ -928,7 +933,7 @@ async function weworkremotely() {
     const title = xmlValue(item, 'title'); const description = xmlValue(item, 'description'); const url = xmlValue(item, 'link');
     if (!title || !description || !url || !relevant(title)) return [];
     const location = xmlValue(item, 'region') || 'Remote'; const scope = detectScope(description, location);
-    return [{ id: `wwr:${url || index}`, source: 'We Work Remotely', title, company: title.split(':')[0] || 'We Work Remotely listing',
+    return [{ id: `wwr:${url || index}`, source: 'We Work Remotely', sourceUrl: 'https://weworkremotely.com/categories/remote-design-jobs', title, company: title.split(':')[0] || 'We Work Remotely listing',
       location, url, postedAt: xmlValue(item, 'pubDate'), tags: [xmlValue(item, 'category'), xmlValue(item, 'skills')].filter(Boolean),
       description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
   });
@@ -944,6 +949,7 @@ async function arbeitnow() {
     jobs.push({
       id: `arbeitnow:${item.slug}`,
       source: 'Arbeitnow',
+      sourceUrl: 'https://www.arbeitnow.com/',
       title: item.title,
       company: item.company_name,
       location: item.location || 'Europe',
