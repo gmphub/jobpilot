@@ -946,7 +946,7 @@ async function fetchAquent(terms) {
   });
 }
 
-async function fetchAquentRssFallback {
+async function fetchAquentRssFallback() {
   return cached('aquent:rss-v2', async () => {
     const feedUrls = [
       'https://www.aquent.com/feeds/jobs.xml',
