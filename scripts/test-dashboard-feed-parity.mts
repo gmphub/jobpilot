@@ -99,7 +99,7 @@ try {
   });
   await page.goto('http://localhost/');
 
-  const collectedRoles = page.locator('.stat').filter({ hasText: 'Collected roles' }).locator('.stat-value');
+  const collectedRoles = page.locator('.stat').filter({ hasText: 'Relevant roles' }).locator('.stat-value');
   await collectedRoles.waitFor();
   assert.equal(await collectedRoles.textContent(), '—', 'Dashboard must not flash the stale local count while cloud hydration is pending');
   await page.getByText('Restoring your synced workspace…', { exact: true }).waitFor();
@@ -109,11 +109,11 @@ try {
     window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
   });
   await page.waitForFunction(() => {
-    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Collected roles'));
-    return stat?.querySelector('.stat-value')?.textContent === '56';
+    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Relevant roles'));
+    return stat?.querySelector('.stat-value')?.textContent === '4';
   });
-  assert.equal(await collectedRoles.textContent(), '56', 'Dashboard distinguishes all collected active roles from qualified matches');
-  assert.match(await page.locator('.stat').filter({ hasText: 'Collected roles' }).textContent() || '', /4 match your profile and location; 4 are new at the 40% threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
+  assert.equal(await collectedRoles.textContent(), '4', 'Dashboard shows only qualified roles');
+  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /Match your target titles, exclusions, location and 40% relevance threshold/, 'Dashboard explains the qualified-role threshold');
 
   assert.equal(await page.getByText('Due Company', {exact:true}).count(), 1);
   assert.equal(await page.getByText('Future Company', {exact:true}).count(), 0);
@@ -122,7 +122,7 @@ try {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
   await startSave();
-  assert.equal(await collectedRoles.textContent(), '56', 'background saves keep collected-role totals stable');
+  assert.equal(await collectedRoles.textContent(), '4', 'background saves keep relevant-role totals stable');
 
   await page.getByRole('link', { name: /Open job feed/ }).click();
   await page.getByText('4 matching roles (minimum relevance 40%)', { exact: true }).waitFor();
@@ -179,7 +179,7 @@ try {
   assert.equal(await page.getByRole('button',{name:'Download tailored CV'}).count(),0);
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
 
-  console.log('Dashboard/Feed parity passed: 56 collected roles are distinguished from 4 profile-matching new roles; sales excluded; hydration does not flash stale counts.');
+  console.log('Dashboard/Feed parity passed: 4 profile-matching roles are shown; unrelated collected roles are excluded; sales excluded; hydration does not flash stale counts.');
 } finally {
   await browser.close();
 }
