@@ -223,11 +223,18 @@ const strip = (html = '') =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
-const norm = (value = '') =>
-  value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+const norm = (value = '') => {
+  // Public job APIs are inconsistent: some return company/title as arrays or
+  // nested objects. A malformed field must not crash the entire hourly scan.
+  const text = typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : Array.isArray(value)
+      ? value.map((item) => typeof item === 'string' || typeof item === 'number' ? String(item) : item?.name || item?.label || item?.value || '').filter(Boolean).join(' ')
+      : value && typeof value === 'object'
+        ? String(value.name || value.label || value.value || value.title || '')
+        : '';
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+};
 
 // Mirrors RELEVANCE_TITLE_EXCLUSIONS / RELEVANCE_CORE_TITLE_PATTERNS in
 // src/lib/constants.ts and isRelevantTitle() in src/lib/sources.ts.

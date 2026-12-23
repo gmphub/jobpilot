@@ -326,6 +326,7 @@ assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as 
 
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
 const scanHookSource = await readFile('src/hooks/useScan.ts', 'utf8');
+const scheduledScannerSource = await readFile('public/automation/scan.mjs', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
 const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
@@ -355,6 +356,8 @@ assert.ok(coverLetterSource.includes('draft?.coverLetter ?? job?.coverLetter'),
   'Cover Letter Studio edits the same saved application draft letter');
 assert.ok(storeSource.includes('applicationDrafts: canUpdateDraft'),
   'Saving a cover letter updates the unsent application draft');
+assert.ok(scheduledScannerSource.includes("typeof value === 'string' || typeof value === 'number'") && scheduledScannerSource.includes('Array.isArray(value)'),
+  'scheduled scan dedupe normalizes array/object API fields without crashing the complete feed generation');
 assert.ok(scanHookSource.includes('const combined = dedupeJobs(results.flatMap((result) => result.jobs));') && !scanHookSource.includes('filterRelevant(dedupeJobs'),
   'scan retains fetched source jobs in the workspace; dashboard/feed apply the single canonical eligibility selector');
 assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
