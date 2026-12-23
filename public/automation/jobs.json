@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-23T08:31:34.077Z",
-  "fetched": 163,
+  "generatedAt": "2026-12-23T09:01:30.421Z",
+  "fetched": 732,
   "eligible": 9,
   "count": 9,
   "sources": [
@@ -50,10 +50,9 @@
     },
     {
       "name": "Aquent",
-      "status": "error",
-      "count": 0,
-      "visibleCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+      "status": "ok",
+      "count": 569,
+      "visibleCount": 0
     },
     {
       "name": "Teamed for Learning",
