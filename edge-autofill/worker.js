@@ -47,6 +47,7 @@
       if (sender.id !== chrome.runtime.id || !sender.tab || !sender.url) return false;
       const url = new URL(sender.url);
       if (url.protocol !== 'https:' || !sites.has(url.host)) return false;
+      if (url.host === 'talent.aquent.com' && sender.frameId !== 0) return false;
       chrome.runtime.sendNativeMessage('com.jobpilot.host', {
         type:'application.auto', receipt:{action:'save',url:url.href}
       }).then(reply, () => reply({ok:false}));

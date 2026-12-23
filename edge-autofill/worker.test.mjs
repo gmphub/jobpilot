@@ -78,6 +78,12 @@ import {receipts} from './receipts.mjs';
 const queue = await mkdtemp(join(tmpdir(),'jp-test-'));
 try {
   const list = async () => (await receipts({action:'list'},queue)).items;
+  const quick = 'https://talent.aquent.com/quick-apply/123/submit';
+  assert.equal((await receipts({action:'save',url:quick+'?session=private#fragment'},queue)).ok,true);
+  const [saved] = await list();
+  assert.equal(saved.url,quick);
+  await receipts({action:'ack',id:saved.id},queue);
+  assert.equal((await receipts({action:'save',url:'https://talent.aquent.com/account'},queue)).ok,false);
   const url = 'https://jobs.ashbyhq.com/example/role/application';
   assert.equal((await receipts({action:'save',url:'https://example.org/'},queue)).ok,false);
   await Promise.all([url + '?tracking=private#section','https://careers.firstam.com/apply?jobSeqNo=123&step=2']

@@ -61,7 +61,7 @@ const popup=read('popup.html');
 const scripts=['status.js','documents.js'].filter(file=>!popup.includes('src="'+file+'"')).map(file=>'<script src="'+file+'"></script>').join('\n');
 if(scripts) writeFileSync(join(root,'popup.html'),popup.replace('</body>',scripts+'</body>'));
 manifest.background.service_worker='auto-worker.js';
-manifest.version='0.12.0';
+manifest.version='0.12.1';
 if (!manifest.permissions.includes('scripting')) manifest.permissions.push('scripting');
 manifest.name='JobPilot ATS Assistant';
 const first='https://careers.firstam.com/apply*';
@@ -73,7 +73,7 @@ manifest.content_scripts.push({matches:[...entry.matches,first],js:['automatic.j
 const aquent='https://talent.aquent.com/quick-apply/*';
 if(JSON.parse(readFileSync(configPath,'utf8')).sites?.includes('talent.aquent.com')){
   if(!manifest.host_permissions.includes(aquent)) manifest.host_permissions.push(aquent);
-  manifest.content_scripts.push({matches:[aquent],js:['automatic.js'],run_at:'document_idle',all_frames:false});
+  manifest.content_scripts.push({matches:[aquent],js:['automatic.js','confirmation.js'],run_at:'document_idle',all_frames:false});
 }
 copyFileSync(join(src,'confirmation.js'),join(root,'confirmation.js'));
 if (!manifest.permissions.includes('storage')) manifest.permissions.push('storage');
