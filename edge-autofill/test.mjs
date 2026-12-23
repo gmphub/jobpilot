@@ -68,6 +68,49 @@ try {
   await p.waitForFunction(()=>window.receipts.length===1);
   assert.equal(await p.evaluate(()=>Object.keys(window.receipts[0])[0]),'jp-confirmed:https://jobs.lever.co/test/id/apply');
 
+  const aq=await browser.newPage();
+  await aq.route('**/*',r=>r.fulfill({contentType:'text/html',body:`<form>
+    <label>Email or Username<input id="email-input"></label><label>First name<input id="given"></label>
+    <input type=password><button>Continue</button></form>`}));
+  await aq.goto('https://talent.aquent.com/quick-apply/123/start');
+  await aq.evaluate(()=>{
+    window.chrome ??= {};
+    window.chrome.runtime={id:'fixture',getURL:path=>'chrome-extension://fixture/'+path,
+      onMessage:{addListener(listener){window.report=listener}},
+      sendMessage:async()=>({ok:true,fields:{email:'test@example.test',firstName:'Sam'}})};
+    document.addEventListener('submit',e=>{e.preventDefault();window.sent=true});
+  });
+  await aq.addScriptTag({path:fileURLToPath(new URL('./automatic.js',import.meta.url))});
+  await aq.waitForFunction(()=>document.querySelector('#email-input').value==='test@example.test',null,{timeout:4000});
+  assert.equal(await aq.locator('#given').inputValue(),'');
+  const fields=await aq.evaluate(()=>new Promise(resolve=>window.report({type:'jobpilot.auto.status'},
+    {id:'fixture',url:'chrome-extension://fixture/popup.html'},result=>resolve(result.fields))));
+  assert.deepEqual(fields,[{label:'email or username',value:'test@example.test'}]);
+  await aq.evaluate(()=>{
+    // The verified form can replace sign-in without changing the /start URL.
+    document.querySelector('#given').id='first-name';
+    document.querySelector('form').insertAdjacentHTML('beforeend',
+      '<label>Last Name<input id="last-name"></label><input id="resume-file" type="file">');
+    document.querySelector('button').textContent='Submit';
+    document.querySelector('form').insertAdjacentHTML('beforeend',
+      '<input placeholder="Enter your street, city, or postal code" id="home"><label>Professional Profile URL<input type=url id="profile"></label><label>Website, Vimeo, Behance etc<input id="work"></label>');
+    window.chrome.runtime.sendMessage=async msg=>!msg.application || msg.file ? {ok:false} : ({ok:true,fields:{firstName:'Sam',city:'Example City',country:'Italy',linkedin:'https://example.test/profile',portfolio:'https://example.test/work'}});
+    document.querySelector('#home').addEventListener('input',()=>{
+      const option=document.createElement('div');
+      option.setAttribute('role','option');
+      option.innerText='Example City, Italy';
+      option.onclick=()=>window.chosen=true;
+      document.body.append(option);
+    });
+  });
+  await aq.waitForFunction(()=>document.querySelector('#first-name').value==='Sam',null,{timeout:4000});
+  await aq.waitForFunction(()=>window.chosen,null,{timeout:4500});
+  assert.equal(await aq.locator('#profile').inputValue(),'https://example.test/profile');
+  assert.equal(await aq.locator('#work').inputValue(),'https://example.test/work');
+  assert.equal(await aq.locator('[type=password]').inputValue(),'');
+  assert.equal(await aq.evaluate(()=>!!window.sent),false);
+  await aq.close();
+
   const ashby=await browser.newPage();
   await ashby.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:`<form>
     <label>Full Name*<input required id=full></label>
@@ -189,7 +232,7 @@ try {
   const popup=await browser.newPage();
   await popup.setContent('<button id="existing-control">Existing JobPilot control</button>');
   await popup.evaluate(() => {
-    window.chrome={runtime:{getManifest:()=>({version:'0.11.0'}),reload:()=>{window.reloads=(window.reloads||0)+1}},tabs:{
+    window.chrome={runtime:{getManifest:()=>({version:'0.12.0'}),reload:()=>{window.reloads=(window.reloads||0)+1}},tabs:{
       query:async()=>[{id:7,url:'https://jobs.lever.co/example/123/apply?ref=private#hidden'}],
       sendMessage:async()=>({ready:true,attached:true})
     }};
@@ -203,7 +246,7 @@ try {
   const links=await popup.locator('#jobpilot-documents a').evaluateAll(nodes=>nodes.map(a=>a.href));
   assert.deepEqual(links,['letter','cv'].map(kind=>'https://gmphub.github.io/jobpilot/cover-letter?document='+kind+'#posting=https%3A%2F%2Fjobs.lever.co%2Fexample%2F123%2Fapply'));
   assert.equal(await popup.locator('#existing-control').count(),1);
-  assert.equal(await popup.locator('#jobpilot-release span').innerText(),'JobPilot · v0.11.0');
+  assert.equal(await popup.locator('#jobpilot-release span').innerText(),'JobPilot · v0.12.0');
   await popup.getByRole('button',{name:/Reload extension/}).click();
   assert.equal(await popup.evaluate(()=>window.reloads),1);
   assert.equal(await popup.locator('#jobpilot-reload').isDisabled(),true);

@@ -33,3 +33,13 @@ assert.equal(matchReceipt([{ ...board, applyUrl: posting + '9' }], posting), und
 assert.equal(matchReceipt([board, { ...board, id: 'other', url: posting }], posting), undefined);
 
 console.log('test-job-links: OK (safe listing URLs, paywall/search rejection, direct ATS-only Apply routing)');
+
+const aquent = {url:'https://aquent.com/find-work/123'} as Job;
+const quick = 'https://talent.aquent.com/quick-apply/';
+for (const step of ['start','submit','confirmation','success','thanks','thank-you']) {
+  assert.equal(matchReceipt([aquent], quick + '123/' + step + '?ref=test'), aquent);
+}
+for (const path of ['1234/submit','123/account','123','confirmation','123/submit/other']) {
+  assert.equal(matchReceipt([aquent], quick + path), undefined);
+}
+assert.equal(matchReceipt([aquent,{...aquent}],quick+'123/submit'),undefined);

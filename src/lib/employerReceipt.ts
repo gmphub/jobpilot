@@ -7,6 +7,12 @@ export function postingKey(raw?: string): string | undefined {
   try {
     const {protocol, host, pathname, searchParams} = new URL(raw);
     if (protocol !== 'https:') return;
+    if (host === 'aquent.com' || host === 'www.aquent.com' || host === 'talent.aquent.com') {
+      const match = host === 'talent.aquent.com'
+        ? pathname.match(/^\/quick-apply\/(\d+)\/(?:start|submit|success|confirmation|thanks|thank-you)\/?$/)
+        : pathname.match(/^\/find-work\/(\d+)\/?$/);
+      return match ? 'aquent:' + match[1] : undefined;
+    }
     if (host === 'careers.firstam.com') {
       const id = searchParams.get('jobSeqNo');
       if (/^\/apply\/?$/.test(pathname) && id && /^[\w-]+$/.test(id)) return host + ':' + id;

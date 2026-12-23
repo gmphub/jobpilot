@@ -14,7 +14,9 @@ export async function receipts({action, url, id}, dir = join(homedir(), '.config
     const target = new URL(url);
     if (target.protocol !== 'https:' || target.username || target.password || target.href.length > 1024 ||
         !['jobs.ashbyhq.com','jobs.lever.co','job-boards.greenhouse.io','boards.greenhouse.io',
-          'my.greenhouse.io','careers.firstam.com'].includes(target.host)) return {ok:false};
+          'my.greenhouse.io','careers.firstam.com','talent.aquent.com'].includes(target.host)) return {ok:false};
+    if (target.host === 'talent.aquent.com' &&
+        !/^\/quick-apply\/\d+\/(?:start|submit|success|confirmation|thanks|thank-you)\/?$/.test(target.pathname)) return {ok:false};
     const param = target.host === 'careers.firstam.com' ? 'jobSeqNo' :
       target.pathname === '/embed/job_app' ? 'token' : null;
     const value = param && target.searchParams.get(param);

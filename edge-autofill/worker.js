@@ -1,6 +1,7 @@
 // Runs in the JobPilot service worker, never in the employer's page world.
 (() => {
   const sites = new Map([
+    ['talent.aquent.com', /^\/quick-apply\/\d+\/(?:start|submit)\/?$/],
     ['careers.firstam.com', /^\/apply\/?$/],
     ['jobs.lever.co', /^\/[^/]+\/[^/]+\/apply\/?$/],
     ['jobs.ashbyhq.com', /^\/[^/]+\/[^/]+\/application\/?$/],
@@ -46,6 +47,7 @@
       if (sender.id !== chrome.runtime.id || !sender.tab || !sender.url) return false;
       const url = new URL(sender.url);
       if (url.protocol !== 'https:' || !sites.has(url.host)) return false;
+      if (url.host === 'talent.aquent.com' && sender.frameId !== 0) return false;
       chrome.runtime.sendNativeMessage('com.jobpilot.host', {
         type:'application.auto', receipt:{action:'save',url:url.href}
       }).then(reply, () => reply({ok:false}));
@@ -55,10 +57,12 @@
     if (sender.id !== chrome.runtime.id || !sender.tab?.active || !sender.url || !Number.isInteger(sender.frameId)) return false;
     const url = new URL(sender.url);
     if (url.protocol !== 'https:' || !sites.get(url.host)?.test(url.pathname)) return false;
+    if (url.host === 'talent.aquent.com' && (sender.frameId !== 0 ||
+        (message.file && !message.application && !url.pathname.endsWith('/submit')))) return false;
     const job = url.host === 'careers.firstam.com' ? url.searchParams.get('jobSeqNo') : url.pathname;
     if (!job) return false;
     chrome.runtime.sendNativeMessage('com.jobpilot.host', {
-      type: 'application.auto', site: url.host, job, file: message.file === true
+      type: 'application.auto', site: url.host, job, application: url.host==='talent.aquent.com' && message.application===true, file: message.file === true
     }).then(reply, () => reply({error:'host-unavailable'}));
     return true;
   });

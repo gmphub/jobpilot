@@ -62,7 +62,9 @@
     if (url.protocol !== 'https:' || url.username || url.password) return;
     const id = url.searchParams.get('jobSeqNo'), token = url.searchParams.get('token');
     url.search = url.hash = '';
-    if (url.hostname === 'careers.firstam.com') {
+    if (url.host === 'talent.aquent.com') {
+      if (top !== self || !/^\/quick-apply\/\d+\/(?:start|submit|success|confirmation|thanks|thank-you)\/?$/.test(url.pathname)) return;
+    } else if (url.hostname === 'careers.firstam.com') {
       if (!id || !/^[a-z0-9_-]+$/i.test(id)) return;
       url.searchParams.set('jobSeqNo',id);
     } else if (url.hostname.endsWith('.greenhouse.io')) {
