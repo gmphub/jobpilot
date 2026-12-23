@@ -548,14 +548,12 @@ export const useStore = create<Store>()(
             added += 1;
           }
         }
-        const candidates = [...existing.values()];
-        const manualImport = incoming.some((job) => Boolean(job.manualImportAt));
-        const priorIds = new Set(state.jobs.map((job) => job.id));
-        const relevantIds = new Set(filterRelevant(candidates).filter(
-          (job) => !isExcludedByFeedback(job, state.irrelevantFeedback)
-        ).map((job) => job.id));
-        // A deliberate import must not re-filter unrelated jobs already in the workspace.
-        const jobs = candidates.filter((job) => relevantIds.has(job.id) || isPipelineJob(job) || (manualImport && priorIds.has(job.id)));
+        // Keep every real fetched candidate in the workspace. Do not apply a
+        // second, lossy relevance filter during persistence: Dashboard and Feed
+        // already share availableJobs() as their single display gate. Filtering
+        // here permanently erased jobs before that selector could evaluate them,
+        // which produced source counts > 0 while every in-app count stayed 0.
+        const jobs = [...existing.values()];
 
         set({ jobs });
         return { added, updated };
