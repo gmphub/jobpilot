@@ -574,7 +574,16 @@ async function fetchWeWorkRemotely(): Promise<Job[]> {
 }
 
 async function fetchFoundever(): Promise<Job[]> {
-  const xml = await getText('https://jobs.foundever.com/services/rss/category/?catid=9234100');
+  const directUrl = 'https://jobs.foundever.com/services/rss/category/?catid=9234100';
+  let xml: string;
+  try {
+    // The board sends no CORS headers, so a browser can only read it through the relay.
+    const relayed = await getJson<{ xml?: string }>(`${resolveRelayBase('')}/api/relay/foundever`);
+    if (!relayed.xml) throw new Error('empty relay payload');
+    xml = relayed.xml;
+  } catch {
+    xml = await getText(directUrl);
+  }
   return rssItems(xml).flatMap((item, index) => {
     const title = rssText(item, 'title');
     const description = rssText(item, 'description');

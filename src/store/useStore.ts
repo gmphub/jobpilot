@@ -3,8 +3,8 @@ import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeNewest, restoreRecord 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
-import { dedupeJobs, filterRelevant } from '../lib/sources';
-import { isExcludedByFeedback, isPipelineJob, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
+import { dedupeJobs } from '../lib/sources';
+import { isExcludedByFeedback, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
@@ -548,14 +548,10 @@ export const useStore = create<Store>()(
             added += 1;
           }
         }
-        const candidates = [...existing.values()];
-        const manualImport = incoming.some((job) => Boolean(job.manualImportAt));
-        const priorIds = new Set(state.jobs.map((job) => job.id));
-        const relevantIds = new Set(filterRelevant(candidates).filter(
-          (job) => !isExcludedByFeedback(job, state.irrelevantFeedback)
-        ).map((job) => job.id));
-        // A deliberate import must not re-filter unrelated jobs already in the workspace.
-        const jobs = candidates.filter((job) => relevantIds.has(job.id) || isPipelineJob(job) || (manualImport && priorIds.has(job.id)));
+        // Preserve every fetched source candidate. Dashboard, Feed and navigation
+        // apply availableJobs() as the sole visibility gate; filtering here
+        // permanently erased candidates before that shared selector could run.
+        const jobs = [...existing.values()];
 
         set({ jobs });
         return { added, updated };

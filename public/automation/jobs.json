@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-23T09:52:47.427Z",
-  "fetched": 732,
-  "eligible": 9,
-  "count": 9,
+  "generatedAt": "2026-12-23T15:16:43.303Z",
+  "fetched": 745,
+  "eligible": 2,
+  "count": 2,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -21,14 +21,14 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 7,
+      "count": 9,
       "visibleCount": 0
     },
     {
       "name": "Arbeitnow",
       "status": "ok",
-      "count": 1,
-      "visibleCount": 1
+      "count": 0,
+      "visibleCount": 0
     },
     {
       "name": "Remote OK",
@@ -39,8 +39,8 @@
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 21,
-      "visibleCount": 6
+      "count": 23,
+      "visibleCount": 0
     },
     {
       "name": "Himalayas",
@@ -49,9 +49,15 @@
       "visibleCount": 0
     },
     {
+      "name": "eLearning Industry",
+      "status": "ok",
+      "count": 6,
+      "visibleCount": 0
+    },
+    {
       "name": "Aquent",
       "status": "ok",
-      "count": 569,
+      "count": 570,
       "visibleCount": 0
     },
     {
@@ -63,133 +69,11 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 116,
+      "count": 119,
       "visibleCount": 2
     }
   ],
   "jobs": [
-    {
-      "id": "wwr:https://weworkremotely.com/remote-jobs/mercury-senior-product-designer-personal-banking?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "source": "We Work Remotely",
-      "title": "Mercury: Senior Product Designer - Personal Banking",
-      "company": "Mercury",
-      "location": "Anywhere in the World",
-      "url": "https://weworkremotely.com/remote-jobs/mercury-senior-product-designer-personal-banking?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "postedAt": "Sat, 12 Dec 2026 18:32:55 +0000",
-      "tags": [
-        "Design",
-        "Product Designer and Product Design"
-      ],
-      "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7552/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; San Francisco, CA, New York, NY, Portland, OR, or Remote within Canada or United States\n&lt;/p&gt;\n\n&lt;p&gt;In 1883, Warren Johnson patented the first electric room thermostat — a small dial that could sense a room's temperature and adjust the furnace to match it. Before that, keeping a building warm meant someone shoveling coal by hand, checking a thermometer, and guessing.&lt;/p&gt;\n&lt;p&gt;The thermostat didn't just make heating more efficient; it made it invisible. People no longer managed their own comfort by hand; the system quietly did it for them, adjusting to match their lives instead of the other way around.&lt;/p&gt;\n&lt;p&gt;We think personal finance deserves the same shift. Most banking still asks people to manage it by hand — watching balances, remembering subscriptions, deciding where every dollar should sit. A side project, a growing family, a first rental, a goal years out — each has its own rhythm, and money should shape itself around that rhythm, not the other way around.&lt;/p&gt;\n&lt;p&gt;The people we design Personal Banking for are ambitious — founders, builders, people shaping a financial life that doesn't look like anyone else's.&lt;/p&gt;\n&lt;p&gt;We're looking for a Senior Product Designer to help build that future with us.&lt;/p&gt;\n&lt;p&gt;&lt;em&gt;*Mercury is a fintech company, not an FDIC-insured bank. Banking services provided through Choice Financial Group and Column N.A., Members FDIC.&lt;/em&gt;&lt;/p&gt;\n&lt;h3&gt;What you'll do:&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;Own Personal Banking's core experiences&lt;/li&gt;\n&lt;li&gt;Rethink what personal finance can look like as technology and customer needs evolve, rather than defaulting to how banking has always worked&lt;/li&gt;\n&lt;li&gt;Own design across PB's core experiences, agentic banking features, and new value creation — conceiving and shipping each end to end, and owning the strategy behind that work, not just its execution&lt;/li&gt;\n&lt;li&gt;Collaborate with teams across Mercury working on platforms, agentic banking and growth, to leverage a solid foundation and contribute back to it, as the designer partners come to for shaping, not just delivery&lt;/li&gt;\n&lt;li&gt;Take on ambiguous, high-stakes problems and land simple, genre-defining solutions without needing heavy direction, and share accountability for the customer and business results they drive&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h3&gt;You are the right fit if you:&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;Have 5+ years of product design experience, with end-to-end ownership of ambiguous, high-stakes consumer problems&lt;/li&gt;\n&lt;li&gt;Have shipped evocative, brand-defining solutions — work that's as much about craft as it is about function&lt;/li&gt;\n&lt;li&gt;Have exceptional interaction and visual design craft, with a portfolio that shows both clarity of thinking and quality of execution&lt;/li&gt;\n&lt;li&gt;Are as comfortable conceiving net-new experiences as you are polishing existing ones down to their simplest form&lt;/li&gt;\n&lt;li&gt;Notice the patterns emerging in new technology and changing customer needs, and bring genuine empathy to every decision&lt;/li&gt;\n&lt;li&gt;Think and act like an owner — cutting across functions to drive product direction, from early discovery through strategy to shipping, not just executing against a brief&lt;/li&gt;\n&lt;li&gt;Work closely with platform and partner teams, and build trust quickly across a large organization&lt;/li&gt;\n&lt;li&gt;Know how to facilitate differing leadership opinions and manage stakeholders, so projects keep moving forward&lt;/li&gt;\n&lt;li&gt;Don't need prior banking experience — what matters is a track record shipping high-grade, customer-facing products&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;Mercury values diversity &amp; belonging and is",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "anywhere in the world",
-      "score": 83,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Stakeholder management",
-        "design",
-        "designer",
-        "customer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "wwr:https://weworkremotely.com/remote-jobs/mercury-senior-product-designer-invoicing?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "source": "We Work Remotely",
-      "title": "Mercury: Senior Product Designer - Invoicing",
-      "company": "Mercury",
-      "location": "Anywhere in the World",
-      "url": "https://weworkremotely.com/remote-jobs/mercury-senior-product-designer-invoicing?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "postedAt": "Wed, 09 Dec 2026 06:02:01 +0000",
-      "tags": [
-        "Design",
-        "Product Designer and Product Design"
-      ],
-      "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7552/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; San Francisco, CA, New York, NY, Portland, OR, or Remote within Canada or United States\n&lt;/p&gt;\n\n&lt;p&gt;Every business needs to get paid. For many of the startups and small businesses that bank with Mercury, that starts with sending an invoice. The process has to be effortless. A polished, professional invoice should take seconds to create. Customers should be able to pay easily. Once the payment arrives, it should match itself to the right invoice without anyone lifting a finger.&lt;/p&gt;\n&lt;p&gt;Mercury Invoicing is a fast-growing product serving customers across Technology, Professional services, and more. We’re looking for a Senior Product Designer to take a product that already works and make it even more powerful.&lt;/p&gt;\n&lt;p&gt;You’ll own the full Invoicing experience: the dashboard where businesses track what they’re owed, the builder where they create invoices, and the payer experience on the other side. This is an opportunity to shape the invoicing experience and decide how it grows to meet more complex customer needs without losing the simplicity that made customers choose it in the first place.&lt;/p&gt;\n&lt;p&gt;&lt;em&gt;Mercury is a fintech company, not an FDIC-insured bank. Banking services provided through Choice Financial Group and Column N.A., Members FDIC.&lt;/em&gt;&lt;/p&gt;\n&lt;h3&gt;&lt;strong&gt;What you'll do&lt;/strong&gt;&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;Own design for Mercury Invoicing, from early product strategy through shipped experience, across every surface: the dashboard, the builder and the payer experience&lt;/li&gt;\n&lt;li&gt;Explore broadly and design from first principles, questioning inherited patterns and assumptions when a better answer may exist&lt;/li&gt;\n&lt;li&gt;Define how Invoicing grows and becomes more powerful for professional services businesses, while keeping the experience simple&lt;/li&gt;\n&lt;li&gt;Connect Invoicing to the rest of Mercury, including Books and accounting integrations, so invoices, payments, and the ledger stay in sync&lt;/li&gt;\n&lt;li&gt;Identify where AI can make getting paid meaningfully better, without chasing hype&lt;/li&gt;\n&lt;li&gt;Partner closely with Product, Engineering, and Data Science to deeply understand the problem, and shape what we should build&lt;/li&gt;\n&lt;li&gt;Define shared design patterns and raise the quality bar across Mercury through exceptional craft and design leadership&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h3&gt;&lt;strong&gt;What you’ll bring&lt;/strong&gt;&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;5+ years of experience leading complex, end-to-end product design initiatives&lt;/li&gt;\n&lt;li&gt;Experience taking new features from 0 to 1, particularly in payments, billing, invoicing, accounts receivable, or other workflow-heavy B2B products&lt;/li&gt;\n&lt;li&gt;A knack for understanding complicated systems and turning complex workflows into simple, delightful experiences&lt;/li&gt;\n&lt;li&gt;Comfort designing agentic workflows, with the judgment to balance automation with transparency, trust, and user control&lt;/li&gt;\n&lt;li&gt;Confidence navigating ambiguity and helping teams align around a compelling direction&lt;/li&gt;\n&lt;li&gt;Fluency with AI tools to accelerate exploration and prototyping without compromising craft&lt;/li&gt;\n&lt;li&gt;Strong product judgment and a high degree of ownership&lt;/li&gt;\n&lt;li&gt;Clear communication and collaboration skills, including the ability to articulate your thinking, explain tradeoffs, and build conviction with Product and Engineering partners&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;Mercury values diversity &amp; belonging and is proud to be an Equal Employment Opportunity employer. All individuals seeking employment at Mercury are considered without regard to race, color, religion, national origin, age, se",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "anywhere in the world",
-      "score": 83,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "design",
-        "designer",
-        "take"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "wwr:https://weworkremotely.com/remote-jobs/metamask-product-designer-money?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "source": "We Work Remotely",
-      "title": "MetaMask: Product Designer, Money",
-      "company": "MetaMask",
-      "location": "Anywhere in the World",
-      "url": "https://weworkremotely.com/remote-jobs/metamask-product-designer-money?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "postedAt": "Tue, 01 Dec 2026 06:03:41 +0000",
-      "tags": [
-        "Design",
-        "Product Designer and Product Design"
-      ],
-      "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7569/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; UNITED STATES - Remote, EMEA - Remote, CANADA - Remote, LATAM - Remote\n&lt;/p&gt;\n\n&lt;div class=\"content-intro\"&gt;&lt;p&gt;&lt;em&gt;&lt;strong&gt;Please note that we are unable to consider applications from candidates based in France, Italy, or Germany for this role.&lt;/strong&gt;&lt;/em&gt;&lt;/p&gt;\n&lt;p&gt;Money is moving onto the internet, and the shift has a name: &lt;strong&gt;Open Money. &lt;/strong&gt;This is money that is open, portable, agentic, and owned by you. MetaMask spent the last ten years building it; with 100M+ downloads, users in ~190 countries, and trillions in cumulative transaction volume, it's the most trusted self-custodial financial platform on the internet. Now we're building the operating system for your money: one place to hold, move, grow, and use anything you own.&nbsp; Join a remote-first, global team rebuilding how money works: a problem that touches everyone, every day.&lt;/p&gt;&lt;/div&gt;&lt;p&gt;&lt;strong&gt;About the team&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;MetaMask's design team is working to establish MetaMask as the premier wallet in fintech, elevating the craft of design and leading the industry as the next phase of decentralized finance unfolds. Our focus is reducing friction while preserving user trust, so more people can safely explore the world of Web3.&lt;/p&gt;\n&lt;p&gt;Money is where MetaMask becomes somewhere people keep their everyday money. It brings together the Money Account and mUSD, the MetaMask Card, virtual bank accounts and the ways money moves in and out of the app. It has to feel effortless. Money should be woven through the whole product so it just works, and it should strengthen everything around it, especially Trade, so that moving between earning, spending and trading feels like one product.&lt;/p&gt;\n&lt;p&gt;Not your typical design role&lt;/p&gt;\n&lt;p&gt;We're looking for a specific kind of designer: a builder. You won't run a long discovery process or wait for tickets from product. You'll be shipping. You're comfortable owning front-end work end to end, you'd rather open a PR than write a handoff spec, and your prototypes are the real thing, running in code against real data. You'll work with AI agents as collaborators every day: agents that write, review and test alongside you. And you'll help us work out what that means for how product, design and engineering work together. We're redesigning how this team builds, not just what it builds, and we want you shaping that with us.&lt;/p&gt;\n&lt;p&gt;This is a senior IC role with real leadership. You'll help lead design for Money alongside the design director, as a peer and thought partner. You won't be handed specs or wait for product input. You'll spot the opportunities, form a view and move.&lt;/p&gt;\n&lt;p&gt;We care more about how you work than years on a CV. A sharp, agentic builder hungry to grow will stand out over a long résumé.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;What you’ll do&lt;/strong&gt;&lt;span&gt;&lt;br&gt;&lt;/span&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Partner with the design director and product leadership on Money's direction, bringing a strong point of view and turning strategy into shipped experiences.&lt;/li&gt;\n&lt;li&gt;Own Money experiences from first idea to production, often shipping the front end yourself.&lt;/li&gt;\n&lt;li&gt;Ship production code alongside engineering. Open your own PRs, and fix, polish and optimise front-end experiences in the real app, not just in prototypes.&lt;/li&gt;\n&lt;li&gt;Explore ideas in code rather than static files, using agents to build and iterate at a pace a traditional process can't match.&lt;/li&gt;\n&lt;li&gt;Make yield, balances, fees, funding and settlement feel clear and trustworthy.&lt;/li&gt;\n&lt;li&gt;Keep Money and Trade cohesive, so every surface strength",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "anywhere in the world",
-      "score": 82,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "design",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "wwr:https://weworkremotely.com/remote-jobs/mercury-senior-product-design-manager-business-banking-investments?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "source": "We Work Remotely",
-      "title": "Mercury: Senior Product Design Manager - Business Banking & Investments",
-      "company": "Mercury",
-      "location": "Anywhere in the World",
-      "url": "https://weworkremotely.com/remote-jobs/mercury-senior-product-design-manager-business-banking-investments?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "postedAt": "Sat, 05 Dec 2026 06:03:56 +0000",
-      "tags": [
-        "Design",
-        "Product Designer and Product Design"
-      ],
-      "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7552/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; San Francisco, CA, New York, NY, Portland, OR, or Remote within Canada or United States\n&lt;/p&gt;\n\n&lt;p&gt;Art Blakey led the Jazz Messengers from behind the drums. He brought musicians including Wayne Shorter and Lee Morgan into the band, encouraged them to write new music, and helped them develop into bandleaders themselves. His contribution was both the music he made and the talent he brought forward.&lt;a href=\"https://www.bluenote.com/art-blakey-at-100/\"&gt; Blue Note Records&lt;/a&gt;&lt;/p&gt;\n&lt;p&gt;We’re looking for a Product Design Manager with that combination of creative leadership and personal craft. Someone with strong design judgement, deep visual craft, and the ambition to change what businesses expect from financial software.&lt;/p&gt;\n&lt;p&gt;You’ll lead design for Mercury’s Business Banking* and Investments teams, spanning payments, accounts, and treasury. These teams help businesses move money, organize their accounts, and put idle cash to work. As the team grows, you’ll be accountable for the quality of its work, the development of its designers, and the impact of the experiences it ships.&lt;/p&gt;\n&lt;p&gt;Our ambition goes beyond making familiar banking workflows look better. We want to question how they work, identify what customers should no longer have to think about, and create something meaningfully better. That takes a leader who can recognize a promising idea, push it further, and bring a team together to make it real.&lt;/p&gt;\n&lt;p&gt;Visual design matters deeply in this role. So do interaction design, simplicity, and the judgment to make them work together. You should have a clear point of view about what excellent looks like and the hands-on ability to demonstrate it. You’ll hold a high standard through specific feedback, compelling direction, and a willingness to work alongside the team. People should feel inspired to do the best work of their careers, and supported in getting there.&lt;/p&gt;\n&lt;p&gt;&lt;em&gt;*Mercury is a fintech company, not an FDIC-insured bank. Banking services provided through Choice Financial Group and Column N.A., Members FDIC.&lt;/em&gt;&lt;/p&gt;\n&lt;h3&gt;&lt;strong&gt;In this role, you’ll:&lt;/strong&gt;&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;&lt;strong&gt;Raise the quality bar of the team's work.&lt;/strong&gt; Own the visual and interaction quality of the experiences your team ships, from the structure of a complex workflow to typography, composition, spacing, and motion. Make the standard concrete through thoughtful critique and clear direction. Review the implemented experience, not just the design file.&lt;/li&gt;\n&lt;li&gt;&lt;strong&gt;Challenge the status quo.&lt;/strong&gt; Partner with Product and Engineering to shape an ambitious direction for payments, accounts, and treasury. Question inherited assumptions, including our own. Help the team distinguish genuine constraints from familiar habits, explore alternatives, and turn the strongest ideas into simpler, more useful products.&lt;/li&gt;\n&lt;li&gt;&lt;strong&gt;Take ownership from problem to outcome.&lt;/strong&gt; Identify opportunities without waiting for a brief. Create clarity when the path is ambiguous, bring the right people together, make decisions, and work through obstacles. Your responsibility continues after handoff and launch: understand what changed for customers and the business, and act when the results fall short.&lt;/li&gt;\n&lt;li&gt;&lt;strong&gt;Get hands-on where your craft makes a difference.&lt;/strong&gt; Sketch a stronger direction, prototype an interaction, or work through a difficult flow with a designer. Be able to show what better looks like, not only describe it. Use your skills selectively to advance the work and develop the designer’s judgment without taking over their ownership.&",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "anywhere in the world",
-      "score": 79,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "design"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "wwr:https://weworkremotely.com/remote-jobs/mercury-senior-product-designer-cards-credit?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "source": "We Work Remotely",
-      "title": "Mercury: Senior Product Designer - Cards & Credit",
-      "company": "Mercury",
-      "location": "Anywhere in the World",
-      "url": "https://weworkremotely.com/remote-jobs/mercury-senior-product-designer-cards-credit?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "postedAt": "Fri, 04 Dec 2026 18:31:55 +0000",
-      "tags": [
-        "Design",
-        "Product Designer and Product Design"
-      ],
-      "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7552/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; San Francisco, CA, New York, NY, Portland, OR, or Remote within Canada or United States\n&lt;/p&gt;\n\n&lt;p&gt;In 1954, architect Eero Saarinen designed a radically modern bank branch for Irwin Union in Columbus, Indiana. With glass walls, no private offices, and a floor plan that invited openness, it embodied a new kind of transparency in finance. The building was surrounded by trees, furnished by Herman Miller, and featured rustic brick flooring. Today, that space is a conference center, and that spirit of design-forward thinking in banking* feels all but extinct.&lt;br&gt;&lt;br&gt;Mercury believes that level of care and craft in design has been lost in modern finance, and we’re building products that bring it back. Cards and credit are built on complicated systems and inherited conventions, but our customers shouldn’t have to experience that complexity. We believe thoughtful design can turn something traditionally transactional into an experience that feels simple, intuitive, and distinctly Mercury.&lt;br&gt;&lt;br&gt;We’re looking for a Senior Product Designer to join our Cards &amp; Credit team. You’ll tackle complex product problems, question inherited assumptions, and shape experiences that help startups spend less time banking and more time building.&lt;br&gt;&lt;br&gt;In this role, you’ll:&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Own meaningful Cards &amp; Credit product problems from initial framing through shipped experience, partnering closely with Product and Engineering to understand the problem and shape what we should build.&lt;/li&gt;\n&lt;li&gt;Turn complicated systems, requirements, and edge cases into experiences that feel remarkably simple and intuitive.&lt;/li&gt;\n&lt;li&gt;Work across the entire design stack, from framing problems and exploring concepts to workflows, detailed interactions, visual design, prototyping, and final implementation.&lt;/li&gt;\n&lt;li&gt;Explore broadly and design from first principles, questioning inherited patterns and assumptions when a better answer may exist.&lt;/li&gt;\n&lt;li&gt;Bring a high level of interaction and visual craft to the Cards &amp; Credit experience, from the structure of a workflow to the details of hierarchy, typography, motion, and state.&lt;/li&gt;\n&lt;li&gt;Collaborate with Mercury’s Brand team on physical cards and related products, creating a cohesive experience between the objects our customers hold and the product experiences surrounding them.&lt;/li&gt;\n&lt;li&gt;Develop a deep understanding of our customers, communicate the reasoning behind your decisions clearly, and work through tradeoffs with your partners to arrive at the strongest solution.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;What you’ll bring:&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;A strong portfolio of product work demonstrating exceptional product thinking, interaction design, and visual craft.&lt;/li&gt;\n&lt;li&gt;An ability to understand complicated systems and turn them into simple, thoughtful product experiences.&lt;/li&gt;\n&lt;li&gt;Deep curiosity about why a problem exists before deciding how to solve it, with a willingness to question assumptions and work from first principles.&lt;/li&gt;\n&lt;li&gt;Real ambition for the work itself. You want to do the best work of your career here, and you’re energized by being surrounded by people who hold themselves to the same bar.&lt;/li&gt;\n&lt;li&gt;A high bar for craft and the judgment to know where additional thought and detail meaningfully improve an experience.&lt;/li&gt;\n&lt;li&gt;Comfort navigating ambiguity and taking ownership without waiting for every requirement to be defined.&lt;/li&gt;\n&lt;li&gt;A habit of exploring multiple possibilities, prototyping ideas, and changing direction when a stronger solution emerges.&lt;/li&gt;\n&lt;li&gt;Strong communication and collab",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "anywhere in the world",
-      "score": 79,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "design",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
     {
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
@@ -219,38 +103,6 @@
       ]
     },
     {
-      "id": "arbeitnow:remote-senior-it-training-adoption-specialist-microsoft-dynamics-365-dusseldorf-345268",
-      "source": "Arbeitnow",
-      "title": "Senior IT Training & Adoption Specialist (Microsoft Dynamics 365)",
-      "company": "Signode",
-      "location": "Remote job",
-      "url": "https://www.arbeitnow.com/jobs/companies/signode/remote-senior-it-training-adoption-specialist-microsoft-dynamics-365-dusseldorf-345268",
-      "postedAt": "2026-12-23T06:31:32.000Z",
-      "tags": [
-        "IT Corporate EMEA",
-        "Remote"
-      ],
-      "description": "About the Role \n Help our employees succeed with new systems. As Senior IT Training & Adoption Specialist, you will turn complex Microsoft Dynamics 365 Finance & Operations (D365 F&O) and Dynamics 365 CRM/CE changes into clear, practical learning that people can use on the job. You will work hand in hand with System Analysts, Subject Matter Experts (SMEs) and End Users, and act as an active change champion from implementation through go-live and post-go-live adoption.\n You will also own the training content lifecycle: inventorying existing materials, closing gaps and duplicates, validating content with System Analysts, standardizing formats, applying naming conventions and metadata, migrating approved content, and running post-migration quality checks. You will set up the processes that keep training content current, accurate and searchable as ERP, CRM and business processes evolve.\n \n What You Will Do \n \n Learning content development and management \n • Design, develop and maintain learning materials for D365 F&O and CRM/CE: Quick Start Guides, job aids and reference guides, process-based materials, eLearning and microlearning, short instructional videos, and presentation and facilitator materials.\n\n • Create and maintain Digital Adoption Platform content (VisualSP and SharePoint).\n\n • Translate system functionality and business processes into user-friendly content for different audiences and roles.\n\n • Validate accuracy and relevance with System Analysts, and keep content aligned with templates, standards, naming conventions and governance requirements.\n\n • Support the organization and publishing of content in the LMS, SharePoint and VisualSP.\n \n\n Training enablement \n • Prepare SMEs, together with System Analysts, to support End User learning, including Train-the-Trainer and SME readiness activities.\n\n • Develop facilitator materials, talking points, demonstrations and exercises.\n\n • Identify learning gaps and recommend suitable learning interventions.\n\n • Provide hands-on support before and during End User Training, without necessarily being the primary trainer.\n\n • Support training readiness, scheduling coordination, attendance tracking, feedback and follow-up.\n \n\n Change management and adoption \n • Act as an active change champion across ERP and CRM transformation initiatives and execute change and adoption activities aligned with project milestones.\n\n • Help employees understand what is changing, why it matters and what is expected of them.\n\n • Support stakeholder engagement, communications, readiness, reinforcement and post-go-live continuous learning.\n\n • Bring recurring learning, adoption and usability challenges back to the project teams.\n\n • Contribute to adoption measurement through training feedback, learning completion, user engagement and other agreed indicators.\n \n\n Cross-functional collaboration \n • Work closely with System Analysts, Process Owners, SMEs, local business leaders, IT and project teams.\n\n • Build trusted relationships across Finance, Demand, Supply, Post Sales Support and other functions impacted by D365.\n\n • Join project meetings to stay connected to system enhancements, process changes, timelines and business impacts.\n\n • Manage multiple learning and change priorities across ERP and CRM workstreams.\n \n\n What You Bring \n • Bachelor's degree in Learning & Development, Organizational Development, Communications, Business, Education, Instructional Design or a related field, or equivalent professional experience.\n\n • 7+ years of experience in Learning & Development, Change Management, Instructional Design, Training Enablement, Business Transformation or related areas.\n\n • 3+ years of hands-on experience supporting Microsoft Dynamics 365 F&O and CE implementations or adoption, preferably across both. Strong experience in one and demonstrated exposure to the other is essential.\n\n • Experience supporting large-scale ERP, CRM or digital transformation programs.\n\n • Strong experience developing professio",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Remote and open to international candidates.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Microlearning",
-        "LMS",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "training",
-        "design",
-        "instructional"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "externalId": "supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "source": "UX Jobs",
@@ -272,31 +124,6 @@
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "wwr:https://weworkremotely.com/remote-jobs/metamask-staff-product-manager-core-ux?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "source": "We Work Remotely",
-      "title": "MetaMask: Staff Product Manager, Core UX",
-      "company": "MetaMask",
-      "location": "Anywhere in the World",
-      "url": "https://weworkremotely.com/remote-jobs/metamask-staff-product-manager-core-ux?utm_source=rss&utm_medium=feed&utm_campaign=remote-design-jobs",
-      "postedAt": "Fri, 27 Nov 2026 18:31:16 +0000",
-      "tags": [
-        "Design"
-      ],
-      "description": "&lt;img src=\"https://we-work-remotely.imgix.net/logos/0171/7569/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" /&gt;\n\n&lt;p&gt;\n &lt;strong&gt;Headquarters:&lt;/strong&gt; United States - Remote, EMEA - Remote\n&lt;/p&gt;\n\n&lt;div class=\"content-intro\"&gt;&lt;p&gt;&lt;em&gt;&lt;strong&gt;Please note that we are unable to consider applications from candidates based in France, Italy, or Germany for this role.&lt;/strong&gt;&lt;/em&gt;&lt;/p&gt;\n&lt;p&gt;Money is moving onto the internet, and the shift has a name: &lt;strong&gt;Open Money. &lt;/strong&gt;This is money that is open, portable, agentic, and owned by you. MetaMask spent the last ten years building it; with 100M+ downloads, users in ~190 countries, and trillions in cumulative transaction volume, it's the most trusted self-custodial financial platform on the internet. Now we're building the operating system for your money: one place to hold, move, grow, and use anything you own.&nbsp; Join a remote-first, global team rebuilding how money works: a problem that touches everyone, every day.&lt;/p&gt;&lt;/div&gt;&lt;h3&gt;About MetaMask &amp; Trade&lt;/h3&gt;\n&lt;p&gt;MetaMask is a self-custodial wallet used by tens of millions of people. In Trade, people swap, bridge, trade perps, predict and earn. Core UX is the part of MetaMask mobile that sit inside: Home, the navigation, balances, tokens and positions, and the path from the first screen into each of them.&lt;/p&gt;\n&lt;p&gt;People open the app and land on Home. If that screen is slow, crowded, or unclear about what to do next, Swap, Perps, Predict and Earn see fewer of the people who opened the app. The surface is live. You start from the app people already have, and you keep shipping on it.&lt;/p&gt;\n&lt;p&gt;The role is Staff Product Manager, Core UX. You write the vision for Home and the navigation, and you run the build with design and engineering. A design background is a requirement, because the work is the screen itself.&lt;/p&gt;\n&lt;h3&gt;&lt;strong&gt;The Role&lt;/strong&gt;&lt;/h3&gt;\n&lt;p&gt;You are the product manager for Core UX on MetaMask mobile. You own the vision, the roadmap and the backlog for Home and the navigation, and you own whether that screen is working.&lt;/p&gt;\n&lt;p&gt;You will work closely with:&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;The Core UX engineering team&lt;/li&gt;\n&lt;li&gt;Design&lt;/li&gt;\n&lt;li&gt;Data and analytics&lt;/li&gt;\n&lt;li&gt;The product managers for Swap, Perps, Predict and Earn&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;Those products show up on Home. You own how a person reaches them from there, and how their balances and positions show up. Their roadmaps stay with their product managers. Yours is Home and the navigation.&lt;/p&gt;\n&lt;p&gt;The app is already live and people open it every day, so you start from what is there. You walk design leadership through the screen, and you are in the reviews where the layout gets decided.&lt;/p&gt;\n&lt;h2&gt;&lt;strong&gt;What You'll Do&lt;/strong&gt;&lt;/h2&gt;\n&lt;h3&gt;&lt;strong&gt;Set the Core UX vision&lt;/strong&gt;&lt;/h3&gt;\n&lt;p&gt;Write what Home is for, who has to succeed on it, and what it shows before anyone taps. Getting back to an open position has to be fast for people who already trade here. A first install still has to reach one real action in that same session.&lt;/p&gt;\n&lt;p&gt;Write down where a MetaMask person would already know what to tap, and where one of those apps does something we should study. Then write the roadmap, with the tradeoffs and the order, and what each step changes on Home.&lt;/p&gt;\n&lt;h3&gt;&lt;strong&gt;Own Home, the navigation and the defaults&lt;/strong&gt;&lt;/h3&gt;\n&lt;p&gt;Own what a person sees when they open the app. That is balances, tokens and positions, and the way into Swap, Perps, Predict and Earn. A balance, a token, a position and an entry point are different, and Home has to show each one in a place the person can find.&lt;/p&gt;\n&lt;p&gt;Decide what Home ",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "anywhere in the world",
-      "score": 56,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "design",
-        "earn"
       ],
       "missingKeywords": [
         "UX / usability"
