@@ -110,10 +110,10 @@ try {
   });
   await page.waitForFunction(() => {
     const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Relevant roles'));
-    return stat?.querySelector('.stat-value')?.textContent === '56';
+    return stat?.querySelector('.stat-value')?.textContent === '4';
   });
   assert.equal(await collectedRoles.textContent(), '4', 'Dashboard count matches the four roles visible in the filtered Job Feed');
-  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /4 qualified roles match your profile, location and 40% relevance threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
+  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /Match your target roles, exclusions, location and 40% relevance threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
 
   assert.equal(await page.getByText('Due Company', {exact:true}).count(), 1);
   assert.equal(await page.getByText('Future Company', {exact:true}).count(), 0);
