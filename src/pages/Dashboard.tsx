@@ -25,6 +25,8 @@ export function Dashboard() {
 
   const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
+  const collected = jobs.filter((job) => job.active !== false);
+  const newMatches = open.filter((job) => job.status === 'new');
   const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = jobs.filter((job) => job.status === 'interview');
   const top = [...open].sort((a, b) => (b.score?.total ?? 0) - (a.score?.total ?? 0)).slice(0, 5);
@@ -75,9 +77,9 @@ export function Dashboard() {
 
       <div className="stat-grid mb-16">
         <div className="stat">
-          <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
-          <div className="stat-label">Matching roles</div>
-          <div className="stat-note">{workspaceReady ? `Matches your profile, excluded job families, location and ${minScore}% relevance threshold.` : workspaceGate.detail}</div>
+          <div className="stat-value">{workspaceReady ? collected.length : '—'}</div>
+          <div className="stat-label">Collected roles</div>
+          <div className="stat-note">{workspaceReady ? `${open.length} match your profile and location; ${newMatches.length} are new at the ${minScore}% threshold.` : workspaceGate.detail}</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
