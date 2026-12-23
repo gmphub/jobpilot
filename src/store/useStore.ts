@@ -141,7 +141,8 @@ function withCurrentContent(profile: Profile): Profile {
       bullet.includes('Selected projects on Behance') ? PORTFOLIO_BULLET : bullet
     )
   }));
-  return { ...withPortfolioLinks(profile), excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords), experiences };
+  const targetTitles = [...new Set([...(profile.targetTitles ?? []), 'UX Designer', 'UI Designer', 'UX/UI Designer', 'Product Designer', 'Product Design', 'Interaction Designer', 'User Experience Designer'])];
+  return { ...withPortfolioLinks(profile), targetTitles, excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords), experiences };
 }
 
 function withCurrentCv(cv: CVAsset): CVAsset {
