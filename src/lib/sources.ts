@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import type { Job, RemoteScope, Settings } from '../types';
 import { RELEVANCE_CORE_TITLE_PATTERNS, RELEVANCE_TITLE_EXCLUSIONS } from './constants';
 import { detectRemoteScope } from './scoring';

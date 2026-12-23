@@ -404,6 +404,8 @@ export interface AppState {
   lastScan?: ScanReport;
   cvs: CVAsset[];
   applicationDrafts: Record<string, ApplicationDraft>;
+  /** Immutable owner-reviewed application batches and their receipt-backed execution state. */
+  applicationBatches: Record<string, import('../lib/batchApproval').StoredApplicationBatch>;
   irrelevantFeedback: RelevanceFeedback[];
   applicationRules: ApplicationRule[];
   applicationAssetConfig: ApplicationAssetConfig;

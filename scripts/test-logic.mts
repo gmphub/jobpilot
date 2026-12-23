@@ -12,6 +12,7 @@ const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions } = await import('../src/lib/sources.ts');
+const { safeExternalPostingUrl } = await import('../src/lib/posting.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
@@ -71,6 +72,11 @@ assert.equal(titleMatchScore('Sales Enablement Manager', defaultProfile.targetTi
 assert.equal(resolveRelayBase('', true), DEFAULT_SOURCE_RELAY_URL, 'browser scans use the deployed relay by default');
 assert.equal(resolveRelayBase('  https://custom-relay.example/  ', true), 'https://custom-relay.example', 'an explicit relay override wins and is normalized');
 assert.equal(resolveRelayBase('', false), 'http://127.0.0.1:3000', 'server-side development keeps the local relay default');
+assert.equal(safeExternalPostingUrl('https://jobicy.com/jobs/123-role'), 'https://jobicy.com/jobs/123-role', 'external job listing URLs remain directly navigable');
+assert.equal(safeExternalPostingUrl('http://jobicy.com/jobs/123-role'), undefined, 'insecure external URLs are not rendered as posting links');
+assert.equal(safeExternalPostingUrl('javascript:alert(1)'), undefined, 'script URLs are never rendered as external posting links');
+assert.equal(safeExternalPostingUrl('https://user:pass@example.com/job'), undefined, 'credential-bearing URLs are rejected');
+assert.equal(safeExternalPostingUrl('not a URL'), undefined, 'malformed URLs are rejected');
 
 assert.deepEqual(
   new Set(STARTER_JOBS.map((job) => job.remoteScope)),
@@ -91,6 +97,7 @@ const eligibilityJob = (
 const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligibility>[0]; eligible: boolean; reason: string }[] = [
   { name: 'worldwide scope', job: eligibilityJob('worldwide', 'Remote — worldwide', 'Work from anywhere in the world.', 'worldwide'), eligible: true, reason: 'ok: worldwide' },
   { name: 'region covering Europe', job: eligibilityJob('region', 'EMEA', 'Remote across Europe, any location in the region.', 'EMEA region'), eligible: true, reason: 'ok: region covers Europe' },
+  { name: 'EMEA remote with no onsite requirement', job: eligibilityJob('region', 'EMEA, Argentina, Brazil, Canada, USA', 'This is a distributed role with no onsite requirement. Work business hours with overlap across US time zones.', 'Jobicy remote listing explicitly includes Europe/EMEA: EMEA, Argentina, Brazil, Canada, USA.'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'region without Europe', job: eligibilityJob('region', 'US time zones', 'Remote within US time zones.', 'US time zones required'), eligible: false, reason: 'region-limited: Europe not confirmed' },
   { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
   { name: 'unknown scope with explicit Europe remote eligibility', job: eligibilityJob('unknown', 'Remote', 'This role is remote and open to candidates across Europe.', 'Remote across Europe.'), eligible: true, reason: 'ok: region covers Europe' },

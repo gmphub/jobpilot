@@ -118,6 +118,8 @@ export function buildBackupPayload(options: BackupPayloadOptions = {}) {
       ? s.cvs.map(({ localDataUrl: _localDataUrl, ...cv }) => cv)
       : s.cvs,
     applicationDrafts: options.sync ? summarizeOversizedDrafts(s.applicationDrafts) : s.applicationDrafts,
+    // Batch manifests contain hashes and reviewed text, never CV binary bytes.
+    applicationBatches: s.applicationBatches,
     irrelevantFeedback: s.irrelevantFeedback,
     applicationRules: s.applicationRules,
     applicationAssetConfig: s.applicationAssetConfig,

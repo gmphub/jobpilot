@@ -1,5 +1,5 @@
 import { applicationTargetUrl } from '../lib/selectedSubmission';
-import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeNewest, restoreRecord } from '../lib/workspaceData';
+import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeApplicationBatches, mergeNewest, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
@@ -8,6 +8,7 @@ import { isExcludedByFeedback, rescoreJobs, sanitizeRelevanceFeedback, scoreJob,
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
+import type { BatchApproval, BatchExecutionItem, StoredApplicationBatch } from '../lib/batchApproval';
 import { isAutoDraftEvent, isEmptyCoverLetter, letterWinner, withAutoDraftAt, withLetterBookkeeping } from '../lib/autoDraft';
 
 const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
@@ -378,6 +379,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
     lastScan: asRecord(saved.lastScan) as ScanReport | undefined,
     cvs: withoutSyntheticCv(Array.isArray(saved.cvs) ? saved.cvs as CVAsset[] : []),
     applicationDrafts: asRecord(saved.applicationDrafts) as AppState['applicationDrafts'] ?? {},
+    applicationBatches: asRecord(saved.applicationBatches) as AppState['applicationBatches'] ?? {},
     applicationRules: savedRules,
     applicationAssetConfig: { ...savedAssetConfig, defaults: savedAssetDefaults },
     irrelevantFeedback: sanitizeRelevanceFeedback(saved.irrelevantFeedback),
@@ -406,6 +408,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if ('lastScan' in state && state.lastScan !== undefined && !asRecord(state.lastScan)) throw new Error('Backup scan report must be an object');
   if ('cvs' in state && !Array.isArray(state.cvs)) throw new Error('Backup CV library must be an array');
   if ('applicationDrafts' in state && !asRecord(state.applicationDrafts)) throw new Error('Backup application drafts must be an object');
+  if ('applicationBatches' in state && !asRecord(state.applicationBatches)) throw new Error('Backup application batches must be an object');
   if ('applicationRules' in state && !Array.isArray(state.applicationRules)) throw new Error('Backup application rules must be an array');
   if ('applicationAssetConfig' in state && !asRecord(state.applicationAssetConfig)) throw new Error('Backup application asset configuration must be an object');
   if ('irrelevantFeedback' in state && !Array.isArray(state.irrelevantFeedback)) throw new Error('Backup relevance feedback must be an array');
@@ -433,6 +436,7 @@ export function sanitizeImportedState(input: unknown): Partial<AppState> {
   if (state.lastScan) result.lastScan = state.lastScan as ScanReport;
   if (state.cvs) result.cvs = withoutSyntheticCv(state.cvs as CVAsset[]);
   if (state.applicationDrafts) result.applicationDrafts = state.applicationDrafts as AppState['applicationDrafts'];
+  if (state.applicationBatches) result.applicationBatches = state.applicationBatches as AppState['applicationBatches'];
   if (state.applicationRules) result.applicationRules = state.applicationRules as ApplicationRule[];
   if (state.applicationAssetConfig) result.applicationAssetConfig = state.applicationAssetConfig as ApplicationAssetConfig;
   if (state.irrelevantFeedback) result.irrelevantFeedback = sanitizeRelevanceFeedback(state.irrelevantFeedback);
@@ -461,6 +465,12 @@ interface StoreActions {
   recordReceipt: (receipt: import('../lib/selectedSubmission').Receipt) => void;
   createApplicationDraft: (draft: ApplicationDraft) => void;
   updateApplicationDraft: (id: string, patch: Partial<ApplicationDraft>) => void;
+  createApplicationBatch: (batch: StoredApplicationBatch) => void;
+  approveApplicationBatch: (id: string, approval: BatchApproval) => boolean;
+  updateApplicationBatchState: (id: string, state: StoredApplicationBatch['state']) => void;
+  updateApplicationBatchItem: (id: string, item: BatchExecutionItem) => void;
+  resolveApplicationBatchItem: (id: string, jobId: string, ownerId: string, outcome: 'confirmed' | 'not-submitted') => boolean;
+  recoverApplicationBatchBeforeSubmit: (id: string, jobId: string, receiptId: string, ownerId: string) => boolean;
   getPrep: (jobId: string) => InterviewPrep;
   updatePrep: (jobId: string, patch: Partial<InterviewPrep>) => void;
   recordScan: (report: ScanReport) => void;
@@ -494,6 +504,7 @@ export const useStore = create<Store>()(
       lastScan: undefined,
       cvs: [],
       applicationDrafts: {},
+      applicationBatches: {},
       irrelevantFeedback: [],
       applicationRules: DEFAULT_APPLICATION_RULES,
       applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG,
@@ -778,6 +789,151 @@ export const useStore = create<Store>()(
         applicationDrafts: { ...state.applicationDrafts, [id]: { ...state.applicationDrafts[id], ...patch, updatedAt: new Date().toISOString() } }
       })),
 
+      createApplicationBatch: (batch) => set((state) => {
+        const existing = state.applicationBatches[batch.id];
+        if (existing?.approval && existing.manifestSha256 !== batch.manifestSha256) return state;
+        return { applicationBatches: { ...state.applicationBatches, [batch.id]: existing?.approval ? existing : batch } };
+      }),
+
+      approveApplicationBatch: (id, approval) => {
+        const batch = get().applicationBatches[id];
+        if (!batch || batch.state !== 'draft' || approval.ownerId !== batch.manifest.ownerId || approval.manifestSha256 !== batch.manifestSha256) return false;
+        set((state) => ({ applicationBatches: { ...state.applicationBatches, [id]: { ...batch, approval, state: 'approved', updatedAt: approval.approvedAt } } }));
+        return true;
+      },
+
+      updateApplicationBatchState: (id, nextState) => set((state) => {
+        const batch = state.applicationBatches[id];
+        if (!batch || !batch.approval || batch.approval.manifestSha256 !== batch.manifestSha256) return state;
+        return { applicationBatches: { ...state.applicationBatches, [id]: { ...batch, state: nextState, updatedAt: new Date().toISOString() } } };
+      }),
+
+      updateApplicationBatchItem: (id, item) => set((state) => {
+        const batch = state.applicationBatches[id];
+        if (!batch || !batch.approval || batch.approval.manifestSha256 !== batch.manifestSha256 || !batch.manifest.items.some((entry) => entry.jobId === item.jobId)) return state;
+        return { applicationBatches: { ...state.applicationBatches, [id]: { ...batch, execution: { ...batch.execution, [item.jobId]: item }, updatedAt: item.updatedAt } } };
+      }),
+      recoverApplicationBatchBeforeSubmit: (id, jobId, receiptId, ownerId) => {
+        let recovered = false;
+        set((state) => {
+          const batch = state.applicationBatches[id];
+          const item = batch?.manifest.items.find((entry) => entry.jobId === jobId);
+          const current = batch?.execution[jobId];
+          const job = state.jobs.find((entry) => entry.id === jobId);
+          const draft = job ? state.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+          if (!batch?.approval || batch.manifest.ownerId !== ownerId || batch.approval.ownerId !== ownerId ||
+              batch.approval.manifestSha256 !== batch.manifestSha256 || !item?.eligible || !current ||
+              !['running', 'prepared'].includes(current.status) || current.receiptId !== receiptId ||
+              !job || !draft || draft.sendAttempt?.id !== receiptId || draft.sendAttempt.status !== 'pending' ||
+              applicationTargetUrl(job) !== item.employerUrl) return state;
+          const at = new Date().toISOString();
+          const message = 'Runner recovered a ready receipt with no final-submit lock. The final employer action had not started; this approved item is queued again.';
+          const evidenceId = `batch-pre-submit-recovery:${id}:${jobId}:${at}`;
+          const updatedDraft: ApplicationDraft = {
+            ...draft,
+            sendAttempt: undefined,
+            state: 'approved',
+            updatedAt: at,
+            evidence: [...draft.evidence, {
+              id: evidenceId, kind: 'decision', source: 'browser', confidence: 'high',
+              capturedAt: at, label: 'Runner recovered before final submission', value: message, reference: item.employerUrl
+            }]
+          };
+          const execution = {
+            ...batch.execution,
+            [jobId]: { jobId, status: 'queued' as const, updatedAt: at, receiptMessage: message }
+          };
+          recovered = true;
+          return {
+            applicationDrafts: { ...state.applicationDrafts, [draft.id]: updatedDraft },
+            applicationBatches: {
+              ...state.applicationBatches,
+              [id]: { ...batch, execution, state: 'approved', updatedAt: at }
+            }
+          };
+        });
+        return recovered;
+      },
+      resolveApplicationBatchItem: (id, jobId, ownerId, outcome) => {
+        let resolved = false;
+        set((state) => {
+          const batch = state.applicationBatches[id];
+          const manifestItem = batch?.manifest.items.find((entry) => entry.jobId === jobId);
+          const current = batch?.execution[jobId];
+          const job = state.jobs.find((entry) => entry.id === jobId);
+          const draft = job ? state.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
+          if (!batch?.approval || batch.manifest.ownerId !== ownerId || batch.approval.ownerId !== ownerId ||
+              batch.approval.manifestSha256 !== batch.manifestSha256 || !manifestItem || !current ||
+              current.status !== 'uncertain' || !manifestItem.eligible || !job || !draft ||
+              applicationTargetUrl(job) !== manifestItem.employerUrl) return state;
+          const at = new Date().toISOString();
+          const message = outcome === 'confirmed'
+            ? 'Owner manually verified the application in the employer account and confirmed submission.'
+            : 'Owner manually checked the employer account and confirmed that this application was not submitted. Explicit retry authorized.';
+          const evidenceId = `batch-reconcile:${id}:${jobId}:${at}`;
+          if (outcome === 'confirmed') {
+            if (!draft.sendAttempt || draft.sendAttempt.url !== manifestItem.employerUrl) return state;
+            const receiptId = current.receiptId ?? draft.sendAttempt.id;
+            const updatedDraft: ApplicationDraft = {
+              ...draft,
+              sendAttempt: { id: receiptId, url: manifestItem.employerUrl, status: 'confirmed', message },
+              state: 'confirmed',
+              updatedAt: at,
+              evidence: [...draft.evidence, {
+                id: evidenceId, kind: 'confirmation', source: 'user-entered', confidence: 'high',
+                capturedAt: at, label: 'Owner manually verified employer submission', value: message, reference: manifestItem.employerUrl
+              }]
+            };
+            const label = 'Application confirmed by owner after manual employer verification';
+            const updatedJob = withUserJobMutation(job, at, {
+              status: ['interview', 'offer', 'rejected'].includes(job.status) ? job.status : 'applied',
+              applicationUrl: manifestItem.employerUrl,
+              applicationUpdatedAt: at,
+              followUpAt: job.followUpAt ?? new Date(Date.parse(at) + 14 * 86400000).toISOString(),
+              timeline: [...job.timeline, { id: evidenceId, date: at, label }]
+            });
+            const execution = {
+              ...batch.execution,
+              [jobId]: { ...current, status: 'confirmed' as const, updatedAt: at, receiptMessage: message }
+            };
+            const allConfirmed = batch.manifest.items.filter(item => item.eligible)
+              .every(item => execution[item.jobId]?.status === 'confirmed');
+            resolved = true;
+            return {
+              jobs: state.jobs.map(entry => entry.id === jobId ? updatedJob : entry),
+              applicationDrafts: { ...state.applicationDrafts, [draft.id]: updatedDraft },
+              applicationBatches: {
+                ...state.applicationBatches,
+                [id]: { ...batch, execution, state: allConfirmed ? 'completed' : 'partial', updatedAt: at }
+              }
+            };
+          }
+          const updatedDraft: ApplicationDraft = {
+            ...draft,
+            sendAttempt: undefined,
+            state: 'approved',
+            updatedAt: at,
+            evidence: [...draft.evidence, {
+              id: evidenceId, kind: 'decision', source: 'user-entered', confidence: 'high',
+              capturedAt: at, label: 'Owner verified no employer submission and authorized retry', value: message, reference: manifestItem.employerUrl
+            }]
+          };
+          const execution = {
+            ...batch.execution,
+            [jobId]: { jobId, status: 'queued' as const, updatedAt: at, receiptId: current.receiptId, retryAuthorizedBy: ownerId, retryAuthorizedAt: at, receiptMessage: message }
+          };
+          resolved = true;
+          return {
+            applicationDrafts: { ...state.applicationDrafts, [draft.id]: updatedDraft },
+            applicationBatches: {
+              ...state.applicationBatches,
+              [id]: { ...batch, execution, state: 'approved', updatedAt: at }
+            }
+          };
+        });
+        return resolved;
+      },
+
       getPrep: (jobId) => get().preps[jobId] ?? emptyPrep(jobId),
 
       updatePrep: (jobId, patch) =>
@@ -816,6 +972,7 @@ export const useStore = create<Store>()(
             lastScan: state.lastScan ?? current.lastScan,
             cvs: withoutSyntheticCv(state.cvs?.length ? state.cvs.map(withCurrentCv) : current.cvs).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: state.applicationDrafts ?? current.applicationDrafts,
+            applicationBatches: state.applicationBatches ?? current.applicationBatches,
             irrelevantFeedback,
             applicationRules: state.applicationRules?.length ? state.applicationRules : current.applicationRules,
             applicationAssetConfig: state.applicationAssetConfig ?? current.applicationAssetConfig,
@@ -915,6 +1072,7 @@ export const useStore = create<Store>()(
             lastScan,
             cvs: withoutSyntheticCv([...cvMap.values()]).filter((cv) => !deletedCvs.has(cv.id)),
             applicationDrafts: Object.fromEntries(draftMap),
+            applicationBatches: mergeApplicationBatches(state.applicationBatches, remote.applicationBatches ?? {}),
             irrelevantFeedback,
             applicationRules,
             applicationAssetConfig: remote.applicationAssetConfig ?? state.applicationAssetConfig,
@@ -924,7 +1082,7 @@ export const useStore = create<Store>()(
           };
         }),
 
-      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [], applicationDrafts: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [], deletedCvIds: [] })
+      resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [], applicationDrafts: {}, applicationBatches: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [], deletedCvIds: [] })
     }),
     {
       name: 'gmp-jobpilot-v1',
@@ -973,6 +1131,7 @@ export const useStore = create<Store>()(
           },
           cvs: withoutSyntheticCv(saved.cvs?.length ? saved.cvs : current.cvs).map(withCurrentCv).filter((cv) => !deletedCvs.has(cv.id)),
           applicationDrafts: saved.applicationDrafts ?? current.applicationDrafts,
+          applicationBatches: saved.applicationBatches ?? current.applicationBatches,
           irrelevantFeedback: saved.irrelevantFeedback ?? current.irrelevantFeedback,
           applicationRules: saved.applicationRules?.length ? saved.applicationRules : current.applicationRules,
           applicationAssetConfig: saved.applicationAssetConfig ?? current.applicationAssetConfig
@@ -986,6 +1145,7 @@ export const useStore = create<Store>()(
         lastScan: state.lastScan,
         cvs: state.cvs,
         applicationDrafts: state.applicationDrafts,
+        applicationBatches: state.applicationBatches,
         irrelevantFeedback: state.irrelevantFeedback,
         applicationRules: state.applicationRules,
         applicationAssetConfig: state.applicationAssetConfig,

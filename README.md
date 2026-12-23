@@ -8,6 +8,10 @@ Built for a Europe-based, fully remote Learning Experience Design search — loc
 
 Launch the [desktop runner](runner/README.md) with `pnpm run selected`. In its JobPilot tab, **Apply** prepares one named application. The runner fills the form and stops before Submit; you review and click Submit yourself, and the confirmed receipt is recorded in Pipeline. A missing receipt never triggers an automatic retry. Browser-only sessions can still prepare applications. Use automation only where the site permits it.
 
+## Approved batch submission
+
+The Batch review page creates a reviewable manifest binding the owner, each posting snapshot, direct employer destination, CV and tailored-PDF hashes, cover-letter hash, answer values and provenance, eligibility decisions and consent. One explicit approval authorizes the dedicated desktop Runner to submit all and only eligible items in that exact batch. The Runner re-verifies the manifest and live document bytes before each employer interaction, records per-job receipts, pauses on CAPTCHA or voice/AI interviews, and never blindly retries uncertain submissions. The single-job Apply flow remains supervised and stops before the final Submit.
+
 ## What it does
 
 The app covers eleven connected areas. The **dashboard** shows the strongest new roles, pipeline totals and follow-ups due. The **feed** aggregates Remotive, Jobicy, Arbeitnow, Remote OK and We Work Remotely through one normalised model, with filters for keyword, source, remote scope, seniority, date and minimum score. Every listing shows title, company, remote evidence, salary if stated, source, date and a link to the original.
@@ -27,7 +31,7 @@ Settings can export and restore a JSON backup. Confirmed restores can change syn
 
 ## Stack
 
-Vite 8, React 19, TypeScript 7, React Router 7, Zustand 5 with `persist`, Firebase Auth/Firestore for owner account sync, plain CSS with custom properties, `vite-plugin-pwa` (auto-update service worker), lazy-loaded `pdfjs-dist` for CV text extraction, `date-fns` and `lucide-react`. Fonts are self-hosted through `@fontsource`: Instrument Serif for display, Inter for body, JetBrains Mono for labels. There is no application server for workspace data and no automatic application submission.
+Vite 8, React 19, TypeScript 7, React Router 7, Zustand 5 with `persist`, Firebase Auth/Firestore for owner account sync, plain CSS with custom properties, `vite-plugin-pwa` (auto-update service worker), lazy-loaded `pdfjs-dist` for CV text extraction, `date-fns` and `lucide-react`. Fonts are self-hosted through `@fontsource`: Instrument Serif for display, Inter for body, JetBrains Mono for labels. There is no application server for workspace data. External submissions are enabled only by one explicit owner approval of an immutable application batch.
 
 ## Run it
 
@@ -58,7 +62,7 @@ The app is local-first, so unattended monitoring needs a runner you control. Two
 
 `n8n-workflow.json` does the same in n8n: schedule trigger, three HTTP requests, a Code node for normalisation and scoring, a filter at score 40, a digest Code node and a Gmail node using `$env.DIGEST_EMAIL`. Import it, set the environment variable, and activate.
 
-Neither template submits applications. LinkedIn's User Agreement (section 8.2) and Indeed's terms prohibit automated scraping and applying, and the evidence in the research report shows that volume without fit lowers response rates. The automation finds and ranks; you review, tailor and send.
+The scheduled scan templates do not submit applications. The dedicated desktop Runner is separate: it supports supervised one-job preparation and owner-approved immutable batch submission, subject to employer-site rules. CAPTCHA and anti-bot controls are never bypassed.
 
 ## Repository layout
 
