@@ -47,7 +47,7 @@ jobs:
         run: pnpm exec tsx scripts/test-logic.mts && pnpm exec tsx scripts/test-source-relay-live.mts && pnpm exec tsx scripts/test-job-links.mts && node scripts/test-teamed-relay.mjs && node scripts/test-uxjobs-relay.mjs && node scripts/test-himalayas-relay.mjs && pnpm exec tsx scripts/test-jobicy-api.mjs
 
       - name: Run immutable batch approval tests
-        run: pnpm exec tsx scripts/test-batch-approval.mts
+        run: pnpm exec tsx scripts/test-batch-approval.mts && pnpm exec tsx scripts/test-batch-execution.mts && pnpm exec tsx scripts/test-batch-store-reconciliation.mts && pnpm exec tsx scripts/test-batch-merge.mts
 
       - name: Run relevance and persistence tests
         run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts && pnpm exec tsx scripts/test-sync-tombstones.mts && pnpm exec tsx scripts/test-auto-draft.mts && pnpm exec tsx scripts/test-cross-browser-autodraft.mts && pnpm exec tsx scripts/test-notify.mts && pnpm exec tsx scripts/test-scan.mts && pnpm exec tsx scripts/test-italy-exclusion.mts && pnpm exec tsx scripts/test-adzuna.mts
@@ -66,6 +66,9 @@ jobs:
 
       - name: Build production bundle
         run: pnpm build
+
+      - name: Run batch approval and execution tests
+        run: pnpm exec tsx scripts/test-batch-approval.mts && pnpm exec tsx scripts/test-batch-execution.mts && pnpm exec tsx scripts/test-batch-store-reconciliation.mts && pnpm exec tsx scripts/test-batch-merge.mts
 
       - name: Run browser smoke tests
         run: pnpm exec tsx scripts/test-smoke.mts && pnpm exec tsx scripts/test-dashboard-feed-parity.mts && pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts && pnpm exec tsx scripts/test-settings-recovery.mts && pnpm exec tsx scripts/test-selected.mts && pnpm exec tsx scripts/test-runner-launch.mts && pnpm exec tsx scripts/test-apply-card-availability.mts && pnpm exec tsx scripts/test-tailored-review-ui.mts && pnpm exec tsx scripts/test-runner-file-hash.mts && pnpm exec tsx scripts/test-runner-desk-auth.mts && pnpm exec tsx scripts/test-apply-e2e.mts && pnpm exec tsx scripts/test-bridge-supervision.mts && pnpm exec tsx scripts/test-runner-closed.mts

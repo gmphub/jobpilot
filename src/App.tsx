@@ -17,6 +17,7 @@ import { AUTH_BOOTSTRAP_TIMEOUT_MS, watchFirstAuthState } from './lib/authBootst
 import { isOwner } from './lib/access';
 import type { User } from 'firebase/auth';
 import { ApplicationAssistant } from './pages/ApplicationAssistant';
+import { BatchReview } from './pages/BatchReview';
 
 function RequireAuth() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/feed" element={<Feed />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/apply/:id" element={<ApplicationAssistant />} />
+          <Route path="/batch" element={<BatchReview />} />
           <Route path="/pipeline" element={<Pipeline />} />
           <Route path="/cv" element={<CVStudio />} />
           <Route path="/cover-letter" element={<CoverLetter />} />

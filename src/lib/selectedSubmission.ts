@@ -118,3 +118,16 @@ declare global {
     jobPilotReceipt?: (id: string) => Promise<Receipt | null>;
   }
 }
+
+declare global {
+  interface Window {
+    jobPilotBatchSnapshot?: () => Promise<import('./batchApproval').StoredApplicationBatch[]>;
+    jobPilotPrepareBatchItem?: (batchId: string, jobId: string) => Promise<import('./batchRunnerBridge').PreparedBatchSelection>;
+    jobPilotPersistBatchExecution?: (batchId: string, item: import('./batchApproval').BatchExecutionItem, state?: import('./batchApproval').StoredApplicationBatch['state']) => void;
+    jobPilotRecordBatchReceipt?: (receipt: Receipt) => void;
+    jobPilotPersistBatchState?: (batchId: string, state: import('./batchApproval').StoredApplicationBatch['state']) => void;
+    jobPilotVerifyBatchItem?: (batchId: string, jobId: string, digest: string, selectionId: string) => Promise<boolean>;
+    jobPilotBatchLive?: (batchId: string, jobId: string, digest: string) => boolean;
+    jobPilotRecoverBatchBeforeSubmit?: (batchId: string, jobId: string, receiptId: string) => boolean;
+  }
+}
