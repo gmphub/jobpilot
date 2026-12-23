@@ -1117,6 +1117,22 @@ async function fetchUxJobs() {
     return { source: 'UX Jobs', fetchedAt: new Date().toISOString(), generatedAt, jobs: [...jobsById.values()] };
   });
 }
+// Foundever's job board sends no CORS headers, so the browser can never read it
+// directly. This route fetches the RSS server-side and hands the XML back verbatim,
+// keeping the item parsing in one place (src/lib/sources.ts).
+async function fetchFoundever() {
+  return cached('foundever:rss-v1', async () => {
+    const response = await fetch('https://jobs.foundever.com/services/rss/category/?catid=9234100', {
+      headers: { Accept: 'application/rss+xml, application/xml, text/xml' }
+    });
+    if (!response.ok) throw new Error('Foundever RSS HTTP ' + response.status);
+    const xml = await response.text();
+    const items = (xml.match(/<item[ >]/g) || []).length;
+    if (!items) throw new Error('Foundever RSS returned no <item> records.');
+    return { source: 'Foundever', fetchedAt: new Date().toISOString(), items, xml };
+  });
+}
+
 const ROUTES = {
   '/api/relay/himalayas': fetchHimalayas,
   '/api/relay/elearning-industry': fetchElearningIndustry,
@@ -1124,7 +1140,8 @@ const ROUTES = {
   '/api/relay/teamed': fetchTeamed,
   '/api/relay/aquent': () => fetchAquent(),
   '/api/relay/uxjobs': () => fetchUxJobs(),
-  '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf)
+  '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf),
+  '/api/relay/foundever': fetchFoundever
 };
 
 export default {
