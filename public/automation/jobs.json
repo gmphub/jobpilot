@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-23T13:27:21.563Z",
+  "generatedAt": "2026-12-23T14:41:01.664Z",
   "fetched": 745,
-  "eligible": 11,
-  "count": 11,
+  "eligible": 10,
+  "count": 10,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -27,8 +27,8 @@
     {
       "name": "Arbeitnow",
       "status": "ok",
-      "count": 1,
-      "visibleCount": 1
+      "count": 0,
+      "visibleCount": 0
     },
     {
       "name": "Remote OK",
@@ -57,7 +57,7 @@
     {
       "name": "Aquent",
       "status": "ok",
-      "count": 571,
+      "count": 570,
       "visibleCount": 0
     },
     {
@@ -69,7 +69,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 117,
+      "count": 119,
       "visibleCount": 2
     }
   ],
@@ -265,38 +265,6 @@
       "matchedKeywords": [
         "Learning analytics",
         "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "arbeitnow:remote-senior-it-training-adoption-specialist-microsoft-dynamics-365-dusseldorf-345268",
-      "source": "Arbeitnow",
-      "title": "Senior IT Training & Adoption Specialist (Microsoft Dynamics 365)",
-      "company": "Signode",
-      "location": "Remote job",
-      "url": "https://www.arbeitnow.com/jobs/companies/signode/remote-senior-it-training-adoption-specialist-microsoft-dynamics-365-dusseldorf-345268",
-      "postedAt": "2026-12-23T06:31:32.000Z",
-      "tags": [
-        "IT Corporate EMEA",
-        "Remote"
-      ],
-      "description": "About the Role \n Help our employees succeed with new systems. As Senior IT Training & Adoption Specialist, you will turn complex Microsoft Dynamics 365 Finance & Operations (D365 F&O) and Dynamics 365 CRM/CE changes into clear, practical learning that people can use on the job. You will work hand in hand with System Analysts, Subject Matter Experts (SMEs) and End Users, and act as an active change champion from implementation through go-live and post-go-live adoption.\n You will also own the training content lifecycle: inventorying existing materials, closing gaps and duplicates, validating content with System Analysts, standardizing formats, applying naming conventions and metadata, migrating approved content, and running post-migration quality checks. You will set up the processes that keep training content current, accurate and searchable as ERP, CRM and business processes evolve.\n \n What You Will Do \n \n Learning content development and management \n • Design, develop and maintain learning materials for D365 F&O and CRM/CE: Quick Start Guides, job aids and reference guides, process-based materials, eLearning and microlearning, short instructional videos, and presentation and facilitator materials.\n\n • Create and maintain Digital Adoption Platform content (VisualSP and SharePoint).\n\n • Translate system functionality and business processes into user-friendly content for different audiences and roles.\n\n • Validate accuracy and relevance with System Analysts, and keep content aligned with templates, standards, naming conventions and governance requirements.\n\n • Support the organization and publishing of content in the LMS, SharePoint and VisualSP.\n \n\n Training enablement \n • Prepare SMEs, together with System Analysts, to support End User learning, including Train-the-Trainer and SME readiness activities.\n\n • Develop facilitator materials, talking points, demonstrations and exercises.\n\n • Identify learning gaps and recommend suitable learning interventions.\n\n • Provide hands-on support before and during End User Training, without necessarily being the primary trainer.\n\n • Support training readiness, scheduling coordination, attendance tracking, feedback and follow-up.\n \n\n Change management and adoption \n • Act as an active change champion across ERP and CRM transformation initiatives and execute change and adoption activities aligned with project milestones.\n\n • Help employees understand what is changing, why it matters and what is expected of them.\n\n • Support stakeholder engagement, communications, readiness, reinforcement and post-go-live continuous learning.\n\n • Bring recurring learning, adoption and usability challenges back to the project teams.\n\n • Contribute to adoption measurement through training feedback, learning completion, user engagement and other agreed indicators.\n \n\n Cross-functional collaboration \n • Work closely with System Analysts, Process Owners, SMEs, local business leaders, IT and project teams.\n\n • Build trusted relationships across Finance, Demand, Supply, Post Sales Support and other functions impacted by D365.\n\n • Join project meetings to stay connected to system enhancements, process changes, timelines and business impacts.\n\n • Manage multiple learning and change priorities across ERP and CRM workstreams.\n \n\n What You Bring \n • Bachelor's degree in Learning & Development, Organizational Development, Communications, Business, Education, Instructional Design or a related field, or equivalent professional experience.\n\n • 7+ years of experience in Learning & Development, Change Management, Instructional Design, Training Enablement, Business Transformation or related areas.\n\n • 3+ years of hands-on experience supporting Microsoft Dynamics 365 F&O and CE implementations or adoption, preferably across both. Strong experience in one and demonstrated exposure to the other is essential.\n\n • Experience supporting large-scale ERP, CRM or digital transformation programs.\n\n • Strong experience developing professio",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Remote and open to international candidates.",
-      "score": 68,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Microlearning",
-        "LMS",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "training",
-        "design",
-        "instructional"
       ],
       "missingKeywords": [
         "UX / usability"
