@@ -1,112 +1,160 @@
 {
-  "generatedAt": "2026-12-22T07:30:32.787Z",
+  "generatedAt": "2026-12-23T16:50:04.706Z",
+  "fetched": 180,
+  "eligible": 3,
   "count": 3,
   "sources": [
     {
       "name": "LinkedIn alert",
-      "status": "error",
-      "message": "Gmail token refresh failed: invalid_grant (refresh token revoked or expired — OAuth apps left in \"Testing\" expire tokens after 7 days; publish the app or re-mint the token)"
+      "status": "ok",
+      "emails": 0,
+      "entries": 0,
+      "count": 0,
+      "visibleCount": 0
+    },
+    {
+      "name": "Remotive",
+      "status": "ok",
+      "count": 0,
+      "visibleCount": 0
     },
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 2
+      "count": 12,
+      "visibleCount": 0
+    },
+    {
+      "name": "Arbeitnow",
+      "status": "ok",
+      "count": 0,
+      "visibleCount": 0
+    },
+    {
+      "name": "Remote OK",
+      "status": "ok",
+      "count": 3,
+      "visibleCount": 0
+    },
+    {
+      "name": "We Work Remotely",
+      "status": "ok",
+      "count": 23,
+      "visibleCount": 0
     },
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 1
+      "count": 0,
+      "visibleCount": 0
+    },
+    {
+      "name": "eLearning Industry",
+      "status": "ok",
+      "count": 6,
+      "visibleCount": 0
+    },
+    {
+      "name": "Aquent",
+      "status": "error",
+      "count": 0,
+      "visibleCount": 0,
+      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+    },
+    {
+      "name": "Teamed for Learning",
+      "status": "ok",
+      "count": 15,
+      "visibleCount": 0
+    },
+    {
+      "name": "UX Jobs",
+      "status": "ok",
+      "count": 121,
+      "visibleCount": 3
     }
   ],
   "jobs": [
     {
-      "id": "himalayas:https://himalayas.app/companies/oakode/jobs/educational-content-and-curriculum-intern-remote-position-fortune-100-brand",
-      "source": "Himalayas",
-      "title": "Educational Content and Curriculum Intern (remote position) - Fortune 100 brand",
-      "company": "Oakode",
-      "location": "Worldwide, remote",
-      "url": "https://himalayas.app/companies/oakode/jobs/educational-content-and-curriculum-intern-remote-position-fortune-100-brand?utm_source=api",
-      "postedAt": "2026-12-22T03:40:16.000Z",
+      "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
+      "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer (Dashboards & Insights) - Remote - EMEA",
+      "company": "Pencil",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/trypencil.com.png",
+      "location": "EMEA",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-dashboards-insights-remote-emea-pencil-vx9sa8/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-17T13:04:20.248Z",
+      "active": true,
+      "remoteScope": "region",
+      "remoteEvidence": "UX Jobs lists the role as remote in Europe/EMEA.",
       "tags": [
-        "Educational-Content-Intern",
-        "Curriculum-Development",
-        "Instructional-Design",
-        "Education-Content-Intern"
+        "remote"
       ],
-      "description": "We, a global brands regional representative firm based in Dubai, are looking for an Educational Content and Curriculum Intern (remote position, international applicants are encouraged to apply) to help us develop engaging and effective learning materials for our client's brand in the Middle East. This role is perfect for someone with a passion for education who wants to apply their knowledge to create innovative content. Additional work may also be assigned for the North America market for other brands.\n Responsibilities:\n \n• Research and help develop educational content for various age groups and learning levels.\n\n• Assist in designing and structuring curriculum modules.\n\n• Contribute to the creation of teaching aids, lesson plans, and interactive activities.\n\n• Review and edit existing educational materials for clarity and accuracy.\n\n• Collaborate with the team to ensure our content aligns with educational standards and best practices.\n\n Qualifications:\n \n• Currently enrolled in or recently graduated from an Education, Curriculum & Instruction, or related program.\n\n• Strong interest in educational technology and content creation.\n\n• Excellent writing, editing, and communication skills.\n\n• Creative and able to think from a learner's perspective.\n\n• Self-motivated and capable of managing multiple tasks.\n\n• University students and graduates from all countries can apply.\n\n Originally posted on Himalayas",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Listed as worldwide/open-to-anywhere on Himalayas",
-      "score": 83,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Curriculum design",
-        "AI-assisted learning",
-        "curriculum",
-        "learning",
-        "education"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "jobicy:169873",
-      "source": "Jobicy",
-      "title": "Collaborative L&D Specialist (Instructional Designer)",
-      "company": "Laminar Projects",
-      "location": "Czechia,  Hungary,  Poland,  Romania,  Slovakia",
-      "url": "https://jobicy.com/jobs/169873-collaborative-l-d-specialist-instructional-designer",
-      "postedAt": "2026-12-18T12:52:35+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "Ready to make a real difference in how our people grow? \n\n Join our small, collaborative L&D team, where you'll have the autonomy to shape learning that makes a real difference. From the moment a stakeholder says, \"We need something on this,\" you'll own the journey - challenging the brief, designing engaging solutions, testing what works and continuously improving the experience so people genuinely learn and grow. \n\n Excited? Read on! \n\n (this will be a long write up but we like to give you all the details before you spend your time applying) \n\n _____________________________________________________________________\n\n We are Laminar Projects ! \n\n We are an award winning consultancy that implements technology to improve the delivery of complex construction projects. Improving construction strengthens the very foundation of human civilisation.  (Watch our short film about it) \n\n We also have a separate product team, Shape Construction, that takes the deep understanding of the projects we work on to develop construction management software products.\n\n The core of all this is our true secret sauce; people. We only recruit kind and authentic people who are fast learners. We are deeply focused on designing a new type of place that is optimised for the flourishing of the people in the team first and foremost. This approach has allowed us to grow from just 2 people in 2017 to over 220 today and we are still very much at the beginning! Joining us isn’t just some “job”, we challenge you to be your best self in all aspects of life.\n\n Our vision is designed to align how we operate with the fundamental aspects that enable anyone to have a fulfilled life: \n\n \n• Connects us with meaningful relationships \n\n• Inspires us to develop ourselves to become better humans \n\n• Empowers us to pursue our own learning adventures\n\n \n 4 core values for a good life \n\n We believe a life of human flourishing is all about meaningful relationships with others and challenging yourself to create a positive impact. Our four core values are grow yourself, care about people, execute to greatness and build civilisation. This philosophy goes much deeper and you can see more on our website.\n\n We are achieving this vision through the following two missions:   \n\n \n• To fully digitise the construction of human civilisation \n\n• To create a new type of organisation that enables human flourishing while delivering a huge positive impact on society\n\n \n _____________________________________________________________________\n\n The Role \n\n Purpose of the role \n\n As our L&D Specialist, you'll own learning and development projects from end to end. You'll partner closely with stakeholders to understand what they actually need (not just what they first ask for), design learning experiences built around how people really learn, pilot solutions, and continuously refine them based on feedback and results.\n\n Alongside project work, you'll help keep our learning management system (Thrive) running smoothly, supporting users, managing learning content and using data to understand what's working and where we can improve. You'll also be comfortable using AI as part of your day-to-day work, exploring how it can help us design, develop and deliver high-quality learning faster and smarter without compromising quality.\n\n As you develop in the role, you'll have opportunities to facilitate learning sessions and contribute to a wide variety of L&D initiatives across the business. We're a small team with plenty of exciting projects, so you'll gain broad experience, take on increasing responsibility and have lots of opportunities to learn and grow.\n\n Team \n\n You'll report directly to the L&D Lead as part of a small, hands-on and collaborative L&D team. You'll receive plenty of support as you get up to speed, while being trusted with real ownership from the start. We value people who take initiative, are comfortable navigating ambiguity and enjoy challenging ideas to find better solutions.\n\n Like everyone ",
-      "remoteScope": "unknown",
-      "remoteEvidence": "No explicit remote statement found.",
-      "score": 77,
+      "score": 72,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
-        "Instructional design",
-        "Learning experience design",
-        "LMS",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "learn"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "jobicy:163384",
-      "source": "Jobicy",
-      "title": "Instructional Designer I",
-      "company": "CentralReach",
-      "location": "USA",
-      "url": "https://jobicy.com/jobs/163384-instructional-designer-i",
-      "postedAt": "2026-12-21T01:08:02+00:00",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "CentralReach is a leading provider of autism and IDD care software for Applied Behavior Analysis (ABA), multidisciplinary therapy, and special education. Trusted by more than 200,000 users, we enable therapy providers, educators, and employers to scale the way they deliver ABA and related therapies with innovative technology, market-leading industry expertise, and world-class customer satisfaction. \n\n We are looking for a passionate and detail-oriented Instructional Designer to join our mission-driven team dedicated to improving the lives of individuals with autism and other IDDs. In this role, you'll help create impactful training materials that empower clinicians, educators, and support teams using our industry-leading SaaS solutions. Working closely with cross-functional teams and subject matter experts, you’ll contribute to the development of high-quality, scalable learning content that supports our customers and drives meaningful outcomes. \n\n Key Accountabilities: \n\n \n• Design interactive training materials that include instructional design methodologies, appropriate training strategies, and for both large and small audiences \n\n \n \n• Follow design templates and guidelines with minimal deviation \n\n \n \n• Revise and update existing courses based on feedback \n\n \n \n• Participate in team meetings and training sessions to grow foundational skills \n\n \n \n• Learn and use authoring tools under supervision (e.g., iSpring, Learning Management System) \n\n \n \n• Engage with subject matter experts (SMEs) across departments to gather accurate and relevant content \n\n \n \n• Maintain a strong attention to detail in all aspects of course development \n\n \n \n• Demonstrate initiative and the ability to work independently as a self-starter \n\n• Collaborate cross-functionally with Product, Support, and Customer Success teams to align training content with software updates and customer needs \n\n \n Desired Skills and Experience: \n\n \n• 1-3 years in Instructional Design or a related field \n\n• 1-2 years of experience working with children with autism or related diagnosis in a clinical, in-home, or group home setting. \n\n• SaaS industry experience strongly preferred \n\n \n \n• Experience or interest in software training is a plus \n\n \n \n• Basic understanding of instructional design models (e.g., ADDIE, SAM), adult learning principles, and eLearning tools \n\n \n \n• Strong communication skills and the ability to collaborate effectively with SMEs and cross-functional teams \n\n \n \n• Strong presentation skills \n\n \n \n• Detail-oriented with a proactive approach to learning and problem-solving \n\n \n #LI-Remote\n\n Base Salary Range\n\n $65,000—$80,000 USD\n\n Backed by Roper Technologies, Inc. (Nasdaq: ROP), CentralReach is entering an exciting phase of growth, innovation, and scale. \n\n Recognized as one of the best places to work over 10 times by organizations such as Inc, Built In, and NJBIZ, our culture is centered around impact, inclusion, and flexibility. As a hybrid company with collaborative offices in Ft. Lauderdale, FL; Holmdel, NJ; and Verona, Italy, we foster a workplace where top talent can thrive and make a real difference in the lives of those we serve.\n\n We offer competitive compensation, comprehensive health benefits, generous PTO, 401(k) matching, and paid parental leave to our full-time employees. Our team members also enjoy hybrid work schedules, career development support, wellness programs, and opportunities to give back through CR Cares™, our community engagement initiative.\n\n Be part of a market leader driving the future of care. Explore opportunities at centralreach.com/careers . \n\n Protecting your information is important to us. Please take a moment to review our Notice of Privacy Practices for Job Applicants. Applicant-Privacy-Notice-110725 to understand how we collect, use, store, and protect your personal information during the recruitment process.",
-      "remoteScope": "onsite",
-      "remoteEvidence": "Hybrid",
-      "score": 71,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "ADDIE",
-        "Adult learning",
-        "LMS",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "training",
-        "instructional",
-        "design",
-        "learning",
-        "customer",
+        "Learning analytics",
         "designer"
       ],
-      "missingKeywords": []
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
+      "externalId": "supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer",
+      "company": "Supabase",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/supabase.com.png",
+      "location": "Remote, Global",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-supabase-im3o97/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-21T17:28:47.079Z",
+      "active": true,
+      "remoteScope": "worldwide",
+      "remoteEvidence": "UX Jobs explicitly lists worldwide/global remote eligibility.",
+      "tags": [
+        "remote"
+      ],
+      "score": 68,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:teamsystem/TeamSystem:Senior-UX-UI-Specialist_JR0000001966",
+      "externalId": "teamsystem/TeamSystem:Senior-UX-UI-Specialist_JR0000001966",
+      "source": "UX Jobs",
+      "title": "Senior UX/UI Specialist",
+      "company": "Team System",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=teamsystem.com&sz=128",
+      "location": "Italy, Milano · Italy",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-ux-ui-specialist-team-system-cl3vuy/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-23T16:05:30.059Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "salary": "€47k–€61k",
+      "tags": [
+        "Italy"
+      ],
+      "score": 44,
+      "verdict": "Low priority for your search",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     }
   ]
 }

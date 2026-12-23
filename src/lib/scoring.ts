@@ -39,8 +39,30 @@ const GENERIC_WORLDWIDE_SIGNALS = new Set([
 const STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !GENERIC_WORLDWIDE_SIGNALS.has(signal));
 const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
 
+// An explicit exclusion of Italy beats any "worldwide" wording or location label
+// (for example "Anywhere in the World" in a feed's location field).
+const ITALY_EXCLUSION = new RegExp(
+  [
+    "(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
+    "\\b(?:excluding|except|excepting|other than|not including)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b",
+    "\\b(?:italy|italia)\\b[^.;\\n]{0,30}\\b(?:excluded|not eligible|ineligible|not supported|not available)\\b",
+    "\\bnot\\s+(?:open|available|eligible)\\s+(?:to|for|in)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b"
+  ].join('|'),
+  'i'
+);
+
+/** The sentence in which a posting excludes Italy, or undefined when it does not. */
+export function italyExclusionEvidence(...parts: Array<string | undefined>): string | undefined {
+  const original = parts.map((part) => stripHtml(part ?? '')).join('\n');
+  const match = ITALY_EXCLUSION.exec(normalize(original));
+  if (!match) return undefined;
+  const index = Math.min(match.index, Math.max(0, original.length - 1));
+  return plainEvidence(sentenceAround(original, index)) || 'The posting excludes Italy.';
+}
 export function detectRemoteScope(text: string, location = ''): { scope: RemoteScope; evidence: string } {
   const haystack = normalize(`${location}\n${text}`);
+  const italyExclusion = italyExclusionEvidence(location, text);
+  if (italyExclusion) return { scope: 'country', evidence: italyExclusion };
   const restrictions = REMOTE_RESTRICTION_SIGNALS.filter((signal) => {
     const pattern = normalize(signal.pattern);
     return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
@@ -96,6 +118,7 @@ export type EligibilityReason =
   | 'country-limited: Australia only'
   | 'country-limited: one country only'
   | 'region-limited: Europe not confirmed'
+  | 'excludes Italy'
   | 'no remote evidence';
 
 const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
@@ -116,12 +139,13 @@ const COUNTRY_LIMIT_PATTERN = new RegExp(
   ].join('|'),
   'i'
 );
-const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
+const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
 // Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is
 // decisive for the country-lock read: "fully remote" is not an eligibility promise.
-const WORLDWIDE_HINT = /worldwide|anywhere in the world|work from anywhere|global|international/i;
+const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 
 // A remote posting located in a non-European country is not reachable from Italy.
 // European countries are deliberately absent: the product treats Europe as reachable.
@@ -159,6 +183,7 @@ function countryLimitReason(matched: string): EligibilityReason {
 export function italyRemoteEligibility(
   job: Pick<Job, 'remoteScope' | 'location' | 'description' | 'remoteEvidence'> & { title?: string }
 ): { eligible: boolean; reason: EligibilityReason } {
+  if (italyExclusionEvidence(job.title, job.location, job.description, job.remoteEvidence)) return { eligible: false, reason: 'excludes Italy' };
   if (job.remoteScope === 'onsite') return { eligible: false, reason: 'onsite' };
   if (job.remoteScope === 'country') return { eligible: false, reason: 'country-limited: one country only' };
 
@@ -172,16 +197,30 @@ export function italyRemoteEligibility(
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
 
   if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
+  if (WORLDWIDE_HINT.test(text)) return { eligible: true, reason: 'ok: worldwide' };
+
+  // A generic "remote" label does not prove that the employer can hire in Italy.
+  // Unknown-scope postings need explicit Europe/EMEA eligibility evidence; words
+  // such as "global product", "international customers" or "users worldwide" are
+  // not work-location permissions.
+  const geographicEvidence = normalize(`${job.title ?? ''}\n${job.location}\n${evidence}`);
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(text) ||
+    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence));
 
   // Located outside Europe and nothing says it is open worldwide or to Europe: not for you.
   if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) {
     return { eligible: false, reason: countryLimitReason(normalize(job.location ?? '')) };
   }
 
-  if (job.remoteScope === 'region') {
-    return EUROPE_HINT.test(text)
+  if (job.remoteScope === 'region' || (job.remoteScope === 'unknown' && explicitEuropeRemote)) {
+    return explicitEuropeRemote || EUROPE_HINT.test(text)
       ? { eligible: true, reason: 'ok: region covers Europe' }
       : { eligible: false, reason: 'region-limited: Europe not confirmed' };
+  }
+  if (job.remoteScope === 'unknown') {
+    return REMOTE_HINT.test(text)
+      ? { eligible: false, reason: 'region-limited: Europe not confirmed' }
+      : { eligible: false, reason: 'no remote evidence' };
   }
   return REMOTE_HINT.test(text)
     ? { eligible: true, reason: 'ok: remote signal' }
@@ -200,6 +239,7 @@ const ELIGIBILITY_EXPLANATIONS: Record<EligibilityReason, string> = {
   'country-limited: Australia only': 'the posting says Australia only',
   'country-limited: one country only': 'the posting restricts the role to a single country',
   'region-limited: Europe not confirmed': 'the eligible region is stated, but Europe is not confirmed',
+  'excludes Italy': 'the posting says it cannot consider candidates based in Italy',
   'no remote evidence': 'the posting carries no evidence of remote work'
 };
 

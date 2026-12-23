@@ -5,7 +5,7 @@ import { truncate } from './text';
 
 const OPENERS: Record<Tone, (job: Job, focus: string) => string> = {
   direct: (job, focus) =>
-    `Your ${job.title} posting asks for someone who can ${focus}. It aligns with the work I want to contribute to your team.`,
+    `I am applying for the ${job.title} role at ${job.company}. Your emphasis on ${focus} caught my attention because it connects course design with the decisions learners need to make at work.`,
   warm: (job, focus) =>
     `The first thing that stood out in your ${job.title} posting was the emphasis on ${focus}. It describes the part of learning design I care most about: the moment a concept finally clicks for someone.`,
   formal: (job, focus) =>
@@ -22,6 +22,9 @@ const CLOSERS: Record<Tone, (job: Job) => string> = {
 };
 
 function focusPhrase(job: Job): string {
+  if (/scenario(?:s| labs?)?\b/i.test(job.description) && /assessments?/i.test(job.description)) {
+    return 'building realistic scenarios and assessing how learners respond';
+  }
   const competencies = jobCompetencies(`${job.title}\n${job.description}`);
   const priority =
     competencies.find((item) => /Learning experience|Instructional design|Curriculum|Onboarding|Assessment/.test(item)) ??
@@ -69,31 +72,26 @@ function experienceEvidence(profile: Profile, job: Job): string {
 
   const first = clean(top[0].text);
   const second = top[1] ? ` I also ${clean(top[1].text)}` : '';
-  return `${place}, I ${first}${second} This experience is relevant to the responsibilities described in your posting.`;
+  return `${place}, I ${first}${second}`;
 }
 
 export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'direct'): string {
   const owned = new Set(profileCompetencies(profile));
   const required = jobCompetencies(`${job.title}\n${job.description}`);
   const matched = required.filter((item) => owned.has(item)).slice(0, 3);
-  const CORE = new Set(['Instructional design', 'Learning experience design', 'Curriculum design', 'Onboarding']);
-  const missing = required.filter((item) => !owned.has(item) && !CORE.has(item)).slice(0, 2);
-
-  const strengthText =
-    matched.length > 1
-      ? `${matched.slice(0, -1).join(', ')} and ${matched[matched.length - 1]}`
-      : matched[0] ?? 'learning experience design';
-
-  const gapLine = missing.length
-    ? `Where your posting mentions ${missing.join(' and ')}, I bring adjacent practice and a concrete plan to close the gap quickly; I would rather name it than overstate it.`
-    : `I would welcome the opportunity to discuss how my documented experience aligns with the requirements of this position.`;
+  const list = (items: string[]) => new Intl.ListFormat('en', {type:'conjunction'}).format(items);
+  const approach = /assessments?|scenarios?|certification/i.test(job.description)
+    ? 'I would start by asking a subject specialist to walk me through a difficult decision and explain what makes one answer stronger than another. I would turn that example into a practice scenario, use the same criteria to assess the response, and give instructors a short guide for the debrief.'
+    : /onboarding|enablement/i.test(job.description)
+      ? 'For an onboarding project, I would begin with a task a new colleague needs to perform independently. I would map where people get stuck, build a short guided exercise around that step and check whether learners can complete a similar task without help.'
+      : 'I would start by agreeing with the team on one task learners should be able to perform. I would then prototype a short activity, observe how learners approach it and revise the instructions and feedback before expanding the course.';
 
   const tools = (profile.tools ?? []).slice(0, 4);
   const languages = (profile.languages ?? []).map((item) => item.name).filter(Boolean);
   const processLine = [
-    'My approach is grounded in the experience and methods described in my CV.',
-    tools.length ? `My relevant tools include ${tools.join(', ')}.` : '',
-    languages.length ? `I work in ${languages.join(', ')}.` : ''
+    matched.length ? `I would draw on my experience in ${list(matched.map(item => item.toLowerCase().replace(/\bai\b/g, 'AI')))}.` : '',
+    tools.length ? `My relevant tools include ${list(tools)}.` : '',
+    languages.length ? `I work in ${list(languages)}.` : ''
   ].filter(Boolean).join(' ');
 
   const remoteLine = profile.location.trim()
@@ -103,7 +101,7 @@ export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'di
   const paragraphs = [
     OPENERS[tone](job, focusPhrase(job)),
     experienceEvidence(profile, job),
-    `The strongest overlap between my profile and this role is ${strengthText.toLowerCase()}. ${gapLine}`,
+    approach,
     processLine,
     `${remoteLine} ${CLOSERS[tone](job)}`
   ];

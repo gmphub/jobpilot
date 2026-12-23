@@ -85,8 +85,20 @@ const COUNTRY_LIMIT = new RegExp(
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
-const WORLDWIDE_HINT = /worldwide|anywhere in the world|work from anywhere|global|international/i;
-const OPEN_TO_ITALY = /\b(worldwide|anywhere|global|emea|europe|european|eu|italy|italia|international)\b/i;
+const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union|italy|italia)|(?:europe|emea|european union|italy|italia).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
+const OPEN_TO_ITALY = /(?:remote.{0,30}(?:worldwide|anywhere|europe|emea|italy|italia)|(?:worldwide|anywhere|europe|emea|italy|italia).{0,30}remote)/i;
+// Mirrors ITALY_EXCLUSION in src/lib/scoring.ts: an explicit exclusion of Italy beats
+// any "worldwide" wording or location label.
+const ITALY_EXCLUSION = new RegExp(
+  [
+    "(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
+    "\\b(?:excluding|except|excepting|other than|not including)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b",
+    "\\b(?:italy|italia)\\b[^.;\\n]{0,30}\\b(?:excluded|not eligible|ineligible|not supported|not available)\\b",
+    "\\bnot\\s+(?:open|available|eligible)\\s+(?:to|for|in)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b"
+  ].join('|'),
+  'i'
+);
 
 // Mirrors hasNonEuropeLocation() in src/lib/scoring.ts.
 const NON_EUROPE_COUNTRIES = [
@@ -114,17 +126,29 @@ export function eligibleForDigest(job) {
   // The title counts as evidence, like the app: "Learning Designer (Remote - Canada)"
   // is country-locked even when the location field just says Remote.
   const text = `${job.title ?? ''}\n${job.location ?? ''}\n${job.description ?? ''}\n${job.remoteEvidence ?? ''}`.toLowerCase();
+  if (ITALY_EXCLUSION.test(text)) return false;
   if (ONSITE_HINT.test(text)) return false;
   if (COUNTRY_LIMIT.test(text)) return false;
-  let remoteOk;
-  if (job.remoteScope === 'worldwide') remoteOk = true;
-  else if (job.remoteScope === 'region') remoteOk = EUROPE_HINT.test(text);
-  else remoteOk = REMOTE_HINT.test(text);
-  // Located outside Europe and nothing says it is open worldwide or to Europe: not for you.
-  if (job.remoteScope !== 'worldwide' && !EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location)) return false;
-  // Alert emails carry no posting text: on top of the app rule, the location itself must say
-  // worldwide / Europe / Italy, otherwise a bare "(Remote)" in a US city would slip through.
-  if (job.source === 'LinkedIn alert' && job.remoteScope !== 'worldwide') return remoteOk && OPEN_TO_ITALY.test(job.location ?? '');
+
+  const geographicEvidence = `${job.title ?? ''}\n${job.location ?? ''}\n${job.remoteEvidence ?? ''}`.toLowerCase();
+  const explicitWorldwide = WORLDWIDE_HINT.test(text);
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(text) ||
+    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence));
+
+  let remoteOk = false;
+  if (job.remoteScope === 'worldwide' || explicitWorldwide) remoteOk = true;
+  else if (job.remoteScope === 'region' || job.remoteScope === 'unknown') remoteOk = explicitEuropeRemote;
+
+  // A location outside Europe is decisive unless the posting explicitly opens
+  // the role to Europe/Italy or worldwide. Generic "global company" wording is
+  // not a work-location permission.
+  if (!explicitWorldwide && !explicitEuropeRemote && hasNonEuropeLocation(job.location)) return false;
+
+  // LinkedIn alerts have little or no posting text. Their location itself must
+  // explicitly say remote + Europe/Italy or remote + worldwide.
+  if (job.source === 'LinkedIn alert' && job.remoteScope !== 'worldwide') {
+    return remoteOk && OPEN_TO_ITALY.test(job.location ?? '');
+  }
   return remoteOk;
 }
 
@@ -156,10 +180,10 @@ export function digestHourUtc(env = process.env) {
 const MS_PER_DAY = 86_400_000;
 
 /**
- * @param {{ mintedOn?: string, now?: Date, linkedInStatus?: string }} input
+ * @param {{ mintedOn?: string, now?: Date, linkedInStatus?: string, production?: boolean }} input
  * @returns {{ level: 'ok'|'warn'|'expired'|'unknown', daysLeft?: number, expiresOn?: string, message: string }}
  */
-export function tokenHealth({ mintedOn, now = new Date(), linkedInStatus } = {}) {
+export function tokenHealth({ mintedOn, production = false, now = new Date(), linkedInStatus } = {}) {
   const reminter =
     'Re-mint: `node scripts/gmail-refresh-token.mjs`, then `gh secret set GMAIL_REFRESH_TOKEN` and `gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`.';
   if (linkedInStatus === 'token-expired') {
@@ -168,6 +192,11 @@ export function tokenHealth({ mintedOn, now = new Date(), linkedInStatus } = {})
   if (linkedInStatus === 'error') {
     // Gmail API failures, quota errors, a broken parser: the importer is dead without invalid_grant.
     return { level: 'error', daysLeft: 0, message: 'LinkedIn importer is failing (the feed reports a source error). Check the job-scan log for the Gmail error.' };
+  }
+  if (production) {
+    return linkedInStatus === 'ok'
+      ? { level: 'ok', message: 'Gmail accepted the production token.' }
+      : { level: 'unknown', message: 'No Gmail scan result available.' };
   }
   if (linkedInStatus === 'not-configured' || !mintedOn) {
     return { level: 'unknown', message: 'LinkedIn Gmail token age unknown (set GMAIL_TOKEN_MINTED_ON to get expiry reminders).' };
@@ -299,7 +328,7 @@ export async function runNotify({ current, previous, previousUnreadable = false,
   const due = digestDue(now, hourUtc, force, lastDigestDate);
   const result = { due, sent: [], newCount: 0, digestText: '', alert: null, markdown: '', health: null, date: now.toISOString().slice(0, 10) };
 
-  const health = tokenHealth({ mintedOn: env.GMAIL_TOKEN_MINTED_ON, now, linkedInStatus: linkedInStatusFromFeed(current) });
+  const health = tokenHealth({ production: env.GMAIL_OAUTH_MODE === 'production', mintedOn: env.GMAIL_TOKEN_MINTED_ON, now, linkedInStatus: linkedInStatusFromFeed(current) });
   result.health = health;
   if (health.level === 'warn' || health.level === 'expired' || health.level === 'error') result.alert = health;
 

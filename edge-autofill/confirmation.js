@@ -1,5 +1,7 @@
 // Isolated content script. Never reads form values or sends a click.
 (() => {
+  if (globalThis.__jpConfirmation === chrome.runtime.id) return;
+  globalThis.__jpConfirmation = chrome.runtime.id;
   const prefix = 'jp-confirmed:';
   const store = chrome.storage.local;
   const ttl = 7 * 86400000;
@@ -11,6 +13,22 @@
       }
       return false;
     });
+    function accepted(url, at) {
+      return !window.dispatchEvent(new CustomEvent('jobpilot:employer-confirmed', {
+        cancelable:true, detail:JSON.stringify({url,at})
+      }));
+    }
+    function connect() {
+      if (!chrome.runtime.id) return;
+      const port = chrome.runtime.connect({name:'jobpilot.receipts'});
+      port.onMessage.addListener(items => {
+        for (const {id,url,at} of items) if (accepted(url,at)) port.postMessage({id});
+      });
+      port.onDisconnect.addListener(() => {
+        if (chrome.runtime.id) setTimeout(connect,15000);
+      });
+    }
+    connect();
     async function deliver() {
       const entries = await store.get(null);
       for (const [key, at] of Object.entries(entries)) {
@@ -19,11 +37,7 @@
           await store.remove(key);
           continue;
         }
-        const event = new CustomEvent('jobpilot:employer-confirmed', {
-          cancelable: true, detail: JSON.stringify({url:key.slice(prefix.length), at})
-        });
-        // Only acknowledge once the signed-in workspace has matched this posting.
-        if (!window.dispatchEvent(event)) await store.remove(key);
+        if (accepted(key.slice(prefix.length), at)) await store.remove(key);
       }
     }
     chrome.storage.onChanged.addListener((changes, area) => {
@@ -48,7 +62,9 @@
     if (url.protocol !== 'https:' || url.username || url.password) return;
     const id = url.searchParams.get('jobSeqNo'), token = url.searchParams.get('token');
     url.search = url.hash = '';
-    if (url.hostname === 'careers.firstam.com') {
+    if (url.host === 'talent.aquent.com') {
+      if (top !== self || !/^\/quick-apply\/\d+\/(?:start|submit|success|confirmation|thanks|thank-you)\/?$/.test(url.pathname)) return;
+    } else if (url.hostname === 'careers.firstam.com') {
       if (!id || !/^[a-z0-9_-]+$/i.test(id)) return;
       url.searchParams.set('jobSeqNo',id);
     } else if (url.hostname.endsWith('.greenhouse.io')) {
@@ -59,7 +75,11 @@
       return;
     }
     recorded = true;
-    void store.set({[prefix+url.href]:Date.now()});
+    const local = () => store.set({[prefix+url.href]:Date.now()});
+    // Keep the original same-profile path as a fallback if the host is offline.
+    chrome.runtime.sendMessage({type:'jobpilot.confirmed'}).then(
+      result => { if (!result?.ok) void local(); }, local
+    );
   }
   function schedule() {
     clearTimeout(timer);

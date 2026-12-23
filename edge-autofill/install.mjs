@@ -37,7 +37,7 @@ if (!existsSync(configPath)) {
 if(manifest.background.service_worker!=='dist/background.js' && manifest.background.service_worker!=='auto-worker.js') throw Error('Unsupported extension build');
 const backup=join(homedir(),'.config/jobpilot','before-auto-'+Date.now());
 mkdirSync(backup,{recursive:true,mode:0o700});
-for(const f of ['manifest.json','host/main.ts','host/automatic.mjs','host/field-mapping.mjs','auto-worker.js','automatic.js','popup.html','status.js','confirmation.js','documents.js']){
+for(const f of ['manifest.json','host/main.ts','host/automatic.mjs','host/field-mapping.mjs','host/receipts.mjs','auto-worker.js','automatic.js','popup.html','status.js','confirmation.js','documents.js']){
   if(existsSync(join(root,f))) copyFileSync(join(root,f),join(backup,f.replace('/','-')));
 }
 const main=read('host/main.ts');
@@ -50,6 +50,7 @@ if(!main.includes('application.auto')){
           write(await automatic(message));
         } else write(await handleMessage(message));`));
 }
+copyFileSync(join(src,'receipts.mjs'),join(root,'host/receipts.mjs'));
 copyFileSync(join(src,'automatic.mjs'),join(root,'host/automatic.mjs'));
 copyFileSync(join(src,'field-mapping.mjs'),join(root,'host/field-mapping.mjs'));
 writeFileSync(join(root,'auto-worker.js'),"importScripts('dist/background.js');\n"+readFileSync(join(src,'worker.js'),'utf8'));
@@ -60,13 +61,20 @@ const popup=read('popup.html');
 const scripts=['status.js','documents.js'].filter(file=>!popup.includes('src="'+file+'"')).map(file=>'<script src="'+file+'"></script>').join('\n');
 if(scripts) writeFileSync(join(root,'popup.html'),popup.replace('</body>',scripts+'</body>'));
 manifest.background.service_worker='auto-worker.js';
-manifest.version='0.10.0';
+manifest.version='0.12.1';
+if (!manifest.permissions.includes('scripting')) manifest.permissions.push('scripting');
 manifest.name='JobPilot ATS Assistant';
 const first='https://careers.firstam.com/apply*';
 const entry=manifest.content_scripts.find(s=>s.js.includes('dist/content.js'));
 if(!manifest.host_permissions.includes(first)) manifest.host_permissions.push(first);
 manifest.content_scripts=manifest.content_scripts.filter(s=>!s.js.includes('automatic.js') && !s.js.includes('confirmation.js'));
 manifest.content_scripts.push({matches:[...entry.matches,first],js:['automatic.js'],run_at:'document_idle',all_frames:true});
+// Only inject in the top-level Quick Apply form, never the account area.
+const aquent='https://talent.aquent.com/quick-apply/*';
+if(JSON.parse(readFileSync(configPath,'utf8')).sites?.includes('talent.aquent.com')){
+  if(!manifest.host_permissions.includes(aquent)) manifest.host_permissions.push(aquent);
+  manifest.content_scripts.push({matches:[aquent],js:['automatic.js','confirmation.js'],run_at:'document_idle',all_frames:false});
+}
 copyFileSync(join(src,'confirmation.js'),join(root,'confirmation.js'));
 if (!manifest.permissions.includes('storage')) manifest.permissions.push('storage');
 manifest.content_scripts.push({matches:[...entry.matches,first,'https://gmphub.github.io/jobpilot/*'],js:['confirmation.js'],run_at:'document_idle',all_frames:true});

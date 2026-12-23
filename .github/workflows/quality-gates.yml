@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 concurrency:
   group: quality-gates-${{ github.workflow }}-${{ github.ref }}
@@ -43,13 +44,13 @@ jobs:
         run: pnpm typecheck && pnpm exec tsc --noEmit -p tsconfig.runner.json
 
       - name: Run logic tests
-        run: pnpm exec tsx scripts/test-logic.mts && pnpm exec tsx scripts/test-source-relay-live.mts && pnpm exec tsx scripts/test-job-links.mts && node scripts/test-teamed-relay.mjs
+        run: pnpm exec tsx scripts/test-logic.mts && node scripts/test-aquent-public-mcp-relay.mjs && pnpm exec tsx scripts/test-source-relay-live.mts && pnpm exec tsx scripts/test-job-links.mts && node scripts/test-teamed-relay.mjs && node scripts/test-uxjobs-relay.mjs && node scripts/test-himalayas-relay.mjs && pnpm exec tsx scripts/test-jobicy-api.mjs
 
       - name: Run immutable batch approval tests
         run: pnpm exec tsx scripts/test-batch-approval.mts
 
       - name: Run relevance and persistence tests
-        run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts && pnpm exec tsx scripts/test-sync-tombstones.mts && pnpm exec tsx scripts/test-auto-draft.mts && pnpm exec tsx scripts/test-cross-browser-autodraft.mts && pnpm exec tsx scripts/test-notify.mts && pnpm exec tsx scripts/test-scan.mts
+        run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts && pnpm exec tsx scripts/test-sync-tombstones.mts && pnpm exec tsx scripts/test-auto-draft.mts && pnpm exec tsx scripts/test-cross-browser-autodraft.mts && pnpm exec tsx scripts/test-notify.mts && pnpm exec tsx scripts/test-scan.mts && pnpm exec tsx scripts/test-italy-exclusion.mts && pnpm exec tsx scripts/test-adzuna.mts
 
       - name: Run CV worker tests
         run: pnpm exec tsx scripts/test-cv-worker.mts && pnpm exec tsx scripts/test-cv-integrity.mts
@@ -77,3 +78,20 @@ jobs:
           path: artifacts/*.png
           if-no-files-found: warn
           retention-days: 7
+
+      # Branch protection currently requires this legacy commit-status context.
+      # GitHub Actions reports a check_run with the same display name, but that
+      # does not satisfy the repository's legacy status requirement by itself.
+      # Publish the status only after every quality gate above has succeeded.
+      - name: Publish required legacy commit status
+        if: success() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api --method POST \
+            "repos/$GITHUB_REPOSITORY/statuses/$PR_HEAD_SHA" \
+            -f state=success \
+            -f context="Typecheck, logic, persistence tests, and build" \
+            -f description="All quality gates passed" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

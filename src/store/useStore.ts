@@ -3,8 +3,8 @@ import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeNewest, restoreRecord 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
-import { dedupeJobs, filterRelevant } from '../lib/sources';
-import { isExcludedByFeedback, isPipelineJob, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
+import { dedupeJobs } from '../lib/sources';
+import { isExcludedByFeedback, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
 import { normalize } from '../lib/text';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
@@ -47,7 +47,14 @@ const defaultProfile: Profile = {
     'Senior Instructional Designer',
     'Learning Designer',
     'E-Learning Designer',
-    'Curriculum Designer'
+    'Curriculum Designer',
+    'UX Designer',
+    'UI Designer',
+    'UX/UI Designer',
+    'Product Designer',
+    'Product Design',
+    'Interaction Designer',
+    'User Experience Designer'
   ],
   excludeKeywords: ['Arabic', 'Sales'],
   timezone: 'Europe/Rome',
@@ -134,7 +141,8 @@ function withCurrentContent(profile: Profile): Profile {
       bullet.includes('Selected projects on Behance') ? PORTFOLIO_BULLET : bullet
     )
   }));
-  return { ...withPortfolioLinks(profile), excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords), experiences };
+  const targetTitles = [...new Set([...(profile.targetTitles ?? []), 'UX Designer', 'UI Designer', 'UX/UI Designer', 'Product Designer', 'Product Design', 'Interaction Designer', 'User Experience Designer'])];
+  return { ...withPortfolioLinks(profile), targetTitles, excludeKeywords: mergeExcludeKeywords(profile.excludeKeywords), experiences };
 }
 
 function withCurrentCv(cv: CVAsset): CVAsset {
@@ -173,10 +181,12 @@ const defaultSettings: Settings = {
     TES: true,
     'Teamed for Learning': true,
     Aquent: true,
+    'UX Jobs': true,
     Arbeitnow: true,
     'Remote OK': false,
     'We Work Remotely': true,
     Foundever: false,
+    Adzuna: false, // enabled only after the owner's own app_id/app_key are saved in this browser
     'Remote Leaf': true // now served via sitemap scrape (see sources.ts)
   },
   scanOnOpen: true,
@@ -239,7 +249,7 @@ export function jobChangedAt(job: Pick<Job, 'userStateUpdatedAt' | 'timeline'>):
 }
 
 const SOURCE_JOB_FIELDS: (keyof Job)[] = [
-  'title', 'company', 'companyLogo', 'description', 'url', 'salary', 'employmentType',
+  'title', 'company', 'companyLogo', 'sourceUrl', 'description', 'url', 'salary', 'employmentType',
   'postedAt', 'fetchedAt', 'remoteScope', 'remoteEvidence', 'tags', 'score', 'active'
 ];
 
@@ -348,7 +358,7 @@ export function migratePersistedState(persisted: unknown): Partial<AppState> {
 
   return {
     profile: savedProfile
-      ? { ...defaultProfile, ...savedProfile, excludeKeywords: mergeExcludeKeywords(savedProfile.excludeKeywords) }
+      ? withCurrentContent({ ...defaultProfile, ...savedProfile, excludeKeywords: mergeExcludeKeywords(savedProfile.excludeKeywords) })
       : defaultProfile,
     jobs: withoutStarterJobs(saved.jobs),
     preps: asRecord(saved.preps) as AppState['preps'] ?? {},
@@ -539,14 +549,12 @@ export const useStore = create<Store>()(
             added += 1;
           }
         }
-        const candidates = [...existing.values()];
-        const manualImport = incoming.some((job) => Boolean(job.manualImportAt));
-        const priorIds = new Set(state.jobs.map((job) => job.id));
-        const relevantIds = new Set(filterRelevant(candidates).filter(
-          (job) => !isExcludedByFeedback(job, state.irrelevantFeedback)
-        ).map((job) => job.id));
-        // A deliberate import must not re-filter unrelated jobs already in the workspace.
-        const jobs = candidates.filter((job) => relevantIds.has(job.id) || isPipelineJob(job) || (manualImport && priorIds.has(job.id)));
+        // Keep every real fetched candidate in the workspace. Do not apply a
+        // second, lossy relevance filter during persistence: Dashboard and Feed
+        // already share availableJobs() as their single display gate. Filtering
+        // here permanently erased jobs before that selector could evaluate them,
+        // which produced source counts > 0 while every in-app count stayed 0.
+        const jobs = [...existing.values()];
 
         set({ jobs });
         return { added, updated };

@@ -43,6 +43,8 @@ const entry = `
   }));
 
   jobs.push(
+    { ...jobs[5], id:'due', company:'Due Company', status:'applied', followUpAt:'2020-01-01T10:00:00Z' },
+    { ...jobs[6], id:'later', company:'Future Company', status:'applied', followUpAt:'2100-01-01T10:00:00Z' },
     { ...jobs[0], id: 'expired', url: 'https://board.test/pricing' },
     { ...jobs[0], id: 'premium', source: 'Remote OK', url: 'https://remoteok.com/remote-jobs/123' },
     { ...jobs[0], id: 'unrelated', title: 'Senior Data Scientist (Applied ML) - Canada' }
@@ -97,9 +99,9 @@ try {
   });
   await page.goto('http://localhost/');
 
-  const openRoles = page.locator('.stat').filter({ hasText: 'Matching roles' }).locator('.stat-value');
-  await openRoles.waitFor();
-  assert.equal(await openRoles.textContent(), '—', 'Dashboard must not flash the stale local count while cloud hydration is pending');
+  const collectedRoles = page.locator('.stat').filter({ hasText: 'Relevant roles' }).locator('.stat-value');
+  await collectedRoles.waitFor();
+  assert.equal(await collectedRoles.textContent(), '—', 'Dashboard must not flash the stale local count while cloud hydration is pending');
   await page.getByText('Restoring your synced workspace…', { exact: true }).waitFor();
 
   await page.evaluate(() => {
@@ -107,17 +109,20 @@ try {
     window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
   });
   await page.waitForFunction(() => {
-    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Matching roles'));
+    const stat = Array.from(document.querySelectorAll('.stat')).find(el => el.textContent?.includes('Relevant roles'));
     return stat?.querySelector('.stat-value')?.textContent === '4';
   });
-  assert.equal(await openRoles.textContent(), '4', 'Dashboard shows only the four preference-matching roles after workspace hydration');
+  assert.equal(await collectedRoles.textContent(), '4', 'Dashboard count matches the four roles visible in the filtered Job Feed');
+  assert.match(await page.locator('.stat').filter({ hasText: 'Relevant roles' }).textContent() || '', /Match your target roles, exclusions, location and 40% relevance threshold/, 'Dashboard explains why collected roles differ from qualified new matches');
 
+  assert.equal(await page.getByText('Due Company', {exact:true}).count(), 1);
+  assert.equal(await page.getByText('Future Company', {exact:true}).count(), 0);
   const startSave = () => page.evaluate(async () => {
     window.dispatchEvent(new CustomEvent('jobpilot:firebase-status', { detail: { status: 'saving' } }));
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
   await startSave();
-  assert.equal(await openRoles.textContent(), '4', 'background saves keep the hydrated dashboard visible');
+  assert.equal(await collectedRoles.textContent(), '4', 'background saves keep relevant-role totals stable');
 
   await page.getByRole('link', { name: /Open job feed/ }).click();
   await page.getByText('4 matching roles (minimum relevance 40%)', { exact: true }).waitFor();
@@ -174,7 +179,7 @@ try {
   assert.equal(await page.getByRole('button',{name:'Download tailored CV'}).count(),0);
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
 
-  console.log('Dashboard/Feed preference parity passed: 4 roles meet profile + 40% relevance threshold; sales excluded; hydration does not flash stale counts.');
+  console.log('Dashboard/Feed parity passed: 4 profile-matching roles are shown without inflating the count with unrelated collected listings; sales excluded; hydration does not flash stale counts.');
 } finally {
   await browser.close();
 }

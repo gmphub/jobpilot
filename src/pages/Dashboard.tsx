@@ -18,6 +18,7 @@ export function Dashboard() {
   const minScore = useStore((state) => state.settings.minScore);
   const lastScan = useStore((state) => state.lastScan);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
+  const markJobApplied = useStore((state) => state.markJobApplied);
   const { run, busy } = useScan();
   const workspaceGate = useWorkspaceHydration(false);
   const workspaceReady = workspaceGate.state !== 'loading';
@@ -28,8 +29,9 @@ export function Dashboard() {
   const interviews = jobs.filter((job) => job.status === 'interview');
   const top = [...open].sort((a, b) => (b.score?.total ?? 0) - (a.score?.total ?? 0)).slice(0, 5);
 
+  const endOfToday = new Date().setHours(23, 59, 59, 999);
   const followUps = pipeline
-    .filter((job) => job.followUpAt)
+    .filter((job) => job.followUpAt && Date.parse(job.followUpAt) <= endOfToday)
     .sort((a, b) => (a.followUpAt ?? '').localeCompare(b.followUpAt ?? ''))
     .slice(0, 4);
 
@@ -74,8 +76,8 @@ export function Dashboard() {
       <div className="stat-grid mb-16">
         <div className="stat">
           <div className="stat-value">{workspaceReady ? open.length : '—'}</div>
-          <div className="stat-label">Matching roles</div>
-          <div className="stat-note">{workspaceReady ? `Matches your profile, excluded job families, location and ${minScore}% relevance threshold.` : workspaceGate.detail}</div>
+          <div className="stat-label">Relevant roles</div>
+          <div className="stat-note">{workspaceReady ? `Match your target roles, exclusions, location and ${minScore}% relevance threshold.` : workspaceGate.detail}</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
@@ -106,7 +108,7 @@ export function Dashboard() {
         ) : top.length ? (
           <div className="job-list">
             {top.map((job, index) => (
-              <JobRow key={job.id} job={job} compact position={index + 1} onNotRelevant={markJobNotRelevant} />
+              <JobRow key={job.id} job={job} compact position={index + 1} onNotRelevant={markJobNotRelevant} onApplied={markJobApplied} />
             ))}
           </div>
         ) : (
@@ -147,8 +149,7 @@ export function Dashboard() {
           ) : (
             <div className="card card-pad">
               <p className="hint">
-                No follow-ups scheduled. When you apply, set a follow-up date on the job detail page — a polite nudge
-                after seven to ten days is still the cheapest interview you will ever book.
+                No follow-ups due today. Upcoming dates are shown in the pipeline.
               </p>
             </div>
           )}
@@ -183,21 +184,13 @@ export function Dashboard() {
             {lastScan ? (
               <>
                 <div className="mono mb-16">
-                  Last scan {formatDistanceToNow(new Date(lastScan.finishedAt), { addSuffix: true })} · {lastScan.fetched} fetched ·{' '}
-                  {lastScan.added} new
+                  Last scan {formatDistanceToNow(new Date(lastScan.finishedAt), { addSuffix: true })} · {availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).filter((job) => job.status === 'new').length} new relevant roles
                 </div>
                 <table className="table">
                   <thead>
                     <tr>
                       <th>Source</th>
-                      <th>Status</th>
-                      <th
-                        className="right"
-                        title="Listings this source reported for the scan. The scheduled feed reports the listings it parsed, and some of them are filtered out before they reach the app."
-                      >
-                        Fetched
-                      </th>
-                      <th className="right" title="Roles from this source currently held in your workspace.">
+                      <th>Status</th><th className="right" title="Roles from this source currently held in your workspace.">
                         In app
                       </th>
                     </tr>
@@ -209,8 +202,7 @@ export function Dashboard() {
                         <td>
                           <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>{source.status}</span>
                         </td>
-                        <td className="right"><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.count}</Link></td>
-                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.visibleCount ?? availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote }).filter((job) => job.source === source.name).length}</Link></strong></td>
+                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).filter((job) => job.source === source.name).length}</Link></strong></td>
                       </tr>
                     ))}
                   </tbody>

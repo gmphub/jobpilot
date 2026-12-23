@@ -11,7 +11,7 @@ const store = new Map<string, string>();
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
-const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL } = await import('../src/lib/sources.ts');
+const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions } = await import('../src/lib/sources.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
@@ -39,6 +39,25 @@ for (const title of [
   assert.equal(isRelevantTitle(title), false, `${title} should not pass the relevant-title gate`);
 }
 assert.equal(isRelevantTitle('Warehouse Associate'), false, 'unrelated titles stay blocked');
+assert.equal(isRelevantTitle('Learning Experience Designer Intern'), false, 'internships are excluded even when the title has a core LXD phrase');
+assert.equal(isRelevantTitle('Instructional Designer Trainee'), false, 'trainee roles are excluded');
+assert.equal(isRelevantTitle('International Learning Experience Designer'), true, 'international must not be mistaken for intern');
+assert.equal(isRelevantTitle('Senior UX/UI Designer'), true, 'UX/UI target roles pass the relevance gate');
+assert.equal(isRelevantTitle('Product Designer'), true, 'product design target roles pass the relevance gate');
+assert.equal(isRelevantTitle('UX Researcher'), true, 'UX research target roles pass the relevance gate');
+assert.equal(classifyJobicyGeo('USA', 'Remote role').scope, 'country', 'US-only Jobicy geography remains country-locked');
+assert.equal(classifyHimalayasRestrictions([]).scope, 'worldwide', 'empty Himalayas restrictions mean worldwide');
+assert.equal(classifyHimalayasRestrictions(['Italy']).scope, 'region', 'Himalayas explicitly permits candidates in Italy');
+assert.equal(classifyHimalayasRestrictions(['Europe']).scope, 'region', 'Himalayas Europe-wide restrictions include Italy');
+assert.equal(classifyHimalayasRestrictions(['United States']).scope, 'country', 'Himalayas US-only restrictions remain country-locked');
+assert.equal(classifyHimalayasRestrictions(['Germany', 'France']).scope, 'country', 'a list of countries omitting Italy is not Europe-wide');
+assert.equal(classifyJobicyGeo('Germany', 'Remote role').scope, 'country', 'a single European country is not automatically Italy-eligible');
+assert.equal(classifyJobicyGeo('Czechia, Hungary, Poland, Romania, Slovakia', 'Remote role').scope, 'country', 'a list of allowed European countries that omits Italy remains restricted');
+assert.equal(classifyJobicyGeo('Italy', 'Remote role').scope, 'region', 'Jobicy explicitly includes Italy');
+assert.equal(classifyJobicyGeo('Europe', 'Remote role').scope, 'region', 'Jobicy explicitly includes Europe');
+assert.equal(classifyJobicyGeo('Worldwide', 'Remote role').scope, 'worldwide', 'Jobicy explicitly permits worldwide work');
+assert.equal(classifyJobicyGeo('Remote', 'Remote role').scope, 'unknown', 'generic remote without eligible countries remains unknown');
+assert.equal(classifyJobicyGeo('USA', 'Hybrid, two days in office').scope, 'onsite', 'explicit hybrid/on-site requirement wins');
 assert.equal(titleMatchScore('Instructional Designer', defaultProfile.targetTitles).value, 1, 'explicit target roles remain eligible');
 assert.equal(titleMatchScore('Senior UX/UI Designer', defaultProfile.targetTitles).value, 1, 'explicit UX/UI roles remain eligible');
 assert.equal(titleMatchScore('Product Designer', defaultProfile.targetTitles).value, 1, 'explicit product design roles remain eligible');
@@ -73,7 +92,9 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'worldwide scope', job: eligibilityJob('worldwide', 'Remote — worldwide', 'Work from anywhere in the world.', 'worldwide'), eligible: true, reason: 'ok: worldwide' },
   { name: 'region covering Europe', job: eligibilityJob('region', 'EMEA', 'Remote across Europe, any location in the region.', 'EMEA region'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'region without Europe', job: eligibilityJob('region', 'US time zones', 'Remote within US time zones.', 'US time zones required'), eligible: false, reason: 'region-limited: Europe not confirmed' },
-  { name: 'unknown scope with a remote signal', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: true, reason: 'ok: remote signal' },
+  { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
+  { name: 'unknown scope with explicit Europe remote eligibility', job: eligibilityJob('unknown', 'Remote', 'This role is remote and open to candidates across Europe.', 'Remote across Europe.'), eligible: true, reason: 'ok: region covers Europe' },
+  { name: 'unknown scope with worldwide customer wording only', job: eligibilityJob('unknown', 'Remote', 'Remote role at a global product company serving users worldwide.', 'Marked remote, but eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
   { name: 'unknown scope without remote evidence', job: eligibilityJob('unknown', 'Austin, TX', 'Great team, great benefits, great coffee.', ''), eligible: false, reason: 'no remote evidence' },
   { name: 'onsite scope', job: eligibilityJob('onsite', 'Austin, TX', 'Hybrid, three days in office.', 'Location-bound role.'), eligible: false, reason: 'onsite' },
   { name: 'US-only posting', job: eligibilityJob('unknown', 'United States', 'Remote role. US only.', ''), eligible: false, reason: 'country-limited: US only' },
@@ -87,10 +108,10 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'US-only title', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - USA)' }, eligible: false, reason: 'country-limited: US only' },
   { name: 'US-only title, parentheses', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Instructional Designer (Remote (US))' }, eligible: false, reason: 'country-limited: US only' },
   { name: 'US remote in title', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'US Remote - Learning Architect' }, eligible: false, reason: 'country-limited: US only' },
-  { name: 'Europe title stays eligible', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - Europe)' }, eligible: true, reason: 'ok: remote signal' },
+  { name: 'Europe title stays eligible', job: { ...eligibilityJob('unknown', 'Remote', 'Join our distributed team.', ''), title: 'Learning Designer (Remote - Europe)' }, eligible: true, reason: 'ok: region covers Europe' },
   // A bare non-European country in the location is decisive, even without "only" wording.
   { name: 'USA location, remote only', job: eligibilityJob('unknown', 'USA', 'Join our distributed team.', ''), eligible: false, reason: 'country-limited: US only' },
-  { name: 'USA location but worldwide wording', job: eligibilityJob('unknown', 'USA', 'Work from anywhere in the world.', ''), eligible: true, reason: 'ok: remote signal' },
+  { name: 'USA location but worldwide wording', job: eligibilityJob('unknown', 'USA', 'Work from anywhere in the world.', ''), eligible: true, reason: 'ok: worldwide' },
   { name: 'Canada location', job: eligibilityJob('unknown', 'Toronto, Canada', 'Remote role.', ''), eligible: false, reason: 'country-limited: Canada only' },
   { name: 'UK location', job: eligibilityJob('unknown', 'London, UK', 'Remote role.', ''), eligible: false, reason: 'country-limited: UK only' }
 ];
@@ -129,6 +150,8 @@ for (const job of STARTER_JOBS) {
   console.log(`    comps: ${score.components.map((c) => `${c.key}:${c.points}`).join(' ')}`);
   console.log(`    matched ${score.matchedKeywords.length}, missing ${score.missingKeywords.length}, bullets ${tailor.bullets.length}, letter ${wordCount(letter)} words, questions ${questions.length}`);
   assert.ok(!Number.isNaN(score.total), `${job.id}: score must be numeric`);
+  assert.doesNotMatch(tailor.summary,/with \d+ years of experience in/i);
+  assert.doesNotMatch(letter,/someone who can instructional design/i);
   assert.ok(tailor.summary, `${job.id}: tailoring must produce a summary`);
   assert.ok(wordCount(letter) >= 150, `${job.id}: cover letter must be at least 150 words`);
   assert.ok(questions.length > 0, `${job.id}: interview question bank must not be empty`);
@@ -213,6 +236,8 @@ console.log(`\nApplication assistant checks passed: ${worldwideDraft.evidence.le
 const fixturePath = (name: string) => path.join(process.cwd(), 'scripts', 'fixtures', name);
 const legacyFixture = JSON.parse(await readFile(fixturePath('persistence-legacy.json'), 'utf8')) as unknown;
 const migrated = migratePersistedState(legacyFixture);
+const legacyRoleProfile = migratePersistedState({ profile: { ...defaultProfile, targetTitles: ['Instructional Designer'] } }).profile!;
+for (const title of ['UX Designer', 'UI Designer', 'UX/UI Designer', 'Product Designer', 'Interaction Designer', 'User Experience Designer']) assert.ok(legacyRoleProfile.targetTitles.includes(title), `existing saved profiles gain ${title} without losing prior targets`);
 if (migrated.profile?.name !== 'Legacy profile') throw new Error('Legacy profile was not migrated');
 if (migrated.profile?.headline !== defaultProfile.headline) throw new Error('Legacy migration dropped a default profile field');
 if (migrated.profile?.excludeKeywords.filter((item) => item === 'Arabic').length !== 1) throw new Error('Legacy exclusions were not deduplicated');
@@ -300,6 +325,7 @@ assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as 
   'local persisted workspaces preserve the owner relevance threshold');
 
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
+const scanHookSource = await readFile('src/hooks/useScan.ts', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
 const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
@@ -329,6 +355,8 @@ assert.ok(coverLetterSource.includes('draft?.coverLetter ?? job?.coverLetter'),
   'Cover Letter Studio edits the same saved application draft letter');
 assert.ok(storeSource.includes('applicationDrafts: canUpdateDraft'),
   'Saving a cover letter updates the unsent application draft');
+assert.ok(scanHookSource.includes('const combined = dedupeJobs(results.flatMap((result) => result.jobs));') && !scanHookSource.includes('filterRelevant(dedupeJobs'),
+  'scan retains fetched source jobs in the workspace; dashboard/feed apply the single canonical eligibility selector');
 assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'Dashboard uses the canonical available-role selector');
 assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
@@ -336,7 +364,7 @@ assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback')
 assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'navigation badge uses the canonical available-role selector');
 assert.ok(dashboardSource.includes('useWorkspaceHydration(false)') && dashboardSource.includes('workspaceReady ? open.length :'),
-  'Dashboard waits for the signed-in workspace before displaying role counts');
+  'Dashboard waits for the signed-in workspace before displaying relevant-role counts');
 assert.ok(feedSource.includes('useWorkspaceHydration(false)') && feedSource.includes('Restoring your synced workspace'),
   'Feed waits for the signed-in workspace before displaying role counts');
 assert.ok(feedSource.includes('useState(settings.minScore)'),
@@ -387,6 +415,7 @@ check('onsite evidence outranks a region signal', () =>
   assert.equal(detectRemoteScope('Hybrid role, EU only.', 'Remote').scope, 'onsite'));
 check('a declared region cannot hide hybrid work', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'region', location: 'EMEA', description: 'Hybrid, two days in the office. Remote across Europe.', remoteEvidence: 'EMEA' }), false));
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'region', location: 'Italy', description: 'Remote role.', remoteEvidence: 'Jobicy remote listing explicitly includes Italy.' }), true, 'Italy is an explicit Europe-eligible location');
 check('a declared worldwide scope cannot override US-only text', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'worldwide', location: 'Remote', description: 'Remote role, but US only.', remoteEvidence: 'worldwide' }), false));
 check('Brazil-located remote is country-limited', () =>
@@ -436,6 +465,14 @@ useStore.setState({ jobs: [savedIrrelevant], irrelevantFeedback: [], deletedJobI
 useStore.getState().upsertJobs([fixtureJob({ id: 'fixture:new-relevant', title: 'Instructional Designer' })]);
 check('a stricter filter never deletes a saved pipeline job', () =>
   assert.ok(useStore.getState().jobs.some((item) => item.id === 'fixture:saved-irrelevant')));
+useStore.setState({ jobs: [], irrelevantFeedback: [], deletedJobIds: [], deletedCvIds: [] });
+const fetchedOffTarget = fixtureJob({ id: 'fixture:fetched-off-target', title: 'AI Training Specialist' });
+useStore.getState().upsertJobs([fetchedOffTarget]);
+check('fetched source candidates are persisted for audit even when not display-relevant', () =>
+  assert.ok(useStore.getState().jobs.some((item) => item.id === 'fixture:fetched-off-target')));
+check('persisting off-target source candidates does not make them visible in the feed', () =>
+  assert.equal(availableJobs(useStore.getState().jobs, defaultProfile, [], { minScore: 40 }).some((item) => item.id === 'fixture:fetched-off-target'), false));
+
 
 if (robustness.length) throw new Error(`Relevance robustness fixtures failed (${robustness.length}):\n${robustness.join('\n')}`);
 console.log('Relevance robustness fixtures passed.');

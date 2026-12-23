@@ -1,3 +1,5 @@
+import { matchReceipt } from '../src/lib/employerReceipt.ts';
+import type { Job } from '../src/types';
 import assert from 'node:assert/strict';
 import { directApplicationUrl, safeListingUrl } from '../src/lib/jobLinks.ts';
 
@@ -18,4 +20,26 @@ assert.equal(directApplicationUrl({ url: 'https://himalayas.app/companies/acme/j
 assert.equal(directApplicationUrl({ url: 'https://remoteok.com/remote-jobs/123' }), undefined, 'Remote OK listings are not treated as direct ATS forms');
 assert.equal(directApplicationUrl({ url: 'https://example.com/job', applyUrl: 'https://boards.greenhouse.io/acme/jobs/123' }), 'https://boards.greenhouse.io/acme/jobs/123');
 
+const uuid = '11111111-2222-4333-8444-555555555555';
+const externalId = 'example:' + uuid;
+const board = { source: 'UX Jobs', id: 'UXJobs:' + externalId, externalId, url: 'https://jobs.uxjobs.io/jobs/designer/' } as Job;
+const posting = 'https://jobs.ashbyhq.com/example/' + uuid;
+assert.equal(matchReceipt([board], posting + '/application?utm_source=board'), board);
+assert.equal(matchReceipt([board], posting.replace('/example/', '/another/')), undefined);
+assert.equal(matchReceipt([board], posting.slice(0, -1) + '6'), undefined);
+assert.equal(matchReceipt([board], posting.replace('ashbyhq.com', 'lever.co')), undefined);
+assert.equal(matchReceipt([{ ...board, externalId: 'stale' }], posting), undefined);
+assert.equal(matchReceipt([{ ...board, applyUrl: posting + '9' }], posting), undefined);
+assert.equal(matchReceipt([board, { ...board, id: 'other', url: posting }], posting), undefined);
+
 console.log('test-job-links: OK (safe listing URLs, paywall/search rejection, direct ATS-only Apply routing)');
+
+const aquent = {url:'https://aquent.com/find-work/123'} as Job;
+const quick = 'https://talent.aquent.com/quick-apply/';
+for (const step of ['start','submit','confirmation','success','thanks','thank-you']) {
+  assert.equal(matchReceipt([aquent], quick + '123/' + step + '?ref=test'), aquent);
+}
+for (const path of ['1234/submit','123/account','123','confirmation','123/submit/other']) {
+  assert.equal(matchReceipt([aquent], quick + path), undefined);
+}
+assert.equal(matchReceipt([aquent,{...aquent}],quick+'123/submit'),undefined);

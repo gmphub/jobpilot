@@ -77,7 +77,7 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
       </p>
       {tokenExpired && (
         <p className="hint mt-8" style={{ color: 'var(--danger, #e5484d)' }}>
-          <strong>LinkedIn alerts token expired.</strong> The Gmail refresh token dies every 7 days while the Google app is in Testing.
+          <strong>LinkedIn alerts token expired.</strong> Google rejected the saved Gmail authorization.
           Ask your agent to re-mint it (one consent click) — the command is <code>scripts/gmail-refresh-token.mjs</code>.
         </p>
       )}

@@ -121,6 +121,7 @@ assert.equal(li.linkedInConfigFromEnv({}), null);
 assert.equal(li.linkedInConfigFromEnv({ GMAIL_CLIENT_ID: 'a', GMAIL_CLIENT_SECRET: 'b' }), null);
 const config = li.linkedInConfigFromEnv({ GMAIL_CLIENT_ID: 'a', GMAIL_CLIENT_SECRET: 'b', GMAIL_REFRESH_TOKEN: 'c', GMAIL_ALERT_DAYS: '99' });
 assert.match(config.query, /newer_than:30d/, 'lookback is capped at 30 days');
+assert.match(config.query, /subject:\"job alert\"/, 'default query targets job-alert messages rather than all LinkedIn social digests');
 
 // --- Gmail flow against a mocked API ----------------------------------------
 const b64 = (value: string) => Buffer.from(value, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

@@ -27,10 +27,12 @@ export function mapAutomaticFields(identityFields = {}, settings = {}, site = ''
   if (site === 'careers.firstam.com' && !fields.source) fields.source = 'JobPilot';
 
   const key = site + ':' + job;
+  const posting = settings.postings?.[key] || {};
   return {
     ...fields,
     ...(settings.professional || {}),
     ...(settings.address || {}),
-    ...(settings.postings?.[key] || {})
+    ...posting,
+    exact: {...settings.professional?.exact, ...posting.exact}
   };
 }

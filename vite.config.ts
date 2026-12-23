@@ -43,6 +43,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        navigateFallbackDenylist: [/^\/jobpilot\/(?:about|privacy)\.html(?:\?|$)/],
         navigateFallback: `${base}index.html`,
         runtimeCaching: [
           {

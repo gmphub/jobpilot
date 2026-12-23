@@ -15,17 +15,18 @@ export const TARGET_TITLE_PATTERNS = [
   'lx designer',
   'id designer',
   'learning content designer',
+  'ux designer',
+  'ui designer',
+  'ux/ui designer',
+  'product designer',
+  'product design',
+  'interaction designer',
+  'user experience designer',
   'educational designer',
   'training designer',
   'learning solutions designer',
-  'ux designer',
-  'ux/ui designer',
-  'ui designer',
-  'product designer',
-  'product design',
   'ux researcher',
   'ux research',
-  'interaction designer',
   'content designer',
   'service designer'
 ];
@@ -80,7 +81,10 @@ export const RELEVANCE_CORE_TITLE_PATTERNS = [
   'learning architect',
   'learning content',
   'learning solutions',
-  'training design'
+  'training design',
+  'ux design', 'ux designer', 'ux/ui designer', 'ui designer', 'user experience design',
+  'product design', 'product designer', 'ux research', 'ux researcher', 'user experience researcher',
+  'interaction design', 'interaction designer', 'content design', 'content designer', 'service design', 'service designer'
 ];
 
 export const COMPETENCY_TAXONOMY: { label: string; terms: string[]; group: string }[] = [

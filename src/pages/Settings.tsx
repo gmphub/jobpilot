@@ -8,7 +8,7 @@ import { downloadJson } from '../lib/export';
 import { buildAutofillBookmarklet } from '../lib/bookmarklet';
 import { toast } from '../components/Toast';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
-import { DEFAULT_SOURCE_RELAY_URL } from '../lib/sources';
+import { DEFAULT_SOURCE_RELAY_URL, ADZUNA_ATTRIBUTION_URL, readAdzunaCredentials, saveAdzunaCredentials } from '../lib/sources';
 import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
 
 export function Settings() {
@@ -24,6 +24,9 @@ export function Settings() {
   const resetAll = useStore((state) => state.resetAll);
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  // Adzuna credentials live in localStorage only; the draft never leaves this page.
+  const [adzunaDraft, setAdzunaDraft] = useState({ appId: '', appKey: '' });
+  const [adzunaConfigured, setAdzunaConfigured] = useState(() => Boolean(readAdzunaCredentials()));
 
   // LinkedIn alert importer health, taken from the same scheduled-feed snapshot the
   // health table reads — no extra fetch.
@@ -133,6 +136,42 @@ export function Settings() {
               <span>Show roles whose remote scope is unclear</span>
               <input type="checkbox" checked={settings.includeUnknownRemote} onChange={(event) => updateSettings({ includeUnknownRemote: event.target.checked })} />
             </label>
+            <div className="field mt-16">
+              <label>Adzuna app ID (optional source)</label>
+              <input
+                className="input"
+                value={adzunaDraft.appId}
+                placeholder={adzunaConfigured ? 'Configured — enter a new app ID to replace' : 'Your Adzuna app_id'}
+                onChange={(event) => setAdzunaDraft({ ...adzunaDraft, appId: event.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label>Adzuna app key</label>
+              <input
+                className="input"
+                type="password"
+                autoComplete="off"
+                value={adzunaDraft.appKey}
+                placeholder={adzunaConfigured ? 'Configured — enter a new app key to replace' : 'Your Adzuna app_key'}
+                onChange={(event) => setAdzunaDraft({ ...adzunaDraft, appKey: event.target.value })}
+              />
+            </div>
+            <div className="row-between">
+              <button className="btn btn-ghost btn-sm" onClick={() => {
+                saveAdzunaCredentials(adzunaDraft);
+                setAdzunaDraft({ appId: '', appKey: '' });
+                setAdzunaConfigured(Boolean(readAdzunaCredentials()));
+                toast('Adzuna credentials saved in this browser only');
+              }}>Save</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => {
+                saveAdzunaCredentials(undefined);
+                setAdzunaDraft({ appId: '', appKey: '' });
+                setAdzunaConfigured(false);
+                toast('Adzuna credentials cleared');
+              }}>Clear</button>
+              <span className="hint">{adzunaConfigured ? 'Configured — stored in this browser only' : 'Not configured'}</span>
+            </div>
+            <p className="hint">Stored only in this browser: never synced, backed up or logged. Jobs by <a href={ADZUNA_ATTRIBUTION_URL} target="_blank" rel="noreferrer">Adzuna</a>. Free personal-search tier; enable the Adzuna source above once configured.</p>
             <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
               <span><strong>Automatic scanning</strong><br /><span className="hint">Scan on launch and every 30 minutes while open</span></span>
               <input type="checkbox" checked={settings.scanOnOpen} onChange={(event) => updateSettings({ scanOnOpen: event.target.checked })} />
@@ -206,20 +245,17 @@ export function Settings() {
               </p>
               {linkedInAlert?.status === 'error' ? (
                 <p className="small muted mb-16">
-                  <strong>Last scheduled scan:</strong> {linkedInAlert.message ?? 'the importer errored.'} The token dies
-                  every 7 days while the Google OAuth app is in Testing, so re-mint it:
+                  <strong>Last scheduled scan:</strong> {linkedInAlert.message ?? 'the importer errored.'} Reconnect only if Google rejected the token.
                 </p>
               ) : linkedInAlert ? (
                 <p className="small muted mb-16">
                   Last scheduled scan read the alerts
                   {typeof linkedInAlert.emails === 'number' ? ` from ${linkedInAlert.emails} emails` : ''}
-                  {typeof linkedInAlert.entries === 'number' ? ` and added ${linkedInAlert.entries} jobs` : ''}. The
-                  refresh token still expires every 7 days while the app is in Testing, so re-mint it before it does:
+                  {typeof linkedInAlert.entries === 'number' ? ` and added ${linkedInAlert.entries} jobs` : ''}. No action needed.
                 </p>
               ) : (
                 <p className="small muted mb-16">
-                  The latest scheduled-feed report does not mention this importer, so its state is unknown here. The
-                  refresh token expires every 7 days while the Google app is in Testing, so re-mint it:
+                  The latest scheduled-feed report does not mention this importer, so its state is unknown here. Check the next scheduled scan.
                 </p>
               )}
               <div className="code mb-16">

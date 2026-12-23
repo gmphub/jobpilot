@@ -10,11 +10,18 @@ export interface SourceDirectoryEntry {
 
 export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
   {
+    name: 'Jobicy',
+    rootUrl: 'https://jobicy.com/',
+    jobsUrl: 'https://jobicy.com/jobs',
+    access: 'automatic',
+    description: 'Official remote-jobs JSON API. Uses the current unified /api/jobs endpoint; Jobicy requires a clear source credit and all application links to point to the original Jobicy posting. Geographic restrictions are parsed from jobGeo; a listed country is not assumed to mean Italy-eligible.'
+  },
+  {
     name: 'Himalayas',
     rootUrl: 'https://himalayas.app/',
     jobsUrl: 'https://himalayas.app/jobs/worldwide/instructional-design?currency=EUR',
     access: 'automatic',
-    description: 'Worldwide remote-job board collected through the server relay API with Italy/worldwide eligibility and expiry checks.'
+    description: 'Official free remote-jobs API. Searches the Italy country endpoint (which includes worldwide-friendly roles), removes expired listings, preserves original application links and displays a visible source credit linking to Himalayas.'
   },
   {
     name: 'eLearning Industry Jobs',
@@ -62,8 +69,8 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'UX Jobs',
     rootUrl: 'https://jobs.uxjobs.io/',
     jobsUrl: 'https://jobs.uxjobs.io/developers/',
-    access: 'public-link',
-    description: 'Free JSON/RSS feeds for curated UX and product-design roles. Useful only when a role genuinely overlaps learning experience design; source credit is required and closed roles must be removed.'
+    access: 'automatic',
+    description: 'Official partner JSON feeds for latest, remote and senior-remote UX/product roles. Metadata only; each vacancy links to its UX Jobs role page and displays a source credit linked to the feed-provided source_url.'
   },
   {
     name: 'Aquent',
@@ -77,21 +84,21 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://clarityconsultants.com/',
     jobsUrl: 'https://clarityconsultants.com/jobs/candidate-pool-instructional-designer-content-developer/',
     access: 'public-link',
-    description: 'Specialist learning and instructional-design consultancy with contract and virtual roles. Public listings are reviewed for location and project requirements.'
+    description: 'Specialist L&D consultancy with contract and virtual project roles. Public candidate-pool listings may carry U.S. W-2, PC-only or other client-specific requirements; verify physical location, work authorization and equipment requirements before treating a role as Italy-eligible. No public feed API confirmed.'
   },
   {
     name: 'Kelly Services',
     rootUrl: 'https://www.kellyservices.com/',
     jobsUrl: 'https://www.kellyservices.com/find-a-job/',
     access: 'public-link',
-    description: 'Staffing agency with education and professional roles, including temporary, contract and permanent work. Filter aggressively for instructional design/LXD and international eligibility.'
+    description: 'Staffing agency with temporary and full-time roles. myKelly search filters currently target the U.S., Canada and Puerto Rico; use only where a specific posting explicitly permits work from Italy/Europe. No public job-feed API confirmed.'
   },
   {
     name: 'Creative Circle',
     rootUrl: 'https://www.creativecircle.com/',
     jobsUrl: 'https://candidateportal.creativecircle.com/search',
     access: 'public-link',
-    description: 'Creative and digital staffing for freelance and full-time roles. Relevant learning-content and digital-learning roles may appear; most listings are geographically restricted.'
+    description: 'Creative/digital staffing with freelance and full-time roles, but candidate guidance requires workers to be physically located in the U.S. or Canada and authorized to work there without sponsorship. Not eligible for an Italy-based applicant unless that policy changes; no public job-feed API confirmed.'
   },
   {
     name: 'Adecco Italia',
@@ -204,6 +211,13 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     jobsUrl: 'https://jobs.foundever.com/go/Work-from-Home-Global/9234100/50/',
     access: 'public-link',
     description: 'Work-from-Home Global page and RSS feed; direct PWA fetch is blocked by the site CORS policy, so use the browser link.'
+  },
+  {
+    name: 'Adzuna',
+    rootUrl: 'https://www.adzuna.com/',
+    jobsUrl: 'https://www.adzuna.com/',
+    access: 'automatic',
+    description: 'Optional personal-search API. Needs your own app_id/app_key, stored only in this browser and sent to the JobPilot relay in a POST body; refreshes are rate limited. Jobs by Adzuna, and the original Adzuna redirect link is preserved. US/UK/Canada results are country-limited unless the posting is explicitly worldwide, Europe or Italy eligible.'
   },
   {
     name: 'Landing.jobs',
