@@ -84,13 +84,13 @@ try {
   </form>`);
   await page.evaluate(buildFillScript({ ats: 'generic', fields: {
     firstName: 'Gian', lastName: 'Mario', preferredFirstName: 'Gian',
-    email: 'gian@example.org', phone: '+39 333 000 0000', country: 'Italy'
+    email: 'gian.mario@studio.it', phone: '+39 333 123 4567', country: 'Italy'
   }, showBanner: false }));
   assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Gian');
   assert.equal(await page.locator('input[name=lastName]').inputValue(), 'Mario');
   assert.equal(await page.locator('input[name=preferredFirstName]').inputValue(), 'Gian');
-  assert.equal(await page.locator('input[name=email]').inputValue(), 'gian@example.org');
-  assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 000 0000');
+  assert.equal(await page.locator('input[name=email]').inputValue(), 'gian.mario@studio.it');
+  assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 123 4567');
   assert.equal(await page.locator('select[name=phone_country_code]').inputValue(), '+39');
   assert.equal(await page.locator('select[name=country]').inputValue(), 'Italy');
 
