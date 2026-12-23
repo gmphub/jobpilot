@@ -223,11 +223,18 @@ const strip = (html = '') =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
-const norm = (value = '') =>
-  value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+const norm = (value = '') => {
+  // Public job APIs are inconsistent: some return company/title as arrays or
+  // nested objects. A malformed field must not crash the entire hourly scan.
+  const text = typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : Array.isArray(value)
+      ? value.map((item) => typeof item === 'string' || typeof item === 'number' ? String(item) : item?.name || item?.label || item?.value || '').filter(Boolean).join(' ')
+      : value && typeof value === 'object'
+        ? String(value.name || value.label || value.value || value.title || '')
+        : '';
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+};
 
 // Mirrors RELEVANCE_TITLE_EXCLUSIONS / RELEVANCE_CORE_TITLE_PATTERNS in
 // src/lib/constants.ts and isRelevantTitle() in src/lib/sources.ts.
@@ -290,6 +297,8 @@ export const relevant = (title = '') => {
 // rules) so scan.mjs classifies scope exactly like the app.
 export function detectScope(text, location = '') {
   const haystack = normalize(`${location}\n${text}`);
+  const italyExclusion = italyExclusionEvidence(location, text);
+  if (italyExclusion) return { scope: 'country', evidence: italyExclusion };
   const restrictions = REMOTE_RESTRICTION_SIGNALS.filter((signal) => {
     const pattern = normalize(signal.pattern);
     return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
@@ -367,9 +376,48 @@ export function classifyJobicyGeo(jobGeo, description = '') {
   };
 }
 
-const COUNTRY_LIMIT_PATTERN = /(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)\s*-?\s*only|only\s+(?:in|within)\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|residents?\s+of\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|must\s+be\s+located\s+in|must\s+(?:be\s+based|reside|live)\s+in\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|based\s+in\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|remote\s+in\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)|(?:authorized|authorised|eligible)\s+to\s+work\s+in\s+(?:the\s+)?(us|usa|u\.s\.|united states|canada|uk|united kingdom|india|australia)/i;
+const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
+const COUNTRY_LIMIT_PATTERN = new RegExp(
+  [
+    '(' + LOCK_COUNTRIES + ')\\s*-?\\s*only',
+    'only\\s+(?:in|within)\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
+    'residents?\\s+of\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
+    'must\\s+be\\s+located\\s+in',
+    'must\\s+(?:be\\s+based|reside|live)\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
+    'based\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
+    'remote\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
+    'remote\\s+(?:within|anywhere\\s+in|across)\\s+(?:the\\s+)?(us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)',
+    'remote\\s*[([,-]\\s*(' + LOCK_COUNTRIES + ')',
+    '(' + LOCK_COUNTRIES + ')\\s*[-)]?\\s*remote',
+    '(' + LOCK_COUNTRIES + ')[- ]based',
+    '(?:authorized|authorised|eligible)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')'
+  ].join('|'),
+  'i'
+);
 
+// An explicit exclusion of Italy beats any "worldwide" wording or location label.
+// Mirrors ITALY_EXCLUSION in src/lib/scoring.ts.
+const ITALY_EXCLUSION = new RegExp(
+  [
+    "(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
+    "\\b(?:excluding|except|excepting|other than|not including)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b",
+    "\\b(?:italy|italia)\\b[^.;\\n]{0,30}\\b(?:excluded|not eligible|ineligible|not supported|not available)\\b",
+    "\\bnot\\s+(?:open|available|eligible)\\s+(?:to|for|in)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b"
+  ].join('|'),
+  'i'
+);
+
+function italyExclusionEvidence(...parts) {
+  const original = parts.map((part) => strip(String(part ?? ''))).join('\n');
+  const match = ITALY_EXCLUSION.exec(normalize(original));
+  if (!match) return undefined;
+  const start = Math.max(original.lastIndexOf('.', match.index) + 1, original.lastIndexOf('\n', match.index) + 1);
+  const end = original.indexOf('.', match.index + match[0].length);
+  const sentence = original.slice(start, end < 0 ? undefined : end + 1).replace(/\s+/g, ' ').trim().slice(0, 240);
+  return sentence || 'The posting excludes Italy.';
+}
 export function isItalyEligibleRemote(job) {
+  if (italyExclusionEvidence(job.title, job.location, job.description, job.remoteEvidence)) return false;
   const scope = job.remoteScope ?? detectScope(job.description ?? '', job.location ?? '').scope;
   if (scope === 'onsite' || scope === 'country') return false;
   const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : (job.remoteEvidence ?? '');
@@ -857,6 +905,7 @@ async function relaySource(path, source) {
   }));
 }
 
+async function elearningIndustry() { return relaySource('elearning-industry', 'eLearning Industry'); }
 async function aquent() { return relaySource('aquent', 'Aquent'); }
 async function elearningIndustry() { return relaySource('elearning-industry', 'eLearning Industry'); }
 async function teamed() { return relaySource('teamed', 'Teamed for Learning'); }
