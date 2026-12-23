@@ -75,6 +75,16 @@ assert.equal(classifyJobicyGeo('Europe', 'Remote role').scope, 'region');
 assert.equal(classifyJobicyGeo('Worldwide', 'Remote role').scope, 'worldwide');
 assert.equal(classifyJobicyGeo('Remote', 'Remote role').scope, 'unknown');
 assert.equal(classifyJobicyGeo('USA', 'Hybrid, two days in office').scope, 'onsite');
+const trmDescription = 'This is a distributed role with no onsite requirement. Work business hours with overlap across US time zones. The US base salary is listed for transparency.';
+const trmGeo = classifyJobicyGeo('EMEA, Argentina, Brazil, Canada, USA', trmDescription);
+assert.equal(trmGeo.scope, 'region', 'explicitly negated onsite wording must not override EMEA remote eligibility');
+assert.equal(isItalyEligibleRemote({
+  remoteScope: trmGeo.scope,
+  location: 'EMEA, Argentina, Brazil, Canada, USA',
+  title: 'Instructional Designer, OSINT Training – TRM Academy',
+  description: trmDescription,
+  remoteEvidence: trmGeo.evidence
+}), true, 'Jobicy EMEA roles with no onsite requirement are eligible from Italy');
 
 assert.equal(isItalyEligibleRemote({ remoteScope:'worldwide', location:'Remote', title:'Instructional Designer', description:'Work from anywhere in the world.', remoteEvidence:'Worldwide' }), true);
 assert.equal(isItalyEligibleRemote({ remoteScope:'country', location:'USA', title:'Instructional Designer', description:'Remote role.', remoteEvidence:'USA only' }), false);

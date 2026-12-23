@@ -2,13 +2,15 @@ import { resolveWwr, employerMatches } from './wwr.mts';
 import { fillVeriff } from './veriff.mts';
 import { type Page, type Locator, type Frame } from 'playwright';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { posting } from '../src/lib/posting';
 import { atsLabel, detectATSFromPage } from '../src/lib/applicationAssistant';
 import type { Selection, Receipt } from '../src/lib/selectedSubmission';
+import type { BatchSubmissionAuthorization } from './batchExecution.mts';
+import { verifyStoredApplicationBatch } from '../src/lib/batchApproval';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
 import { fillContextualProfessionalAnswers, fillExplicitLeverAnswers } from './explicitAnswers.mts';
@@ -19,6 +21,8 @@ import { autofillReportProblem, type AutofillReport } from './autofillReport.mts
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
 import { attachToBrowser, JOBPILOT_HOME, launchPersistentRunnerContext, withTimeout } from './launcher.mts';
+import { runApprovedBatch, type BatchReconciliation } from './batchExecution.mts';
+
 
 const home = JOBPILOT_HOME;
 const uuid = /^[a-f0-9-]{36}$/;
@@ -271,8 +275,8 @@ async function applicationFormFrame(page: Page, ats: string): Promise<Frame | un
 }
 
 /**
- * Limits for the app-driven desk bridge. The final submission is always the owner's:
- * there is no environment variable or option that lets the runner click it.
+ * Limits for the app-driven desk bridge. Single-job Apply remains owner-submitted;
+ * the immutable-batch path requires a verified owner/digest authorization object.
  */
 export function bridgeSubmitLimits(): { preparation: number; confirmation: number } {
   return { preparation: 600_000, confirmation: 30_000 };
@@ -287,10 +291,26 @@ export async function submitSelected(
     preparation: 600_000,
     confirmation: 30_000
   },
-  getFile?: () => Promise<string | undefined>
+  getFile?: () => Promise<string | undefined>,
+  batchAuthorization?: BatchSubmissionAuthorization,
+  verifyBatchBeforeSubmit?: () => Promise<boolean>
 ): Promise<Receipt> {
-  // Supervised, always: the runner fills and checks everything, then stops at the final button
-  // and the OWNER clicks it. No option or environment variable can make it click for them.
+  // Single-job mode remains supervised. Only the verified immutable-batch path may
+  // authorize the final click, and it passes a cryptographic owner/digest binding.
+  if (batchAuthorization) {
+    const verifiedBatch = await verifyStoredApplicationBatch(batchAuthorization.batch, batchAuthorization.ownerId);
+    const approvedItem = verifiedBatch.ok ? verifiedBatch.eligibleItems.find(item => item.jobId === s.jobId) : undefined;
+    const manifestAnswers = approvedItem?.answers.map(answer => [answer.question, answer.answer]) ?? [];
+    const selectedAnswers = (s.formAnswers ?? []).map(answer => [answer.question, answer.answer]);
+    const approvedCvSha256 = approvedItem?.tailoredCvSha256 ?? approvedItem?.cvSha256;
+    if (!verifiedBatch.ok || verifiedBatch.digest !== batchAuthorization.manifestSha256 ||
+        batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem ||
+        approvedItem.employerUrl !== s.url || approvedItem.title !== s.title || approvedItem.employer !== s.company ||
+        !approvedCvSha256 || approvedCvSha256 !== s.fileSha256 ||
+        JSON.stringify(manifestAnswers) !== JSON.stringify(selectedAnswers)) {
+      return receiptFor(s, 'blocked', 'Independent Runner verification of the owner-approved batch, destination, CV or answers failed. Nothing sent.');
+    }
+  }
   const challengeWait = limits.challengeWait ?? 30_000;
   const source = posting(s.url);
   const blocked = (msg: string) => receiptFor(s, 'blocked', msg);
@@ -364,8 +384,10 @@ export async function submitSelected(
     const sameJob = () => posting(page.url())?.key === target.key;
     while (!page.isClosed() && Date.now() < deadline) {
       await page.waitForTimeout(500);
-      if (!(await stillSelected()) || !sameJob() || (await atInterview(page)))
-        return blocked('Posting changed or interview detected. Nothing sent.');
+      if (!(await stillSelected()) || !sameJob())
+        return blocked('The approved posting selection changed. Nothing sent.');
+      if (await atInterview(page))
+        return blocked('Voice/AI interview gate detected. Automation paused; review and complete any interview manually. Nothing sent.');
       const body = page.locator('body');
       const text = norm(await body.innerText());
       // A bot-check interstitial can replace the posting entirely, so it is checked before
@@ -704,7 +726,7 @@ export async function submitSelected(
       ].filter(Boolean).join(' ');
       return await handOver(
         page, button, s, directory, lock, submit, uncertain,
-        limits.humanWait ?? 1_800_000, notes || undefined
+        limits.humanWait ?? 1_800_000, notes || undefined, batchAuthorization, stillSelected, verifyBatchBeforeSubmit
       );
     }
     return blocked(
@@ -733,8 +755,8 @@ async function clickSink(page: Page): Promise<{ current: () => void }> {
 }
 
 /**
- * Supervised hand-over. The form is filled and every pre-send check has passed. The final button is
- * highlighted and the window brought to the front, but it is NEVER clicked here. The owner reviews and clicks.
+ * Final hand-over. Single-job mode highlights the final button for the owner. Immutable-batch mode
+ * clicks only after the owner/digest authorization and live selection have been independently reverified.
  * The attempt lock is written only once something suggests the owner did click, so a form that is simply
  * closed leaves no lock and can be prepared again.
  *
@@ -752,7 +774,10 @@ async function handOver(
   submit: Locator,
   uncertain: Receipt,
   humanWait: number,
-  note?: string
+  note?: string,
+  batchAuthorization?: BatchSubmissionAuthorization,
+  stillSelected: () => Promise<boolean> = async () => true,
+  verifyBatchBeforeSubmit: () => Promise<boolean> = async () => true
 ): Promise<Receipt> {
   // Another process may have reserved this posting while this one was preparing it.
   if (existsSync(lock))
@@ -815,38 +840,120 @@ async function handOver(
   if (submitFrame) await submitFrame.evaluate(watchSubmitClick, finalLabel.source).catch(() => {});
   else await page.evaluate(watchSubmitClick, finalLabel.source).catch(() => {});
   await page.addInitScript(watchSubmitClick, finalLabel.source).catch(() => {});
-  // The ready receipt is written only once the owner's click can be observed: it is the signal
-  // every caller (and the owner) waits for before acting.
-  saveReceipt(
-    directory,
-    receiptFor(
-      s,
-      'ready',
-      'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
-        (note ? ' ' + note : '')
-    )
-  );
-  const until = Date.now() + humanWait;
-  let goneSince = 0;
-  /** Record the attempt; only a fresh lock can carry a confirmed outcome. */
+  /** Reserve before an authorized batch click, so a crash can never trigger a blind retry. */
   const reserve = (): 'created' | 'exists' | 'failed' => {
     try {
-      writeFileSync(lock, s.id, { flag: 'wx', mode: 0o600 });
+      writeFileSync(lock, JSON.stringify({
+        selectionId: s.id, pid: process.pid, state: 'in-flight', createdAt: new Date().toISOString()
+      }), { flag: 'wx', mode: 0o600 });
       return 'created';
     } catch (error) {
       return (error as NodeJS.ErrnoException).code === 'EEXIST' ? 'exists' : 'failed';
     }
   };
+  let autoLockOwned = false;
+  let lockOwned = false;
+  const markLockFinished = (outcome: 'confirmed' | 'uncertain') => {
+    if (!lockOwned) return;
+    try {
+      const marker = JSON.parse(readFileSync(lock, 'utf8')) as { selectionId?: string; pid?: number; state?: string; createdAt?: string };
+      if (marker.selectionId !== s.id) return;
+      writeFileSync(lock + '.tmp', JSON.stringify({ ...marker, state: 'finished', outcome, updatedAt: new Date().toISOString() }), { mode: 0o600 });
+      renameSync(lock + '.tmp', lock);
+    } catch { /* Preserve the original lock if its durable state cannot be updated. */ }
+  };
+  if (batchAuthorization) {
+    const verifiedBatch = await verifyStoredApplicationBatch(batchAuthorization.batch, batchAuthorization.ownerId);
+    const approvedItem = verifiedBatch.ok ? verifiedBatch.eligibleItems.find(item => item.jobId === s.jobId) : undefined;
+    const manifestAnswers = approvedItem?.answers.map(answer => [answer.question, answer.answer]) ?? [];
+    const selectedAnswers = (s.formAnswers ?? []).map(answer => [answer.question, answer.answer]);
+    const approvedCvSha256 = approvedItem?.tailoredCvSha256 ?? approvedItem?.cvSha256;
+    if (!verifiedBatch.ok || verifiedBatch.digest !== batchAuthorization.manifestSha256 ||
+        batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem ||
+        approvedItem.employerUrl !== s.url || approvedItem.title !== s.title || approvedItem.employer !== s.company ||
+        !approvedCvSha256 || approvedCvSha256 !== s.fileSha256 ||
+        JSON.stringify(manifestAnswers) !== JSON.stringify(selectedAnswers) ||
+        !await stillSelected() || !batchAuthorization.ownerId || !sha256Pattern.test(batchAuthorization.manifestSha256)) {
+      return receiptFor(s, 'blocked', 'Batch authorization, destination, CV or answers changed. Nothing sent.');
+    }
+  }
+  saveReceipt(
+    directory,
+    receiptFor(
+      s,
+      'ready',
+      batchAuthorization
+        ? 'Verified owner-approved batch: final form checks passed; submission is being completed.'
+        : 'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
+          (note ? ' ' + note : '')
+    )
+  );
+  const until = Date.now() + humanWait;
+  let goneSince = 0;
+  if (batchAuthorization) {
+    const targetKey = posting(s.url)?.key;
+    const liveKey = posting(page.url())?.key;
+    const bodyText = norm(await page.locator('body').innerText().catch(() => ''));
+    if (!targetKey || liveKey !== targetKey || !await stillSelected() || !await verifyBatchBeforeSubmit()) {
+      const stopped = receiptFor(s, 'blocked', 'The approved posting or live owner workspace changed before final submission. Nothing sent; review the batch again.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    if (CHALLENGE_TEXT.test(bodyText)) {
+      const stopped = receiptFor(s, 'blocked', 'CAPTCHA or anti-bot security challenge detected. Complete it manually; JobPilot will not bypass it. Nothing sent.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    if (await atInterview(page)) {
+      const stopped = receiptFor(s, 'blocked', 'Voice/AI interview gate detected. Automation paused; review and complete any interview manually. Nothing sent.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    if (await confirmation(page, s.company)) {
+      const stopped = receiptFor(s, 'uncertain', 'The employer page already shows an application confirmation. Verify the employer record before retrying.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    if (!(await submit.isVisible().catch(() => false)) ||
+        !(await submit.isEnabled().catch(() => false)) || (await submit.count()) !== 1) {
+      const stopped = receiptFor(s, 'blocked', 'The final Submit control is missing, disabled or ambiguous. Nothing sent.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+    const reserved = reserve();
+    if (reserved !== 'created') {
+      const held = receiptFor(s, 'uncertain', 'A previous attempt or reservation exists for this posting. Reconcile before retrying.');
+      saveReceipt(directory, held);
+      return held;
+    }
+    autoLockOwned = true;
+    lockOwned = true;
+    ownerSubmitClick = true;
+    possibleSend = true;
+    try {
+      await button.click({ timeout: 5000 });
+    } catch {
+      const stopped = receiptFor(s, 'uncertain', 'The final submit action may have reached the employer, but confirmation was not observed. Reconcile before retrying.');
+      markLockFinished('uncertain');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
+  }
   const reserveUncertain = (message?: string): Receipt => {
-    reserve();
+    if (!autoLockOwned) lockOwned = reserve() === 'created';
     const receipt = message ? receiptFor(s, 'uncertain', message) : uncertain;
+    markLockFinished('uncertain');
     saveReceipt(directory, receipt);
     return receipt;
   };
   /** The employer confirmed it: confirmed only when this attempt owns a recorded lock. */
   const confirmedOutcome = (evidence: string): Receipt => {
-    const reserved = reserve();
-    if (reserved === 'created') return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+    const reserved = autoLockOwned ? 'created' : reserve();
+    if (reserved === 'created') {
+      lockOwned = true;
+      markLockFinished('confirmed');
+      return receiptFor(s, 'confirmed', 'Confirmed · ' + evidence);
+    }
     return receiptFor(
       s,
       'uncertain',
@@ -1018,6 +1125,141 @@ async function announce(desk: Page, mine: boolean) {
  * window when no browser is listening on the debugging port. The attached browser is never closed
  * here: the process simply ends, which leaves the owner's window exactly as it was.
  */
+
+let batchPollBusy = false;
+let batchPollTimer: NodeJS.Timeout | undefined;
+
+/** Poll the authenticated owner workspace; only immutable, digest-verified batches are visible. */
+async function runApprovedBatches(desk: Page, directory: string) {
+  if (batchPollBusy) return;
+  batchPollBusy = true;
+  try {
+    const batches = await desk.evaluate(async () => window.jobPilotBatchSnapshot?.() ?? []);
+    for (const batch of batches) {
+      const ownerId = batch.manifest.ownerId;
+      try {
+        const result = await runApprovedBatch(batch, {
+          ownerId,
+          execute: async (item, authorization) => {
+            const retry = authorization.batch.execution[item.jobId];
+            if (retry?.status === 'queued' && retry.retryAuthorizedBy === authorization.ownerId &&
+                retry.retryAuthorizedAt && Number.isFinite(Date.parse(retry.retryAuthorizedAt))) {
+              const key = posting(item.employerUrl)?.key;
+              const lock = key ? join(directory, createHash('sha256').update(key).digest('hex') + '.attempt') : '';
+              if (lock && existsSync(lock)) {
+                let marker: { selectionId?: string; pid?: number; state?: string };
+                try { marker = JSON.parse(readFileSync(lock, 'utf8')); }
+                catch { throw new Error('The previous attempt lock is legacy or unreadable. It was kept; close the Runner and inspect the lock before retrying.'); }
+                if (!retry.receiptId || marker.selectionId !== retry.receiptId) {
+                  throw new Error('The owner retry authorization does not match the previous attempt lock. No lock was removed.');
+                }
+                let releasable = marker.state === 'finished';
+                if (!releasable && Number.isInteger(marker.pid)) {
+                  try {
+                    process.kill(marker.pid as number, 0);
+                    throw new Error('The previous Runner process still owns this attempt lock. Retry is paused until it exits.');
+                  } catch (error) {
+                    if ((error as NodeJS.ErrnoException).code === 'ESRCH') releasable = true;
+                    else throw error;
+                  }
+                }
+                if (!releasable) throw new Error('The previous attempt lock is still active or cannot be verified. No retry was made.');
+                unlinkSync(lock);
+              }
+            }
+            let prepared: import('../src/lib/batchRunnerBridge').PreparedBatchSelection;
+            try {
+              prepared = await desk.evaluate(async ({ batchId, jobId }) => {
+                if (!window.jobPilotPrepareBatchItem) throw new Error('The authenticated batch preparation bridge is unavailable.');
+                return window.jobPilotPrepareBatchItem(batchId, jobId);
+              }, { batchId: batch.id, jobId: item.jobId });
+            } catch (error) {
+              const receipt: Receipt = {
+                id: createHash('sha256').update(authorization.batchId + '\\u0000' + item.jobId).digest('hex'),
+                jobId: item.jobId, draftId: '', url: item.employerUrl,
+                at: new Date().toISOString(), result: 'blocked',
+                message: error instanceof Error ? error.message : 'The approved item could not be prepared safely.'
+              };
+              saveReceipt(directory, receipt);
+              return receipt;
+            }
+            const page = await desk.context().newPage();
+            const receipt = await submitSelected(
+              page, prepared.selection, directory, async () => desk.evaluate(async ({ batchId, jobId, digest }) => {
+                return window.jobPilotBatchLive?.(batchId, jobId, digest) ?? false;
+              }, { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256 }),
+              { ...bridgeSubmitLimits(), humanWait: 30_000 },
+              async () => prepared.fileBase64,
+              authorization,
+              async () => desk.evaluate(({ batchId, jobId, digest, selectionId }) =>
+                window.jobPilotVerifyBatchItem?.(batchId, jobId, digest, selectionId) ?? false,
+                { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256, selectionId: prepared.selection.id })
+            );
+            saveReceipt(directory, receipt);
+            await desk.evaluate((value) => window.jobPilotRecordBatchReceipt?.(value), receipt);
+            return receipt;
+          },
+          reconcile: async (item, previous): Promise<BatchReconciliation> => {
+            if (previous.receiptId) {
+              try {
+                const receipt = JSON.parse(readFileSync(join(directory, previous.receiptId + '.json'), 'utf8')) as Receipt;
+                await desk.evaluate((value) => window.jobPilotRecordBatchReceipt?.(value), receipt);
+                if (receipt.result === 'confirmed') return { outcome: 'confirmed', authoritative: true, receipt, message: receipt.message };
+                if (receipt.result === 'blocked') return { outcome: 'blocked', authoritative: true, receipt, message: receipt.message };
+                if (receipt.result === 'ready') {
+                  const key = posting(item.employerUrl)?.key;
+                  const lock = key ? join(directory, createHash('sha256').update(key).digest('hex') + '.attempt') : '';
+                  if (!lock || !existsSync(lock)) {
+                    const recovered = await desk.evaluate(({ batchId, jobId, receiptId }) =>
+                      window.jobPilotRecoverBatchBeforeSubmit?.(batchId, jobId, receiptId) ?? false,
+                      { batchId: batch.id, jobId: item.jobId, receiptId: receipt.id });
+                    if (!recovered) return { outcome: 'unknown', authoritative: false, receipt, message: 'The ready receipt had no final-submit lock, but the pending draft could not be safely reset. Owner review required.' };
+                    return { outcome: 'not-found', authoritative: true, receipt, message: 'The ready receipt had no final-submit lock; the draft was safely reset before retry.' };
+                  }
+                }
+                return { outcome: 'unknown', authoritative: false, receipt, message: receipt.message };
+              } catch { /* Continue with the durable attempt lock check below. */ }
+            }
+            const key = posting(item.employerUrl)?.key;
+            const lock = key ? join(directory, createHash('sha256').update(key).digest('hex') + '.attempt') : '';
+            if (lock && existsSync(lock)) return { outcome: 'unknown', authoritative: false, message: 'A durable submission lock exists but no authoritative receipt is available.' };
+            return { outcome: 'unknown', authoritative: false, message: 'The local receipt and final-submit lock are unavailable. Verify the employer account manually before any retry.' };
+          },
+          persist: async (execution) => {
+            await desk.evaluate(({ batchId, execution }) => {
+              window.jobPilotPersistBatchExecution?.(batchId, execution, 'running');
+            }, { batchId: batch.id, execution });
+          }
+        });
+        await desk.evaluate(({ batchId, state }) => window.jobPilotPersistBatchState?.(batchId, state), { batchId: batch.id, state: result.state });
+        console.log(`[JobPilot batch] ${batch.id}: ${result.confirmed.length} confirmed, ${result.blocked.length} blocked, ${result.uncertain.length} uncertain.`);
+      } catch (error) {
+        console.error(`[JobPilot batch] ${batch.id} paused:`, error instanceof Error ? error.message : String(error));
+      }
+    }
+  } catch (error) {
+    // Sign-in/hydration may not be ready yet. The next poll retries the read, never a submission.
+    console.log('[JobPilot batch] Waiting for authenticated workspace:', error instanceof Error ? error.message : String(error));
+  } finally {
+    batchPollBusy = false;
+  }
+}
+
+function stopApprovedBatchPolling() {
+  if (batchPollTimer) clearInterval(batchPollTimer);
+  batchPollTimer = undefined;
+}
+
+function startApprovedBatchPolling(desk: Page, directory: string) {
+  stopApprovedBatchPolling();
+  // The Runner can be attached to a browser that the owner closes independently.
+  // Do not let the background poll timer keep the process alive after its desk page exits.
+  desk.once('close', stopApprovedBatchPolling);
+  desk.once('crash', stopApprovedBatchPolling);
+  void runApprovedBatches(desk, directory);
+  batchPollTimer = setInterval(() => void runApprovedBatches(desk, directory), 10_000);
+}
+
 export async function start() {
   const profile = resolve(process.env.JOBPILOT_PROFILE || join(homedir(), '.cache/jobpilot-playwright'));
   const attached = await attachToBrowser();
@@ -1026,13 +1268,14 @@ export async function start() {
     await connectDesk(desk, join(profile, 'jobpilot-receipts'));
     await desk.goto(home, { waitUntil: 'domcontentloaded', timeout: 20_000 });
     await announce(desk, false);
+    startApprovedBatchPolling(desk, join(profile, 'jobpilot-receipts'));
     await desk.bringToFront();
     console.log(
       `Attached to your browser window on port ${port}${
         reused ? '. Employer forms open as new tabs in this window.' : ' and opened the JobPilot tab in it.'
       }`
     );
-    console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
+    console.log('JobPilot runner ready. Owner-approved batches are checked automatically; single-job Apply remains supervised.');
     return;
   }
   const context = await launchPersistentRunnerContext(profile);
@@ -1040,9 +1283,10 @@ export async function start() {
   await connectDesk(desk, join(profile, 'jobpilot-receipts'));
   await desk.goto(home, { waitUntil: 'domcontentloaded', timeout: 20_000 });
   await announce(desk, true);
+  startApprovedBatchPolling(desk, join(profile, 'jobpilot-receipts'));
   for (const blank of context.pages()) if (blank !== desk && blank.url() === 'about:blank') await blank.close();
   await desk.bringToFront();
-  console.log('JobPilot runner ready. Choose a job in this window. No automatic queue.');
+  console.log('JobPilot runner ready. Owner-approved batches are checked automatically; single-job Apply remains supervised.');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   start().catch((error) => {
