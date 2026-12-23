@@ -27,6 +27,9 @@ assert.ok(scoreField({ id: 'linkedin_profile_url' }, 'linkedin') > 0, 'greenhous
 assert.equal(scoreField({ id: 'first_name' }, 'name'), 0, 'first name is not a full-name field');
 assert.ok(scoreField({ id: 'first_name' }, 'firstName') > 0, 'greenhouse first_name as firstName');
 assert.ok(scoreField({ id: 'last_name' }, 'lastName') > 0, 'greenhouse last_name as lastName');
+assert.ok(scoreField({ label: 'Preferred First Name' }, 'preferredFirstName') > 0, 'preferred first name has its own field mapping');
+assert.equal(scoreField({ label: 'Preferred First Name' }, 'firstName'), 0, 'preferred first name is not conflated with legal first name');
+assert.ok(scoreField({ label: 'Country of residence' }, 'country') > 0, 'country of residence select label');
 assert.ok(scoreField({ label: 'Surname' }, 'lastName') > 0, 'surname label');
 assert.ok(scoreField({ label: 'Current city' }, 'location') > 0, 'location label');
 // Ashby-style: plain "Name" label / _systemfield_name name must map to the name kind,

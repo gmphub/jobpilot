@@ -28,7 +28,7 @@ assert.ok(adapter.includes('Multiple resume upload controls found'), 'reports am
 assert.ok(adapter.includes('No clearly labelled resume upload control found'), 'reports missing resume control');
 
 // Supported controls must be handled conservatively.
-assert.ok(adapter.includes('No exact option match'), 'native selects require exact option matches');
+assert.ok(adapter.includes('No unique option match'), 'native selects require a unique exact option match');
 assert.ok(adapter.includes('No unique exact combobox option'), 'ARIA comboboxes require unique exact matches');
 assert.ok(adapter.includes('optionText'), 'radio/checkbox matching uses each option label separately');
 assert.ok(adapter.includes('never the whole fieldset text'), 'radio/checkbox matching cannot select every option from parent text');

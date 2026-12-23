@@ -14,6 +14,8 @@ try {
       </div>
       <label>First name<input name="firstName"></label>
       <label>Last name<input name="lastName"></label>
+      <label>Preferred First Name<input name="preferredFirstName"></label>
+      <label>Phone country code<select name="phoneCountryCode"><option value="+1" selected>United States +1</option><option value="+39">Italy +39</option></select></label>
       <label>Phone number<input type="tel" name="phone"></label>
       <label>Portfolio<input type="url" name="portfolio" required></label>
       <label>Have you previously worked with anyone from Laminar Projects or Shape Construction? (Please specify their name and role if applicable.)<textarea name="referral"></textarea></label>
@@ -60,6 +62,10 @@ try {
     page,
     {
       name: 'Test Person',
+      firstName: 'Test',
+      lastName: 'Person',
+      preferredFirstName: 'Test',
+      country: 'Italy',
       email: 'person@fixturelabs.org',
       phone: '+39 333 123 4567',
       location: 'Italy',
@@ -68,9 +74,7 @@ try {
     },
     [
       { question: 'Are you authorized to work?', answer: 'No' },
-      { question: 'Country of residence', answer: 'Italy' },
-      { question: 'Describe relevant experience', answer: 'I design and evaluate digital learning.' },
-      { question: 'Full name', answer: 'Test Person' }
+      { question: 'Describe relevant experience', answer: 'I design and evaluate digital learning.' }
     ],
     {
       fileName: 'owner-cv.pdf',
@@ -96,6 +100,8 @@ try {
   assert.equal(await page.locator('input[type=email]').inputValue(), 'person@fixturelabs.org');
   assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Test');
   assert.equal(await page.locator('input[name=lastName]').inputValue(), 'Person');
+  assert.equal(await page.locator('input[name=preferredFirstName]').inputValue(), 'Test');
+  assert.equal(await page.locator('select[name=phoneCountryCode]').inputValue(), '+39');
   assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 123 4567');
   assert.equal(await page.locator('input[name=auth][value=No]').isChecked(), true);
   assert.equal(await page.locator('input[name=auth][value=Yes]').isChecked(), false);

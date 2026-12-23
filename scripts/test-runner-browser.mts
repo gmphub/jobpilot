@@ -73,6 +73,32 @@ try {
   await page.evaluate(buildExtrasScript({ answers: {}, profileDefaults: defaults }));
   assert.equal(await page.locator('#country').inputValue(), 'it');
   assert.equal(await page.locator('#timezone').inputValue(), 'central', 'DST must not choose an adjacent timezone');
+  await page.setContent(`<form>
+    <label>First Name<input name="firstName"></label>
+    <label>Last Name<input name="lastName"></label>
+    <label>Preferred First Name<input name="preferredFirstName"></label>
+    <label>Email<input type="email" name="email"></label>
+    <label>Phone country code<select name="phone_country_code"><option value="+1" selected>United States +1</option><option value="+39">Italy +39</option></select></label>
+    <label>Phone<input type="tel" name="phone"></label>
+    <label>Country<select name="country"><option value="">Select</option><option value="Italy">Italy</option><option value="United States">United States</option></select></label>
+  </form>`);
+  await page.evaluate(buildFillScript({ ats: 'generic', fields: {
+    firstName: 'Gian', lastName: 'Mario', preferredFirstName: 'Gian',
+    email: 'gian@example.org', phone: '+39 333 000 0000', country: 'Italy'
+  }, showBanner: false }));
+  assert.equal(await page.locator('input[name=firstName]').inputValue(), 'Gian');
+  assert.equal(await page.locator('input[name=lastName]').inputValue(), 'Mario');
+  assert.equal(await page.locator('input[name=preferredFirstName]').inputValue(), 'Gian');
+  assert.equal(await page.locator('input[name=email]').inputValue(), 'gian@example.org');
+  assert.equal(await page.locator('input[name=phone]').inputValue(), '+39 333 000 0000');
+  assert.equal(await page.locator('select[name=phone_country_code]').inputValue(), '+39');
+  assert.equal(await page.locator('select[name=country]').inputValue(), 'Italy');
+
+  // Restore the timezone/citizenship fixture replaced by the identity-field setContent above.
+  await page.setContent(`<div><label>Country *</label><select id="country"><option value="">Select country</option><option value="it">Italy</option><option value="fr">France</option></select></div>
+  <div><label>Timezone *</label><select id="timezone"><option value="">Select timezone</option><option value="west">UTC+0:00 (UTC/GMT)</option><option value="central">UTC+1:00 (CET/CEST)</option><option value="east">UTC+2:00 (EET/EEST)</option></select></div>
+  <div><label>Country of citizenship</label><select id="citizenship"><option value="">Choose</option><option value="it">Italy</option></select></div>`);
+  await page.evaluate(buildExtrasScript({ answers: {}, profileDefaults: defaults }));
   await page.locator('#timezone').selectOption('');
   const winter = selectDefaultsFromProfile({ location: 'Rome, Italy', timezone: 'Europe/Rome' }, new Date('2026-01-01T12:00:00Z'));
   await page.evaluate(buildExtrasScript({ answers: {}, profileDefaults: winter }));

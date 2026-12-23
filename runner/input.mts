@@ -6,6 +6,8 @@ export interface RunnerFields {
   name: string;
   firstName: string;
   lastName: string;
+  preferredFirstName: string;
+  country: string;
   email: string;
   phone: string;
   location: string;
@@ -35,6 +37,8 @@ export function fieldsFromProfile(
     name,
     firstName: isSyntheticIdentityValue('name', firstName) ? '' : firstName,
     lastName: isSyntheticIdentityValue('name', lastName) ? '' : lastName,
+    preferredFirstName: isSyntheticIdentityValue('name', clean(overrides.preferredFirstName ?? overrides.firstName ?? (parts[0] ?? ''))) ? '' : clean(overrides.preferredFirstName ?? overrides.firstName ?? (parts[0] ?? '')),
+    country: clean(overrides.country ?? selectDefaultsFromProfile(profile).country),
     email: identityValueOrEmpty('email', overrides.email ?? profile.email),
     phone: identityValueOrEmpty('phone', overrides.phone ?? profile.phone),
     location: identityValueOrEmpty('location', overrides.location ?? profile.location),
