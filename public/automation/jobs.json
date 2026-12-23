@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-23T02:16:08.605Z",
-  "fetched": 172,
+  "generatedAt": "2026-12-23T06:53:02.591Z",
+  "fetched": 162,
   "eligible": 8,
   "count": 8,
   "sources": [
@@ -20,7 +20,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 8,
+      "count": 7,
       "visibleCount": 0
     },
     {
@@ -63,7 +63,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 125,
+      "count": 116,
       "visibleCount": 2
     }
   ],
