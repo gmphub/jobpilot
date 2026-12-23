@@ -236,6 +236,8 @@ console.log(`\nApplication assistant checks passed: ${worldwideDraft.evidence.le
 const fixturePath = (name: string) => path.join(process.cwd(), 'scripts', 'fixtures', name);
 const legacyFixture = JSON.parse(await readFile(fixturePath('persistence-legacy.json'), 'utf8')) as unknown;
 const migrated = migratePersistedState(legacyFixture);
+const legacyRoleProfile = migratePersistedState({ profile: { ...defaultProfile, targetTitles: ['Instructional Designer'] } }).profile!;
+for (const title of ['UX Designer', 'UI Designer', 'UX/UI Designer', 'Product Designer', 'Interaction Designer', 'User Experience Designer']) assert.ok(legacyRoleProfile.targetTitles.includes(title), `existing saved profiles gain ${title} without losing prior targets`);
 if (migrated.profile?.name !== 'Legacy profile') throw new Error('Legacy profile was not migrated');
 if (migrated.profile?.headline !== defaultProfile.headline) throw new Error('Legacy migration dropped a default profile field');
 if (migrated.profile?.excludeKeywords.filter((item) => item === 'Arabic').length !== 1) throw new Error('Legacy exclusions were not deduplicated');
