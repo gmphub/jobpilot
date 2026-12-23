@@ -306,7 +306,9 @@ try {
   await postingPage.close();
 
   // The existing supervised runner path is exercised independently of the feed's direct employer link.
-  await desk.goto(origin + '/jobpilot/apply/' + encodeURIComponent(jobId), { waitUntil: 'domcontentloaded' });
+
+  await row.getByRole('button', { name: 'Prepare application', exact: true }).click();
+  await desk.waitForURL((url) => url.pathname === '/jobpilot/apply/' + encodeURIComponent(jobId));
   const section = desk.locator('section[aria-label="Selected application"]');
   await section.waitFor();
   assert.equal(await section.getAttribute('data-runner-availability'), 'ready');

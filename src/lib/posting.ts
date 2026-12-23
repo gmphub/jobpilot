@@ -1,3 +1,14 @@
+/** Return a safe, directly navigable external listing URL. */
+export function safeExternalPostingUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password) return undefined;
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
 export function posting(url: string) {
   try {
     const u = new URL(url);

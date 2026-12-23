@@ -12,6 +12,7 @@ const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions } = await import('../src/lib/sources.ts');
+const { safeExternalPostingUrl } = await import('../src/lib/posting.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
@@ -71,6 +72,11 @@ assert.equal(titleMatchScore('Sales Enablement Manager', defaultProfile.targetTi
 assert.equal(resolveRelayBase('', true), DEFAULT_SOURCE_RELAY_URL, 'browser scans use the deployed relay by default');
 assert.equal(resolveRelayBase('  https://custom-relay.example/  ', true), 'https://custom-relay.example', 'an explicit relay override wins and is normalized');
 assert.equal(resolveRelayBase('', false), 'http://127.0.0.1:3000', 'server-side development keeps the local relay default');
+assert.equal(safeExternalPostingUrl('https://jobicy.com/jobs/123-role'), 'https://jobicy.com/jobs/123-role', 'external job listing URLs remain directly navigable');
+assert.equal(safeExternalPostingUrl('http://jobicy.com/jobs/123-role'), undefined, 'insecure external URLs are not rendered as posting links');
+assert.equal(safeExternalPostingUrl('javascript:alert(1)'), undefined, 'script URLs are never rendered as external posting links');
+assert.equal(safeExternalPostingUrl('https://user:pass@example.com/job'), undefined, 'credential-bearing URLs are rejected');
+assert.equal(safeExternalPostingUrl('not a URL'), undefined, 'malformed URLs are rejected');
 
 assert.deepEqual(
   new Set(STARTER_JOBS.map((job) => job.remoteScope)),
