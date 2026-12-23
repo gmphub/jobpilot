@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T21:26:38.594Z",
-  "fetched": 171,
+  "generatedAt": "2026-12-23T00:51:52.946Z",
+  "fetched": 172,
   "eligible": 8,
   "count": 8,
   "sources": [
@@ -32,7 +32,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 2,
+      "count": 3,
       "visibleCount": 0
     },
     {
