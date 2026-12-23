@@ -12,6 +12,7 @@
  */
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
 
 const clientId = process.env.GMAIL_CLIENT_ID;
 const clientSecret = process.env.GMAIL_CLIENT_SECRET;
@@ -124,6 +125,12 @@ server.listen(0, '127.0.0.1', () => {
     state
   });
   console.log('Open this URL, sign in with the mailbox that receives the LinkedIn alerts, and approve read-only access:\n');
-  console.log(`https://accounts.google.com/o/oauth2/v2/auth?${params}\n`);
-  console.log(`Waiting for the redirect on http://127.0.0.1:${port} ...`);
+  const authorizationUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+  console.log(authorizationUrl + '\n');
+  console.log(`Waiting for Google's redirect on http://127.0.0.1:${port} ...`);
+  // Open the Google authorization page automatically on macOS so the user
+  // never has to copy/open the localhost callback URL manually.
+  execFile('open', [authorizationUrl], (error) => {
+    if (error) console.log('Automatic browser launch unavailable; copy the Google authorization URL above into your browser.');
+  });
 });
