@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-24T15:39:56.585Z",
-  "fetched": 187,
-  "eligible": 4,
-  "count": 4,
+  "generatedAt": "2026-12-24T17:16:27.958Z",
+  "fetched": 741,
+  "eligible": 3,
+  "count": 3,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -56,10 +56,9 @@
     },
     {
       "name": "Aquent",
-      "status": "error",
-      "count": 0,
-      "visibleCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+      "status": "ok",
+      "count": 555,
+      "visibleCount": 0
     },
     {
       "name": "Teamed for Learning",
@@ -76,8 +75,8 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 121,
-      "visibleCount": 3
+      "count": 120,
+      "visibleCount": 2
     }
   ],
   "jobs": [
@@ -167,32 +166,6 @@
       "matchedKeywords": [
         "designer"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:teamsystem/TeamSystem:Senior-UX-UI-Specialist_JR0000001966",
-      "externalId": "teamsystem/TeamSystem:Senior-UX-UI-Specialist_JR0000001966",
-      "source": "UX Jobs",
-      "title": "Senior UX/UI Specialist",
-      "company": "Team System",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/teamsystem.com.png",
-      "location": "Italy, Milano · Italy",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-ux-ui-specialist-team-system-cl3vuy/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-23T16:05:30.059Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "salary": "€47k–€61k",
-      "tags": [
-        "Italy"
-      ],
-      "score": 44,
-      "verdict": "Low priority for your search",
-      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
