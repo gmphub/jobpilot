@@ -182,6 +182,8 @@ const defaultSettings: Settings = {
     TES: true,
     'Teamed for Learning': true,
     'LXD Guild': true,
+    'EdTech.com': true,
+    'EdTechJobs.io': true,
     Aquent: true,
     'UX Jobs': true,
     Arbeitnow: true,
