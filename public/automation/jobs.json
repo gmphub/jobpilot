@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T17:16:27.958Z",
-  "fetched": 741,
+  "generatedAt": "2026-12-24T20:13:13.002Z",
+  "fetched": 184,
   "eligible": 3,
   "count": 3,
   "sources": [
@@ -21,7 +21,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 13,
+      "count": 12,
       "visibleCount": 0
     },
     {
@@ -56,9 +56,10 @@
     },
     {
       "name": "Aquent",
-      "status": "ok",
-      "count": 555,
-      "visibleCount": 0
+      "status": "error",
+      "count": 0,
+      "visibleCount": 0,
+      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
     },
     {
       "name": "Teamed for Learning",
@@ -75,7 +76,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 120,
+      "count": 119,
       "visibleCount": 2
     }
   ],
