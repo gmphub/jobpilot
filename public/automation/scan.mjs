@@ -913,6 +913,7 @@ async function relaySource(path, source) {
 async function elearningIndustry() { return relaySource('elearning-industry', 'eLearning Industry'); }
 async function aquent() { return relaySource('aquent', 'Aquent'); }
 async function teamed() { return relaySource('teamed', 'Teamed for Learning'); }
+async function lxdGuild() { return relaySource('lxd-guild', 'LXD Guild'); }
 async function uxjobs() { return relaySource('uxjobs', 'UX Jobs'); }
 
 async function remoteok() {
@@ -1006,6 +1007,7 @@ async function main() {
     { name: 'eLearning Industry', run: elearningIndustry },
     { name: 'Aquent', run: aquent },
     { name: 'Teamed for Learning', run: teamed },
+    { name: 'LXD Guild', run: lxdGuild },
     { name: 'UX Jobs', run: uxjobs }
   ];
   const sourceResults = await Promise.all(tasks.map(async (task) => {
