@@ -1206,6 +1206,80 @@ async function fetchLxdGuild() {
   });
 }
 
+function specialistBoardLinks(html, host) {
+  const links = new Set();
+  for (const match of String(html || '').matchAll(/href=["']([^"'#]+)["']/gi)) {
+    try {
+      const url = new URL(htmlDecode(match[1]), 'https://' + host);
+      if (url.hostname.replace(/^www\./, '') !== host.replace(/^www\./, '')) continue;
+      if (host.includes('edtech.com') && /^\/jobs\/[a-z0-9-]+-\d+\/?$/i.test(url.pathname)) links.add(url.toString());
+      if (host === 'edtechjobs.io' && /^\/jobs\/[0-9a-f-]{36}-[a-z0-9-]+\/?$/i.test(url.pathname)) links.add(url.toString());
+    } catch { /* ignore */ }
+  }
+  return [...links];
+}
+function specialistApplyLink(html, jobUrl, host) {
+  const anchors = [...String(html || '').matchAll(/<a\b([^>]*?)href=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi)];
+  for (const m of anchors) {
+    const href = htmlDecode(m[2]);
+    const label = plainText(m[4] + ' ' + m[1] + ' ' + m[3]);
+    if (!/apply|application|careers|view job/i.test(label + ' ' + href)) continue;
+    try {
+      const url = new URL(href, jobUrl);
+      if (url.protocol === 'https:' && url.hostname !== host && !url.hostname.endsWith('.' + host)) return url.toString();
+    } catch { /* ignore malformed links */ }
+  }
+  return jobUrl;
+}
+function specialistJobFromHtml(html, url, source, host) {
+  const posting = jsonLd(html);
+  const title = plainText(posting.title || meta(html, 'og:title') || (String(html).match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '');
+  const description = plainText(posting.description || meta(html, 'description') || '');
+  if (!title || !description) return null;
+  const company = posting.hiringOrganization?.name || plainText((String(html).match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i) || [])[1] || '') || source + ' listing';
+  const location = teamedLocation(posting);
+  const [remoteScope, remoteEvidence] = teamedScope(location, description);
+  const validThrough = posting.validThrough ? new Date(posting.validThrough).getTime() : undefined;
+  if (validThrough && validThrough <= Date.now()) return null;
+  return {
+    id: source.replace(/\s+/g, '') + ':' + url,
+    externalId: url,
+    source,
+    sourceUrl: host === 'edtech.com' ? 'https://www.edtech.com/jobs/instructional-design-jobs' : 'https://edtechjobs.io/jobs/instructional-design',
+    title, company, location, description: description.slice(0, 7000),
+    url: specialistApplyLink(html, url, host),
+    postedAt: posting.datePosted,
+    active: true,
+    remoteScope,
+    remoteEvidence,
+    employmentType: Array.isArray(posting.employmentType) ? posting.employmentType.join(', ') : posting.employmentType,
+    tags: ['Instructional Design', 'Learning Experience Design', source]
+  };
+}
+async function fetchEdtechSpecialist(source) {
+  const config = source === 'EdTech.com'
+    ? { host: 'www.edtech.com', pages: ['https://www.edtech.com/jobs/instructional-design-jobs', 'https://www.edtech.com/jobs/learning-development-jobs'] }
+    : { host: 'edtechjobs.io', pages: ['https://edtechjobs.io/jobs/instructional-design', 'https://edtechjobs.io/jobs/learning-design', 'https://edtechjobs.io/jobs/elearning-development'] };
+  return cached('specialist-board:' + source + ':v1', async () => {
+    const pages = await Promise.all(config.pages.map(url => fetchText(url, 'text/html, application/xhtml+xml', 15000, 1)));
+    const urls = [...new Set(pages.flatMap(html => specialistBoardLinks(html, config.host)))].slice(0, 80);
+    const jobs = [];
+    for (let offset = 0; offset < urls.length; offset += 6) {
+      const batch = await Promise.all(urls.slice(offset, offset + 6).map(async url => {
+        try {
+          const html = await fetchText(url, 'text/html, application/xhtml+xml', 12000, 1);
+          return specialistJobFromHtml(html, url, source, config.host);
+        } catch { return null; }
+      }));
+      jobs.push(...batch.filter(Boolean));
+    }
+    if (!jobs.length) throw new Error(source + ' returned no parseable specialist job details.');
+    return { source, fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+  });
+}
+async function fetchEdtechCom() { return fetchEdtechSpecialist('EdTech.com'); }
+async function fetchEdtechJobsIo() { return fetchEdtechSpecialist('EdTechJobs.io'); }
+
 async function fetchFoundever() {
   return cached('foundever:rss-v1', async () => {
     const response = await fetch('https://jobs.foundever.com/services/rss/category/?catid=9234100', {
@@ -1279,6 +1353,8 @@ const ROUTES = {
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,
+  '/api/relay/edtech-com': fetchEdtechCom,
+  '/api/relay/edtechjobs-io': fetchEdtechJobsIo,
   '/api/relay/lxd-guild': fetchLxdGuild,
   '/api/relay/aquent': (terms) => fetchAquent(terms),
   '/api/relay/uxjobs': () => fetchUxJobs(),
