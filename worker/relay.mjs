@@ -1157,6 +1157,55 @@ async function fetchUxJobs() {
 // Foundever's job board sends no CORS headers, so the browser can never read it
 // directly. This route fetches the RSS server-side and hands the XML back verbatim,
 // keeping the item parsing in one place (src/lib/sources.ts).
+// LXD Guild is an L&D-focused marketplace. Its public remote-L&D page
+// links to individual job pages with structured JobPosting metadata.
+function lxdGuildJobLinks(html) {
+  const links = new Set();
+  for (const match of String(html || '').matchAll(/href=["']([^"'#]+)["']/gi)) {
+    try {
+      const url = new URL(htmlDecode(match[1]), 'https://lxdmarketplace.lxdguild.com');
+      if (url.hostname === 'lxdmarketplace.lxdguild.com' && /^\/jobs\/[a-z0-9-]+-[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(url.pathname)) links.add(url.toString());
+    } catch { /* ignore malformed links */ }
+  }
+  return [...links];
+}
+async function fetchLxdGuild() {
+  return cached('lxd-guild:remote-ld-v1', async () => {
+    const page = await fetchText('https://lxdmarketplace.lxdguild.com/jobs/remote-ld', 'text/html, application/xhtml+xml', 15000, 1);
+    const urls = lxdGuildJobLinks(page).slice(0, 40);
+    const jobs = [];
+    for (let offset = 0; offset < urls.length; offset += 5) {
+      const batch = await Promise.all(urls.slice(offset, offset + 5).map(async url => {
+        try {
+          const html = await fetchText(url, 'text/html, application/xhtml+xml', 12000, 1);
+          const posting = jsonLd(html);
+          const title = plainText(posting.title || meta(html, 'og:title') || '');
+          const description = plainText(posting.description || meta(html, 'description') || '');
+          if (!title || !description) return null;
+          const company = posting.hiringOrganization?.name || 'LXD Guild listing';
+          const location = teamedLocation(posting) || 'Remote — eligibility not stated';
+          const [remoteScope, remoteEvidence] = teamedScope(location, description);
+          const validThrough = posting.validThrough ? new Date(posting.validThrough).getTime() : undefined;
+          if (validThrough && validThrough <= Date.now()) return null;
+          return {
+            id: 'LXDGuild:' + url.split('/').pop(),
+            externalId: url,
+            source: 'LXD Guild',
+            sourceUrl: 'https://lxdmarketplace.lxdguild.com/jobs/remote-ld',
+            title, company, location, description: description.slice(0, 7000),
+            url, postedAt: posting.datePosted, active: true, remoteScope, remoteEvidence,
+            employmentType: Array.isArray(posting.employmentType) ? posting.employmentType.join(', ') : posting.employmentType,
+            tags: ['Instructional Design', 'Learning Experience Design', 'eLearning']
+          };
+        } catch { return null; }
+      }));
+      jobs.push(...batch.filter(Boolean));
+    }
+    if (!jobs.length) throw new Error('LXD Guild returned no parseable public JobPosting records.');
+    return { source: 'LXD Guild', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+  });
+}
+
 async function fetchFoundever() {
   return cached('foundever:rss-v1', async () => {
     const response = await fetch('https://jobs.foundever.com/services/rss/category/?catid=9234100', {
@@ -1230,6 +1279,7 @@ const ROUTES = {
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,
+  '/api/relay/lxd-guild': fetchLxdGuild,
   '/api/relay/aquent': (terms) => fetchAquent(terms),
   '/api/relay/uxjobs': () => fetchUxJobs(),
   '/api/relay/remote-leaf': () => cached('remote-leaf', fetchRemoteLeaf),

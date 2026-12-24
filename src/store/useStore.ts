@@ -181,6 +181,7 @@ const defaultSettings: Settings = {
     HigherEdJobs: true,
     TES: true,
     'Teamed for Learning': true,
+    'LXD Guild': true,
     Aquent: true,
     'UX Jobs': true,
     Arbeitnow: true,
