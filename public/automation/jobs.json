@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T10:13:29.077Z",
-  "fetched": 178,
+  "generatedAt": "2026-12-24T14:27:47.340Z",
+  "fetched": 737,
   "eligible": 4,
   "count": 4,
   "sources": [
@@ -21,7 +21,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 11,
+      "count": 14,
       "visibleCount": 0
     },
     {
@@ -56,10 +56,9 @@
     },
     {
       "name": "Aquent",
-      "status": "error",
-      "count": 0,
-      "visibleCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+      "status": "ok",
+      "count": 556,
+      "visibleCount": 0
     },
     {
       "name": "Teamed for Learning",
@@ -171,7 +170,7 @@
       "source": "UX Jobs",
       "title": "Senior UX/UI Specialist",
       "company": "Team System",
-      "companyLogo": "https://www.google.com/s2/favicons?domain=teamsystem.com&sz=128",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/teamsystem.com.png",
       "location": "Italy, Milano · Italy",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-ux-ui-specialist-team-system-cl3vuy/",
