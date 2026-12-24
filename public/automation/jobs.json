@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T14:27:47.340Z",
-  "fetched": 737,
+  "generatedAt": "2026-12-24T15:39:56.585Z",
+  "fetched": 187,
   "eligible": 4,
   "count": 4,
   "sources": [
@@ -21,7 +21,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 14,
+      "count": 13,
       "visibleCount": 0
     },
     {
@@ -56,14 +56,21 @@
     },
     {
       "name": "Aquent",
-      "status": "ok",
-      "count": 556,
-      "visibleCount": 0
+      "status": "error",
+      "count": 0,
+      "visibleCount": 0,
+      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
     },
     {
       "name": "Teamed for Learning",
       "status": "ok",
       "count": 15,
+      "visibleCount": 0
+    },
+    {
+      "name": "LXD Guild",
+      "status": "ok",
+      "count": 7,
       "visibleCount": 0
     },
     {
