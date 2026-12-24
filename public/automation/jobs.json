@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-23T16:50:04.706Z",
-  "fetched": 180,
-  "eligible": 3,
-  "count": 3,
+  "generatedAt": "2026-12-24T10:13:29.077Z",
+  "fetched": 178,
+  "eligible": 4,
+  "count": 4,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -21,7 +21,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 12,
+      "count": 11,
       "visibleCount": 0
     },
     {
@@ -51,8 +51,8 @@
     {
       "name": "eLearning Industry",
       "status": "ok",
-      "count": 6,
-      "visibleCount": 0
+      "count": 5,
+      "visibleCount": 1
     },
     {
       "name": "Aquent",
@@ -75,6 +75,41 @@
     }
   ],
   "jobs": [
+    {
+      "id": "eLearningIndustry:2617224",
+      "externalId": "2617224",
+      "source": "eLearning Industry",
+      "sourceUrl": "https://jobs.elearningindustry.com/",
+      "title": "Learning & Development Manager (CSM + SDR Enablement)",
+      "company": "LevelUp Leads",
+      "location": "Latin America, Europe, Canada, United States, Mexico",
+      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. The client base has grown from about 40 to more than 160 live clients, and the delivery team needs someone who can turn good people into outbound experts. This role owns training for the Customer Success (CSM) team and new SDR hires. You'll build the courses yourself, run them, coach people through hard situations, and show the whole team how to get real output from AI in their daily work. What you'll do Build structured courses that follow the LevelUp client lifecycle, from onboarding and launch through weekly updates and renewal. You'll build them directly in Notion, Google Slides and screen recordings. Run the 3-week training program for new CSMs, including homework, scoring and a mock client launch, and sign off when each new hire is ready for clients. Build and run training for new SDRs, working with the SDR managers. Run ongoing training for current CSMs on B2B best practices: running client calls, strategic recommendations, list building, copywriting, show rates, hard conversations and renewals. Be the go-to coach when a CSM is stuck on a difficult client. Run AI clinics built on the team's real workflows, and build shared prompts and Claude skills the whole team can use. Help shape company culture: announcements, recognition and welcoming new hires. What you bring 3+ years building and running training or enablement for B2B sales, SDR or customer success teams Hands-on course building: you create the material, not just present it Deep, daily AI use, including building prompts, GPTs, Claude skills or workflows, and the ability to teach it A solid grasp of outbound B2B: cold calling, sequences, ICP and TAM, list building, show rates Direct, specific coaching style and comfort with hard conversations Availability during core US Central/Eastern hours Bonus points Experience at a lead-gen or outbound agency Time spent as a CSM, account manager, or SDR Instructional design background Experience building call-scoring or QA rubrics Compensation & Benefits Competitive salary based on experience and location Unlimited paid time off (PTO) and paid holidays Health insurance and 401(k) retirement plan (Available in the U.S.) LevelUp Leads asks respectfully to only apply through the application form and not email/apply to them directly. Recruiters and agencies, please do not contact LevelUp Leads directly.",
+      "url": "https://dynamitejobs.com/apply/ztlfcsrnfavitcsjqtq7",
+      "postedAt": "2026-12-22T12:15:12.205Z",
+      "active": true,
+      "remoteScope": "region",
+      "remoteEvidence": "eLearning Industry explicitly lists Europe/EMEA: Latin America, Europe, Canada, United States, Mexico.",
+      "employmentType": "Full time",
+      "tags": [
+        "eLearning Industry",
+        "Learning Designer"
+      ],
+      "score": 76,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Assessment design",
+        "AI-assisted learning",
+        "Facilitation",
+        "Onboarding",
+        "training",
+        "learning",
+        "customer"
+      ],
+      "missingKeywords": [
+        "Video production"
+      ]
+    },
     {
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
