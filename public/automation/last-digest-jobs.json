@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-24T10:13:29.077Z",
-  "fetched": 178,
-  "eligible": 4,
-  "count": 4,
+  "generatedAt": "2026-12-25T00:22:43.842Z",
+  "fetched": 731,
+  "eligible": 3,
+  "count": 3,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -21,7 +21,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 11,
+      "count": 12,
       "visibleCount": 0
     },
     {
@@ -33,7 +33,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 3,
+      "count": 2,
       "visibleCount": 0
     },
     {
@@ -56,10 +56,9 @@
     },
     {
       "name": "Aquent",
-      "status": "error",
-      "count": 0,
-      "visibleCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+      "status": "ok",
+      "count": 551,
+      "visibleCount": 0
     },
     {
       "name": "Teamed for Learning",
@@ -68,10 +67,16 @@
       "visibleCount": 0
     },
     {
+      "name": "LXD Guild",
+      "status": "ok",
+      "count": 4,
+      "visibleCount": 0
+    },
+    {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 121,
-      "visibleCount": 3
+      "count": 119,
+      "visibleCount": 2
     }
   ],
   "jobs": [
@@ -161,32 +166,6 @@
       "matchedKeywords": [
         "designer"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:teamsystem/TeamSystem:Senior-UX-UI-Specialist_JR0000001966",
-      "externalId": "teamsystem/TeamSystem:Senior-UX-UI-Specialist_JR0000001966",
-      "source": "UX Jobs",
-      "title": "Senior UX/UI Specialist",
-      "company": "Team System",
-      "companyLogo": "https://www.google.com/s2/favicons?domain=teamsystem.com&sz=128",
-      "location": "Italy, Milano · Italy",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-ux-ui-specialist-team-system-cl3vuy/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-23T16:05:30.059Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "salary": "€47k–€61k",
-      "tags": [
-        "Italy"
-      ],
-      "score": 44,
-      "verdict": "Low priority for your search",
-      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
