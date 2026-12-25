@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
@@ -30,6 +30,8 @@ const SENIORITY_OPTIONS: { value: SeniorityCategory; label: string }[] = [
 
 export function Feed() {
   const [params] = useSearchParams();
+  const location = useLocation();
+  const channel = location.pathname === '/freelance' ? 'freelance' : 'employment';
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
@@ -102,7 +104,8 @@ export function Feed() {
       includeClosed: showClosed,
       includeCountryLimited: showLimited,
       includeUnknownRemote: settings.includeUnknownRemote,
-      minScore
+      minScore,
+      channel
     }).filter((job) => {
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
@@ -115,7 +118,7 @@ export function Feed() {
         ? (b.score?.total ?? 0) - (a.score?.total ?? 0)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
-  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote]);
+  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote, channel]);
 
   const toggleSelect = (id: string) => {
     setSelected((current) => {
@@ -145,12 +148,12 @@ export function Feed() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">02 · Aggregated feed</div>
+          <div className="eyebrow">{channel === 'freelance' ? '03 · Independent work' : '02 · Employment feed'}</div>
           <h1 className="page-title">
-            Every role, <em>one reading pane.</em>
+            {channel === 'freelance' ? <>Freelance projects, <em>one reading pane.</em></> : <>Every role, <em>one reading pane.</em></>}
           </h1>
           <p className="page-lede">
-            Sorted by fit, not by who paid for placement. Filter to roles you can actually take from Italy, then read
+            {channel === 'freelance' ? 'Project-based and contract opportunities are kept separate from permanent employment. Check the client, scope and payment basis before proposing.' : 'Sorted by fit, not by who paid for placement. Filter to roles you can actually take from Italy, then read'}
             the full posting without losing your place.
           </p>
         </div>
@@ -169,10 +172,10 @@ export function Feed() {
           <Search size={15} className="muted" />
           <input
             className="input"
-            placeholder="Search title, company or description"
+            placeholder={channel === 'freelance' ? 'Search project, client or description' : 'Search title, company or description'}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Search jobs"
+            aria-label={channel === 'freelance' ? 'Search freelance projects' : 'Search jobs'}
           />
         </div>
         <div className="row wrap">
