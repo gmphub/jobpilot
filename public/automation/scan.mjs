@@ -1149,7 +1149,10 @@ async function main() {
 
   console.log('Scanned ' + jobs.length + ' roles; ' + scored.length + ' confirmed Italy-eligible roles; ' + scoredUnknown.length + ' remote roles with unknown country eligibility; score floor ' + MIN_SCORE + '.');
   if (errors.length) console.error('Errors:\n' + errors.join('\n'));
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const unknownSummary = `\\n\\n### Remote roles with unknown applicant-country eligibility\\n${scoredUnknown.length} scored listings retained separately; these are not confirmed Italy-eligible and the app's include-unknown preference controls visibility.\\n`;
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors) + unknownSummary);
+  }
 }
 
 // Run the scan only when this file is the entry point, so tests can import
