@@ -397,6 +397,17 @@ assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback')
   'Feed uses the same canonical available-role selector');
 assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'navigation badge uses the canonical available-role selector');
+assert.ok(feedSource.includes("location.pathname === '/freelance' ? 'freelance' : 'employment'"),
+  'the dedicated freelance route selects the freelance opportunity channel');
+assert.ok(feedSource.includes('opportunityChannel: channel as OpportunityChannel'),
+  'manual imports inherit the currently selected channel');
+assert.ok(dashboardSource.includes("channel: 'freelance'") && dashboardSource.includes('Freelance & contracts'),
+  'Dashboard reports freelance opportunities in a separate metric');
+assert.ok(layoutSource.includes("channel: 'freelance'") && layoutSource.includes("item.path === '/freelance'"),
+  'navigation exposes an independent freelance count');
+assert.ok(pipelineSource.includes("job.opportunityChannel === 'freelance'") && pipelineSource.includes('Freelance'),
+  'pipeline labels freelance projects separately from employment applications');
+
 assert.ok(dashboardSource.includes('useWorkspaceHydration(false)') && dashboardSource.includes('workspaceReady ? open.length :'),
   'Dashboard waits for the signed-in workspace before displaying relevant-role counts');
 assert.ok(feedSource.includes('useWorkspaceHydration(false)') && feedSource.includes('Restoring your synced workspace'),
