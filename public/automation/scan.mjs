@@ -140,6 +140,7 @@ const REMOTE_STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal)
 const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
 const WORLDWIDE_HINT = /worldwide remote|remote[\\s,·–-]{0,20}worldwide|worldwide[\\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
 const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
+const EUROPE_APPLICANT_HINT = /(?:applicants?|candidates?)\b[^.!?\n]{0,100}\b(?:europe|emea|european union)\b|\b(?:europe|emea|european union)\b[^.!?\n]{0,100}\b(?:applicants?|candidates?)\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
@@ -430,13 +431,14 @@ export function isItalyEligibleRemote(job) {
 
   // Mirror the app's stricter Italy gate: generic remote does not establish
   // cross-border hiring eligibility. Unknown-scope jobs need explicit Europe/EMEA.
-  const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\n'));
-  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(text) ||
-    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence));
+  const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\\n'));
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
+    (EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || scope === 'region')) ||
+    (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
 
-  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
+  if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
   if (scope === 'region' || (scope === 'unknown' && explicitEuropeRemote)) {
-    return explicitEuropeRemote || EUROPE_HINT.test(text);
+    return explicitEuropeRemote;
   }
   if (scope === 'unknown') return false;
   return REMOTE_HINT.test(text);
@@ -1012,7 +1014,11 @@ export function isUnknownRemoteCandidate(job) {
   const evidence = job?.remoteEvidence === 'No explicit remote statement found.' ? '' : (job?.remoteEvidence ?? '');
   const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\\n'));
   if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
-  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job?.location ?? '')) return false;
+  const geographicEvidence = normalize([job?.title, job?.location, evidence].filter(Boolean).join('\\n'));
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
+    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence)) ||
+    (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
+  if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job?.location ?? '')) return false;
   return REMOTE_HINT.test(text);
 }
 
