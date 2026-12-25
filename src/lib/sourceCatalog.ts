@@ -248,6 +248,104 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     description: 'LLM/model catalogue, not a jobs source; kept visible so the supplied link is accounted for.'
   },
   {
+    name: 'Generation',
+    rootUrl: 'https://www.generation.org/',
+    jobsUrl: 'https://generation.bamboohr.com/careers',
+    access: 'public-link',
+    description: 'Employer watchlist — global workforce training and curriculum design. A Europe-eligible Global Curriculum Designer vacancy was identified in the supplied research; verify that it remains open and confirm the eligible payroll countries on the employer posting before applying. BambooHR public careers page; no authorized automated feed confirmed.'
+  },
+  {
+    name: 'SGS',
+    rootUrl: 'https://www.sgs.com/',
+    jobsUrl: 'https://jobs.smartrecruiters.com/SGS/',
+    access: 'public-link',
+    description: 'Employer watchlist — global digital learning, instructional design, accessibility and learning content. Research identified an international remote Global Digital Learning Experience Designer vacancy; confirm Italy employment eligibility directly. SmartRecruiters public employer listings; no automated collection enabled.'
+  },
+  {
+    name: 'Alcon',
+    rootUrl: 'https://www.alcon.com/',
+    jobsUrl: 'https://alcon.wd5.myworkdayjobs.com/careers_alcon',
+    access: 'public-link',
+    description: 'Employer watchlist — international commercial learning design and capability development. Senior Manager Learning Design was listed as Remote–Europe/England; Italy payroll eligibility is unconfirmed. Workday public careers search; manual monitoring only.'
+  },
+  {
+    name: 'Viseven',
+    rootUrl: 'https://www.viseven.com/',
+    jobsUrl: 'https://jobs.lever.co/viseven',
+    access: 'public-link',
+    description: 'Employer watchlist — Learning Experience Designer, instructional design, eLearning, video and customer education. Known Madrid and Warsaw postings are country-specific and do not establish Italy eligibility. Lever public job board; investigate individual location restrictions before applying.'
+  },
+  {
+    name: 'Moodle',
+    rootUrl: 'https://moodle.com/',
+    jobsUrl: 'https://moodle.com/jobs/',
+    access: 'public-link',
+    description: 'Employer watchlist — LMS and education technology; monitor learning design, product education and instructional content roles. Public careers page; no direct vacancy feed confirmed.'
+  },
+  {
+    name: 'Docebo',
+    rootUrl: 'https://www.docebo.com/',
+    jobsUrl: 'https://www.docebo.com/company/careers/',
+    access: 'public-link',
+    description: 'Employer watchlist — corporate learning platform; monitor customer education, learning content, instructional design and enablement design. Public careers page; check country eligibility per role.'
+  },
+  {
+    name: 'LearnUpon',
+    rootUrl: 'https://www.learnupon.com/',
+    jobsUrl: 'https://www.learnupon.com/careers/',
+    access: 'public-link',
+    description: 'Employer watchlist — learning management platform; monitor learning design, customer education and digital learning roles. Public careers page; no direct vacancy feed confirmed.'
+  },
+  {
+    name: 'Multiverse',
+    rootUrl: 'https://www.multiverse.io/',
+    jobsUrl: 'https://www.multiverse.io/en-US/careers',
+    access: 'public-link',
+    description: 'Employer watchlist — workforce education and apprenticeship programmes; monitor curriculum, learning design and digital education roles. Public careers page; country eligibility varies.'
+  },
+  {
+    name: 'Sana',
+    rootUrl: 'https://sanalabs.com/',
+    jobsUrl: 'https://sanalabs.com/careers',
+    access: 'public-link',
+    description: 'Employer watchlist — AI-powered learning and knowledge platform; monitor learning experience, content design and customer education. Public careers page; verify Italy eligibility per vacancy.'
+  },
+  {
+    name: 'EF Education First',
+    rootUrl: 'https://www.ef.com/',
+    jobsUrl: 'https://careers.ef.com/',
+    access: 'public-link',
+    description: 'Employer watchlist — international education and digital learning; monitor curriculum, instructional design and learning content roles. Public careers page; country eligibility varies.'
+  },
+  {
+    name: 'Pearson',
+    rootUrl: 'https://www.pearson.com/',
+    jobsUrl: 'https://pearson.jobs/',
+    access: 'public-link',
+    description: 'Employer watchlist — digital education, curriculum, assessment and learning products. Monitor instructional design and learning experience roles; verify remote country eligibility.'
+  },
+  {
+    name: 'Coursera',
+    rootUrl: 'https://www.coursera.org/',
+    jobsUrl: 'https://careers.coursera.com/',
+    access: 'public-link',
+    description: 'Employer watchlist — online education and learning products; monitor course design, learning experience and content development. Public careers page; verify Italy eligibility.'
+  },
+  {
+    name: 'Kahoot!',
+    rootUrl: 'https://kahoot.com/',
+    jobsUrl: 'https://kahoot.com/careers/',
+    access: 'public-link',
+    description: 'Employer watchlist — educational technology and learning experiences; monitor learning content, curriculum and instructional design roles. Public careers page; verify remote location restrictions.'
+  },
+  {
+    name: 'GitLab',
+    rootUrl: 'https://about.gitlab.com/',
+    jobsUrl: 'https://about.gitlab.com/jobs/',
+    access: 'public-link',
+    description: 'Employer watchlist — distributed employer with enablement and customer education functions. Search narrowly for learning experience, instructional design and learning content roles; exclude sales enablement and support. Check the published eligible-country list for every role.'
+  },
+  {
     name: 'SAP SuccessFactors',
     rootUrl: 'https://career4.successfactors.com/',
     jobsUrl: 'https://career4.successfactors.com/',
