@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T03:03:22.317Z",
-  "fetched": 183,
+  "generatedAt": "2026-12-25T06:45:06.671Z",
+  "fetched": 186,
   "eligible": 3,
   "count": 3,
   "sources": [
@@ -33,7 +33,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 2,
+      "count": 1,
       "visibleCount": 0
     },
     {
@@ -76,7 +76,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 121,
+      "count": 125,
       "visibleCount": 2
     }
   ],
