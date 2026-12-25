@@ -916,7 +916,6 @@ async function aquent() { return relaySource('aquent', 'Aquent'); }
 async function teamed() { return relaySource('teamed', 'Teamed for Learning'); }
 async function lxdGuild() { return relaySource('lxd-guild', 'LXD Guild'); }
 async function workingNomads() { return relaySource('working-nomads', 'Working Nomads'); }
-async function remoteRocketship() { return relaySource('remote-rocketship', 'Remote Rocketship'); }
 async function uxjobs() { return relaySource('uxjobs', 'UX Jobs'); }
 
 async function remoteok() {
@@ -1067,7 +1066,6 @@ async function main() {
     { name: 'Teamed for Learning', run: teamed },
     { name: 'LXD Guild', run: lxdGuild },
     { name: 'Working Nomads', run: workingNomads },
-    { name: 'Remote Rocketship', run: remoteRocketship },
     { name: 'UX Jobs', run: uxjobs }
   ];
   const sourceResults = await Promise.all(tasks.map(async (task) => {
