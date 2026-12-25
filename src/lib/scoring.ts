@@ -222,9 +222,10 @@ export function italyRemoteEligibility(
       : { eligible: false, reason: 'region-limited: Europe not confirmed' };
   }
   if (job.remoteScope === 'unknown') {
-    // Unknown remains unknown; availableJobs applies the owner's includeUnknownRemote preference.
+    // Unknown geography is not confirmed Italy eligibility. The feed selector may
+    // expose it only when the owner explicitly keeps include-unknown enabled.
     return REMOTE_HINT.test(text)
-      ? { eligible: true, reason: 'unknown: remote geography not stated' }
+      ? { eligible: false, reason: 'unknown: remote geography not stated' }
       : { eligible: false, reason: 'no remote evidence' };
   }
   return REMOTE_HINT.test(text)
@@ -379,9 +380,11 @@ export function availableJobs(
     if ((job.score?.total ?? 0) < (options.minScore ?? 0)) return false;
     if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
     if (!feedDestination(job)) return false;
-    if (!isItalyEligibleRemote(job)) {
-      const countryLimited = italyRemoteEligibility(job).reason.startsWith('country-limited');
-      if (!options.includeCountryLimited || !countryLimited) return false;
+    const eligibility = italyRemoteEligibility(job);
+    if (!eligibility.eligible) {
+      const unknownRemoteAllowed = eligibility.reason === 'unknown: remote geography not stated' && options.includeUnknownRemote !== false;
+      const countryLimited = eligibility.reason.startsWith('country-limited');
+      if (!unknownRemoteAllowed && !(options.includeCountryLimited && countryLimited)) return false;
     }
     return !isExcludedByProfile(job, profile) &&
       !isExcludedByFeedback(job, feedback) &&
