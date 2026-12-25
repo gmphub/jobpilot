@@ -1,12 +1,11 @@
 {
-  "generatedAt": "2026-12-25T22:17:59.626Z",
+  "generatedAt": "2026-12-25T22:49:27.586Z",
   "minScore": 40,
-  "sourceErrorCount": 2,
+  "sourceErrorCount": 1,
   "sourceErrors": [
-    "Remote Rocketship: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer",
-    "Aquent: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+    "Remote Rocketship: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
   ],
-  "fetched": 184,
+  "fetched": 730,
   "eligible": 5,
   "unknownRemoteCandidates": 25,
   "unknownRemoteCount": 25,
@@ -38,7 +37,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 10,
+      "count": 11,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -79,11 +78,10 @@
     },
     {
       "name": "Aquent",
-      "status": "error",
-      "count": 0,
+      "status": "ok",
+      "count": 545,
       "visibleCount": 0,
-      "unknownRemoteCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+      "unknownRemoteCount": 0
     },
     {
       "name": "Teamed for Learning",
