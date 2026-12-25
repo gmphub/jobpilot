@@ -311,6 +311,33 @@ const availableFixtureJobs = Array.from({ length: 51 }, (_, index) => fixtureJob
 }));
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).length, 4,
   'only four roles meet the owner profile and 40% relevance threshold');
+const freelanceFixture = fixtureJob({
+  id: 'fixture:freelance-channel',
+  title: 'Instructional Designer',
+  opportunityChannel: 'freelance',
+  compensationBasis: 'day-rate',
+  remoteScope: 'worldwide' as const,
+  remoteEvidence: 'Worldwide remote',
+  score: { total: 80 }
+});
+const employmentFixture = fixtureJob({
+  id: 'fixture:employment-channel',
+  title: 'Instructional Designer',
+  remoteScope: 'worldwide' as const,
+  remoteEvidence: 'Worldwide remote',
+  score: { total: 80 }
+});
+assert.equal(availableJobs([freelanceFixture, employmentFixture], defaultProfile, [], { minScore: 40 }).length, 1,
+  'employment channel excludes freelance records by default');
+assert.equal(availableJobs([freelanceFixture, employmentFixture], defaultProfile, [], { minScore: 40, channel: 'freelance' }).length, 1,
+  'freelance channel includes only explicitly classified freelance records');
+assert.equal(availableJobs([freelanceFixture, employmentFixture], defaultProfile, [], { minScore: 40 })[0].id, employmentFixture.id,
+  'adding freelance projects cannot inflate employment counts');
+assert.equal(availableJobs([freelanceFixture, employmentFixture], defaultProfile, [], { minScore: 40, channel: 'freelance' })[0].compensationBasis, 'day-rate',
+  'freelance compensation basis is preserved separately');
+assert.equal(availableJobs([fixtureJob({ id: 'fixture:legacy-no-channel', title: 'Instructional Designer', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 80 } })], defaultProfile, [], { minScore: 40 }).length, 1,
+  'legacy jobs without a channel remain in employment');
+
 const highScoringOffTarget = [
   fixtureJob({ id: 'fixture:ai-training', title: 'AI Training Specialist', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 95 } }),
   fixtureJob({ id: 'fixture:revenue-enablement', title: 'Director, Revenue Enablement', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 95 } })
