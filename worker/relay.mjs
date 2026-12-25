@@ -617,7 +617,7 @@ function teamedScope(location, description, workMode = 'unknown') {
   // Some LXD Guild pages say "Remote" in the project description while the
   // structured role metadata says "On-site" or "Hybrid".
   if (workMode === 'onsite' || /on.site|onsite|in.office|hybrid/.test(place) ||
-      /\\blocal candidates only\\b|\\bhybrid\\b|\\bon[ -]?site\\b|\\bin[ -]?office\\b/.test(details)) {
+      /\blocal candidates only\b|\bhybrid\b|\bon[ -]?site\b|\bin[ -]?office\b/.test(details)) {
     return ['onsite', 'LXD Guild explicitly labels this role on-site/hybrid or limits it to local candidates; excluded from remote-only results.'];
   }
   if (/united states|\busa\b|\bu\.s\.\b|canada/.test(place)) {
@@ -627,7 +627,7 @@ function teamedScope(location, description, workMode = 'unknown') {
     return ['region', 'Teamed listing explicitly identifies Italy as an eligible remote location: ' + location + '.'];
   }
   const countryNames = [...new Set(Object.values(AQUENT_COUNTRY_NAMES).filter(name => name !== 'Italy'))];
-  const namedCountry = countryNames.find(name => new RegExp('\\b' + name + '\\b', 'i').test(place));
+  const namedCountry = countryNames.find(name => new RegExp('\b' + name + '\b', 'i').test(place));
   if (namedCountry || /\b(?:uk|u\.k\.)\b/.test(place)) {
     return ['country', 'Teamed listing is restricted to ' + (namedCountry || 'the United Kingdom') + '; Italy eligibility is not established.'];
   }
