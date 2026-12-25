@@ -364,6 +364,16 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
         <span className="mono">Location: {job.location}</span>
         {job.salary ? <span className="job-salary">{job.salary}</span> : <span className="job-salary">Salary not stated</span>}
         {job.employmentType ? <span className="mono">{job.employmentType}</span> : null}
+        {job.opportunityChannel === 'freelance' ? (
+          <span className="mono">Payment basis: {{
+            salary: 'Salary',
+            hourly: 'Hourly',
+            'day-rate': 'Day rate',
+            'fixed-price': 'Fixed price',
+            project: 'Project fee',
+            unknown: 'Not stated'
+          }[job.compensationBasis ?? 'unknown']}</span>
+        ) : null}
         {job.postedAt ? <span className="mono">Posted {new Date(job.postedAt).toLocaleDateString('en-GB')}</span> : null}
       </div>
       <p className="hint mt-8">Remote evidence: {job.remoteEvidence || 'Not stated by source.'}</p>
