@@ -149,7 +149,7 @@ function hasPositiveOnsiteEvidence(value: string): boolean {
 }
 // Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is
 // decisive for the country-lock read: "fully remote" is not an eligibility promise.
-const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const WORLDWIDE_HINT = /(?:remote|work|working|employment|applicants?|candidates?|position|role|job)[^.!?\n]{0,100}(?:open to|available to|accepting|eligible in|from anywhere|worldwide|globally)|(?:open to|available to|accepting|eligible in)\s+(?:applicants?|candidates?)\s+(?:from\s+)?(?:anywhere|worldwide)|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|remote globally|global remote|location independent/i;
 const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 
 // A remote posting located in a non-European country is not reachable from Italy.
