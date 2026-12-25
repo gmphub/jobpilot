@@ -105,7 +105,7 @@ export function Layout() {
     () => ({
       feed: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).length,
       freelance: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore, channel: 'freelance' }).length,
-      pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
+      pipeline: jobs.filter((job) => (job.opportunityChannel ?? 'employment') === 'employment' && ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
     [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]
   );
