@@ -424,6 +424,19 @@ async function fetchLxdGuild(proxyUrl: string): Promise<Job[]> {
   }));
 }
 
+async function fetchEuropeanRemoteSpecialist(source: 'Working Nomads' | 'Remote Rocketship', path: string, proxyUrl: string): Promise<Job[]> {
+  const data = await fetchRelay<{ jobs: SiteRelayJob[] }>(path, [], proxyUrl);
+  return (data.jobs ?? []).map((item) => makeJob({
+    id: item.id, source, externalId: item.externalId || item.id,
+    title: item.title, company: item.company || source,
+    sourceUrl: item.sourceUrl, location: item.location || 'Remote — eligibility not stated',
+    remoteScope: item.remoteScope, remoteEvidence: item.remoteEvidence,
+    url: item.url, description: item.description, postedAt: item.postedAt,
+    active: item.active !== false, employmentType: item.employmentType,
+    tags: item.tags || ['Instructional Design', 'Learning Experience Design']
+  }));
+}
+
 async function fetchSiteRelay(source: string, path: string, terms: string[], proxyUrl: string): Promise<Job[]> {
   const data = await fetchRelay<{ jobs: SiteRelayJob[]; status?: string }>(path, terms, proxyUrl);
   if (data.status && data.status !== 'live') throw new Error(`${source}: ${data.status.replace(/-/g, ' ')}`);
@@ -897,6 +910,8 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources.TES !== false) tasks.push({ name: 'TES', run: () => fetchSiteRelay('TES', 'tes', terms, settings.proxyUrl) });
   if (settings.enabledSources['Teamed for Learning'] !== false) tasks.push({ name: 'Teamed for Learning', run: () => fetchSiteRelay('Teamed for Learning', 'teamed', terms, settings.proxyUrl) });
   if (settings.enabledSources['LXD Guild'] !== false) tasks.push({ name: 'LXD Guild', run: () => fetchLxdGuild(settings.proxyUrl) });
+  if (settings.enabledSources['Working Nomads'] !== false) tasks.push({ name: 'Working Nomads', run: () => fetchEuropeanRemoteSpecialist('Working Nomads', 'working-nomads', settings.proxyUrl) });
+  if (settings.enabledSources['Remote Rocketship'] !== false) tasks.push({ name: 'Remote Rocketship', run: () => fetchEuropeanRemoteSpecialist('Remote Rocketship', 'remote-rocketship', settings.proxyUrl) });
   if (settings.enabledSources.Aquent !== false) tasks.push({ name: 'Aquent', run: () => fetchSiteRelay('Aquent', 'aquent', terms, settings.proxyUrl) });
   if (settings.enabledSources['UX Jobs'] !== false) tasks.push({ name: 'UX Jobs', run: () => fetchUxJobs(settings.proxyUrl) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
