@@ -315,11 +315,21 @@ export function Feed() {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         onSave={(job) => {
-          upsertJobs([job]);
+          const contractText = `${job.employmentType ?? ''} ${job.salary ?? ''}`.toLowerCase();
+          const importedJob = {
+            ...job,
+            opportunityChannel: channel,
+            compensationBasis: /hour|hourly|per hour/.test(contractText) ? 'hourly' as const
+              : /day rate|per day/.test(contractText) ? 'day-rate' as const
+              : /fixed price|fixed-price|project fee/.test(contractText) ? 'fixed-price' as const
+              : /salary|per year|annual/.test(contractText) ? 'salary' as const
+              : channel === 'freelance' ? 'unknown' as const : undefined
+          };
+          upsertJobs([importedJob]);
           setImportOpen(false);
-          setActiveId(job.id);
+          setActiveId(importedJob.id);
           setSelected(new Set());
-          toast('Job imported and selected in the feed');
+          toast(channel === 'freelance' ? 'Project imported into Freelance & Contracts' : 'Job imported and selected in the feed');
         }}
       />
     </div>
