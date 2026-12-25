@@ -600,8 +600,8 @@ function lxdGuildWorkMode(posting, html) {
     posting.jobWorkplaceType
   ].filter(Boolean).join(' ');
   const pageText = plainText(String(html || ''));
-  const labelled = pageText.match(/work\\s*mode\\s*:?\\s*(on[ -]?site|hybrid|remote)/i);
-  const badge = pageText.match(/\\b(on[ -]?site|hybrid|remote)\\s+(?:full[ -]?time|part[ -]?time|contract|temporary|internship)\\b/i);
+  const labelled = pageText.match(/work\s*mode\s*:?\s*(on[ -]?site|hybrid|remote)/i);
+  const badge = pageText.match(/\b(on[ -]?site|hybrid|remote)\s+(?:full[ -]?time|part[ -]?time|contract|temporary|internship)\b/i);
   const explicit = String(labelled?.[1] || badge?.[1] || structured).toLowerCase();
   if (/on[ -]?site|onsite|hybrid|in[ -]?office/.test(explicit)) return 'onsite';
   if (/remote|telecommute|work[ -]?from[ -]?home/.test(explicit) || String(posting.jobLocationType || '').toUpperCase() === 'TELECOMMUTE') return 'remote';
