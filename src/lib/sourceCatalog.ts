@@ -287,7 +287,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://psstjobs.com/',
     jobsUrl: 'https://psstjobs.com/job/middle-digital-l-d-specialist-8b072149460a/',
     access: 'public-link',
-    description: 'Discovery listing for a Middle Digital L&D Specialist involving digital course design, SCORM, TalentLMS and AI-generated video. Europe-remote label does not confirm Italy eligibility; verify the original employer's country list before applying. Manual discovery only.'
+    description: 'Discovery listing for a Middle Digital L&D Specialist involving digital course design, SCORM, TalentLMS and AI-generated video. Europe-remote label does not confirm Italy eligibility; verify the original employer\'s country list before applying. Manual discovery only.'
   },
   {
     name: 'Learning Guild',
