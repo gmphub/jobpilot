@@ -5,6 +5,8 @@ export interface SourceDirectoryEntry {
   rootUrl: string;
   jobsUrl: string;
   access: SourceAccess;
+  /** Concrete scanner coverage. 'automatic' must never mean merely a public link. */
+  automatedIn?: Array<'app' | 'scheduled'>;
   description: string;
 }
 
@@ -14,6 +16,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://jobicy.com/',
     jobsUrl: 'https://jobicy.com/jobs',
     access: 'automatic',
+    automatedIn: ["app","scheduled"],
     description: 'Official remote-jobs JSON API. Uses the current unified /api/jobs endpoint; Jobicy requires a clear source credit and all application links to point to the original Jobicy posting. Geographic restrictions are parsed from jobGeo; a listed country is not assumed to mean Italy-eligible.'
   },
   {
@@ -21,6 +24,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://himalayas.app/',
     jobsUrl: 'https://himalayas.app/jobs/worldwide/instructional-design?currency=EUR',
     access: 'automatic',
+    automatedIn: ["app","scheduled"],
     description: 'Official free remote-jobs API. Searches the Italy country endpoint (which includes worldwide-friendly roles), removes expired listings, preserves original application links and displays a visible source credit linking to Himalayas.'
   },
   {
@@ -28,6 +32,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://elearningindustry.com/',
     jobsUrl: 'https://jobs.elearningindustry.com/jobs',
     access: 'automatic',
+    automatedIn: ["app","scheduled"],
     description: 'Specialist learning and development board collected through its structured remote-job API and expiry fields.'
   },
   {
@@ -35,6 +40,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://www.teamedforlearning.com/',
     jobsUrl: 'https://www.teamedforlearning.com/job-board/',
     access: 'automatic',
+    automatedIn: ["app","scheduled"],
     description: 'Specialist L&D recruiter and job board. Public JobPosting pages are ingested through the JobPilot relay; roles are still checked for Italy/Europe eligibility and title relevance.'
   },
   {
@@ -70,6 +76,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://jobs.uxjobs.io/',
     jobsUrl: 'https://jobs.uxjobs.io/developers/',
     access: 'automatic',
+    automatedIn: ["app","scheduled"],
     description: 'Official partner JSON feeds for latest, remote and senior-remote UX/product roles. Metadata only; each vacancy links to its UX Jobs role page and displays a source credit linked to the feed-provided source_url.'
   },
   {
@@ -77,6 +84,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://aquent.com/',
     jobsUrl: 'https://aquent.com/feeds/jobs.xml',
     access: 'automatic',
+    automatedIn: ["app","scheduled"],
     description: 'Global creative/technology staffing agency. JobPilot ingests its public XML feed of active vacancies, refreshed every 15 minutes; the source is credited in each vacancy.'
   },
   {
@@ -119,6 +127,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://www.higheredjobs.com/',
     jobsUrl: 'https://www.higheredjobs.com/rss/categoryFeed.cfm?catID=218',
     access: 'automatic',
+    automatedIn: ["app"],
     description: 'Instructional-design RSS feed polled through the relay; anti-bot responses are reported as needing re-authentication.'
   },
   {
@@ -126,6 +135,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://www.tes.com/',
     jobsUrl: 'https://www.tes.com/jobs',
     access: 'automatic',
+    automatedIn: ["app"],
     description: 'Active education-job sitemap sampled server-side and normalized when a matching job page remains active.'
   },
   {
@@ -217,6 +227,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://www.adzuna.com/',
     jobsUrl: 'https://www.adzuna.com/',
     access: 'automatic',
+    automatedIn: ["app"],
     description: 'Optional personal-search API. Needs your own app_id/app_key, stored only in this browser and sent to the JobPilot relay in a POST body; refreshes are rate limited. Jobs by Adzuna, and the original Adzuna redirect link is preserved. US/UK/Canada results are country-limited unless the posting is explicitly worldwide, Europe or Italy eligible.'
   },
   {
