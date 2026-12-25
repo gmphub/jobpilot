@@ -24,9 +24,11 @@ export function Dashboard() {
   const workspaceReady = workspaceGate.state !== 'loading';
 
   const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
+  const freelance = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore, channel: 'freelance' }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
-  const pipeline = jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
-  const interviews = jobs.filter((job) => job.status === 'interview');
+  const employmentJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === 'employment');
+  const pipeline = employmentJobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
+  const interviews = employmentJobs.filter((job) => job.status === 'interview');
   const top = [...open].sort((a, b) => (b.score?.total ?? 0) - (a.score?.total ?? 0)).slice(0, 5);
 
   const endOfToday = new Date().setHours(23, 59, 59, 999);
@@ -87,13 +89,18 @@ export function Dashboard() {
         <div className="stat">
           <div className="stat-value">{workspaceReady ? pipeline.length : '—'}</div>
           <div className="stat-label">In pipeline</div>
-          <div className="stat-note">{jobs.filter((job) => job.status === 'applied').length} applications sent</div>
+          <div className="stat-note">{employmentJobs.filter((job) => job.status === 'applied').length} applications sent</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? interviews.length : '—'}</div>
           <div className="stat-label">Interviews</div>
-          <div className="stat-note">{jobs.filter((job) => job.status === 'offer').length} offers</div>
+          <div className="stat-note">{employmentJobs.filter((job) => job.status === 'offer').length} offers</div>
         </div>
+        <Link className="stat" to="/freelance" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <div className="stat-value">{workspaceReady ? freelance.length : '—'}</div>
+          <div className="stat-label">Freelance & contracts</div>
+          <div className="stat-note">Separate project opportunities · Open channel</div>
+        </Link>
       </div>
 
       <section className="section">
