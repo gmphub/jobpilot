@@ -12,6 +12,7 @@ import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBat
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
   { num: '02', label: 'Job feed', path: '/feed' },
+  { num: '03', label: 'Freelance & contracts', path: '/freelance' },
   { num: '03', label: 'Pipeline', path: '/pipeline' },
   { num: '04', label: 'CV studio', path: '/cv' },
   { num: '05', label: 'Cover letters', path: '/cover-letter' },
@@ -24,6 +25,7 @@ const NAV = [
 const TITLES: Record<string, string> = {
   '/': 'Dashboard',
   '/feed': 'Job feed',
+  '/freelance': 'Freelance & contracts',
   '/pipeline': 'Pipeline',
   '/cv': 'CV studio',
   '/cover-letter': 'Cover letters',
@@ -102,6 +104,8 @@ export function Layout() {
   const counts = useMemo(
     () => ({
       feed: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).length,
+      freelance: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore, channel: 'freelance' }).length,
+      freelance: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore, channel: 'freelance' }).length,
       pipeline: jobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
     [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]
