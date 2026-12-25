@@ -118,24 +118,21 @@ export type EligibilityReason =
   | 'country-limited: Australia only'
   | 'country-limited: one country only'
   | 'region-limited: Europe not confirmed'
+  | 'unknown: remote geography not stated'
   | 'excludes Italy'
   | 'no remote evidence';
 
 const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
-const COUNTRY_LIMIT_PATTERN = new RegExp(
+const APPLICANT_COUNTRY_RESTRICTION = new RegExp(
   [
-    `(${LOCK_COUNTRIES})\\s*-?\\s*only`,
-    `only\\s+(?:in|within)\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
-    `residents?\\s+of\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
-    `must\\s+be\\s+located\\s+in`,
-    `must\\s+(?:be\\s+based|reside|live)\\s+in\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
-    `based\\s+in\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
-    `remote\\s+in\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`,
-    `remote\\s+(?:within|anywhere\\s+in|across)\\s+(?:the\\s+)?(us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)`,
-    `remote\\s*[([,-]\\s*(${LOCK_COUNTRIES})`,
-    `(${LOCK_COUNTRIES})\\s*[-)]?\\s*remote`,
-    `(${LOCK_COUNTRIES})[- ]based`,
-    `(?:authorized|authorised|eligible)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(${LOCK_COUNTRIES})`
+    '\\b(?:applicants?|candidates?|employees?|contractors?|team members?)\\b[^.!?\\n]{0,220}\\b(?:must|need to|required to|are required to|should)\\b[^.!?\\n]{0,160}\\b(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\b[^.!?\\n]{0,100}\\b(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:must|need to|required to|are required to)\\s+(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\s+(?:in|within)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:only\\s+)?(?:applicants?|candidates?|residents?)\\s+(?:from|based in|located in|residing in)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:' + LOCK_COUNTRIES + ')\\s*[- ]only\\s+(?:applicants?|candidates?|residents?)\\b',
+    '\\b(?:authorized|authorised)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:remote|position|role|job|opening|opportunity)\\b[^.!?\\n]{0,80}\\b(?:' + LOCK_COUNTRIES + ')\\s+only\\b',
+    '\\b(?:' + LOCK_COUNTRIES + ')\\s+only\\b',
+    '\\bmust\\s+be\\s+located\\s+in\\s+(?:the\\s+)?(?:country|same country)\\b'
   ].join('|'),
   'i'
 );
@@ -197,7 +194,7 @@ export function italyRemoteEligibility(
   const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : job.remoteEvidence;
   const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${evidence}`);
   if (hasPositiveOnsiteEvidence(text)) return { eligible: false, reason: 'onsite' };
-  const countryLimit = COUNTRY_LIMIT_PATTERN.exec(text);
+  const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);
   if (countryLimit) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
 
   if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
@@ -222,8 +219,9 @@ export function italyRemoteEligibility(
       : { eligible: false, reason: 'region-limited: Europe not confirmed' };
   }
   if (job.remoteScope === 'unknown') {
+    // Unknown remains unknown; availableJobs applies the owner's includeUnknownRemote preference.
     return REMOTE_HINT.test(text)
-      ? { eligible: false, reason: 'region-limited: Europe not confirmed' }
+      ? { eligible: true, reason: 'unknown: remote geography not stated' }
       : { eligible: false, reason: 'no remote evidence' };
   }
   return REMOTE_HINT.test(text)
@@ -243,6 +241,7 @@ const ELIGIBILITY_EXPLANATIONS: Record<EligibilityReason, string> = {
   'country-limited: Australia only': 'the posting says Australia only',
   'country-limited: one country only': 'the posting restricts the role to a single country',
   'region-limited: Europe not confirmed': 'the eligible region is stated, but Europe is not confirmed',
+  'unknown: remote geography not stated': 'remote is stated, but eligible applicant countries are not specified; controlled by your include-unknown setting',
   'excludes Italy': 'the posting says it cannot consider candidates based in Italy',
   'no remote evidence': 'the posting carries no evidence of remote work'
 };
