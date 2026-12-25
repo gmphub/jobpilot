@@ -431,7 +431,7 @@ export function isItalyEligibleRemote(job) {
 
   // Mirror the app's stricter Italy gate: generic remote does not establish
   // cross-border hiring eligibility. Unknown-scope jobs need explicit Europe/EMEA.
-  const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\\n'));
+  const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\n'));
   const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
     (EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || scope === 'region')) ||
     (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
@@ -1012,9 +1012,9 @@ export function isUnknownRemoteCandidate(job) {
   const scope = job?.remoteScope ?? detectScope(job?.description ?? '', job?.location ?? '').scope;
   if (scope !== 'unknown' || isItalyEligibleRemote({ ...job, remoteScope: scope })) return false;
   const evidence = job?.remoteEvidence === 'No explicit remote statement found.' ? '' : (job?.remoteEvidence ?? '');
-  const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\\n'));
+  const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\n'));
   if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
-  const geographicEvidence = normalize([job?.title, job?.location, evidence].filter(Boolean).join('\\n'));
+  const geographicEvidence = normalize([job?.title, job?.location, evidence].filter(Boolean).join('\n'));
   const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
     (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence)) ||
     (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
