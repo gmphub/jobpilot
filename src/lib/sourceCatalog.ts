@@ -24,7 +24,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     description: 'Official free remote-jobs API. Searches the Italy country endpoint (which includes worldwide-friendly roles), removes expired listings, preserves original application links and displays a visible source credit linking to Himalayas.'
   },
   {
-    name: 'eLearning Industry Jobs',
+    name: 'eLearning Industry',
     rootUrl: 'https://elearningindustry.com/',
     jobsUrl: 'https://jobs.elearningindustry.com/jobs',
     access: 'automatic',
@@ -132,8 +132,8 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'Remote.co',
     rootUrl: 'https://remote.co/',
     jobsUrl: 'https://remote.co/remote-jobs/',
-    access: 'automatic',
-    description: 'Current-job sitemap sampled server-side; matching pages pass through the Italy/worldwide eligibility rules.'
+    access: 'public-link',
+    description: 'Manual discovery only. No Remote.co ingestion adapter is currently enabled in JobPilot; do not count this directory link as an automated feed.'
   },
   {
     name: 'Welocalize',
