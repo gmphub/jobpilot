@@ -363,6 +363,7 @@ const pipelineSource = await readFile('src/pages/Pipeline.tsx', 'utf8');
 const scanHookSource = await readFile('src/hooks/useScan.ts', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 assert.ok(feedSource.includes('Payment basis:') && feedSource.includes("'day-rate': 'Day rate'"), 'freelance detail displays the source payment basis without converting it to guaranteed income');
+assert.ok(feedSource.includes('Mark proposal sent') && feedSource.includes('onApplied={markJobApplied}'), 'freelance feed lets the user record a sent proposal in the separate pipeline');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
 const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
 const feedCssSource = await readFile('src/styles/global.css', 'utf8');
