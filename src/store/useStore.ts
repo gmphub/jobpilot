@@ -164,7 +164,7 @@ const SYNTHETIC_CV_ID = 'cv-master-default';
 const withoutSyntheticCv = <T extends { id: string }>(cvs: T[]): T[] => cvs.filter((cv) => cv.id !== SYNTHETIC_CV_ID);
 
 /** Sources permanently retired: dropped from defaults and from every persisted payload. */
-const RETIRED_SOURCES = ['Working Nomads', 'Jobspresso', 'Authentic Jobs', 'Remote.co'] as const;
+const RETIRED_SOURCES = ['Jobspresso', 'Authentic Jobs', 'Remote.co'] as const;
 
 function withoutRetiredSources(sources: Record<string, boolean>): Record<string, boolean> {
   const next = { ...sources };
@@ -182,6 +182,8 @@ const defaultSettings: Settings = {
     TES: true,
     'Teamed for Learning': true,
     'LXD Guild': true,
+    'Working Nomads': true,
+    'Remote Rocketship': true,
     Aquent: true,
     'UX Jobs': true,
     Arbeitnow: true,
