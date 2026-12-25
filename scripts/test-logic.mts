@@ -11,7 +11,7 @@ const store = new Map<string, string>();
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
-const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions } = await import('../src/lib/sources.ts');
+const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions, adzunaJobToJob } = await import('../src/lib/sources.ts');
 const { safeExternalPostingUrl } = await import('../src/lib/posting.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
@@ -99,7 +99,7 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'region covering Europe', job: eligibilityJob('region', 'EMEA', 'Remote across Europe, any location in the region.', 'EMEA region'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'EMEA remote with no onsite requirement', job: eligibilityJob('region', 'EMEA, Argentina, Brazil, Canada, USA', 'This is a distributed role with no onsite requirement. Work business hours with overlap across US time zones.', 'Jobicy remote listing explicitly includes Europe/EMEA: EMEA, Argentina, Brazil, Canada, USA.'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'region without Europe', job: eligibilityJob('region', 'US time zones', 'Remote within US time zones.', 'US time zones required'), eligible: false, reason: 'region-limited: Europe not confirmed' },
-  { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
+  { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: true, reason: 'unknown: remote geography not stated' },
   { name: 'unknown scope with explicit Europe remote eligibility', job: eligibilityJob('unknown', 'Remote', 'This role is remote and open to candidates across Europe.', 'Remote across Europe.'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'unknown scope with worldwide customer wording only', job: eligibilityJob('unknown', 'Remote', 'Remote role at a global product company serving users worldwide.', 'Marked remote, but eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
   { name: 'unknown scope without remote evidence', job: eligibilityJob('unknown', 'Austin, TX', 'Great team, great benefits, great coffee.', ''), eligible: false, reason: 'no remote evidence' },
@@ -433,6 +433,31 @@ check('Canada in the title is country-limited', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: 'Join our team.', remoteEvidence: '', title: 'Learning Designer (Remote - Canada)' }), false));
 check('Europe in the title stays eligible', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: 'Join our team.', remoteEvidence: '', title: 'Learning Designer (Remote - Europe)' }), true));
+check('a US residency restriction deep in a long description rejects Italy applicants', () => {
+  const longDescription = 'Remote Instructional Designer. ' + 'General role information. '.repeat(120) + 'Applicants must reside in the United States because customer visits are required.';
+  assert.equal(longDescription.indexOf('Applicants must reside') > 2500, true);
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: longDescription, remoteEvidence: 'Marked remote.' }), false);
+});
+check('an incidental US recruiting-platform mention does not reject Europe-eligible applicants', () => {
+  const description = 'Remote role. The recruiting software vendor is based in the United States. Applicants are welcome across Europe, including Italy.';
+  assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description, remoteEvidence: 'Marked remote.' }), true);
+});
+check('unknown remote geography follows includeUnknownRemote=true', () => {
+  const job = fixtureJob({ id: 'fixture:unknown-remote', title: 'Instructional Designer', remoteScope: 'unknown', remoteEvidence: 'Remote, eligible countries not stated.', description: 'Fully remote role.' , score: { total: 70 } });
+  assert.equal(availableJobs([job], defaultProfile, [], { minScore: 40, includeUnknownRemote: true }).length, 1);
+});
+check('unknown remote geography is hidden when includeUnknownRemote=false', () => {
+  const job = fixtureJob({ id: 'fixture:unknown-remote-hidden', title: 'Instructional Designer', remoteScope: 'unknown', remoteEvidence: 'Remote, eligible countries not stated.', description: 'Fully remote role.', score: { total: 70 } });
+  assert.equal(availableJobs([job], defaultProfile, [], { minScore: 40, includeUnknownRemote: false }).length, 0);
+});
+check('US Adzuna search market is not appended to applicant/job location', () => {
+  const job = adzunaJobToJob({ id: '123', market: 'United States', marketDomain: 'https://www.adzuna.com/', title: 'Instructional Designer', company: 'Example', location: 'Remote', description: 'Remote role. The recruiting software vendor is based in the United States; applicants across Europe are welcome.', url: 'https://www.adzuna.com/redirect/123' });
+  assert.ok(job);
+  assert.equal(job.location, 'Remote');
+  assert.equal(job.remoteScope, 'region');
+  assert.equal(job.sourceUrl, 'https://www.adzuna.com/');
+});
+
 
 // Persisted exclusions: padding, line breaks, missing arrays and non-strings
 // must not silently turn an exclusion off.
