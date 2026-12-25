@@ -407,8 +407,8 @@ assert.ok(dashboardSource.includes("channel: 'freelance'") && dashboardSource.in
   'Dashboard reports freelance opportunities in a separate metric');
 assert.ok(layoutSource.includes("channel: 'freelance'") && layoutSource.includes("item.path === '/freelance'"),
   'navigation exposes an independent freelance count');
-assert.ok(pipelineSource.includes("job.opportunityChannel === 'freelance'") && pipelineSource.includes('Freelance'),
-  'pipeline labels freelance projects separately from employment applications');
+assert.ok(pipelineSource.includes("const channelJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === channel)") && pipelineSource.includes('Freelance project'),
+  'pipeline separates employment records and labels freelance projects');
 assert.ok(pipelineSource.includes("params.get('channel') === 'freelance'") && pipelineSource.includes("setParams({ channel: 'freelance' })"),
   'pipeline has independent employment and freelance proposal views');
 assert.ok(pipelineSource.includes("label: 'Proposal sent'") && pipelineSource.includes("label: 'Client discussion'") && pipelineSource.includes("label: 'Project won'"),
