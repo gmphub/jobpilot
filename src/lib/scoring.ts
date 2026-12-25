@@ -208,7 +208,7 @@ export function italyRemoteEligibility(
   // Unknown-scope postings need explicit Europe/EMEA eligibility evidence; words
   // such as "global product", "international customers" or "users worldwide" are
   // not work-location permissions.
-  const geographicEvidence = normalize(`${job.title ?? ''}\\n${job.location}\\n${evidence}`);
+  const geographicEvidence = normalize(`${job.title ?? ''}\n${job.location}\n${evidence}`);
   const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
     (EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || job.remoteScope === 'region')) ||
     (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
