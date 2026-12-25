@@ -71,7 +71,7 @@ try {
   assert.ok(onsiteFreelance);
   assert.equal(onsiteFreelance.remoteScope, 'onsite',
     'explicit On-site work-mode badge overrides contradictory Remote wording in the project description');
-  assert.match(onsiteFreelance.remoteEvidence, /on-site\\/hybrid/i);
+  assert.ok(onsiteFreelance.remoteEvidence.includes('on-site/hybrid'));
   const hybrid = payload.jobs.find(job => job.title === 'Instructional Designer' && job.remoteScope === 'onsite');
   assert.ok(hybrid, 'hybrid and local-candidate restrictions are not classified as remote');
   const india = payload.jobs.find(job => job.title === 'L&D Training Coordinator');
