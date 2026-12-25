@@ -788,7 +788,8 @@ async function fetchScheduledFeed(): Promise<Job[]> {
     snapshotSource: selected.source,
     sources: data.sources ?? []
   };
-  return (data.jobs ?? []).flatMap((item, index) => {
+  const feedJobs = [...(data.jobs ?? []), ...(data.unknownRemoteJobs ?? [])];
+  return feedJobs.flatMap((item, index) => {
     if (!item.title || !item.url || !item.description) return [];
     const id = item.id || item.url || String(index);
     return [makeJob({
