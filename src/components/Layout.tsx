@@ -219,6 +219,7 @@ export function Layout() {
               <span className="nav-num">{item.num}</span>
               <span className="nav-text">{item.label}</span>
               {item.path === '/feed' && counts.feed ? <span className="nav-count">{counts.feed}</span> : null}
+              {item.path === '/freelance' && counts.freelance ? <span className="nav-count">{counts.freelance}</span> : null}
               {item.path === '/pipeline' && counts.pipeline ? <span className="nav-count">{counts.pipeline}</span> : null}
             </NavLink>
           ))}
