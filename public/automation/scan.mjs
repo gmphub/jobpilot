@@ -381,20 +381,13 @@ export function classifyJobicyGeo(jobGeo, description = '') {
 }
 
 const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
-const COUNTRY_LIMIT_PATTERN = new RegExp(
+const APPLICANT_COUNTRY_RESTRICTION = new RegExp(
   [
-    '(' + LOCK_COUNTRIES + ')\\s*-?\\s*only',
-    'only\\s+(?:in|within)\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'residents?\\s+of\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'must\\s+be\\s+located\\s+in',
-    'must\\s+(?:be\\s+based|reside|live)\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'based\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'remote\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'remote\\s+(?:within|anywhere\\s+in|across)\\s+(?:the\\s+)?(us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)',
-    'remote\\s*[([,-]\\s*(' + LOCK_COUNTRIES + ')',
-    '(' + LOCK_COUNTRIES + ')\\s*[-)]?\\s*remote',
-    '(' + LOCK_COUNTRIES + ')[- ]based',
-    '(?:authorized|authorised|eligible)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')'
+    '\\b(?:applicants?|candidates?|employees?|contractors?|team members?)\\b[^.!?\\n]{0,220}\\b(?:must|need to|required to|are required to|should)\\b[^.!?\\n]{0,160}\\b(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\b[^.!?\\n]{0,100}\\b(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:must|need to|required to|are required to)\\s+(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\s+(?:in|within)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:only\\s+)?(?:applicants?|candidates?|residents?)\\s+(?:from|based in|located in|residing in)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:' + LOCK_COUNTRIES + ')\\s*[- ]only\\s+(?:applicants?|candidates?|residents?)\\b',
+    '\\b(?:authorized|authorised)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b'
   ].join('|'),
   'i'
 );
@@ -426,7 +419,7 @@ export function isItalyEligibleRemote(job) {
   if (scope === 'onsite' || scope === 'country') return false;
   const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : (job.remoteEvidence ?? '');
   const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
-  if (hasPositiveOnsiteEvidence(text) || COUNTRY_LIMIT_PATTERN.test(text)) return false;
+  if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
   if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
 
   // Mirror the app's stricter Italy gate: generic remote does not establish
