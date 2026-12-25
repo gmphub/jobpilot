@@ -331,8 +331,7 @@ export function classifyHimalayasRestrictions(restrictions: string[]): { scope: 
 
 async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]> {
   const data = await fetchRelay<{ jobs: HimalayasRelayJob[] }>('himalayas', terms, proxyUrl);
-  const publishedJobs = [...(data.jobs ?? []), ...(data.unknownRemoteJobs ?? [])];
-  return publishedJobs.flatMap((item, index) => {
+  return (data.jobs ?? []).flatMap((item, index) => {
     const restrictions = (item.locationRestrictions ?? []).filter(Boolean);
     const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
     const geo = classifyHimalayasRestrictions(restrictions);
