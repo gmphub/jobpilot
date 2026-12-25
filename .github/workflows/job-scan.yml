@@ -180,7 +180,7 @@ jobs:
         id: publish
         # Publication is a required part of a successful run. A scan is not "published"
         # until the snapshot PR has actually merged to main.
-        if: always()
+        if: always() && steps.scan.outcome == 'success'
         env:
           # PAT needed so the bot's push triggers CI (GITHUB_TOKEN-triggered events don't).
           GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
@@ -222,10 +222,10 @@ jobs:
             gh pr merge "$PR_URL" --squash --delete-branch
           fi
           merged_at=""
-          for attempt in $(seq 1 24); do
+          for attempt in $(seq 1 60); do
             merged_at=$(gh pr view "$PR_URL" --json mergedAt --jq '.mergedAt // empty')
             if [ -n "$merged_at" ]; then break; fi
-            echo "Waiting for required checks and snapshot merge ($attempt/24)."
+            echo "Waiting for required checks and snapshot merge ($attempt/60)."
             sleep 10
           done
           if [ -z "$merged_at" ]; then
