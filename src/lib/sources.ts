@@ -13,11 +13,11 @@ interface SourceResult {
 
 const TIMEOUT_MS = 18_000;
 
-async function getJson<T>(url: string): Promise<T> {
+async function getJson<T>(url: string, cache: RequestCache = 'default'): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    const response = await fetch(url, { signal: controller.signal, cache, headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return (await response.json()) as T;
   } finally {
@@ -735,10 +735,33 @@ const SCHEDULED_FEED_BRANCH_URL = 'https://raw.githubusercontent.com/gmphub/jobp
 
 export interface ScheduledFeedHealth {
   generatedAt?: string;
-  sources: { name: string; status: 'ok' | 'error'; count?: number; emails?: number; entries?: number; message?: string }[];
+  minScore?: number;
+  snapshotSource?: 'pages' | 'scheduled-feed-branch';
+  unknownRemoteCount?: number;
+  sources: { name: string; status: 'ok' | 'error'; count?: number; unknownRemoteCount?: number; emails?: number; entries?: number; message?: string }[];
 }
 
 let lastScheduledFeedHealth: ScheduledFeedHealth | undefined;
+
+export interface ScheduledFeedSnapshotCandidate {
+  source: 'pages' | 'scheduled-feed-branch';
+  data: { jobs?: ScheduledFeedJob[]; unknownRemoteJobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; unknownRemoteCount?: number; sources?: ScheduledFeedHealth['sources'] };
+}
+
+/** Choose the newest valid feed snapshot; a stale HTTP 200 must not beat newer data. */
+export function selectNewestScheduledSnapshot(candidates: Array<ScheduledFeedSnapshotCandidate | null>): ScheduledFeedSnapshotCandidate {
+  const valid = candidates.filter((candidate): candidate is ScheduledFeedSnapshotCandidate =>
+    Boolean(candidate && Array.isArray(candidate.data.jobs))
+  );
+  if (!valid.length) throw new Error('Neither the deployed Pages feed nor the scheduled-feed branch returned a valid jobs snapshot.');
+  const generatedTime = (value?: string) => {
+    const parsed = value ? Date.parse(value) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  return valid.reduce((newest, candidate) =>
+    generatedTime(candidate.data.generatedAt) > generatedTime(newest.data.generatedAt) ? candidate : newest
+  );
+}
 
 /** Health snapshot of the most recent scheduled-feed read (after scanSources). */
 export function getScheduledFeedHealth(): ScheduledFeedHealth | undefined {
@@ -747,14 +770,27 @@ export function getScheduledFeedHealth(): ScheduledFeedHealth | undefined {
 
 async function fetchScheduledFeed(): Promise<Job[]> {
   if (typeof window === 'undefined') return [];
+  type Snapshot = { jobs?: ScheduledFeedJob[]; unknownRemoteJobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; unknownRemoteCount?: number; sources?: ScheduledFeedHealth['sources'] };
   const baseUrl = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
   const basePath = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   const localUrl = new URL(`${basePath}automation/jobs.json`, window.location.origin).toString();
-  const data = await getJson<{ jobs?: ScheduledFeedJob[]; generatedAt?: string; sources?: ScheduledFeedHealth['sources'] }>(localUrl).catch(() =>
-    getJson<{ jobs?: ScheduledFeedJob[]; generatedAt?: string; sources?: ScheduledFeedHealth['sources'] }>(SCHEDULED_FEED_BRANCH_URL)
-  );
-  lastScheduledFeedHealth = { generatedAt: data.generatedAt, sources: data.sources ?? [] };
-  return (data.jobs ?? []).flatMap((item, index) => {
+  // A stale but valid Pages JSON must not mask a newer scheduled-feed branch snapshot.
+  // Read both candidates and select by generatedAt; never trust a 200 response alone.
+  const candidates = await Promise.all([
+    getJson<Snapshot>(localUrl, 'no-store').then((data) => ({ source: 'pages' as const, data })).catch(() => null),
+    getJson<Snapshot>(SCHEDULED_FEED_BRANCH_URL, 'no-store').then((data) => ({ source: 'scheduled-feed-branch' as const, data })).catch(() => null)
+  ]);
+  const selected = selectNewestScheduledSnapshot(candidates);
+  const data = selected.data;
+  lastScheduledFeedHealth = {
+    generatedAt: data.generatedAt,
+    minScore: data.minScore,
+    unknownRemoteCount: data.unknownRemoteCount ?? data.unknownRemoteJobs?.length ?? 0,
+    snapshotSource: selected.source,
+    sources: data.sources ?? []
+  };
+  const feedJobs = [...(data.jobs ?? []), ...(data.unknownRemoteJobs ?? [])];
+  return feedJobs.flatMap((item, index) => {
     if (!item.title || !item.url || !item.description) return [];
     const id = item.id || item.url || String(index);
     return [makeJob({

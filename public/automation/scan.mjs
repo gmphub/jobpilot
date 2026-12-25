@@ -138,8 +138,9 @@ const REMOTE_GENERIC_WORLDWIDE_SIGNALS = new Set([
 ]);
 const REMOTE_STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !REMOTE_GENERIC_WORLDWIDE_SIGNALS.has(signal));
 const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
-const WORLDWIDE_HINT = /worldwide remote|remote worldwide|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const WORLDWIDE_HINT = /worldwide remote|remote[\\s,·–-]{0,20}worldwide|worldwide[\\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
 const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
+const EUROPE_APPLICANT_HINT = /(?:applicants?|candidates?)\b[^.!?\n]{0,100}\b(?:europe|emea|european union)\b|\b(?:europe|emea|european union)\b[^.!?\n]{0,100}\b(?:applicants?|candidates?)\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
@@ -381,20 +382,19 @@ export function classifyJobicyGeo(jobGeo, description = '') {
 }
 
 const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
-const COUNTRY_LIMIT_PATTERN = new RegExp(
+const APPLICANT_COUNTRY_RESTRICTION = new RegExp(
   [
-    '(' + LOCK_COUNTRIES + ')\\s*-?\\s*only',
-    'only\\s+(?:in|within)\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'residents?\\s+of\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'must\\s+be\\s+located\\s+in',
-    'must\\s+(?:be\\s+based|reside|live)\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'based\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'remote\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'remote\\s+(?:within|anywhere\\s+in|across)\\s+(?:the\\s+)?(us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)',
-    'remote\\s*[([,-]\\s*(' + LOCK_COUNTRIES + ')',
-    '(' + LOCK_COUNTRIES + ')\\s*[-)]?\\s*remote',
-    '(' + LOCK_COUNTRIES + ')[- ]based',
-    '(?:authorized|authorised|eligible)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')'
+    '\\b(?:applicants?|candidates?|employees?|contractors?|team members?)\\b[^.!?\\n]{0,220}\\b(?:must|need to|required to|are required to|should)\\b[^.!?\\n]{0,160}\\b(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\b[^.!?\\n]{0,100}\\b(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:must|need to|required to|are required to)\\s+(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\s+(?:in|within)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:only\\s+)?(?:applicants?|candidates?|residents?)\\s+(?:from|based in|located in|residing in)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:' + LOCK_COUNTRIES + ')\\s*[- ]only\\s+(?:applicants?|candidates?|residents?)\\b',
+    '\\b(?:authorized|authorised)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:remote|position|role|job|opening|opportunity)\\b[^.!?\\n]{0,80}\\b(?:' + LOCK_COUNTRIES + ')\\s+only\\b',
+    '\\bremote\\s*(?:[-,(]\\s*)?(?:the\\s+)?(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\b',
+    '\\b(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\s*[-)]?\\s*remote\\b',
+    '\\bremote\\s+(?:in|within|across|anywhere in)\\s+(?:the\\s+)?(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\b',
+    '\\b(?:' + LOCK_COUNTRIES + ')\\s+only\\b',
+    '\\bmust\\s+be\\s+located\\s+in\\s+(?:the\\s+)?(?:country|same country)\\b'
   ].join('|'),
   'i'
 );
@@ -426,18 +426,19 @@ export function isItalyEligibleRemote(job) {
   if (scope === 'onsite' || scope === 'country') return false;
   const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : (job.remoteEvidence ?? '');
   const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
-  if (hasPositiveOnsiteEvidence(text) || COUNTRY_LIMIT_PATTERN.test(text)) return false;
+  if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
   if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
 
   // Mirror the app's stricter Italy gate: generic remote does not establish
   // cross-border hiring eligibility. Unknown-scope jobs need explicit Europe/EMEA.
   const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\n'));
-  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(text) ||
-    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence));
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
+    (EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || scope === 'region')) ||
+    (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
 
-  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
+  if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
   if (scope === 'region' || (scope === 'unknown' && explicitEuropeRemote)) {
-    return explicitEuropeRemote || EUROPE_HINT.test(text);
+    return explicitEuropeRemote;
   }
   if (scope === 'unknown') return false;
   return REMOTE_HINT.test(text);
@@ -997,6 +998,30 @@ function digest(jobs, errors) {
   return lines.join('\n');
 }
 
+export function sourceVisibleCount(sourceName, jobs) {
+  return jobs.filter((job) =>
+    sourceName === 'Curated verified listings'
+      ? Boolean(job.curatedVerifiedAt)
+      : job.source === sourceName
+  ).length;
+}
+
+export function isUnknownRemoteCandidate(job) {
+  if (job?.active === false) return false;
+  if (italyExclusionEvidence(job?.title, job?.location, job?.description, job?.remoteEvidence)) return false;
+  const scope = job?.remoteScope ?? detectScope(job?.description ?? '', job?.location ?? '').scope;
+  if (scope !== 'unknown' || isItalyEligibleRemote({ ...job, remoteScope: scope })) return false;
+  const evidence = job?.remoteEvidence === 'No explicit remote statement found.' ? '' : (job?.remoteEvidence ?? '');
+  const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\n'));
+  if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
+  const geographicEvidence = normalize([job?.title, job?.location, evidence].filter(Boolean).join('\n'));
+  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
+    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence)) ||
+    (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
+  if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job?.location ?? '')) return false;
+  return REMOTE_HINT.test(text);
+}
+
 export async function curatedListings(now = Date.now()) {
   const file = path.resolve('public/automation/curated-jobs.json');
   if (!fs.existsSync(file)) return [];
@@ -1079,40 +1104,59 @@ async function main() {
   // The scheduled artifact and digest must never publish jobs that the app itself
   // would reject for Italy: role-family fit, remote evidence and country locks
   // are applied before scoring, not merely used as a low score component.
-  const eligible = dedupe(jobs).filter((job) => job.active !== false && relevant(job.title) && isItalyEligibleRemote(job));
-  const scored = eligible.map((job) => ({ ...job, ...scoreJob(job) }))
+  const dedupedJobs = dedupe(jobs);
+  const eligible = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isItalyEligibleRemote(job));
+  const unknownRemote = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isUnknownRemoteCandidate(job));
+  const scoreCandidates = (items) => items.map((job) => ({ ...job, ...scoreJob(job) }))
     .filter((job) => job.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score);
+  const scored = scoreCandidates(eligible);
+  const scoredUnknown = scoreCandidates(unknownRemote);
 
   const sourceHealth = sourceResults.map((result) => ({
     name: result.name,
     status: result.status,
     count: result.jobs.length,
-    visibleCount: scored.filter((job) => job.source === result.name).length,
+    visibleCount: sourceVisibleCount(result.name, scored),
+    unknownRemoteCount: sourceVisibleCount(result.name, scoredUnknown),
     ...(result.message ? { message: result.message } : {})
   }));
   if (linkedInHealth) {
     sourceHealth.unshift({
       ...linkedInHealth,
       count: linkedInHealth.entries ?? 0,
-      visibleCount: scored.filter((job) => job.source === linkedInHealth.name).length
+      visibleCount: scored.filter((job) => job.source === linkedInHealth.name).length,
+      unknownRemoteCount: scoredUnknown.filter((job) => job.source === linkedInHealth.name).length
     });
   }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.writeFileSync(path.join(OUT_DIR, 'jobs.json'), JSON.stringify({
     generatedAt: new Date().toISOString(),
+    minScore: MIN_SCORE,
+    sourceErrorCount: errors.length,
+    sourceErrors: errors,
     fetched: jobs.length,
     eligible: eligible.length,
+    unknownRemoteCandidates: unknownRemote.length,
+    unknownRemoteCount: scoredUnknown.length,
     count: scored.length,
     sources: sourceHealth,
-    jobs: scored
+    jobs: scored,
+    unknownRemoteJobs: scoredUnknown
   }, null, 2));
   fs.writeFileSync(path.join(OUT_DIR, 'digest.md'), digest(scored, errors));
 
-  console.log('Scanned ' + jobs.length + ' roles; ' + eligible.length + ' Italy-eligible roles; ' + scored.length + ' above score ' + MIN_SCORE + '.');
+  console.log('Scanned ' + jobs.length + ' roles; ' + scored.length + ' confirmed Italy-eligible roles; ' + scoredUnknown.length + ' remote roles with unknown country eligibility; score floor ' + MIN_SCORE + '.');
   if (errors.length) console.error('Errors:\n' + errors.join('\n'));
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const unknownSummary = `
+
+### Remote roles with unknown applicant-country eligibility
+${scoredUnknown.length} scored listings retained separately; these are not confirmed Italy-eligible and the app's include-unknown preference controls visibility.
+`;
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors) + unknownSummary);
+  }
 }
 
 // Run the scan only when this file is the entry point, so tests can import

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
 import { dedupeJobs, getScheduledFeedHealth, scanSources } from '../lib/sources';
-import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { availableJobs } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import { AUTO_DRAFT_LABEL, hasUserCoverLetter, planAutoDrafts } from '../lib/autoDraft';
 import type { Job, ScanReport } from '../types';
@@ -10,10 +10,10 @@ import type { Job, ScanReport } from '../types';
 type ScanTaskResult = { name: string; jobs: Job[]; status: 'ok' | 'error'; message?: string };
 
 /** Per-source health the hourly feed publishes alongside its snapshot. */
-type FeedSourceHealth = { name: string; status: 'ok' | 'error'; count?: number; emails?: number; entries?: number; message?: string };
+type FeedSourceHealth = { name: string; status: 'ok' | 'error'; count?: number; unknownRemoteCount?: number; emails?: number; entries?: number; message?: string };
 
 /** One row of the "Sources" table — a real job source, never a scan task name. */
-export type ScanSourceRow = { name: string; status: 'ok' | 'error'; count: number; visibleCount: number; message?: string };
+export type ScanSourceRow = { name: string; status: 'ok' | 'error'; count: number; visibleCount: number; unknownRemoteCount?: number; message?: string };
 
 /**
  * Per-source rows for a scan report.
@@ -36,6 +36,7 @@ export function buildScanSourceRows(results: ScanTaskResult[], retained: Job[], 
     const existing = rows.get(row.name);
     if (existing) {
       existing.count += row.count;
+      existing.unknownRemoteCount = Math.max(existing.unknownRemoteCount ?? 0, row.unknownRemoteCount ?? 0);
       if (row.status === 'error' && existing.status !== 'error') {
         existing.status = 'error';
         existing.message ??= row.message;
@@ -69,12 +70,17 @@ export function buildScanSourceRows(results: ScanTaskResult[], retained: Job[], 
     const reported = source.count ?? source.entries;
     const existing = rows.get(source.name);
     if (!existing) {
-      add({ name: source.name, status: source.status, count: reported ?? 0, message: source.message });
+      add({ name: source.name, status: source.status, count: reported ?? 0, unknownRemoteCount: source.unknownRemoteCount ?? 0, message: source.message });
       continue;
     }
     // The feed's report is the authority for what that source produced in the
     // hourly run; the app scan only sees the listings that survived into it.
     if (reported !== undefined && reported > existing.count) existing.count = reported;
+    if (source.unknownRemoteCount !== undefined) existing.unknownRemoteCount = source.unknownRemoteCount;
+    if (source.status === 'error') {
+      existing.status = 'error';
+      existing.message ??= source.message;
+    }
   }
 
   // "In app" is a property of the source, not of the task that fetched it: two
@@ -148,8 +154,14 @@ export function useScan() {
         }
       }
       syncSourceActivity(activity);
-      const retained = useStore.getState().jobs.filter(
-        (job) => job.active !== false && isItalyEligibleRemote(job) && !isExcludedByProfile(job, currentProfile) && !isExcludedByFeedback(job, currentFeedback) && !isPipelineJob(job) && job.status !== 'dismissed' && job.status !== 'rejected'
+      const retained = availableJobs(
+        useStore.getState().jobs,
+        currentProfile,
+        currentFeedback,
+        {
+          includeUnknownRemote: currentSettings.includeUnknownRemote,
+          minScore: currentSettings.minScore
+        }
       );
       // The feed's own per-source report for the run. Only trusted when the feed
       // read itself succeeded — a failed read leaves the previous snapshot's

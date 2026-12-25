@@ -31,12 +31,14 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
   }
 
   /** What the source reported for the run, plus the app count when it differs. */
-  const listingCount = (source: { name: string; count?: number; entries?: number }) => {
+  const listingCount = (source: { name: string; count?: number; entries?: number; unknownRemoteCount?: number }) => {
     const reported = source.count ?? source.entries;
     const inApp = inAppBySource.get(source.name);
-    if (reported === undefined) return inApp === undefined ? '—' : `${inApp} in app`;
-    if (inApp === undefined || inApp === reported) return String(reported);
-    return `${reported} parsed · ${inApp} in app`;
+    const parts: string[] = [];
+    if (reported !== undefined) parts.push(`${reported} fetched`);
+    if ((source.unknownRemoteCount ?? 0) > 0) parts.push(`${source.unknownRemoteCount} unknown geography`);
+    if (inApp !== undefined) parts.push(`${inApp} in app`);
+    return parts.length ? parts.join(' · ') : '—';
   };
 
   return (
@@ -44,14 +46,16 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
       <div className="mono mb-8">
         Scheduled feed (hourly GitHub Action){' '}
         {generatedAt ? `· updated ${formatDistanceToNow(generatedAt, { addSuffix: true })}` : ''}
+        {feed.minScore !== undefined ? ` · score floor ${feed.minScore}` : ''}
+        {feed.snapshotSource ? ` · ${feed.snapshotSource === 'pages' ? 'Pages snapshot' : 'branch snapshot'}` : ''}
       </div>
       <table className="table">
         <thead>
           <tr>
             <th>Source</th>
             <th>Status</th>
-            <th className="right" title="Listings the source reported for this run; where a source parsed more than reached the app, both counts show.">
-              Listings
+            <th className="right" title="Fetched listings, unconfirmed remote-geography candidates and records retained in the app.">
+              Fetched / unknown / in app
             </th>
           </tr>
         </thead>
@@ -72,9 +76,11 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
         </tbody>
       </table>
       <p className="hint mt-8">
-        Counts are what each source reported for the run, not what the app holds: a source that parsed more
-        listings than reached the app shows both numbers (parsed · in app).
+        Unknown geography is not confirmed Italy eligibility. Those records are kept separate and appear in the app only when your include-unknown setting allows them.
       </p>
+      {(feed.unknownRemoteCount ?? 0) > 0 && (
+        <p className="hint mt-8">{feed.unknownRemoteCount} additional remote listings have unconfirmed applicant-country eligibility; they are not included in confirmed Italy-eligible totals.</p>
+      )}
       {tokenExpired && (
         <p className="hint mt-8" style={{ color: 'var(--danger, #e5484d)' }}>
           <strong>LinkedIn alerts token expired.</strong> Google rejected the saved Gmail authorization.

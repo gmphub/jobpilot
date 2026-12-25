@@ -382,11 +382,14 @@ export interface ScanReport {
   fetched: number;
   added: number;
   updated: number;
-  sources: { name: string; status: 'ok' | 'error'; count: number; visibleCount?: number; message?: string }[];
-  /** Health of the hourly scheduled feed (GitHub Action), incl. the LinkedIn Gmail token state. */
+  sources: { name: string; status: 'ok' | 'error'; count: number; visibleCount?: number; unknownRemoteCount?: number; message?: string }[];
+  /** Health of the hourly scheduled feed (GitHub Action), incl. source errors and unconfirmed remote geography. */
   scheduledFeed?: {
     generatedAt?: string;
-    sources: { name: string; status: 'ok' | 'error'; count?: number; emails?: number; entries?: number; message?: string }[];
+    minScore?: number;
+    snapshotSource?: 'pages' | 'scheduled-feed-branch';
+    unknownRemoteCount?: number;
+    sources: { name: string; status: 'ok' | 'error'; count?: number; unknownRemoteCount?: number; emails?: number; entries?: number; message?: string }[];
   };
 }
 

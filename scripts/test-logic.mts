@@ -11,6 +11,9 @@ const store = new Map<string, string>();
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
+const { isItalyEligibleRemote: isScheduledItalyEligibleRemote, isUnknownRemoteCandidate: isScheduledUnknownRemoteCandidate, sourceVisibleCount } = await import('../public/automation/scan.mjs');
+const { SOURCE_DIRECTORY } = await import('../src/lib/sourceCatalog.ts');
+const { selectNewestScheduledSnapshot } = await import('../src/lib/sources.ts');
 const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions } = await import('../src/lib/sources.ts');
 const { safeExternalPostingUrl } = await import('../src/lib/posting.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
@@ -99,9 +102,9 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'region covering Europe', job: eligibilityJob('region', 'EMEA', 'Remote across Europe, any location in the region.', 'EMEA region'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'EMEA remote with no onsite requirement', job: eligibilityJob('region', 'EMEA, Argentina, Brazil, Canada, USA', 'This is a distributed role with no onsite requirement. Work business hours with overlap across US time zones.', 'Jobicy remote listing explicitly includes Europe/EMEA: EMEA, Argentina, Brazil, Canada, USA.'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'region without Europe', job: eligibilityJob('region', 'US time zones', 'Remote within US time zones.', 'US time zones required'), eligible: false, reason: 'region-limited: Europe not confirmed' },
-  { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
+  { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: false, reason: 'unknown: remote geography not stated' },
   { name: 'unknown scope with explicit Europe remote eligibility', job: eligibilityJob('unknown', 'Remote', 'This role is remote and open to candidates across Europe.', 'Remote across Europe.'), eligible: true, reason: 'ok: region covers Europe' },
-  { name: 'unknown scope with worldwide customer wording only', job: eligibilityJob('unknown', 'Remote', 'Remote role at a global product company serving users worldwide.', 'Marked remote, but eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
+  { name: 'unknown scope with worldwide customer wording only', job: eligibilityJob('unknown', 'Remote', 'Remote role at a global product company serving users worldwide.', 'Marked remote, but eligible locations are not stated.'), eligible: false, reason: 'unknown: remote geography not stated' },
   { name: 'unknown scope without remote evidence', job: eligibilityJob('unknown', 'Austin, TX', 'Great team, great benefits, great coffee.', ''), eligible: false, reason: 'no remote evidence' },
   { name: 'onsite scope', job: eligibilityJob('onsite', 'Austin, TX', 'Hybrid, three days in office.', 'Location-bound role.'), eligible: false, reason: 'onsite' },
   { name: 'US-only posting', job: eligibilityJob('unknown', 'United States', 'Remote role. US only.', ''), eligible: false, reason: 'country-limited: US only' },
@@ -311,6 +314,19 @@ const availableFixtureJobs = Array.from({ length: 51 }, (_, index) => fixtureJob
 }));
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).length, 4,
   'only four roles meet the owner profile and 40% relevance threshold');
+const unknownRemoteFixture = fixtureJob({
+  id: 'fixture:unknown-remote',
+  title: 'Instructional Designer',
+  remoteScope: 'unknown',
+  remoteEvidence: 'Marked remote.',
+  description: 'Remote role with a distributed team and work-from-home arrangement.',
+  score: { total: 80 }
+});
+assert.equal(availableJobs([unknownRemoteFixture], defaultProfile, [], { minScore: 40, includeUnknownRemote: false }).length, 0,
+  'unknown remote candidates stay hidden when the owner disables include-unknown');
+assert.equal(availableJobs([unknownRemoteFixture], defaultProfile, [], { minScore: 40, includeUnknownRemote: true }).length, 1,
+  'unknown remote candidates are visible only when the owner enables include-unknown');
+
 const freelanceFixture = fixtureJob({
   id: 'fixture:freelance-channel',
   title: 'Instructional Designer',
@@ -542,3 +558,130 @@ assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'sett
 assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'signed-out', timedOut: false }).state, 'missing');
 assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'error', timedOut: false }).state, 'unavailable');
 assert.equal(applyRouteGate({ localReady: true, jobPresent: false, remote: 'waiting', timedOut: true }).state, 'unavailable');
+
+
+const parityCases = [
+  {
+    name: 'deep applicant residency restriction',
+    job: {
+      remoteScope: 'unknown' as const,
+      location: 'Remote',
+      description: 'Remote Instructional Designer. ' + 'General role information. '.repeat(120) + 'Applicants must reside in the United States because customer visits are required.',
+      remoteEvidence: 'Marked remote.',
+      title: 'Instructional Designer'
+    },
+    eligible: false,
+    unknownCandidate: false
+  },
+  {
+    name: 'incidental US recruiting vendor mention with Europe applicants allowed',
+    job: {
+      remoteScope: 'unknown' as const,
+      location: 'Remote',
+      description: 'Remote role. Applicants are welcome across Europe, including Italy. The recruiting software vendor is based in the United States.',
+      remoteEvidence: 'Marked remote.',
+      title: 'Instructional Designer'
+    },
+    eligible: true,
+    unknownCandidate: false
+  },
+  {
+    name: 'remote with unknown applicant geography remains separately controlled',
+    job: {
+      remoteScope: 'unknown' as const,
+      location: 'Remote',
+      description: 'Distributed team, work from home with flexible hours.',
+      remoteEvidence: 'Marked remote.',
+      title: 'Learning Experience Designer'
+    },
+    eligible: false,
+    unknownCandidate: true
+  },
+  {
+    name: 'US location plus incidental Europe customer mention is not eligible',
+    job: {
+      remoteScope: 'unknown' as const,
+      location: 'United States',
+      description: 'Remote role. Our customers are across Europe, but this position is for US-based applicants.',
+      remoteEvidence: 'Marked remote.',
+      title: 'Instructional Designer'
+    },
+    eligible: false,
+    unknownCandidate: false
+  }
+];
+for (const item of parityCases) {
+  assert.equal(italyRemoteEligibility(item.job).eligible, item.eligible, item.name + ': app confirmed-eligibility verdict');
+  assert.equal(isScheduledItalyEligibleRemote(item.job), item.eligible, item.name + ': scheduled confirmed-eligibility verdict');
+  assert.equal(isScheduledUnknownRemoteCandidate(item.job), item.unknownCandidate, item.name + ': scheduled unknown-remote classification');
+}
+assert.equal(
+  isScheduledItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: 'Remote role. ' + 'General details. '.repeat(120) + 'Applicants must reside in the United States.', remoteEvidence: 'Marked remote.', title: 'Instructional Designer' }),
+  false,
+  'scheduled scanner reads deep applicant residency restrictions'
+);
+assert.equal(
+  isScheduledUnknownRemoteCandidate({ remoteScope: 'unknown', location: 'Remote', description: 'Remote role. ' + 'General details. '.repeat(120) + 'Applicants must reside in the United States.', remoteEvidence: 'Marked remote.', title: 'Instructional Designer' }),
+  false,
+  'a country-restricted role is not admitted into the unknown-remote subset'
+);
+
+const automaticEntries = SOURCE_DIRECTORY.filter((entry) => entry.access === 'automatic');
+const appSourcesCode = await readFile('src/lib/sources.ts', 'utf8');
+const scheduledSourcesCode = await readFile('public/automation/scan.mjs', 'utf8');
+const adapterNames = (sourceCode: string, marker: string) => sourceCode.split('\n').flatMap((line) => {
+  const start = line.indexOf(marker);
+  if (start < 0) return [];
+  const rest = line.slice(start + marker.length);
+  const end = rest.indexOf("'");
+  return end < 0 ? [] : [rest.slice(0, end)];
+});
+const appAdapterNames = adapterNames(appSourcesCode, "tasks.push({ name: '");
+const scheduledAdapterNames = adapterNames(scheduledSourcesCode, "{ name: '").filter((name) =>
+  scheduledSourcesCode.split('\n').some((line) => line.includes(`{ name: '${name}', run:`))
+);
+for (const entry of automaticEntries) {
+  assert.ok(entry.automatedIn?.length, `automatic source must declare its concrete adapter coverage: ${entry.name}`);
+  if (entry.automatedIn?.includes('app')) {
+    assert.ok(appAdapterNames.includes(entry.name), `app adapter exists for ${entry.name}`);
+  }
+  if (entry.automatedIn?.includes('scheduled')) {
+    assert.ok(scheduledAdapterNames.includes(entry.name), `scheduled adapter exists for ${entry.name}`);
+  }
+}
+for (const name of appAdapterNames.filter((value) => value !== 'Scheduled feed')) {
+  assert.ok(automaticEntries.some((entry) => entry.name === name && entry.automatedIn?.includes('app')),
+    `every live app adapter is represented as automatic in the source directory: ${name}`);
+}
+for (const name of scheduledAdapterNames.filter((value) => value !== 'Curated verified listings')) {
+  assert.ok(automaticEntries.some((entry) => entry.name === name && entry.automatedIn?.includes('scheduled')),
+    `every scheduled external adapter is represented as automatic in the source directory: ${name}`);
+}
+assert.ok(!SOURCE_DIRECTORY.some((entry) => entry.name === 'Remote.co' && entry.access === 'automatic'),
+  'Remote.co is not advertised as automatic until an adapter exists');
+
+const olderSnapshot = { source: 'pages' as const, data: { generatedAt: '2026-12-25T18:00:00Z', jobs: [] } };
+const newerSnapshot = { source: 'scheduled-feed-branch' as const, data: { generatedAt: '2026-12-25T20:00:00Z', jobs: [] } };
+assert.equal(selectNewestScheduledSnapshot([olderSnapshot, newerSnapshot]).source, 'scheduled-feed-branch',
+  'newer scheduled snapshot beats a stale but valid Pages response');
+assert.equal(selectNewestScheduledSnapshot([newerSnapshot, olderSnapshot]).data.generatedAt, newerSnapshot.data.generatedAt,
+  'snapshot choice is independent of request completion order');
+
+assert.equal(sourceVisibleCount('Curated verified listings', [{ source: 'Indeed', curatedVerifiedAt: '2026-12-25T18:00:00Z' }]), 1,
+  'curated listings count under the curated source health row while retaining publisher attribution');
+assert.equal(sourceVisibleCount('Indeed', [{ source: 'Indeed', curatedVerifiedAt: '2026-12-25T18:00:00Z' }]), 1,
+  'publisher source health still counts the original publisher');
+
+const jobScanWorkflow = await readFile('.github/workflows/job-scan.yml', 'utf8');
+const qualityWorkflow = await readFile('.github/workflows/quality-gates.yml', 'utf8');
+const scannerCode = await readFile('public/automation/scan.mjs', 'utf8');
+assert.ok(jobScanWorkflow.includes("default: '40'"),
+  'manual scan default threshold matches the scheduled scanner default');
+assert.ok(scannerCode.includes('const DEFAULT_MIN_SCORE = 40;'),
+  'scheduled scanner default score floor remains 40');
+assert.ok(scannerCode.includes('minScore: MIN_SCORE'),
+  'published snapshot records the score threshold used for this run');
+assert.equal(qualityWorkflow.split('scripts/test-batch-approval.mts').length - 1, 1,
+  'immutable batch tests execute once in quality gates');
+assert.ok(jobScanWorkflow.includes('Snapshot PR was not merged; the feed is not published to main'),
+  'a scan cannot report successful publication while its snapshot PR remains unmerged');
