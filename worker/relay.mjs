@@ -1206,6 +1206,86 @@ async function fetchLxdGuild() {
   });
 }
 
+// Working Nomads exposes a public JSON feed. Keep only LXD/ID titles and
+// require explicit Europe/Italy/worldwide eligibility in the shared app selector.
+async function fetchWorkingNomads() {
+  return cached('working-nomads:lxd-europe-v1', async () => {
+    const response = await fetch('https://www.workingnomads.com/api/exposed_jobs/', {
+      headers: { Accept: 'application/json', 'User-Agent': 'JobPilot/1.0 job feed reader' }
+    });
+    if (!response.ok) throw new Error('Working Nomads API HTTP ' + response.status);
+    const payload = await response.json();
+    if (!Array.isArray(payload)) throw new Error('Working Nomads API returned an unexpected payload.');
+    const jobs = [];
+    for (const item of payload) {
+      const title = plainText(item.title || '');
+      if (!/instructional designer|learning experience designer|learning designer|e-?learning|curriculum designer|learning architect|digital learning|training designer/i.test(title)) continue;
+      const description = plainText(item.description || '');
+      const location = plainText(item.location || '');
+      const text = location + ' ' + description;
+      let remoteScope = 'unknown', remoteEvidence = 'Working Nomads remote feed; candidate country eligibility not explicit.';
+      if (/worldwide|anywhere in the world|work from anywhere|global remote/i.test(text)) {
+        remoteScope = 'worldwide'; remoteEvidence = 'Posting explicitly states worldwide / work-from-anywhere eligibility.';
+      } else if (/\b(europe|european union|\beu\b|emea|italy|italia)\b/i.test(text)) {
+        remoteScope = 'region'; remoteEvidence = 'Posting explicitly names Europe/EMEA/Italy as eligible.';
+      } else if (/\b(united states|\busa\b|canada|india|australia|united kingdom|\buk\b)\b/i.test(location)) {
+        remoteScope = 'country'; remoteEvidence = 'Posting names a country/region restriction: ' + location;
+      }
+      const url = item.url;
+      if (!url || !/^https:\/\//i.test(url)) continue;
+      jobs.push({
+        id: 'WorkingNomads:' + url, externalId: url, source: 'Working Nomads',
+        sourceUrl: 'https://www.workingnomads.com/remote-instructional-design-jobs-europe',
+        title, company: plainText(item.company_name || 'Working Nomads listing'),
+        location: location || 'Remote — eligibility not stated',
+        description: item.description || '', url, postedAt: item.pub_date,
+        active: true, remoteScope, remoteEvidence, tags: ['Instructional Design','Learning Experience Design']
+      });
+    }
+    return { source: 'Working Nomads', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
+  });
+}
+async function fetchRemoteRocketship() {
+  return cached('remote-rocketship:lxd-europe-v1', async () => {
+    const pages = [
+      'https://www.remoterocketship.com/country/italy/jobs/learning-and-development/',
+      'https://www.remoterocketship.com/country/europe/jobs/learning-and-development/'
+    ];
+    const htmlPages = await Promise.all(pages.map(url => fetchText(url, 'text/html, application/xhtml+xml', 15000, 1)));
+    const urls = new Set();
+    for (const html of htmlPages) for (const m of String(html).matchAll(/href=["']([^"'#]+)["']/gi)) {
+      try {
+        const u = new URL(htmlDecode(m[1]), 'https://www.remoterocketship.com');
+        if (u.hostname === 'www.remoterocketship.com' && /^\/publicjobs\//.test(u.pathname)) urls.add(u.toString());
+      } catch { /* ignore */ }
+    }
+    const jobs = [];
+    const candidates = [...urls].slice(0, 60);
+    for (let offset = 0; offset < candidates.length; offset += 6) {
+      const batch = await Promise.all(candidates.slice(offset, offset + 6).map(async url => {
+        try {
+          const html = await fetchText(url, 'text/html, application/xhtml+xml', 12000, 1);
+          const posting = jsonLd(html);
+          const title = plainText(posting.title || meta(html, 'og:title') || (String(html).match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '');
+          const description = plainText(posting.description || meta(html, 'description') || '');
+          if (!title || !description || !/instructional|learning experience|learning design|e-?learning|curriculum|training design/i.test(title + ' ' + description.slice(0,1000))) return null;
+          const location = teamedLocation(posting);
+          const [remoteScope, remoteEvidence] = teamedScope(location, description);
+          const validThrough = posting.validThrough ? new Date(posting.validThrough).getTime() : undefined;
+          if (validThrough && validThrough <= Date.now()) return null;
+          return { id:'RemoteRocketship:'+url, externalId:url, source:'Remote Rocketship',
+            sourceUrl:pages[0], title, company:posting.hiringOrganization?.name || 'Remote Rocketship listing',
+            location, description:description.slice(0,7000), url, postedAt:posting.datePosted,
+            active:true, remoteScope, remoteEvidence, employmentType:posting.employmentType,
+            tags:['Learning & Development','Instructional Design'] };
+        } catch { return null; }
+      }));
+      jobs.push(...batch.filter(Boolean));
+    }
+    return { source:'Remote Rocketship', fetchedAt:new Date().toISOString(), jobs:uniqueById(jobs) };
+  });
+}
+
 async function fetchFoundever() {
   return cached('foundever:rss-v1', async () => {
     const response = await fetch('https://jobs.foundever.com/services/rss/category/?catid=9234100', {
@@ -1279,6 +1359,8 @@ const ROUTES = {
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,
+  '/api/relay/working-nomads': fetchWorkingNomads,
+  '/api/relay/remote-rocketship': fetchRemoteRocketship,
   '/api/relay/lxd-guild': fetchLxdGuild,
   '/api/relay/aquent': (terms) => fetchAquent(terms),
   '/api/relay/uxjobs': () => fetchUxJobs(),
