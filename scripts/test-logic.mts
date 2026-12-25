@@ -409,6 +409,13 @@ assert.ok(layoutSource.includes("channel: 'freelance'") && layoutSource.includes
   'navigation exposes an independent freelance count');
 assert.ok(pipelineSource.includes("job.opportunityChannel === 'freelance'") && pipelineSource.includes('Freelance'),
   'pipeline labels freelance projects separately from employment applications');
+assert.ok(pipelineSource.includes("params.get('channel') === 'freelance'") && pipelineSource.includes("setParams({ channel: 'freelance' })"),
+  'pipeline has independent employment and freelance proposal views');
+assert.ok(pipelineSource.includes("label: 'Proposal sent'") && pipelineSource.includes("label: 'Client discussion'") && pipelineSource.includes("label: 'Project won'"),
+  'freelance pipeline stages describe proposal and client outcomes rather than employment applications');
+assert.ok(pipelineSource.includes("const items = channelJobs.filter((job) => job.status === column.key)"),
+  'pipeline columns only count records in the selected channel');
+
 
 assert.ok(dashboardSource.includes('useWorkspaceHydration(false)') && dashboardSource.includes('workspaceReady ? open.length :'),
   'Dashboard waits for the signed-in workspace before displaying relevant-role counts');
