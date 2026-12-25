@@ -15,7 +15,7 @@ import { feedDestination } from '../lib/jobLinks';
 import { stripHtml } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
-import type { Job, NotRelevantReason, RemoteScope } from '../types';
+import type { Job, NotRelevantReason, OpportunityChannel, RemoteScope } from '../types';
 
 type ScopeFilter = 'all' | RemoteScope;
 
@@ -318,7 +318,7 @@ export function Feed() {
           const contractText = `${job.employmentType ?? ''} ${job.salary ?? ''}`.toLowerCase();
           const importedJob = {
             ...job,
-            opportunityChannel: channel,
+            opportunityChannel: channel as OpportunityChannel,
             compensationBasis: /hour|hourly|per hour/.test(contractText) ? 'hourly' as const
               : /day rate|per day/.test(contractText) ? 'day-rate' as const
               : /fixed price|fixed-price|project fee/.test(contractText) ? 'fixed-price' as const
