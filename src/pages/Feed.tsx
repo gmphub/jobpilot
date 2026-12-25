@@ -306,6 +306,7 @@ export function Feed() {
             <Preview
               job={active}
               onNotRelevant={(reason: NotRelevantReason) => handleNotRelevant(active.id, reason)}
+              onApplied={markJobApplied}
             />
           ) : null}
         </aside>
@@ -336,7 +337,7 @@ export function Feed() {
   );
 }
 
-function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void }) {
+function Preview({ job, onNotRelevant, onApplied }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void; onApplied: (id: string) => void }) {
   const eligibility = italyRemoteEligibility(job);
   const employerUrl = feedDestination(job);
   return (
@@ -354,6 +355,11 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
           <a className="btn btn-primary" href={employerUrl} target="_blank" rel="noopener noreferrer">
             Apply ↗
           </a>
+        ) : null}
+        {job.opportunityChannel === 'freelance' && job.status !== 'applied' ? (
+          <button className="btn btn-ghost" onClick={() => onApplied(job.id)}>Mark proposal sent</button>
+        ) : job.opportunityChannel === 'freelance' && job.status === 'applied' ? (
+          <span className="pill">Proposal sent</span>
         ) : null}
         <NotRelevantMenu onSelect={onNotRelevant} />
       </div>
