@@ -19,7 +19,7 @@ on:
       min_score:
         description: Minimum match score
         required: false
-        default: '30'
+        default: '40'
         type: string
       # Manual "Run workflow" keeps defaulting to true, so the owner's habit of forcing
       # the daily digest still works. The heartbeat dispatches with force_digest=false
@@ -104,6 +104,15 @@ jobs:
         run: |
           node public/automation/scan.mjs --out data
           echo "jobs_count=$(jq '.jobs | length' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "eligible_count=$(jq '.eligible // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "source_error_count=$(jq '.sourceErrorCount // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "min_score=$(jq '.minScore // 40' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          source_errors=$(jq -r '.sourceErrors[]? // empty' data/jobs.json)
+          if [ -n "$source_errors" ]; then
+            while IFS= read -r source_error; do
+              echo "::warning::Source degraded: $source_error"
+            done <<< "$source_errors"
+          fi
 
       - name: Load the snapshot the last digest used
         continue-on-error: true
@@ -169,10 +178,9 @@ jobs:
 
       - name: Publish scheduled feed via PR
         id: publish
-        # always(): a failed scan must still commit the digest snapshot, otherwise the next
-        # run diffs against a stale snapshot and re-announces the same jobs.
+        # Publication is a required part of a successful run. A scan is not "published"
+        # until the snapshot PR has actually merged to main.
         if: always()
-        continue-on-error: true
         env:
           # PAT needed so the bot's push triggers CI (GITHUB_TOKEN-triggered events don't).
           GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
@@ -206,13 +214,25 @@ jobs:
               --title "chore(data): scheduled feed snapshot" \
               --body "Automated feed snapshot from the scheduled scan (run ${{ github.run_id }}). Merges itself once quality gates pass.")
           fi
-          # Auto-merge needs branch protection rules configured for the base branch;
-          # without them gh exits with "Protected branch rules not configured".
-          # Fall back to a direct merge, and never fail the scheduled run over this.
+          # Try auto-merge first so required checks and branch protection remain in force.
+          # If auto-merge is unavailable, attempt a normal protected squash merge. If neither
+          # merges the snapshot, fail this publication step instead of reporting a green scan.
           if ! gh pr merge "$PR_URL" --auto --squash --delete-branch; then
-            echo "auto-merge unavailable; trying a direct squash merge"
-            gh pr merge "$PR_URL" --squash --delete-branch || echo "::warning::PR left open for manual merge: $PR_URL"
+            echo "auto-merge unavailable; attempting a protected direct squash merge"
+            gh pr merge "$PR_URL" --squash --delete-branch
           fi
+          merged_at=""
+          for attempt in $(seq 1 24); do
+            merged_at=$(gh pr view "$PR_URL" --json mergedAt --jq '.mergedAt // empty')
+            if [ -n "$merged_at" ]; then break; fi
+            echo "Waiting for required checks and snapshot merge ($attempt/24)."
+            sleep 10
+          done
+          if [ -z "$merged_at" ]; then
+            echo "::error::Snapshot PR was not merged; the feed is not published to main: $PR_URL"
+            exit 1
+          fi
+          echo "Snapshot merged to main at $merged_at"
           echo "feed_pr=$PR_URL" >> $GITHUB_OUTPUT
 
       - name: Publish digest to run summary
