@@ -196,7 +196,7 @@ export function Dashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {lastScan.sources.map((source) => (
+                    {[...lastScan.sources].sort((a, b) => a.name.localeCompare(b.name)).map((source) => (
                       <tr key={source.name}>
                         <td><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{source.name}</Link></td>
                         <td>
@@ -211,7 +211,7 @@ export function Dashboard() {
                 <div className="mt-16">
                   <div className="mono mb-8">Provided source directory</div>
                   <div className="row wrap">
-                    {SOURCE_DIRECTORY.map((source) => (
+                    {[...SOURCE_DIRECTORY].sort((a, b) => a.name.localeCompare(b.name)).map((source) => (
                       <a key={source.name} className="chip" href={source.jobsUrl} target="_blank" rel="noreferrer" title={source.description}>
                         {source.name}
                       </a>
