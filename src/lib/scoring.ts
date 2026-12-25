@@ -37,7 +37,7 @@ const GENERIC_WORLDWIDE_SIGNALS = new Set([
   'international team'
 ]);
 const STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !GENERIC_WORLDWIDE_SIGNALS.has(signal));
-const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+const STRONG_WORLDWIDE_HINT = /worldwide remote|remote[\\s,·–-]{0,20}worldwide|worldwide[\\s,·–-]{0,20}remote|anywhere in the world|work from anywhere(?: in the world)?|open to (?:candidates|applicants) worldwide|(?:candidates|applicants) from anywhere(?: in the world)?|location independent|no location requirement|remote \\(global\\)|global remote/i;
 
 // An explicit exclusion of Italy beats any "worldwide" wording or location label
 // (for example "Anywhere in the World" in a feed's location field).
