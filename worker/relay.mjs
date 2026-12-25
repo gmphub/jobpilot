@@ -592,12 +592,33 @@ function teamedLocation(posting) {
   return [...new Set(values.filter(Boolean))].join(' · ') || 'Remote — geographic eligibility not stated';
 }
 
-function teamedScope(location, description) {
-  const place = String(location || '').toLowerCase();
-  const text = place + ' ' + String(description || '').toLowerCase();
+function lxdGuildWorkMode(posting, html) {
+  const structured = [
+    posting.workMode,
+    posting.workplaceType,
+    posting.workplace,
+    posting.jobWorkplaceType
+  ].filter(Boolean).join(' ');
+  const pageText = plainText(String(html || ''));
+  const labelled = pageText.match(/work\\s*mode\\s*:?\\s*(on[ -]?site|hybrid|remote)/i);
+  const badge = pageText.match(/\\b(on[ -]?site|hybrid|remote)\\s+(?:full[ -]?time|part[ -]?time|contract|temporary|internship)\\b/i);
+  const explicit = String(labelled?.[1] || badge?.[1] || structured).toLowerCase();
+  if (/on[ -]?site|onsite|hybrid|in[ -]?office/.test(explicit)) return 'onsite';
+  if (/remote|telecommute|work[ -]?from[ -]?home/.test(explicit) || String(posting.jobLocationType || '').toUpperCase() === 'TELECOMMUTE') return 'remote';
+  return 'unknown';
+}
 
-  if (/on.site|onsite|in.office|hybrid/.test(place)) {
-    return ['onsite', 'Teamed listing is not fully remote: ' + location + '.'];
+function teamedScope(location, description, workMode = 'unknown') {
+  const place = String(location || '').toLowerCase();
+  const details = String(description || '').toLowerCase();
+  const text = place + ' ' + details;
+
+  // The explicit work-mode badge on the employer page is authoritative.
+  // Some LXD Guild pages say "Remote" in the project description while the
+  // structured role metadata says "On-site" or "Hybrid".
+  if (workMode === 'onsite' || /on.site|onsite|in.office|hybrid/.test(place) ||
+      /\\blocal candidates only\\b|\\bhybrid\\b|\\bon[ -]?site\\b|\\bin[ -]?office\\b/.test(details)) {
+    return ['onsite', 'LXD Guild explicitly labels this role on-site/hybrid or limits it to local candidates; excluded from remote-only results.'];
   }
   if (/united states|\busa\b|\bu\.s\.\b|canada/.test(place)) {
     return ['country', 'Teamed listing is restricted to a named country/market: ' + location + '.'];
@@ -1184,7 +1205,8 @@ async function fetchLxdGuild() {
           if (!title || !description) return null;
           const company = posting.hiringOrganization?.name || 'LXD Guild listing';
           const location = teamedLocation(posting) || 'Remote — eligibility not stated';
-          const [remoteScope, remoteEvidence] = teamedScope(location, description);
+          const workMode = lxdGuildWorkMode(posting, html);
+          const [remoteScope, remoteEvidence] = teamedScope(location, description, workMode);
           const validThrough = posting.validThrough ? new Date(posting.validThrough).getTime() : undefined;
           if (validThrough && validThrough <= Date.now()) return null;
           return {
