@@ -248,6 +248,55 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     description: 'LLM/model catalogue, not a jobs source; kept visible so the supplied link is accounted for.'
   },
   {
+    name: 'Instinct Resourcing',
+    rootUrl: 'https://www.instinct.co.uk/',
+    jobsUrl: 'https://jobs.evolc.com/job/instinct-resourcing-learning-designer-contract-u79u2',
+    access: 'public-link',
+    description: 'Specialist UK learning and digital-learning recruiter covering Instructional Designers, Digital Learning Designers, eLearning Developers and LMS specialists. Research identified a remote 10–11 month Learning Designer contract using Articulate Rise 360; overseas contractor eligibility and current vacancy status must be confirmed. Manual recruiter watchlist; no automated feed authorized.'
+  },
+  {
+    name: 'Interval Group',
+    rootUrl: 'https://www.intervalgroup.com/',
+    jobsUrl: 'https://www.intervalgroup.com/recruitment-europe',
+    access: 'public-link',
+    description: 'European recruitment and consulting agency covering L&D, Instructional Design, trainers and eLearning Developers; permanent, contract, interim and consulting recruitment. High-priority European recruiter watchlist. Confirm remote-only and Italy eligibility for each assignment; no automated feed confirmed.'
+  },
+  {
+    name: 'Blue Eskimo',
+    rootUrl: 'https://www.blueeskimo.com/',
+    jobsUrl: 'https://www.blueeskimo.com/',
+    access: 'public-link',
+    description: 'Specialist Learning & Development recruiter covering Learning Designers, Instructional Designers and digital learning professionals, including freelance and contract work. Register interest for remote-only roles and state Italy residence; many assignments may be UK/on-site. Manual monitoring; no automated feed confirmed.'
+  },
+  {
+    name: 'Nicoll Curtin',
+    rootUrl: 'https://www.nicollcurtin.com/',
+    jobsUrl: 'https://www.nicollcurtin.com/',
+    access: 'public-link',
+    description: 'International technology and digital recruitment agency. Monitor narrowly for Digital Learning Developer, Learning Technology and Instructional Design roles. Research identified a European remote opportunity listing Italy among eligible countries; verify the original employer vacancy and current status. No automated feed confirmed.'
+  },
+  {
+    name: 'ISSUP',
+    rootUrl: 'https://www.issup.net/',
+    jobsUrl: 'https://grn.issup.net/node/69651',
+    access: 'public-link',
+    description: 'Direct employer opportunity watchlist. Research identified an Instructional Designer vacancy for Moodle Workplace and online course development, remote for applicants within UTC to UTC+3; Italy falls within this time-zone range. Non-UK appointments described as renewable 12-month consultancy contracts. Recheck that the vacancy is still open; individual public listing, not an automated feed.'
+  },
+  {
+    name: 'Psst',
+    rootUrl: 'https://psstjobs.com/',
+    jobsUrl: 'https://psstjobs.com/job/middle-digital-l-d-specialist-8b072149460a/',
+    access: 'public-link',
+    description: 'Discovery listing for a Middle Digital L&D Specialist involving digital course design, SCORM, TalentLMS and AI-generated video. Europe-remote label does not confirm Italy eligibility; verify the original employer's country list before applying. Manual discovery only.'
+  },
+  {
+    name: 'Learning Guild',
+    rootUrl: 'https://www.learningguild.com/',
+    jobsUrl: 'https://www.learningguild.com/',
+    access: 'public-link',
+    description: 'Specialist learning-technology and digital-learning professional community with a job board and résumé directory. US-heavy; use for manual discovery only and verify international eligibility. Distinct from LXD Guild; no automated collection enabled.'
+  },
+  {
     name: 'SAP SuccessFactors',
     rootUrl: 'https://career4.successfactors.com/',
     jobsUrl: 'https://career4.successfactors.com/',
