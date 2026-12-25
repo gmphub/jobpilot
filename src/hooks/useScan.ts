@@ -77,6 +77,10 @@ export function buildScanSourceRows(results: ScanTaskResult[], retained: Job[], 
     // hourly run; the app scan only sees the listings that survived into it.
     if (reported !== undefined && reported > existing.count) existing.count = reported;
     if (source.unknownRemoteCount !== undefined) existing.unknownRemoteCount = source.unknownRemoteCount;
+    if (source.status === 'error') {
+      existing.status = 'error';
+      existing.message ??= source.message;
+    }
   }
 
   // "In app" is a property of the source, not of the task that fetched it: two
