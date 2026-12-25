@@ -301,7 +301,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://www.transperfect.com/',
     jobsUrl: 'https://www.transperfect.com/about/careers',
     access: 'public-link',
-    description: 'Employer and learning-technology services provider; monitor LMS administration, Adobe Learning Manager, SCORM, instructional design and learning technology contracts. Research identified a remote freelance listing indexed near Cagliari, but that does not prove Italy-wide eligibility. Verify the employer's live posting and country rules.'
+    description: 'Employer and learning-technology services provider; monitor LMS administration, Adobe Learning Manager, SCORM, instructional design and learning technology contracts. Research identified a remote freelance listing indexed near Cagliari, but that does not prove Italy-wide eligibility. Verify the employer\'s live posting and country rules.'
   },
   {
     name: 'SweetRush',
