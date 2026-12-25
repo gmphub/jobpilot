@@ -1,0 +1,36 @@
+[
+  {
+    "id": "gamindo-instructional-designer-2026-12-25",
+    "status": "open",
+    "verifiedAt": "2026-12-25T19:55:00+01:00",
+    "expiresAt": "2026-12-28T19:55:00+01:00",
+    "job": {
+      "id": "curated:gamindo-instructional-designer-2026-12-25",
+      "externalId": "indeed:75f4f3cf1958ee2e",
+      "source": "Indeed",
+      "sourceUrl": "https://it.indeed.com/",
+      "title": "Instructional Designer",
+      "company": "Gamindo",
+      "location": "Paese, Veneto, Italy — Remote",
+      "remoteScope": "region",
+      "remoteEvidence": "Indeed lists the role as Remote in Paese, Italy. The employer states: “Remote working: work from wherever.” Italy is the listed hiring location.",
+      "url": "https://it.indeed.com/viewjob?jk=75f4f3cf1958ee2e",
+      "description": "Gamindo is an AI-first learning technology company building interactive corporate training. This role combines instructional design, content design and product contribution. Responsibilities include building and expanding Gamindo's training-content library; designing interactive learning content for enterprise clients from briefs and source materials; creating training on AI enablement, HSE, phishing, compliance and soft skills; using Gamindo's AI to accelerate production while maintaining instructional quality, storytelling and gamification; and providing product feedback to improve interactive and adaptive learning features. Requirements: corporate training/content experience; experience with Articulate Storyline, Rise or similar authoring tools; knowledge of instructional design objectives, learning structure and assessment; ability to work independently and manage deadlines; comfort collaborating with product, sales and enterprise clients; and English proficiency. Employer offer: permanent employment contract, reported gross annual salary range €30,000–€40,000, company MacBook, 8 hours monthly for learning/side projects, and four annual retreats. The employer explicitly states remote working: work from wherever. Indeed lists the vacancy as remote in Paese, Italy. Listing checked on 25 December 2026; reverify before applying.",
+      "tags": [
+        "Instructional Design",
+        "Learning Design",
+        "eLearning",
+        "Articulate Storyline",
+        "Rise 360",
+        "Gamification",
+        "AI-assisted learning",
+        "Italy",
+        "Remote"
+      ],
+      "employmentType": "Permanent · Full-time",
+      "salary": "€30,000–€40,000 gross annual salary (employer-stated range)",
+      "postedAt": "2026-12-25T00:00:00Z",
+      "active": true
+    }
+  }
+]

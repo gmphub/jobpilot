@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/job-scan.yml'
       - 'public/automation/scan.mjs'
+      - 'public/automation/curated-jobs.json'
       - 'worker/relay.mjs'
   schedule:
     # Every hour, UTC. Adjust to your own rhythm.
