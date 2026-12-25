@@ -311,6 +311,33 @@ const availableFixtureJobs = Array.from({ length: 51 }, (_, index) => fixtureJob
 }));
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).length, 4,
   'only four roles meet the owner profile and 40% relevance threshold');
+const freelanceFixture = fixtureJob({
+  id: 'fixture:freelance-channel',
+  title: 'Instructional Designer',
+  opportunityChannel: 'freelance',
+  compensationBasis: 'day-rate',
+  remoteScope: 'worldwide' as const,
+  remoteEvidence: 'Worldwide remote',
+  score: { total: 80 }
+});
+const employmentFixture = fixtureJob({
+  id: 'fixture:employment-channel',
+  title: 'Instructional Designer',
+  remoteScope: 'worldwide' as const,
+  remoteEvidence: 'Worldwide remote',
+  score: { total: 80 }
+});
+assert.equal(availableJobs([freelanceFixture, employmentFixture], defaultProfile, [], { minScore: 40 }).length, 1,
+  'employment channel excludes freelance records by default');
+assert.equal(availableJobs([freelanceFixture, employmentFixture], defaultProfile, [], { minScore: 40, channel: 'freelance' }).length, 1,
+  'freelance channel includes only explicitly classified freelance records');
+assert.equal(availableJobs([freelanceFixture, employmentFixture], defaultProfile, [], { minScore: 40 })[0].id, employmentFixture.id,
+  'adding freelance projects cannot inflate employment counts');
+assert.equal(availableJobs([freelanceFixture, employmentFixture], defaultProfile, [], { minScore: 40, channel: 'freelance' })[0].compensationBasis, 'day-rate',
+  'freelance compensation basis is preserved separately');
+assert.equal(availableJobs([fixtureJob({ id: 'fixture:legacy-no-channel', title: 'Instructional Designer', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 80 } })], defaultProfile, [], { minScore: 40 }).length, 1,
+  'legacy jobs without a channel remain in employment');
+
 const highScoringOffTarget = [
   fixtureJob({ id: 'fixture:ai-training', title: 'AI Training Specialist', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 95 } }),
   fixtureJob({ id: 'fixture:revenue-enablement', title: 'Director, Revenue Enablement', remoteScope: 'worldwide' as const, remoteEvidence: 'Worldwide remote', score: { total: 95 } })
@@ -332,8 +359,11 @@ assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as 
   'local persisted workspaces preserve the owner relevance threshold');
 
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
+const pipelineSource = await readFile('src/pages/Pipeline.tsx', 'utf8');
 const scanHookSource = await readFile('src/hooks/useScan.ts', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
+assert.ok(feedSource.includes('Payment basis:') && feedSource.includes("'day-rate': 'Day rate'"), 'freelance detail displays the source payment basis without converting it to guaranteed income');
+assert.ok(feedSource.includes('Mark proposal sent') && feedSource.includes('onApplied={markJobApplied}'), 'freelance feed lets the user record a sent proposal in the separate pipeline');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
 const jobRowSource = await readFile('src/components/JobRow.tsx', 'utf8');
 const feedCssSource = await readFile('src/styles/global.css', 'utf8');
@@ -370,6 +400,24 @@ assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback')
   'Feed uses the same canonical available-role selector');
 assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'navigation badge uses the canonical available-role selector');
+assert.ok(feedSource.includes("location.pathname === '/freelance' ? 'freelance' : 'employment'"),
+  'the dedicated freelance route selects the freelance opportunity channel');
+assert.ok(feedSource.includes('opportunityChannel: channel as OpportunityChannel'),
+  'manual imports inherit the currently selected channel');
+assert.ok(dashboardSource.includes("channel: 'freelance'") && dashboardSource.includes('Freelance & contracts'),
+  'Dashboard reports freelance opportunities in a separate metric');
+assert.ok(layoutSource.includes("channel: 'freelance'") && layoutSource.includes("item.path === '/freelance'"),
+  'navigation exposes an independent freelance count');
+assert.ok(pipelineSource.includes("const channelJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === channel)") && pipelineSource.includes('Freelance project'),
+  'pipeline separates employment records and labels freelance projects');
+assert.ok(pipelineSource.includes("params.get('channel') === 'freelance'") && pipelineSource.includes("setParams({ channel: 'freelance' })"),
+  'pipeline has independent employment and freelance proposal views');
+assert.ok(pipelineSource.includes("label: 'Proposal sent'") && pipelineSource.includes("label: 'Client discussion'") && pipelineSource.includes("label: 'Project won'"),
+  'freelance pipeline stages describe proposal and client outcomes rather than employment applications');
+assert.ok(pipelineSource.includes("const items = channelJobs.filter((job) => job.status === column.key)"),
+  'pipeline columns only count records in the selected channel');
+
+
 assert.ok(dashboardSource.includes('useWorkspaceHydration(false)') && dashboardSource.includes('workspaceReady ? open.length :'),
   'Dashboard waits for the signed-in workspace before displaying relevant-role counts');
 assert.ok(feedSource.includes('useWorkspaceHydration(false)') && feedSource.includes('Restoring your synced workspace'),

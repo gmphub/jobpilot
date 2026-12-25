@@ -1,3 +1,5 @@
+export type OpportunityChannel = 'employment' | 'freelance';
+
 export type RemoteScope = 'worldwide' | 'region' | 'country' | 'onsite' | 'unknown';
 
 export type JobStatus =
@@ -270,6 +272,10 @@ export interface TailoredBullet {
 export interface Job {
   id: string;
   source: string;
+  /** Separate independent-contractor/project channel; omitted legacy records default to employment. */
+  opportunityChannel?: OpportunityChannel;
+  /** Hourly, fixed-price, day-rate or salary compensation basis; preserve source wording. */
+  compensationBasis?: 'salary' | 'hourly' | 'day-rate' | 'fixed-price' | 'project' | 'unknown';
   /** Publisher attribution URL for sources whose feed requires a linked credit. */
   sourceUrl?: string;
   externalId: string;

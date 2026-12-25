@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
@@ -15,7 +15,7 @@ import { feedDestination } from '../lib/jobLinks';
 import { stripHtml } from '../lib/text';
 import { useScan } from '../hooks/useScan';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
-import type { Job, NotRelevantReason, RemoteScope } from '../types';
+import type { Job, NotRelevantReason, OpportunityChannel, RemoteScope } from '../types';
 
 type ScopeFilter = 'all' | RemoteScope;
 
@@ -30,6 +30,8 @@ const SENIORITY_OPTIONS: { value: SeniorityCategory; label: string }[] = [
 
 export function Feed() {
   const [params] = useSearchParams();
+  const location = useLocation();
+  const channel = location.pathname === '/freelance' ? 'freelance' : 'employment';
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
   const profile = useStore((state) => state.profile);
@@ -102,7 +104,8 @@ export function Feed() {
       includeClosed: showClosed,
       includeCountryLimited: showLimited,
       includeUnknownRemote: settings.includeUnknownRemote,
-      minScore
+      minScore,
+      channel
     }).filter((job) => {
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
@@ -115,7 +118,7 @@ export function Feed() {
         ? (b.score?.total ?? 0) - (a.score?.total ?? 0)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
-  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote]);
+  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote, channel]);
 
   const toggleSelect = (id: string) => {
     setSelected((current) => {
@@ -145,12 +148,12 @@ export function Feed() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">02 · Aggregated feed</div>
+          <div className="eyebrow">{channel === 'freelance' ? '03 · Independent work' : '02 · Employment feed'}</div>
           <h1 className="page-title">
-            Every role, <em>one reading pane.</em>
+            {channel === 'freelance' ? <>Freelance projects, <em>one reading pane.</em></> : <>Every role, <em>one reading pane.</em></>}
           </h1>
           <p className="page-lede">
-            Sorted by fit, not by who paid for placement. Filter to roles you can actually take from Italy, then read
+            {channel === 'freelance' ? 'Project-based and contract opportunities are kept separate from permanent employment. Check the client, scope and payment basis before proposing.' : 'Sorted by fit, not by who paid for placement. Filter to roles you can actually take from Italy, then read'}
             the full posting without losing your place.
           </p>
         </div>
@@ -169,10 +172,10 @@ export function Feed() {
           <Search size={15} className="muted" />
           <input
             className="input"
-            placeholder="Search title, company or description"
+            placeholder={channel === 'freelance' ? 'Search project, client or description' : 'Search title, company or description'}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Search jobs"
+            aria-label={channel === 'freelance' ? 'Search freelance projects' : 'Search jobs'}
           />
         </div>
         <div className="row wrap">
@@ -303,6 +306,7 @@ export function Feed() {
             <Preview
               job={active}
               onNotRelevant={(reason: NotRelevantReason) => handleNotRelevant(active.id, reason)}
+              onApplied={markJobApplied}
             />
           ) : null}
         </aside>
@@ -312,18 +316,28 @@ export function Feed() {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         onSave={(job) => {
-          upsertJobs([job]);
+          const contractText = `${job.employmentType ?? ''} ${job.salary ?? ''}`.toLowerCase();
+          const importedJob = {
+            ...job,
+            opportunityChannel: channel as OpportunityChannel,
+            compensationBasis: /hour|hourly|per hour/.test(contractText) ? 'hourly' as const
+              : /day rate|per day/.test(contractText) ? 'day-rate' as const
+              : /fixed price|fixed-price|project fee/.test(contractText) ? 'fixed-price' as const
+              : /salary|per year|annual/.test(contractText) ? 'salary' as const
+              : channel === 'freelance' ? 'unknown' as const : undefined
+          };
+          upsertJobs([importedJob]);
           setImportOpen(false);
-          setActiveId(job.id);
+          setActiveId(importedJob.id);
           setSelected(new Set());
-          toast('Job imported and selected in the feed');
+          toast(channel === 'freelance' ? 'Project imported into Freelance & Contracts' : 'Job imported and selected in the feed');
         }}
       />
     </div>
   );
 }
 
-function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void }) {
+function Preview({ job, onNotRelevant, onApplied }: { job: Job; onNotRelevant: (reason: NotRelevantReason) => void; onApplied: (id: string) => void }) {
   const eligibility = italyRemoteEligibility(job);
   const employerUrl = feedDestination(job);
   return (
@@ -342,6 +356,11 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
             Apply ↗
           </a>
         ) : null}
+        {job.opportunityChannel === 'freelance' && job.status !== 'applied' ? (
+          <button className="btn btn-ghost" onClick={() => onApplied(job.id)}>Mark proposal sent</button>
+        ) : job.opportunityChannel === 'freelance' && job.status === 'applied' ? (
+          <span className="pill">Proposal sent</span>
+        ) : null}
         <NotRelevantMenu onSelect={onNotRelevant} />
       </div>
       <div className="row wrap mt-16">
@@ -351,6 +370,16 @@ function Preview({ job, onNotRelevant }: { job: Job; onNotRelevant: (reason: Not
         <span className="mono">Location: {job.location}</span>
         {job.salary ? <span className="job-salary">{job.salary}</span> : <span className="job-salary">Salary not stated</span>}
         {job.employmentType ? <span className="mono">{job.employmentType}</span> : null}
+        {job.opportunityChannel === 'freelance' ? (
+          <span className="mono">Payment basis: {{
+            salary: 'Salary',
+            hourly: 'Hourly',
+            'day-rate': 'Day rate',
+            'fixed-price': 'Fixed price',
+            project: 'Project fee',
+            unknown: 'Not stated'
+          }[job.compensationBasis ?? 'unknown']}</span>
+        ) : null}
         {job.postedAt ? <span className="mono">Posted {new Date(job.postedAt).toLocaleDateString('en-GB')}</span> : null}
       </div>
       <p className="hint mt-8">Remote evidence: {job.remoteEvidence || 'Not stated by source.'}</p>

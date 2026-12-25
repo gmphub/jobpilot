@@ -48,6 +48,7 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/feed" element={<Feed />} />
+          <Route path="/freelance" element={<Feed />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/apply/:id" element={<ApplicationAssistant />} />
           <Route path="/batch" element={<BatchReview />} />

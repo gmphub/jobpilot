@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { EmptyState } from '../components/JobRow';
 import type { JobStatus } from '../types';
@@ -14,12 +14,25 @@ const COLUMNS: { key: JobStatus; label: string; hint: string }[] = [
 ];
 
 export function Pipeline() {
+  const [params, setParams] = useSearchParams();
+  const channel = params.get('channel') === 'freelance' ? 'freelance' : 'employment';
+  const isFreelance = channel === 'freelance';
   const jobs = useStore((state) => state.jobs);
   const setJobStatus = useStore((state) => state.setJobStatus);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<JobStatus | null>(null);
 
-  const active = jobs.filter((job) => COLUMNS.some((column) => column.key === job.status));
+  const channelJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === channel);
+  const active = channelJobs.filter((job) => COLUMNS.some((column) => column.key === job.status));
+  const columns = COLUMNS.map((column) => isFreelance && column.key === 'applied'
+    ? { ...column, label: 'Proposal sent', hint: 'Waiting for the client' }
+    : isFreelance && column.key === 'interview'
+      ? { ...column, label: 'Client discussion', hint: 'Scope and terms' }
+      : isFreelance && column.key === 'offer'
+        ? { ...column, label: 'Project won', hint: 'Agree deliverables and terms' }
+        : isFreelance && column.key === 'tailoring'
+          ? { ...column, label: 'Proposal drafting', hint: 'Scope, estimate and approach' }
+          : column);
 
   return (
     <div className="page">
@@ -35,16 +48,16 @@ export function Pipeline() {
           </p>
         </div>
         <div className="head-actions">
-          <Link className="btn btn-ghost" to="/feed">
-            Find roles
-          </Link>
+          <button className={`btn ${!isFreelance ? '' : 'btn-ghost'}`} onClick={() => setParams({})}>Employment</button>
+          <button className={`btn ${isFreelance ? '' : 'btn-ghost'}`} onClick={() => setParams({ channel: 'freelance' })}>Freelance proposals</button>
+          <Link className="btn btn-ghost" to={isFreelance ? '/freelance' : '/feed'}>{isFreelance ? 'Find projects' : 'Find roles'}</Link>
         </div>
       </header>
 
       {active.length ? (
         <div className="kanban">
-          {COLUMNS.map((column) => {
-            const items = jobs.filter((job) => job.status === column.key);
+          {columns.map((column) => {
+            const items = channelJobs.filter((job) => job.status === column.key);
             return (
               <div
                 key={column.key}
@@ -82,7 +95,7 @@ export function Pipeline() {
                       }}
                     >
                       <div className="mono" style={{ marginBottom: 4 }}>
-                        {job.company}
+                        {job.company} {isFreelance ? <span className="pill">Freelance project</span> : null}
                       </div>
                       <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="job-title">
                         {job.title}
@@ -102,11 +115,11 @@ export function Pipeline() {
       ) : (
         <EmptyState
           mark="03"
-          title="Nothing in the pipeline yet"
-          text="Save a role from the feed and it will appear here. From there, tailoring, applying and interviewing each become a deliberate move rather than a tab you forgot to close."
+          title={isFreelance ? 'No freelance proposals yet' : 'Nothing in the employment pipeline yet'}
+          text={isFreelance ? 'Import a genuine freelance project from the Freelance & Contracts feed, then track proposal drafting, sent proposals, client discussions and won projects here.' : 'Save a role from the employment feed and it will appear here. Freelance projects are tracked separately.'}
           action={
-            <Link className="btn" to="/feed">
-              Open the job feed
+            <Link className="btn" to={isFreelance ? '/freelance' : '/feed'}>
+              {isFreelance ? 'Open freelance projects' : 'Open the job feed'}
             </Link>
           }
         />

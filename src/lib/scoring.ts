@@ -363,9 +363,12 @@ export function availableJobs(
   jobs: Job[],
   profile: Profile,
   feedback: RelevanceFeedback[],
-  options: { includeClosed?: boolean; includeCountryLimited?: boolean; includeUnknownRemote?: boolean; minScore?: number } = {}
+  options: { includeClosed?: boolean; includeCountryLimited?: boolean; includeUnknownRemote?: boolean; minScore?: number; channel?: 'employment' | 'freelance' } = {}
 ): Job[] {
   return jobs.filter((job) => {
+    // Legacy records default to employment. Freelance opportunities are opt-in
+    // to their own channel and can never inflate permanent-job counts.
+    if ((job.opportunityChannel ?? 'employment') !== (options.channel ?? 'employment')) return false;
     if (job.active === false) return false;
     // A high keyword score must not turn an unrelated job family into a match.
     // The title must first fit the owner's explicit target titles or the curated
