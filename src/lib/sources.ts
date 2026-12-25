@@ -742,6 +742,24 @@ export interface ScheduledFeedHealth {
 
 let lastScheduledFeedHealth: ScheduledFeedHealth | undefined;
 
+export interface ScheduledFeedSnapshotCandidate {
+  source: 'pages' | 'scheduled-feed-branch';
+  data: { jobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; sources?: ScheduledFeedHealth['sources'] };
+}
+
+/** Choose the newest valid feed snapshot; a stale HTTP 200 must not beat newer data. */
+export function selectNewestScheduledSnapshot(candidates: Array<ScheduledFeedSnapshotCandidate | null>): ScheduledFeedSnapshotCandidate {
+  const valid = candidates.filter((candidate): candidate is ScheduledFeedSnapshotCandidate =>
+    Boolean(candidate && Array.isArray(candidate.data.jobs))
+  );
+  if (!valid.length) throw new Error('Neither the deployed Pages feed nor the scheduled-feed branch returned a valid jobs snapshot.');
+  const generatedTime = (value?: string) => {
+    const parsed = value ? Date.parse(value) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  return [...valid].sort((a, b) => generatedTime(b.data.generatedAt) - generatedTime(a.data.generatedAt))[0];
+}
+
 /** Health snapshot of the most recent scheduled-feed read (after scanSources). */
 export function getScheduledFeedHealth(): ScheduledFeedHealth | undefined {
   return lastScheduledFeedHealth;
@@ -759,16 +777,7 @@ async function fetchScheduledFeed(): Promise<Job[]> {
     getJson<Snapshot>(localUrl).then((data) => ({ source: 'pages' as const, data })).catch(() => null),
     getJson<Snapshot>(SCHEDULED_FEED_BRANCH_URL).then((data) => ({ source: 'scheduled-feed-branch' as const, data })).catch(() => null)
   ]);
-  const valid = candidates.filter((candidate): candidate is NonNullable<typeof candidate> =>
-    Boolean(candidate && Array.isArray(candidate.data.jobs))
-  );
-  if (!valid.length) throw new Error('Neither the deployed Pages feed nor the scheduled-feed branch returned a valid jobs snapshot.');
-  const generatedTime = (value?: string) => {
-    const parsed = value ? Date.parse(value) : 0;
-    return Number.isFinite(parsed) ? parsed : 0;
-  };
-  valid.sort((a, b) => generatedTime(b.data.generatedAt) - generatedTime(a.data.generatedAt));
-  const selected = valid[0];
+  const selected = selectNewestScheduledSnapshot(candidates);
   const data = selected.data;
   lastScheduledFeedHealth = {
     generatedAt: data.generatedAt,
