@@ -1,8 +1,16 @@
 {
-  "generatedAt": "2026-12-25T17:42:32.479Z",
-  "fetched": 728,
-  "eligible": 4,
-  "count": 4,
+  "generatedAt": "2026-12-25T21:26:07.762Z",
+  "minScore": 40,
+  "sourceErrorCount": 2,
+  "sourceErrors": [
+    "Remote Rocketship: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer",
+    "Aquent: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+  ],
+  "fetched": 184,
+  "eligible": 5,
+  "unknownRemoteCandidates": 25,
+  "unknownRemoteCount": 25,
+  "count": 5,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -10,89 +18,163 @@
       "emails": 0,
       "entries": 0,
       "count": 0,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
+    },
+    {
+      "name": "Curated verified listings",
+      "status": "ok",
+      "count": 1,
+      "visibleCount": 1,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Remotive",
       "status": "ok",
       "count": 0,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Jobicy",
       "status": "ok",
       "count": 10,
-      "visibleCount": 1
+      "visibleCount": 1,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Arbeitnow",
       "status": "ok",
       "count": 0,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Remote OK",
       "status": "ok",
       "count": 1,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
     },
     {
       "name": "We Work Remotely",
       "status": "ok",
       "count": 23,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Himalayas",
       "status": "ok",
       "count": 0,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
     },
     {
       "name": "eLearning Industry",
       "status": "ok",
       "count": 5,
-      "visibleCount": 1
+      "visibleCount": 1,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Aquent",
-      "status": "ok",
-      "count": 545,
-      "visibleCount": 0
+      "status": "error",
+      "count": 0,
+      "visibleCount": 0,
+      "unknownRemoteCount": 0,
+      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
     },
     {
       "name": "Teamed for Learning",
       "status": "ok",
       "count": 15,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
     },
     {
       "name": "LXD Guild",
       "status": "ok",
       "count": 4,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Working Nomads",
       "status": "ok",
       "count": 0,
-      "visibleCount": 0
+      "visibleCount": 0,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Remote Rocketship",
       "status": "error",
       "count": 0,
       "visibleCount": 0,
-      "message": "HTTP 502 from the JobPilot relay during the 2026-12-25 17:42 UTC scan."
+      "unknownRemoteCount": 0,
+      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
     },
     {
       "name": "UX Jobs",
       "status": "ok",
       "count": 125,
-      "visibleCount": 2
+      "visibleCount": 2,
+      "unknownRemoteCount": 25
     }
   ],
   "jobs": [
+    {
+      "id": "curated:gamindo-instructional-designer-2026-12-25",
+      "externalId": "indeed:75f4f3cf1958ee2e",
+      "source": "Indeed",
+      "sourceUrl": "https://it.indeed.com/",
+      "title": "Instructional Designer",
+      "company": "Gamindo",
+      "location": "Paese, Veneto, Italy — Remote",
+      "remoteScope": "region",
+      "remoteEvidence": "Indeed lists the role as Remote in Paese, Italy. The employer states: “Remote working: work from wherever.” Italy is the listed hiring location.",
+      "url": "https://it.indeed.com/viewjob?jk=75f4f3cf1958ee2e",
+      "description": "Gamindo is an AI-first learning technology company building interactive corporate training. This role combines instructional design, content design and product contribution. Responsibilities include building and expanding Gamindo's training-content library; designing interactive learning content for enterprise clients from briefs and source materials; creating training on AI enablement, HSE, phishing, compliance and soft skills; using Gamindo's AI to accelerate production while maintaining instructional quality, storytelling and gamification; and providing product feedback to improve interactive and adaptive learning features. Requirements: corporate training/content experience; experience with Articulate Storyline, Rise or similar authoring tools; knowledge of instructional design objectives, learning structure and assessment; ability to work independently and manage deadlines; comfort collaborating with product, sales and enterprise clients; and English proficiency. Employer offer: permanent employment contract, reported gross annual salary range €30,000–€40,000, company MacBook, 8 hours monthly for learning/side projects, and four annual retreats. The employer explicitly states remote working: work from wherever. Indeed lists the vacancy as remote in Paese, Italy. Listing checked on 25 December 2026; reverify before applying.",
+      "tags": [
+        "Instructional Design",
+        "Learning Design",
+        "eLearning",
+        "Articulate Storyline",
+        "Rise 360",
+        "Gamification",
+        "AI-assisted learning",
+        "Italy",
+        "Remote"
+      ],
+      "employmentType": "Permanent · Full-time",
+      "salary": "€30,000–€40,000 gross annual salary (employer-stated range)",
+      "postedAt": "2026-12-25T00:00:00Z",
+      "active": true,
+      "curatedVerifiedAt": "2026-12-25T19:55:00+01:00",
+      "curatedExpiresAt": "2026-12-28T19:55:00+01:00",
+      "score": 81,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "Instructional design",
+        "Gamification",
+        "Assessment design",
+        "Articulate Storyline",
+        "Articulate Rise",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "learning",
+        "instructional",
+        "design",
+        "gamification",
+        "articulate",
+        "storyline",
+        "rise",
+        "designer",
+        "training",
+        "compliance"
+      ],
+      "missingKeywords": []
+    },
     {
       "id": "eLearningIndustry:2617224",
       "externalId": "2617224",
@@ -101,12 +183,12 @@
       "title": "Learning & Development Manager (CSM + SDR Enablement)",
       "company": "LevelUp Leads",
       "location": "Latin America, Europe, Canada, United States, Mexico",
-      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. This role owns training for the Customer Success team and new SDR hires. Responsibilities include building structured courses for onboarding and client lifecycle, running a three-week training programme, developing SDR and CSM training, coaching, AI clinics, and shared prompts/workflows. Requirements include 3+ years building and running training or enablement for B2B sales, SDR or customer success teams; hands-on course building; deep daily AI use; knowledge of outbound B2B; and availability during core US Central/Eastern hours. Compensation is competitive based on experience and location. The posting lists Europe among candidate locations and says health insurance and 401(k) are available in the U.S.",
+      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. The client base has grown from about 40 to more than 160 live clients, and the delivery team needs someone who can turn good people into outbound experts. This role owns training for the Customer Success (CSM) team and new SDR hires. You'll build the courses yourself, run them, coach people through hard situations, and show the whole team how to get real output from AI in their daily work. What you'll do Build structured courses that follow the LevelUp client lifecycle, from onboarding and launch through weekly updates and renewal. You'll build them directly in Notion, Google Slides and screen recordings. Run the 3-week training program for new CSMs, including homework, scoring and a mock client launch, and sign off when each new hire is ready for clients. Build and run training for new SDRs, working with the SDR managers. Run ongoing training for current CSMs on B2B best practices: running client calls, strategic recommendations, list building, copywriting, show rates, hard conversations and renewals. Be the go-to coach when a CSM is stuck on a difficult client. Run AI clinics built on the team's real workflows, and build shared prompts and Claude skills the whole team can use. Help shape company culture: announcements, recognition and welcoming new hires. What you bring 3+ years building and running training or enablement for B2B sales, SDR or customer success teams Hands-on course building: you create the material, not just present it Deep, daily AI use, including building prompts, GPTs, Claude skills or workflows, and the ability to teach it A solid grasp of outbound B2B: cold calling, sequences, ICP and TAM, list building, show rates Direct, specific coaching style and comfort with hard conversations Availability during core US Central/Eastern hours Bonus points Experience at a lead-gen or outbound agency Time spent as a CSM, account manager, or SDR Instructional design background Experience building call-scoring or QA rubrics Compensation & Benefits Competitive salary based on experience and location Unlimited paid time off (PTO) and paid holidays Health insurance and 401(k) retirement plan (Available in the U.S.) LevelUp Leads asks respectfully to only apply through the application form and not email/apply to them directly. Recruiters and agencies, please do not contact LevelUp Leads directly.",
       "url": "https://dynamitejobs.com/apply/ztlfcsrnfavitcsjqtq7",
       "postedAt": "2026-12-22T12:15:12.205Z",
       "active": true,
       "remoteScope": "region",
-      "remoteEvidence": "eLearning Industry explicitly lists Europe among candidate locations.",
+      "remoteEvidence": "eLearning Industry explicitly lists Europe/EMEA: Latin America, Europe, Canada, United States, Mexico.",
       "employmentType": "Full time",
       "tags": [
         "eLearning Industry",
@@ -119,7 +201,10 @@
         "Assessment design",
         "AI-assisted learning",
         "Facilitation",
-        "Onboarding"
+        "Onboarding",
+        "training",
+        "learning",
+        "customer"
       ],
       "missingKeywords": [
         "Video production"
@@ -127,29 +212,29 @@
     },
     {
       "id": "jobicy:171415",
-      "externalId": "171415",
       "source": "Jobicy",
       "sourceUrl": "https://jobicy.com",
       "title": "Manager, Training and Enablement",
       "company": "Cloudbeds",
-      "location": "LATAM, Canada, Europe, USA",
-      "description": "Cloudbeds is recruiting a Manager, Training and Enablement. The role leads training and enablement for colleagues and customers, owns knowledge, content and learning programmes, and builds a knowledge engine and Customer Success content library. Responsibilities include leading a team, designing modular role-based learning programmes, developing knowledge assets and certification, setting AI-assisted content workflows with human quality review, managing delivery schedules and localization, and partnering with Product, Engineering, Support, Sales and Operations. The listing requires 5+ years in training, enablement, learning or related work. The source description available to the scanner is truncated at 4,000 characters; open the original posting for complete requirements.",
+      "location": "LATAM,  Canada,  Europe,  USA",
       "url": "https://jobicy.com/jobs/171415-manager-training-and-enablement-3",
       "postedAt": "2026-12-25T05:17:19+00:00",
-      "active": true,
-      "remoteScope": "region",
-      "remoteEvidence": "Jobicy lists Europe among eligible geographies.",
-      "employmentType": "Full-Time",
       "tags": [
         "Education & E-learning",
         "Full-Time"
       ],
+      "description": "What Makes Cloudbeds Unique \n\n At Cloudbeds , we're not just building software, we're transforming hospitality. Our platform powers hotels across 150 countries, processing billions in bookings annually. From boutique properties to large hotel groups, we help hoteliers transform operations and uplevel their commercial strategy through a unified platform that integrates with hundreds of partners. And we do it with a completely remote team. Imagine working alongside global innovators to build AI-powered solutions that solve hoteliers' biggest challenges. Since our founding in 2012, we've continually been recognized for excellence, most recently earning top honors at the 2026 HotelTechAwards for Best Hotel Management Software and landing on Deloitte's Technology Fast 500 again, but we're just getting started.\n\n How You'll Make an Impact: \n\n As Manager, Training & Enablement, you will lead the team that empowers Cloudbeds colleagues and customers through product and hotel operations training. You will own the knowledge, content and learning programs behind it, and bring our new knowledge engine to life. You will also build the operations hub for Customer Success knowledge: documented processes, a content library and the standards behind them. You will run an AI-assisted operating model with expert human oversight. This is a hands-on leadership role. You will set the vision for how our teams learn, simplify and speed up how the work gets done, and act as the main liaison between Training & Enablement and our cross-functional partners. You will have the chance to shape functional strategy and scale your impact as the team grows.\n\n Our Training & Enablement Team: \n\n Our team is where Hospitality Hearts meet AI Smarts. We are a fully remote, multilingual group of trainers, writers, localization specialists and hospitality veterans who turn a fast-moving product into knowledge people can use. We test and learn, use AI to strip out drafting and lookup work, and keep people on teaching, judgment and quality. Our principle: standardize the repeatable, personalize the meaningful.\n\n What You Bring to the Team: \n\n • Lead, coach and develop the team across knowledge, delivery and operations. Own hiring, capacity planning and metrics, and set an intake and review framework with a published scope charter.\n• Bring the knowledge engine to life. Run a content engine that turns product updates into role-based knowledge assets, linking content to the Jira tickets that carry releases and sourcing release notes from them. Manage knowledge base architecture and tagging so the content library works for two readers, people and AI tools, and hold the line on quality, brand voice and terminology.\n• Run an AI- assisted operating model. Sort workflows by automation level, keep human oversight on high judgment work, own the verification of AI-generated content (who reviews it, to what standard, and how errors are caught before publishing), and build the team’s AI skills through continuous learning and smart tooling choices.\n• Document how Customer Success operates: processes, escalation paths and hand-offs, and a library of the macros and templates teams use with customers, kept current and searchable.\n• Design modular, role-based learning programs for internal teams and customers, built on unified content, covering Cloudbeds processes as well as the product with live training reserved for interactive problem-solving. Add badging and certification to validate product expertise, grounded in practical hospitality context.\n• Manage live delivery schedules, global time-zone coverage and contractors, and set localization policy that pairs AI-assisted translation with human review.\n• Partner with Product, Engineering, Support, Sales and Ops on release readiness and customer feedback. Oversee enablement platforms and vendors, and use performance data to refine programs and show business value.\n\n What Sets You Up for Success: \n\n • 5+ years in training, enablement, lea",
+      "remoteScope": "region",
+      "remoteEvidence": "Jobicy remote listing explicitly includes Europe/EMEA: LATAM,  Canada,  Europe,  USA.",
       "score": 74,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "AI-assisted learning",
         "Stakeholder management",
-        "Localisation"
+        "Localisation",
+        "training",
+        "learning",
+        "customer"
       ],
       "missingKeywords": [
         "Project management"
@@ -159,12 +244,13 @@
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "source": "UX Jobs",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "title": "Senior Product Designer (Dashboards & Insights) - Remote - EMEA",
       "company": "Pencil",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/trypencil.com.png",
       "location": "EMEA",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-dashboards-insights-remote-emea-pencil-vx9sa8/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "postedAt": "2026-12-17T13:04:20.248Z",
       "active": true,
       "remoteScope": "region",
@@ -186,12 +272,13 @@
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "externalId": "supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "source": "UX Jobs",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "title": "Senior Product Designer",
       "company": "Supabase",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/supabase.com.png",
       "location": "Remote, Global",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-supabase-im3o97/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "postedAt": "2026-12-21T17:28:47.079Z",
       "active": true,
       "remoteScope": "worldwide",
@@ -203,6 +290,691 @@
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    }
+  ],
+  "unknownRemoteJobs": [
+    {
+      "id": "UXJobs:pasiona:2942275",
+      "externalId": "pasiona:2942275",
+      "source": "UX Jobs",
+      "title": "UX/UI Designer",
+      "company": "Pasiona",
+      "companyLogo": "https://jobs.uxjobs.io/logos/pasiona.png",
+      "location": "Barcelona · Spain",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-ui-designer-pasiona-0qn309/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-24T04:10:12.394Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [
+        "Spain"
+      ],
+      "score": 69,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:383333",
+      "externalId": "dou:383333",
+      "source": "UX Jobs",
+      "title": "AI-driven UI/UX Designer",
+      "company": "WinWin.Travel",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/winwin.travel.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ai-driven-ui-ux-designer-winwin-travel-dr99xa/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-20T19:12:21.967Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 68,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
+      "externalId": "headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
+      "source": "UX Jobs",
+      "title": "Staff Product Designer, Design Systems",
+      "company": "Headway",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/headway.co.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/staff-product-designer-design-systems-headway-14e1qr/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-23T19:56:39.746Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$212K–$265K",
+      "tags": [
+        "remote"
+      ],
+      "score": 66,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "designer",
+        "design"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
+      "externalId": "headway:946817b1-b706-4a02-9ead-973435789d70",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer, Patient Growth",
+      "company": "Headway",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/headway.co.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-patient-growth-headway-cav7kn/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-23T19:47:09.575Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$180K–$225K",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
+      "externalId": "headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
+      "source": "UX Jobs",
+      "title": "Staff Product Designer, Care Partnerships",
+      "company": "Headway",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/headway.co.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/staff-product-designer-care-partnerships-headway-9d7b4q/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-23T19:38:50.309Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$212K–$265K",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:brightvisiontechnologies:WfuHepWUFM",
+      "externalId": "brightvisiontechnologies:WfuHepWUFM",
+      "source": "UX Jobs",
+      "title": "Senior UI/UX Designer",
+      "company": "Bright Vision Technologies",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/bvteck.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-ui-ux-designer-bright-vision-technologies-hfn3k9/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-23T02:21:23.608Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$135k–$155k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
+      "externalId": "vivsofttechnologiesfa:suFlcMVxx5",
+      "source": "UX Jobs",
+      "title": "Graphic & Product Designer",
+      "company": "VivSoft Technologies",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/graphic-product-designer-vivsoft-technologies-g512m8/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-22T13:51:47.429Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$75k–$90k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:codekeeper:siACr079l6",
+      "externalId": "codekeeper:siACr079l6",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Codekeeper",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-codekeeper-rl07re/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-21T13:51:24.597Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$10k–$100k",
+      "tags": [
+        "remote"
+      ],
+      "score": 64,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:codekeeper:0BXwPB2CAj",
+      "externalId": "codekeeper:0BXwPB2CAj",
+      "source": "UX Jobs",
+      "title": "UI/UX Designer",
+      "company": "Codekeeper",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-codekeeper-a3fyll/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-21T13:51:24.597Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$10k–$100k",
+      "tags": [
+        "remote"
+      ],
+      "score": 64,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:thinkofus:4736183006",
+      "externalId": "thinkofus:4736183006",
+      "source": "UX Jobs",
+      "title": "UI/UX Designer",
+      "company": "Think of Us",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/thinkofus.org.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-think-of-us-p5orc0/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-18T20:10:15.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$150k–$180k",
+      "tags": [
+        "remote"
+      ],
+      "score": 64,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:mintsource:197",
+      "externalId": "mintsource:197",
+      "source": "UX Jobs",
+      "title": "Product Designer (UI/UX)",
+      "company": "Mint Source",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/mintsource.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-ui-ux-mint-source-l2ycuh/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-24T19:41:53.540Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:safetywing:643904",
+      "externalId": "safetywing:643904",
+      "source": "UX Jobs",
+      "title": "Product Designer - January 2027",
+      "company": "SafetyWing",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/safetywing.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-january-2027-safetywing-lcu21m/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-24T10:50:54.543Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:383569",
+      "externalId": "dou:383569",
+      "source": "UX Jobs",
+      "title": "Senior Creative Product Designer",
+      "company": "Qubit Labs",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=qubit-labs.com&sz=128",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-creative-product-designer-qubit-labs-dr9bop/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-23T10:12:49.075Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:383546",
+      "externalId": "dou:383546",
+      "source": "UX Jobs",
+      "title": "UI/UX Designer (Project)",
+      "company": "Goodface",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/goodface.agency.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-project-goodface-dr9bms/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-22T19:12:27.897Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:383526",
+      "externalId": "dou:383526",
+      "source": "UX Jobs",
+      "title": "Product Designer (Growth)",
+      "company": "GPTinf",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-growth-gptinf-dr9bky/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-22T19:12:27.897Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:peter-park:2947070",
+      "externalId": "peter-park:2947070",
+      "source": "UX Jobs",
+      "title": "(Senior) UI/UX Designer",
+      "company": "Peter Park",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=peter-park.de&sz=128",
+      "location": "München · Germany",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-ui-ux-designer-peter-park-kgi1mv/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-25T04:08:52.744Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [
+        "Germany"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:careers.ey.com/ey:1461117533",
+      "externalId": "careers.ey.com/ey:1461117533",
+      "source": "UX Jobs",
+      "title": "Senior Consultant - UX/UI Designer - EY Studio+ - Industries",
+      "company": "EY",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/ey.com.png",
+      "location": "Diegem, BE · Belgium",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-consultant-ux-ui-designer-ey-studio-industries-ey-9n6oi2/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-25T00:00:00.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [
+        "Belgium"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:intercom:8509526",
+      "externalId": "intercom:8509526",
+      "source": "UX Jobs",
+      "title": "Staff Product Designer, Web Foundations",
+      "company": "Fin",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/intercom.com.png",
+      "location": "Berlin, Germany; Dublin, Ireland; London, England · Germany",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/staff-product-designer-web-foundations-fin-agw7mb/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-24T14:49:14.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [
+        "Germany"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:ckm-group:2941604",
+      "externalId": "ckm-group:2941604",
+      "source": "UX Jobs",
+      "title": "Product Designer (UX/UI)",
+      "company": "CKM Group",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/ckmgroup.de.png",
+      "location": "Berlin · Germany",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-ux-ui-ckm-group-hu1uwu/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-24T04:10:12.394Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [
+        "Germany"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:careers.ey.com/ey:1460803533",
+      "externalId": "careers.ey.com/ey:1460803533",
+      "source": "UX Jobs",
+      "title": "Product / UX Designer Senior | IA & nouvelles expériences FH",
+      "company": "EY",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/ey.com.png",
+      "location": "Paris La Défense, FR · France",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-ux-designer-senior-ia-nouvelles-experiences-fh-ey-ssl6wb/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-24T00:00:00.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [
+        "France"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:StrerSECoKGaAStrerGruppe:744000168817274",
+      "externalId": "StrerSECoKGaAStrerGruppe:744000168817274",
+      "source": "UX Jobs",
+      "title": "Senior UX Designer",
+      "company": "Ströer",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/stroeer.de.png",
+      "location": "München, DE · Germany",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-ux-designer-stroer-ivxcez/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-23T22:42:59.248Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [
+        "Germany"
+      ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:383429",
+      "externalId": "dou:383429",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer (R&D)",
+      "company": "Nove8",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-r-d-nove8-dr9aqs/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-21T19:12:13.012Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:jobber:27656611-6ff4-4d22-be10-261fd4a1a5a5",
+      "externalId": "jobber:27656611-6ff4-4d22-be10-261fd4a1a5a5",
+      "source": "UX Jobs",
+      "title": "Staff Service Designer",
+      "company": "Jobber",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/jobber.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/staff-service-designer-jobber-e1qqrc/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-21T18:39:47.635Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:jobs.svangel.com:103416907",
+      "externalId": "jobs.svangel.com:103416907",
+      "source": "UX Jobs",
+      "title": "Founding Product Designer, Belgrade, Remote",
+      "company": "Bluefyn",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/bluefyn.ai.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/founding-product-designer-belgrade-remote-bluefyn-yzlyh3/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-18T19:13:21.395Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:career.knightecgroup.com:8e980608-8961-46be-a42e-0f53c03296fa",
+      "externalId": "career.knightecgroup.com:8e980608-8961-46be-a42e-0f53c03296fa",
+      "source": "UX Jobs",
+      "title": "Senior UX/UI-designer med fokus på UI och visuell design",
+      "company": "Knightec Group Sweden",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/knightecgroup.com.png",
+      "location": "Göteborg, SE · Sweden",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-ux-ui-designer-med-fokus-pa-ui-och-visuell-design-knightec-group-sweden-tihh87/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-24T03:30:00.011Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [
+        "Sweden"
+      ],
+      "score": 48,
+      "verdict": "Low priority for your search",
+      "matchedKeywords": [
+        "design"
       ],
       "missingKeywords": [
         "UX / usability"
