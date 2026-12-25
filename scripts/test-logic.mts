@@ -640,6 +640,12 @@ const appAdapterNames = adapterNames(appSourcesCode, "tasks.push({ name: '");
 const scheduledAdapterNames = adapterNames(scheduledSourcesCode, "{ name: '").filter((name) =>
   scheduledSourcesCode.split('\n').some((line) => line.includes(`{ name: '${name}', run:`))
 );
+const remoteRocketshipEntry = SOURCE_DIRECTORY.find((entry) => entry.name === 'Remote Rocketship');
+assert.ok(remoteRocketshipEntry, 'Remote Rocketship remains available as a manual discovery link');
+assert.equal(remoteRocketshipEntry.access, 'public-link', 'Remote Rocketship must not be presented as an automated feed under its anti-scraping terms');
+assert.equal(remoteRocketshipEntry.automatedIn, undefined, 'Remote Rocketship has no automatic app or scheduled adapter');
+assert.ok(!appAdapterNames.includes('Remote Rocketship'), 'app does not automatically collect Remote Rocketship');
+assert.ok(!scheduledAdapterNames.includes('Remote Rocketship'), 'scheduled scanner does not automatically collect Remote Rocketship');
 for (const entry of automaticEntries) {
   assert.ok(entry.automatedIn?.length, `automatic source must declare its concrete adapter coverage: ${entry.name}`);
   if (entry.automatedIn?.includes('app')) {
