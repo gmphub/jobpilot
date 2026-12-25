@@ -82,7 +82,7 @@ export function Pipeline() {
                       }}
                     >
                       <div className="mono" style={{ marginBottom: 4 }}>
-                        {job.company}
+                        {job.company} {job.opportunityChannel === 'freelance' ? <span className="pill">Freelance</span> : null}
                       </div>
                       <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="job-title">
                         {job.title}
