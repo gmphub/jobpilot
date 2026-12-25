@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 // @ts-expect-error - plain ESM script without type declarations.
-import { relevant, detectScope, classifyJobicyGeo, classifyHimalayasRestrictions, isItalyEligibleRemote } from '../public/automation/scan.mjs';
+import { relevant, detectScope, classifyJobicyGeo, classifyHimalayasRestrictions, isItalyEligibleRemote, isUnknownRemoteCandidate } from '../public/automation/scan.mjs';
 
 // --- title gate: unrelated role families are rejected ----------------------
 for (const title of [
@@ -89,6 +89,9 @@ assert.equal(isItalyEligibleRemote({
 assert.equal(isItalyEligibleRemote({ remoteScope:'worldwide', location:'Remote', title:'Instructional Designer', description:'Work from anywhere in the world.', remoteEvidence:'Worldwide' }), true);
 assert.equal(isItalyEligibleRemote({ remoteScope:'country', location:'USA', title:'Instructional Designer', description:'Remote role.', remoteEvidence:'USA only' }), false);
 assert.equal(isItalyEligibleRemote({ remoteScope:'unknown', location:'Remote', title:'Instructional Designer', description:'Distributed team, work from home with flexible hours.', remoteEvidence:'Eligible countries not stated.' }), false, 'unknown remote without eligible geography must not enter the Italy digest');
+assert.equal(isUnknownRemoteCandidate({ remoteScope:'unknown', location:'Remote', title:'Instructional Designer', description:'Distributed team, work from home with flexible hours.', remoteEvidence:'Eligible countries not stated.' }), true, 'unknown remote candidates are retained separately from confirmed Italy eligibility');
+assert.equal(isUnknownRemoteCandidate({ remoteScope:'unknown', location:'Remote', title:'Instructional Designer', description:'Remote role. Applicants must reside in the United States.', remoteEvidence:'Marked remote.' }), false, 'US-restricted roles are not admitted to the unknown-remote subset');
+assert.equal(isUnknownRemoteCandidate({ remoteScope:'unknown', location:'United States', title:'Instructional Designer', description:'Remote role. Our customers are across Europe.', remoteEvidence:'Marked remote.' }), false, 'incidental Europe customer references do not override a US job location');
 assert.equal(isItalyEligibleRemote({ remoteScope:'unknown', location:'Remote', title:'Instructional Designer', description:'This role is remote and open to candidates across Europe.', remoteEvidence:'Remote across Europe.' }), true, 'unknown scope with explicit Europe remote eligibility is allowed');
 assert.equal(isItalyEligibleRemote({ remoteScope:'unknown', location:'Remote', title:'Instructional Designer', description:'Remote role at a global product company serving users worldwide.', remoteEvidence:'Eligible countries not stated.' }), false, 'worldwide customer wording is not worldwide work eligibility');
 assert.equal(isItalyEligibleRemote({ remoteScope:'region', location:'Remote job · Poland', title:'UX Designer', description:'Remote role.', remoteEvidence:'Country-specific remote listing.' }), false, 'a Poland-only listing must not be treated as Europe-wide');
