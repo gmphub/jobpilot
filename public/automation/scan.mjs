@@ -1004,6 +1004,18 @@ export function sourceVisibleCount(sourceName, jobs) {
   ).length;
 }
 
+export function isUnknownRemoteCandidate(job) {
+  if (job?.active === false) return false;
+  if (italyExclusionEvidence(job?.title, job?.location, job?.description, job?.remoteEvidence)) return false;
+  const scope = job?.remoteScope ?? detectScope(job?.description ?? '', job?.location ?? '').scope;
+  if (scope !== 'unknown') return false;
+  const evidence = job?.remoteEvidence === 'No explicit remote statement found.' ? '' : (job?.remoteEvidence ?? '');
+  const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\\n'));
+  if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
+  if (!EUROPE_HINT.test(text) && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job?.location ?? '')) return false;
+  return REMOTE_HINT.test(text);
+}
+
 export async function curatedListings(now = Date.now()) {
   const file = path.resolve('public/automation/curated-jobs.json');
   if (!fs.existsSync(file)) return [];
@@ -1086,23 +1098,29 @@ async function main() {
   // The scheduled artifact and digest must never publish jobs that the app itself
   // would reject for Italy: role-family fit, remote evidence and country locks
   // are applied before scoring, not merely used as a low score component.
-  const eligible = dedupe(jobs).filter((job) => job.active !== false && relevant(job.title) && isItalyEligibleRemote(job));
-  const scored = eligible.map((job) => ({ ...job, ...scoreJob(job) }))
+  const dedupedJobs = dedupe(jobs);
+  const eligible = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isItalyEligibleRemote(job));
+  const unknownRemote = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isUnknownRemoteCandidate(job));
+  const scoreCandidates = (items) => items.map((job) => ({ ...job, ...scoreJob(job) }))
     .filter((job) => job.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score);
+  const scored = scoreCandidates(eligible);
+  const scoredUnknown = scoreCandidates(unknownRemote);
 
   const sourceHealth = sourceResults.map((result) => ({
     name: result.name,
     status: result.status,
     count: result.jobs.length,
     visibleCount: sourceVisibleCount(result.name, scored),
+    unknownRemoteCount: sourceVisibleCount(result.name, scoredUnknown),
     ...(result.message ? { message: result.message } : {})
   }));
   if (linkedInHealth) {
     sourceHealth.unshift({
       ...linkedInHealth,
       count: linkedInHealth.entries ?? 0,
-      visibleCount: scored.filter((job) => job.source === linkedInHealth.name).length
+      visibleCount: scored.filter((job) => job.source === linkedInHealth.name).length,
+      unknownRemoteCount: scoredUnknown.filter((job) => job.source === linkedInHealth.name).length
     });
   }
 
@@ -1113,14 +1131,16 @@ async function main() {
     sourceErrorCount: errors.length,
     sourceErrors: errors,
     fetched: jobs.length,
-    eligible: eligible.length,
+    eligible: scored.length,
+    unknownRemoteCount: scoredUnknown.length,
     count: scored.length,
     sources: sourceHealth,
-    jobs: scored
+    jobs: scored,
+    unknownRemoteJobs: scoredUnknown
   }, null, 2));
   fs.writeFileSync(path.join(OUT_DIR, 'digest.md'), digest(scored, errors));
 
-  console.log('Scanned ' + jobs.length + ' roles; ' + eligible.length + ' Italy-eligible roles; ' + scored.length + ' above score ' + MIN_SCORE + '.');
+  console.log('Scanned ' + jobs.length + ' roles; ' + scored.length + ' confirmed Italy-eligible roles; ' + scoredUnknown.length + ' remote roles with unknown country eligibility; score floor ' + MIN_SCORE + '.');
   if (errors.length) console.error('Errors:\n' + errors.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors));
 }
