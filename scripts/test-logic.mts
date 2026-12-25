@@ -11,7 +11,7 @@ const store = new Map<string, string>();
 const { STARTER_JOBS } = await import('../src/lib/starterJobs.ts');
 const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedState, useStore } = await import('../src/store/useStore.ts');
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
-const { isItalyEligibleRemote: isScheduledItalyEligibleRemote, sourceVisibleCount } = await import('../public/automation/scan.mjs');
+const { isItalyEligibleRemote: isScheduledItalyEligibleRemote, isUnknownRemoteCandidate: isScheduledUnknownRemoteCandidate, sourceVisibleCount } = await import('../public/automation/scan.mjs');
 const { SOURCE_DIRECTORY } = await import('../src/lib/sourceCatalog.ts');
 const { selectNewestScheduledSnapshot } = await import('../src/lib/sources.ts');
 const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions } = await import('../src/lib/sources.ts');
@@ -102,9 +102,9 @@ const ELIGIBILITY_CASES: { name: string; job: Parameters<typeof italyRemoteEligi
   { name: 'region covering Europe', job: eligibilityJob('region', 'EMEA', 'Remote across Europe, any location in the region.', 'EMEA region'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'EMEA remote with no onsite requirement', job: eligibilityJob('region', 'EMEA, Argentina, Brazil, Canada, USA', 'This is a distributed role with no onsite requirement. Work business hours with overlap across US time zones.', 'Jobicy remote listing explicitly includes Europe/EMEA: EMEA, Argentina, Brazil, Canada, USA.'), eligible: true, reason: 'ok: region covers Europe' },
   { name: 'region without Europe', job: eligibilityJob('region', 'US time zones', 'Remote within US time zones.', 'US time zones required'), eligible: false, reason: 'region-limited: Europe not confirmed' },
-  { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: true, reason: 'unknown: remote geography not stated' },
+  { name: 'unknown scope with a remote signal but no eligible countries', job: eligibilityJob('unknown', 'Remote', 'Distributed team, work from home with flexible hours.', 'Marked remote, but the eligible locations are not stated.'), eligible: false, reason: 'unknown: remote geography not stated' },
   { name: 'unknown scope with explicit Europe remote eligibility', job: eligibilityJob('unknown', 'Remote', 'This role is remote and open to candidates across Europe.', 'Remote across Europe.'), eligible: true, reason: 'ok: region covers Europe' },
-  { name: 'unknown scope with worldwide customer wording only', job: eligibilityJob('unknown', 'Remote', 'Remote role at a global product company serving users worldwide.', 'Marked remote, but eligible locations are not stated.'), eligible: false, reason: 'region-limited: Europe not confirmed' },
+  { name: 'unknown scope with worldwide customer wording only', job: eligibilityJob('unknown', 'Remote', 'Remote role at a global product company serving users worldwide.', 'Marked remote, but eligible locations are not stated.'), eligible: false, reason: 'unknown: remote geography not stated' },
   { name: 'unknown scope without remote evidence', job: eligibilityJob('unknown', 'Austin, TX', 'Great team, great benefits, great coffee.', ''), eligible: false, reason: 'no remote evidence' },
   { name: 'onsite scope', job: eligibilityJob('onsite', 'Austin, TX', 'Hybrid, three days in office.', 'Location-bound role.'), eligible: false, reason: 'onsite' },
   { name: 'US-only posting', job: eligibilityJob('unknown', 'United States', 'Remote role. US only.', ''), eligible: false, reason: 'country-limited: US only' },
@@ -314,6 +314,19 @@ const availableFixtureJobs = Array.from({ length: 51 }, (_, index) => fixtureJob
 }));
 assert.equal(availableJobs(availableFixtureJobs, defaultProfile, [], { minScore: 40 }).length, 4,
   'only four roles meet the owner profile and 40% relevance threshold');
+const unknownRemoteFixture = fixtureJob({
+  id: 'fixture:unknown-remote',
+  title: 'Instructional Designer',
+  remoteScope: 'unknown',
+  remoteEvidence: 'Marked remote.',
+  description: 'Remote role with a distributed team and work-from-home arrangement.',
+  score: { total: 80 }
+});
+assert.equal(availableJobs([unknownRemoteFixture], defaultProfile, [], { minScore: 40, includeUnknownRemote: false }).length, 0,
+  'unknown remote candidates stay hidden when the owner disables include-unknown');
+assert.equal(availableJobs([unknownRemoteFixture], defaultProfile, [], { minScore: 40, includeUnknownRemote: true }).length, 1,
+  'unknown remote candidates are visible only when the owner enables include-unknown');
+
 const freelanceFixture = fixtureJob({
   id: 'fixture:freelance-channel',
   title: 'Instructional Designer',
@@ -557,18 +570,20 @@ const parityCases = [
       remoteEvidence: 'Marked remote.',
       title: 'Instructional Designer'
     },
-    eligible: false
+    eligible: false,
+    unknownCandidate: false
   },
   {
     name: 'incidental US recruiting vendor mention with Europe applicants allowed',
     job: {
       remoteScope: 'unknown' as const,
       location: 'Remote',
-      description: 'Remote role. The recruiting software vendor is based in the United States. Applicants are welcome across Europe, including Italy.',
+      description: 'Remote role. Applicants are welcome across Europe, including Italy. The recruiting software vendor is based in the United States.',
       remoteEvidence: 'Marked remote.',
       title: 'Instructional Designer'
     },
-    eligible: true
+    eligible: true,
+    unknownCandidate: false
   },
   {
     name: 'remote with unknown applicant geography remains separately controlled',
@@ -579,17 +594,36 @@ const parityCases = [
       remoteEvidence: 'Marked remote.',
       title: 'Learning Experience Designer'
     },
-    eligible: true
+    eligible: false,
+    unknownCandidate: true
+  },
+  {
+    name: 'US location plus incidental Europe customer mention is not eligible',
+    job: {
+      remoteScope: 'unknown' as const,
+      location: 'United States',
+      description: 'Remote role. Our customers are across Europe, but this position is for US-based applicants.',
+      remoteEvidence: 'Marked remote.',
+      title: 'Instructional Designer'
+    },
+    eligible: false,
+    unknownCandidate: false
   }
 ];
 for (const item of parityCases) {
-  assert.equal(italyRemoteEligibility(item.job).eligible, item.eligible, item.name + ': app geography verdict');
-  assert.equal(isScheduledItalyEligibleRemote(item.job), item.eligible, item.name + ': scheduled scanner geography verdict');
+  assert.equal(italyRemoteEligibility(item.job).eligible, item.eligible, item.name + ': app confirmed-eligibility verdict');
+  assert.equal(isScheduledItalyEligibleRemote(item.job), item.eligible, item.name + ': scheduled confirmed-eligibility verdict');
+  assert.equal(isScheduledUnknownRemoteCandidate(item.job), item.unknownCandidate, item.name + ': scheduled unknown-remote classification');
 }
 assert.equal(
   isScheduledItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: 'Remote role. ' + 'General details. '.repeat(120) + 'Applicants must reside in the United States.', remoteEvidence: 'Marked remote.', title: 'Instructional Designer' }),
   false,
   'scheduled scanner reads deep applicant residency restrictions'
+);
+assert.equal(
+  isScheduledUnknownRemoteCandidate({ remoteScope: 'unknown', location: 'Remote', description: 'Remote role. ' + 'General details. '.repeat(120) + 'Applicants must reside in the United States.', remoteEvidence: 'Marked remote.', title: 'Instructional Designer' }),
+  false,
+  'a country-restricted role is not admitted into the unknown-remote subset'
 );
 
 const automaticEntries = SOURCE_DIRECTORY.filter((entry) => entry.access === 'automatic');
