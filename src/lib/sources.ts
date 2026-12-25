@@ -13,11 +13,11 @@ interface SourceResult {
 
 const TIMEOUT_MS = 18_000;
 
-async function getJson<T>(url: string): Promise<T> {
+async function getJson<T>(url: string, cache: RequestCache = 'default'): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    const response = await fetch(url, { signal: controller.signal, cache, headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return (await response.json()) as T;
   } finally {
@@ -777,8 +777,8 @@ async function fetchScheduledFeed(): Promise<Job[]> {
   // A stale but valid Pages JSON must not mask a newer scheduled-feed branch snapshot.
   // Read both candidates and select by generatedAt; never trust a 200 response alone.
   const candidates = await Promise.all([
-    getJson<Snapshot>(localUrl).then((data) => ({ source: 'pages' as const, data })).catch(() => null),
-    getJson<Snapshot>(SCHEDULED_FEED_BRANCH_URL).then((data) => ({ source: 'scheduled-feed-branch' as const, data })).catch(() => null)
+    getJson<Snapshot>(localUrl, 'no-store').then((data) => ({ source: 'pages' as const, data })).catch(() => null),
+    getJson<Snapshot>(SCHEDULED_FEED_BRANCH_URL, 'no-store').then((data) => ({ source: 'scheduled-feed-branch' as const, data })).catch(() => null)
   ]);
   const selected = selectNewestScheduledSnapshot(candidates);
   const data = selected.data;
