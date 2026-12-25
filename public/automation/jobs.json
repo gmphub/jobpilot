@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-25T22:49:27.586Z",
+  "generatedAt": "2026-12-25T23:53:54.164Z",
   "minScore": 40,
   "sourceErrorCount": 1,
   "sourceErrors": [
     "Remote Rocketship: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
   ],
-  "fetched": 730,
+  "fetched": 729,
   "eligible": 5,
   "unknownRemoteCandidates": 25,
   "unknownRemoteCount": 25,
@@ -93,7 +93,7 @@
     {
       "name": "LXD Guild",
       "status": "ok",
-      "count": 4,
+      "count": 3,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
