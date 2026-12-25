@@ -638,7 +638,7 @@ const adapterNames = (sourceCode: string, marker: string) => sourceCode.split('\
 });
 const appAdapterNames = adapterNames(appSourcesCode, "tasks.push({ name: '");
 const scheduledAdapterNames = adapterNames(scheduledSourcesCode, "{ name: '").filter((name) =>
-  scheduledSourcesCode.split('\\n').some((line) => line.includes(`{ name: '${name}', run:`))
+  scheduledSourcesCode.split('\n').some((line) => line.includes(`{ name: '${name}', run:`))
 );
 for (const entry of automaticEntries) {
   assert.ok(entry.automatedIn?.length, `automatic source must declare its concrete adapter coverage: ${entry.name}`);
