@@ -422,8 +422,8 @@ export function isItalyEligibleRemote(job) {
   if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
   if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
 
-  // Mirror the app's stricter Italy gate: generic remote does not establish
-  // cross-border hiring eligibility. Unknown-scope jobs need explicit Europe/EMEA.
+  // Unknown remote geography is retained as unknown, not upgraded to Europe
+  // or worldwide. The app's includeUnknownRemote preference controls visibility.
   const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\n'));
   const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(text) ||
     (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence));
@@ -432,7 +432,7 @@ export function isItalyEligibleRemote(job) {
   if (scope === 'region' || (scope === 'unknown' && explicitEuropeRemote)) {
     return explicitEuropeRemote || EUROPE_HINT.test(text);
   }
-  if (scope === 'unknown') return false;
+  if (scope === 'unknown') return REMOTE_HINT.test(text);
   return REMOTE_HINT.test(text);
 }
 
