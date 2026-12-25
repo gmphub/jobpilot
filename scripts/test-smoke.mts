@@ -130,10 +130,12 @@ try {
   // native focus target yet; this smoke check must not mistake that for a
   // Chromium/browser failure. App controls are separately checked for names
   // and label associations above.
-  await page.setContent('<main><a href="#target">First link</a><button type="button">Second control</button><div id="target" tabindex="-1">Target</div></main>');
-  await page.keyboard.press('Tab');
-  const focused = await page.evaluate(() => document.activeElement?.tagName ?? 'NONE');
+  const keyboardPage = await browser.newPage();
+  await keyboardPage.setContent('<main><a href="#target">First link</a><button type="button">Second control</button><div id="target" tabindex="-1">Target</div></main>');
+  await keyboardPage.keyboard.press('Tab');
+  const focused = await keyboardPage.evaluate(() => document.activeElement?.tagName ?? 'NONE');
   assert.equal(focused, 'A', `first Tab focuses the first native interactive element (got ${focused})`);
+  await keyboardPage.close();
 
   // 5. Theme toggle flips the theme attribute/class on <html> or <body>.
   const themeBefore = await page.evaluate(() => document.documentElement.className + ' ' + document.body.className);
