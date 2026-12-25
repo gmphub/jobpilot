@@ -105,6 +105,7 @@ jobs:
           node public/automation/scan.mjs --out data
           echo "jobs_count=$(jq '.jobs | length' data/jobs.json)" >> "$GITHUB_OUTPUT"
           echo "eligible_count=$(jq '.eligible // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "unknown_remote_count=$(jq '.unknownRemoteCount // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
           echo "source_error_count=$(jq '.sourceErrorCount // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
           echo "min_score=$(jq '.minScore // 40' data/jobs.json)" >> "$GITHUB_OUTPUT"
           source_errors=$(jq -r '.sourceErrors[]? // empty' data/jobs.json)
