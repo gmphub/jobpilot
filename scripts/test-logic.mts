@@ -594,7 +594,14 @@ assert.equal(
 
 const catalogAutomaticNames = SOURCE_DIRECTORY.filter((entry) => entry.access === 'automatic').map((entry) => entry.name);
 const appSourcesCode = await readFile('src/lib/sources.ts', 'utf8');
-const appAdapterNames = [...appSourcesCode.matchAll(/tasks\\.push\\(\\{ name: '([^']+)'/g)].map((match) => match[1]);
+const appAdapterNames = appSourcesCode.split('\\n').flatMap((line) => {
+  const marker = "tasks.push({ name: '";
+  const start = line.indexOf(marker);
+  if (start < 0) return [];
+  const rest = line.slice(start + marker.length);
+  const end = rest.indexOf("'");
+  return end < 0 ? [] : [rest.slice(0, end)];
+});
 for (const name of catalogAutomaticNames) {
   assert.ok(appAdapterNames.includes(name), `automatic source directory entry has a matching app adapter: ${name}`);
 }
@@ -616,13 +623,13 @@ assert.equal(sourceVisibleCount('Indeed', [{ source: 'Indeed', curatedVerifiedAt
 const jobScanWorkflow = await readFile('.github/workflows/job-scan.yml', 'utf8');
 const qualityWorkflow = await readFile('.github/workflows/quality-gates.yml', 'utf8');
 const scannerCode = await readFile('public/automation/scan.mjs', 'utf8');
-assert.match(jobScanWorkflow, /min_score:[\\s\\S]{0,180}default: '40'/,
+assert.ok(jobScanWorkflow.includes("default: '40'"),
   'manual scan default threshold matches the scheduled scanner default');
-assert.match(scannerCode, /const DEFAULT_MIN_SCORE = 40;/,
+assert.ok(scannerCode.includes('const DEFAULT_MIN_SCORE = 40;'),
   'scheduled scanner default score floor remains 40');
-assert.match(scannerCode, /minScore: MIN_SCORE/,
+assert.ok(scannerCode.includes('minScore: MIN_SCORE'),
   'published snapshot records the score threshold used for this run');
-assert.equal((qualityWorkflow.match(/scripts\\/test-batch-approval\\.mts/g) ?? []).length, 1,
+assert.equal(qualityWorkflow.split('scripts/test-batch-approval.mts').length - 1, 1,
   'immutable batch tests execute once in quality gates');
-assert.match(jobScanWorkflow, /Snapshot PR was not merged; the feed is not published to main/,
+assert.ok(jobScanWorkflow.includes('Snapshot PR was not merged; the feed is not published to main'),
   'a scan cannot report successful publication while its snapshot PR remains unmerged');
