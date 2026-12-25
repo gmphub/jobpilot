@@ -649,6 +649,14 @@ for (const entry of automaticEntries) {
     assert.ok(scheduledAdapterNames.includes(entry.name), `scheduled adapter exists for ${entry.name}`);
   }
 }
+for (const name of appAdapterNames.filter((value) => value !== 'Scheduled feed')) {
+  assert.ok(automaticEntries.some((entry) => entry.name === name && entry.automatedIn?.includes('app')),
+    `every live app adapter is represented as automatic in the source directory: ${name}`);
+}
+for (const name of scheduledAdapterNames.filter((value) => value !== 'Curated verified listings')) {
+  assert.ok(automaticEntries.some((entry) => entry.name === name && entry.automatedIn?.includes('scheduled')),
+    `every scheduled external adapter is represented as automatic in the source directory: ${name}`);
+}
 assert.ok(!SOURCE_DIRECTORY.some((entry) => entry.name === 'Remote.co' && entry.access === 'automatic'),
   'Remote.co is not advertised as automatic until an adapter exists');
 
