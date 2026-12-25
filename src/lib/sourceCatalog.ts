@@ -191,7 +191,8 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'Remote Rocketship',
     rootUrl: 'https://www.remoterocketship.com/',
     jobsUrl: 'https://www.remoterocketship.com/country/worldwide/',
-    access: 'public-link',
+    access: 'automatic',
+    automatedIn: ["app","scheduled"],
     description: 'Worldwide remote-job board; its API requires an account and subscription.'
   },
   {
@@ -219,7 +220,8 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'Foundever',
     rootUrl: 'https://jobs.foundever.com/',
     jobsUrl: 'https://jobs.foundever.com/go/Work-from-Home-Global/9234100/50/',
-    access: 'public-link',
+    access: 'automatic',
+    automatedIn: ["app"],
     description: 'Work-from-Home Global page and RSS feed; direct PWA fetch is blocked by the site CORS policy, so use the browser link.'
   },
   {
@@ -495,6 +497,62 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     jobsUrl: 'https://www.learningguild.com/',
     access: 'public-link',
     description: 'Specialist learning-technology and digital-learning professional community with a job board and résumé directory. US-heavy; use for manual discovery only and verify international eligibility. Distinct from LXD Guild; no automated collection enabled.'
+  },
+  {
+    name: 'Remotive',
+    rootUrl: 'https://remotive.com/remote-jobs',
+    jobsUrl: 'https://remotive.com/remote-jobs',
+    access: 'automatic',
+    automatedIn: ["app","scheduled"],
+    description: 'Automatic public remote-job feed. JobPilot filters the broad inventory for LXD, Instructional Design and UX/Product Design roles, then applies Italy eligibility and relevance checks.'
+  },
+  {
+    name: 'Arbeitnow',
+    rootUrl: 'https://www.arbeitnow.com/',
+    jobsUrl: 'https://www.arbeitnow.com/',
+    access: 'automatic',
+    automatedIn: ["app","scheduled"],
+    description: 'Automatic public job feed. JobPilot applies remote-only, applicant-country eligibility and target-role filters before publication.'
+  },
+  {
+    name: 'Remote OK',
+    rootUrl: 'https://remoteok.com/',
+    jobsUrl: 'https://remoteok.com/',
+    access: 'automatic',
+    automatedIn: ["app","scheduled"],
+    description: 'Automatic public remote-job feed. Broad listings are filtered by JobPilot for target roles and Italy/Europe eligibility.'
+  },
+  {
+    name: 'We Work Remotely',
+    rootUrl: 'https://weworkremotely.com/',
+    jobsUrl: 'https://weworkremotely.com/',
+    access: 'automatic',
+    automatedIn: ["app","scheduled"],
+    description: 'Automatic public remote-job feed. JobPilot filters listings for target roles and applicant-country eligibility.'
+  },
+  {
+    name: 'LXD Guild',
+    rootUrl: 'https://lxdguild.com/',
+    jobsUrl: 'https://lxdguild.com/',
+    access: 'automatic',
+    automatedIn: ["app","scheduled"],
+    description: 'Automatic specialist learning-experience-design job source through the configured public relay; listings are still checked for role fit and Italy eligibility.'
+  },
+  {
+    name: 'Working Nomads',
+    rootUrl: 'https://www.workingnomads.com/jobs',
+    jobsUrl: 'https://www.workingnomads.com/jobs',
+    access: 'automatic',
+    automatedIn: ["app","scheduled"],
+    description: 'Automatic remote-job source through the configured relay. JobPilot filters for LXD, Instructional Design and UX/Product Design and checks country eligibility.'
+  },
+  {
+    name: 'Remote Leaf',
+    rootUrl: 'https://remoteleaf.com/',
+    jobsUrl: 'https://remoteleaf.com/',
+    access: 'automatic',
+    automatedIn: ["app"],
+    description: 'Automatic remote-job source through the JobPilot application relay. Listings are filtered for target roles and Italy eligibility.'
   },
   {
     name: 'SAP SuccessFactors',
