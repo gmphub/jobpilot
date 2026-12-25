@@ -438,7 +438,7 @@ export function isItalyEligibleRemote(job) {
   if (scope === 'region' || (scope === 'unknown' && explicitEuropeRemote)) {
     return explicitEuropeRemote || EUROPE_HINT.test(text);
   }
-  if (scope === 'unknown') return REMOTE_HINT.test(text);
+  if (scope === 'unknown') return false;
   return REMOTE_HINT.test(text);
 }
 
@@ -1008,7 +1008,7 @@ export function isUnknownRemoteCandidate(job) {
   if (job?.active === false) return false;
   if (italyExclusionEvidence(job?.title, job?.location, job?.description, job?.remoteEvidence)) return false;
   const scope = job?.remoteScope ?? detectScope(job?.description ?? '', job?.location ?? '').scope;
-  if (scope !== 'unknown') return false;
+  if (scope !== 'unknown' || isItalyEligibleRemote({ ...job, remoteScope: scope })) return false;
   const evidence = job?.remoteEvidence === 'No explicit remote statement found.' ? '' : (job?.remoteEvidence ?? '');
   const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\\n'));
   if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
@@ -1131,7 +1131,8 @@ async function main() {
     sourceErrorCount: errors.length,
     sourceErrors: errors,
     fetched: jobs.length,
-    eligible: scored.length,
+    eligible: eligible.length,
+    unknownRemoteCandidates: unknownRemote.length,
     unknownRemoteCount: scoredUnknown.length,
     count: scored.length,
     sources: sourceHealth,
