@@ -34,7 +34,11 @@ const GENERIC_WORLDWIDE_SIGNALS = new Set([
   'distributed team',
   'distributed workforce',
   'global team',
-  'international team'
+  'international team',
+  'worldwide',
+  'world-wide',
+  'any location',
+  'globally remote'
 ]);
 const STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !GENERIC_WORLDWIDE_SIGNALS.has(signal));
 const STRONG_WORLDWIDE_HINT = /worldwide remote|remote[\\s,·–-]{0,20}worldwide|worldwide[\\s,·–-]{0,20}remote|anywhere in the world|work from anywhere(?: in the world)?|open to (?:candidates|applicants) worldwide|(?:candidates|applicants) from anywhere(?: in the world)?|location independent|no location requirement|remote \\(global\\)|global remote/i;
@@ -90,7 +94,8 @@ export function detectRemoteScope(text: string, location = ''): { scope: RemoteS
     return { scope: 'country', evidence: `Location outside Europe: ${location}.` };
   }
 
-  const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+  const worldwide = STRONG_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal))) ||
+    (/^(?:worldwide|world-wide|anywhere in the world)$/i.test(String(location || '').trim()) ? String(location).trim() : undefined);
   if (worldwide) {
     return { scope: 'worldwide', evidence: evidenceFrom(text, location, worldwide, worldwide) };
   }
