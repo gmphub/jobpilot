@@ -997,9 +997,40 @@ function digest(jobs, errors) {
   return lines.join('\n');
 }
 
+export async function curatedListings(now = Date.now()) {
+  const file = path.resolve('public/automation/curated-jobs.json');
+  if (!fs.existsSync(file)) return [];
+  const entries = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!Array.isArray(entries)) throw new Error('curated-jobs.json must contain an array');
+  return entries.flatMap((entry) => {
+    if (entry?.status !== 'open' || !entry?.verifiedAt || !entry?.expiresAt) return [];
+    const verifiedAt = Date.parse(entry.verifiedAt);
+    const expiresAt = Date.parse(entry.expiresAt);
+    if (!Number.isFinite(verifiedAt) || !Number.isFinite(expiresAt) || verifiedAt > now || expiresAt <= now) return [];
+    const job = entry.job;
+    if (!job?.title || !job?.company || !job?.description || !job?.url || !job?.location) return [];
+    try {
+      const url = new URL(job.url);
+      if (url.protocol !== 'https:') return [];
+    } catch { return []; }
+    if (!['worldwide', 'region', 'country', 'onsite', 'unknown'].includes(job.remoteScope)) return [];
+    return [{
+      ...job,
+      id: job.id || `curated:${entry.id}`,
+      source: job.source || 'Curated employer listings',
+      tags: Array.isArray(job.tags) ? job.tags : [],
+      active: true,
+      remoteEvidence: job.remoteEvidence || 'Manually verified listing; see source URL.',
+      curatedVerifiedAt: entry.verifiedAt,
+      curatedExpiresAt: entry.expiresAt
+    }];
+  });
+}
+
 async function main() {
   const errors = [];
   const tasks = [
+    { name: 'Curated verified listings', run: curatedListings },
     { name: 'Remotive', run: remotive },
     { name: 'Jobicy', run: jobicy },
     { name: 'Arbeitnow', run: arbeitnow },
