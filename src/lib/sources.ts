@@ -758,7 +758,9 @@ export function selectNewestScheduledSnapshot(candidates: Array<ScheduledFeedSna
     const parsed = value ? Date.parse(value) : 0;
     return Number.isFinite(parsed) ? parsed : 0;
   };
-  return [...valid].sort((a, b) => generatedTime(b.data.generatedAt) - generatedTime(a.data.generatedAt))[0];
+  return valid.reduce((newest, candidate) =>
+    generatedTime(candidate.data.generatedAt) > generatedTime(newest.data.generatedAt) ? candidate : newest
+  );
 }
 
 /** Health snapshot of the most recent scheduled-feed read (after scanSources). */
