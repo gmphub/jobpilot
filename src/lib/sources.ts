@@ -847,14 +847,19 @@ export function adzunaJobToJob(item: AdzunaRelayJob): Job | undefined {
   const title = String(item.title ?? '').trim();
   const url = String(item.url ?? '').trim();
   if (!title || !/^https?:\/\//i.test(url)) return undefined;
-  // The market label is part of the location text so US/UK/Canada results are
-  // classified by the same geography rules as every other source.
-  const location = [item.location, item.market].filter(Boolean).join(' · ') || 'Remote';
+  // The Adzuna market is the country-specific search endpoint, not proof of
+  // applicant eligibility. Keep it out of the job location so a US-market
+  // search cannot turn an incidental US mention into a residency restriction.
+  const location = String(item.location ?? '').trim() || 'Remote';
   const description = [
     item.description,
     item.contractType ? 'Contract: ' + item.contractType : '',
     item.contractTime ? 'Time: ' + item.contractTime : ''
   ].filter(Boolean).join('\n');
+  const geography = detectRemoteScope(description, location);
+  const remoteEvidence = geography.scope === 'unknown'
+    ? 'Adzuna supplies a search-result description snippet, not a verified complete posting; applicant geography is unknown unless explicitly stated in the available text.'
+    : geography.evidence;
   return makeJob({
     id: `adzuna:${item.id || url}`,
     source: 'Adzuna',
@@ -863,6 +868,8 @@ export function adzunaJobToJob(item: AdzunaRelayJob): Job | undefined {
     title,
     company: String(item.company ?? 'Adzuna listing'),
     location,
+    remoteScope: geography.scope,
+    remoteEvidence,
     url,
     description,
     tags: ['Adzuna', item.category, item.contractType].filter((tag): tag is string => Boolean(tag)),
@@ -885,7 +892,10 @@ export async function fetchAdzuna(terms: string[], now = Date.now()): Promise<Jo
     body: JSON.stringify({
       appId: credentials.appId,
       appKey: credentials.appKey,
-      what: terms.slice(0, 3).join(' ') || 'instructional designer'
+      what: terms.slice(0, 3).join(' ') || 'instructional designer',
+      // Keep each market query separate; eligibility is evaluated from the posting,
+      // never inferred from the Adzuna country endpoint that returned it.
+      countries: ['it', 'gb', 'us', 'ca']
     })
   });
   if (!response.ok) throw new Error(`Adzuna relay HTTP ${response.status}`);
