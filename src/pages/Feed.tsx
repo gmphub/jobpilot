@@ -272,7 +272,11 @@ export function Feed() {
                       selected={selected.has(job.id)}
                       onToggleSelect={() => toggleSelect(job.id)}
                     />
-                    {eligibility.eligible ? null : (
+                    {eligibility.eligible ? null : eligibility.reason === 'unknown: remote geography not stated' ? (
+                      <div className="small muted" style={{ padding: '0 16px 10px' }}>
+                        Remote is stated, but eligible applicant countries are not. Included because your include-unknown setting is enabled.
+                      </div>
+                    ) : (
                       <div className="small muted" style={{ padding: '0 16px 10px' }}>
                         Not remote-eligible: {eligibilityExplanation(eligibility.reason)}
                       </div>
