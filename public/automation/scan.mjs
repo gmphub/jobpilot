@@ -1088,7 +1088,7 @@ async function main() {
     name: result.name,
     status: result.status,
     count: result.jobs.length,
-    visibleCount: scored.filter((job) => job.source === result.name).length,
+    visibleCount: scored.filter((job) => result.name === 'Curated verified listings' ? Boolean(job.curatedVerifiedAt) : job.source === result.name).length,
     ...(result.message ? { message: result.message } : {})
   }));
   if (linkedInHealth) {
