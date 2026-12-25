@@ -381,20 +381,16 @@ export function classifyJobicyGeo(jobGeo, description = '') {
 }
 
 const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
-const COUNTRY_LIMIT_PATTERN = new RegExp(
+const APPLICANT_COUNTRY_RESTRICTION = new RegExp(
   [
-    '(' + LOCK_COUNTRIES + ')\\s*-?\\s*only',
-    'only\\s+(?:in|within)\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'residents?\\s+of\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'must\\s+be\\s+located\\s+in',
-    'must\\s+(?:be\\s+based|reside|live)\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'based\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'remote\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')',
-    'remote\\s+(?:within|anywhere\\s+in|across)\\s+(?:the\\s+)?(us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)',
-    'remote\\s*[([,-]\\s*(' + LOCK_COUNTRIES + ')',
-    '(' + LOCK_COUNTRIES + ')\\s*[-)]?\\s*remote',
-    '(' + LOCK_COUNTRIES + ')[- ]based',
-    '(?:authorized|authorised|eligible)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(' + LOCK_COUNTRIES + ')'
+    '\\b(?:applicants?|candidates?|employees?|contractors?|team members?)\\b[^.!?\\n]{0,220}\\b(?:must|need to|required to|are required to|should)\\b[^.!?\\n]{0,160}\\b(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\b[^.!?\\n]{0,100}\\b(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:must|need to|required to|are required to)\\s+(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\s+(?:in|within)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:only\\s+)?(?:applicants?|candidates?|residents?)\\s+(?:from|based in|located in|residing in)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:' + LOCK_COUNTRIES + ')\\s*[- ]only\\s+(?:applicants?|candidates?|residents?)\\b',
+    '\\b(?:authorized|authorised)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
+    '\\b(?:remote|position|role|job|opening|opportunity)\\b[^.!?\\n]{0,80}\\b(?:' + LOCK_COUNTRIES + ')\\s+only\\b',
+    '\\b(?:' + LOCK_COUNTRIES + ')\\s+only\\b',
+    '\\bmust\\s+be\\s+located\\s+in\\s+(?:the\\s+)?(?:country|same country)\\b'
   ].join('|'),
   'i'
 );
@@ -426,7 +422,7 @@ export function isItalyEligibleRemote(job) {
   if (scope === 'onsite' || scope === 'country') return false;
   const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : (job.remoteEvidence ?? '');
   const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
-  if (hasPositiveOnsiteEvidence(text) || COUNTRY_LIMIT_PATTERN.test(text)) return false;
+  if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
   if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
 
   // Mirror the app's stricter Italy gate: generic remote does not establish
@@ -439,7 +435,7 @@ export function isItalyEligibleRemote(job) {
   if (scope === 'region' || (scope === 'unknown' && explicitEuropeRemote)) {
     return explicitEuropeRemote || EUROPE_HINT.test(text);
   }
-  if (scope === 'unknown') return false;
+  if (scope === 'unknown') return REMOTE_HINT.test(text);
   return REMOTE_HINT.test(text);
 }
 
@@ -1088,7 +1084,7 @@ async function main() {
     name: result.name,
     status: result.status,
     count: result.jobs.length,
-    visibleCount: scored.filter((job) => job.source === result.name).length,
+    visibleCount: scored.filter((job) => result.name === 'Curated verified listings' ? Boolean(job.curatedVerifiedAt) : job.source === result.name).length,
     ...(result.message ? { message: result.message } : {})
   }));
   if (linkedInHealth) {
@@ -1102,6 +1098,9 @@ async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.writeFileSync(path.join(OUT_DIR, 'jobs.json'), JSON.stringify({
     generatedAt: new Date().toISOString(),
+    minScore: MIN_SCORE,
+    sourceErrorCount: errors.length,
+    sourceErrors: errors,
     fetched: jobs.length,
     eligible: eligible.length,
     count: scored.length,
