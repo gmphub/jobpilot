@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-25T06:45:06.671Z",
-  "fetched": 186,
-  "eligible": 3,
-  "count": 3,
+  "generatedAt": "2026-12-25T17:42:32.479Z",
+  "fetched": 728,
+  "eligible": 4,
+  "count": 4,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -21,8 +21,8 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 13,
-      "visibleCount": 0
+      "count": 10,
+      "visibleCount": 1
     },
     {
       "name": "Arbeitnow",
@@ -56,10 +56,9 @@
     },
     {
       "name": "Aquent",
-      "status": "error",
-      "count": 0,
-      "visibleCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+      "status": "ok",
+      "count": 545,
+      "visibleCount": 0
     },
     {
       "name": "Teamed for Learning",
@@ -72,6 +71,19 @@
       "status": "ok",
       "count": 4,
       "visibleCount": 0
+    },
+    {
+      "name": "Working Nomads",
+      "status": "ok",
+      "count": 0,
+      "visibleCount": 0
+    },
+    {
+      "name": "Remote Rocketship",
+      "status": "error",
+      "count": 0,
+      "visibleCount": 0,
+      "message": "HTTP 502 from the JobPilot relay during the 2026-12-25 17:42 UTC scan."
     },
     {
       "name": "UX Jobs",
@@ -89,12 +101,12 @@
       "title": "Learning & Development Manager (CSM + SDR Enablement)",
       "company": "LevelUp Leads",
       "location": "Latin America, Europe, Canada, United States, Mexico",
-      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. The client base has grown from about 40 to more than 160 live clients, and the delivery team needs someone who can turn good people into outbound experts. This role owns training for the Customer Success (CSM) team and new SDR hires. You'll build the courses yourself, run them, coach people through hard situations, and show the whole team how to get real output from AI in their daily work. What you'll do Build structured courses that follow the LevelUp client lifecycle, from onboarding and launch through weekly updates and renewal. You'll build them directly in Notion, Google Slides and screen recordings. Run the 3-week training program for new CSMs, including homework, scoring and a mock client launch, and sign off when each new hire is ready for clients. Build and run training for new SDRs, working with the SDR managers. Run ongoing training for current CSMs on B2B best practices: running client calls, strategic recommendations, list building, copywriting, show rates, hard conversations and renewals. Be the go-to coach when a CSM is stuck on a difficult client. Run AI clinics built on the team's real workflows, and build shared prompts and Claude skills the whole team can use. Help shape company culture: announcements, recognition and welcoming new hires. What you bring 3+ years building and running training or enablement for B2B sales, SDR or customer success teams Hands-on course building: you create the material, not just present it Deep, daily AI use, including building prompts, GPTs, Claude skills or workflows, and the ability to teach it A solid grasp of outbound B2B: cold calling, sequences, ICP and TAM, list building, show rates Direct, specific coaching style and comfort with hard conversations Availability during core US Central/Eastern hours Bonus points Experience at a lead-gen or outbound agency Time spent as a CSM, account manager, or SDR Instructional design background Experience building call-scoring or QA rubrics Compensation & Benefits Competitive salary based on experience and location Unlimited paid time off (PTO) and paid holidays Health insurance and 401(k) retirement plan (Available in the U.S.) LevelUp Leads asks respectfully to only apply through the application form and not email/apply to them directly. Recruiters and agencies, please do not contact LevelUp Leads directly.",
+      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. This role owns training for the Customer Success team and new SDR hires. Responsibilities include building structured courses for onboarding and client lifecycle, running a three-week training programme, developing SDR and CSM training, coaching, AI clinics, and shared prompts/workflows. Requirements include 3+ years building and running training or enablement for B2B sales, SDR or customer success teams; hands-on course building; deep daily AI use; knowledge of outbound B2B; and availability during core US Central/Eastern hours. Compensation is competitive based on experience and location. The posting lists Europe among candidate locations and says health insurance and 401(k) are available in the U.S.",
       "url": "https://dynamitejobs.com/apply/ztlfcsrnfavitcsjqtq7",
       "postedAt": "2026-12-22T12:15:12.205Z",
       "active": true,
       "remoteScope": "region",
-      "remoteEvidence": "eLearning Industry explicitly lists Europe/EMEA: Latin America, Europe, Canada, United States, Mexico.",
+      "remoteEvidence": "eLearning Industry explicitly lists Europe among candidate locations.",
       "employmentType": "Full time",
       "tags": [
         "eLearning Industry",
@@ -107,26 +119,52 @@
         "Assessment design",
         "AI-assisted learning",
         "Facilitation",
-        "Onboarding",
-        "training",
-        "learning",
-        "customer"
+        "Onboarding"
       ],
       "missingKeywords": [
         "Video production"
       ]
     },
     {
+      "id": "jobicy:171415",
+      "externalId": "171415",
+      "source": "Jobicy",
+      "sourceUrl": "https://jobicy.com",
+      "title": "Manager, Training and Enablement",
+      "company": "Cloudbeds",
+      "location": "LATAM, Canada, Europe, USA",
+      "description": "Cloudbeds is recruiting a Manager, Training and Enablement. The role leads training and enablement for colleagues and customers, owns knowledge, content and learning programmes, and builds a knowledge engine and Customer Success content library. Responsibilities include leading a team, designing modular role-based learning programmes, developing knowledge assets and certification, setting AI-assisted content workflows with human quality review, managing delivery schedules and localization, and partnering with Product, Engineering, Support, Sales and Operations. The listing requires 5+ years in training, enablement, learning or related work. The source description available to the scanner is truncated at 4,000 characters; open the original posting for complete requirements.",
+      "url": "https://jobicy.com/jobs/171415-manager-training-and-enablement-3",
+      "postedAt": "2026-12-25T05:17:19+00:00",
+      "active": true,
+      "remoteScope": "region",
+      "remoteEvidence": "Jobicy lists Europe among eligible geographies.",
+      "employmentType": "Full-Time",
+      "tags": [
+        "Education & E-learning",
+        "Full-Time"
+      ],
+      "score": 74,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Stakeholder management",
+        "Localisation"
+      ],
+      "missingKeywords": [
+        "Project management"
+      ]
+    },
+    {
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "source": "UX Jobs",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "title": "Senior Product Designer (Dashboards & Insights) - Remote - EMEA",
       "company": "Pencil",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/trypencil.com.png",
       "location": "EMEA",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-dashboards-insights-remote-emea-pencil-vx9sa8/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "postedAt": "2026-12-17T13:04:20.248Z",
       "active": true,
       "remoteScope": "region",
@@ -134,7 +172,7 @@
       "tags": [
         "remote"
       ],
-      "score": 72,
+      "score": 70,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Learning analytics",
@@ -148,13 +186,12 @@
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "externalId": "supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "source": "UX Jobs",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "title": "Senior Product Designer",
       "company": "Supabase",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/supabase.com.png",
       "location": "Remote, Global",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-supabase-im3o97/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "postedAt": "2026-12-21T17:28:47.079Z",
       "active": true,
       "remoteScope": "worldwide",
@@ -162,7 +199,7 @@
       "tags": [
         "remote"
       ],
-      "score": 68,
+      "score": 67,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "designer"
