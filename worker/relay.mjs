@@ -627,7 +627,7 @@ function teamedScope(location, description, workMode = 'unknown') {
     return ['region', 'Teamed listing explicitly identifies Italy as an eligible remote location: ' + location + '.'];
   }
   const countryNames = [...new Set(Object.values(AQUENT_COUNTRY_NAMES).filter(name => name !== 'Italy'))];
-  const namedCountry = countryNames.find(name => new RegExp('\b' + name + '\b', 'i').test(place));
+  const namedCountry = countryNames.find(name => new RegExp('\\b' + name + '\\b', 'i').test(place));
   if (namedCountry || /\b(?:uk|u\.k\.)\b/.test(place)) {
     return ['country', 'Teamed listing is restricted to ' + (namedCountry || 'the United Kingdom') + '; Italy eligibility is not established.'];
   }
