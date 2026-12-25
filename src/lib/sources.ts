@@ -331,7 +331,8 @@ export function classifyHimalayasRestrictions(restrictions: string[]): { scope: 
 
 async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]> {
   const data = await fetchRelay<{ jobs: HimalayasRelayJob[] }>('himalayas', terms, proxyUrl);
-  return (data.jobs ?? []).flatMap((item, index) => {
+  const publishedJobs = [...(data.jobs ?? []), ...(data.unknownRemoteJobs ?? [])];
+  return publishedJobs.flatMap((item, index) => {
     const restrictions = (item.locationRestrictions ?? []).filter(Boolean);
     const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
     const geo = classifyHimalayasRestrictions(restrictions);
@@ -737,14 +738,15 @@ export interface ScheduledFeedHealth {
   generatedAt?: string;
   minScore?: number;
   snapshotSource?: 'pages' | 'scheduled-feed-branch';
-  sources: { name: string; status: 'ok' | 'error'; count?: number; emails?: number; entries?: number; message?: string }[];
+  unknownRemoteCount?: number;
+  sources: { name: string; status: 'ok' | 'error'; count?: number; unknownRemoteCount?: number; emails?: number; entries?: number; message?: string }[];
 }
 
 let lastScheduledFeedHealth: ScheduledFeedHealth | undefined;
 
 export interface ScheduledFeedSnapshotCandidate {
   source: 'pages' | 'scheduled-feed-branch';
-  data: { jobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; sources?: ScheduledFeedHealth['sources'] };
+  data: { jobs?: ScheduledFeedJob[]; unknownRemoteJobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; unknownRemoteCount?: number; sources?: ScheduledFeedHealth['sources'] };
 }
 
 /** Choose the newest valid feed snapshot; a stale HTTP 200 must not beat newer data. */
@@ -767,7 +769,7 @@ export function getScheduledFeedHealth(): ScheduledFeedHealth | undefined {
 
 async function fetchScheduledFeed(): Promise<Job[]> {
   if (typeof window === 'undefined') return [];
-  type Snapshot = { jobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; sources?: ScheduledFeedHealth['sources'] };
+  type Snapshot = { jobs?: ScheduledFeedJob[]; unknownRemoteJobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; unknownRemoteCount?: number; sources?: ScheduledFeedHealth['sources'] };
   const baseUrl = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
   const basePath = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   const localUrl = new URL(`${basePath}automation/jobs.json`, window.location.origin).toString();
@@ -782,6 +784,7 @@ async function fetchScheduledFeed(): Promise<Job[]> {
   lastScheduledFeedHealth = {
     generatedAt: data.generatedAt,
     minScore: data.minScore,
+    unknownRemoteCount: data.unknownRemoteCount ?? data.unknownRemoteJobs?.length ?? 0,
     snapshotSource: selected.source,
     sources: data.sources ?? []
   };
