@@ -13,6 +13,7 @@ const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedSta
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
 const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions, adzunaJobToJob } = await import('../src/lib/sources.ts');
 const { safeExternalPostingUrl } = await import('../src/lib/posting.ts');
+const { isItalyEligibleRemote: isScheduledItalyEligibleRemote } = await import('../public/automation/scan.mjs');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
 const { generateCoverLetter, wordCount } = await import('../src/lib/coverLetter.ts');
 const { buildQuestionBank } = await import('../src/lib/interview.ts');
@@ -433,6 +434,14 @@ check('Canada in the title is country-limited', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: 'Join our team.', remoteEvidence: '', title: 'Learning Designer (Remote - Canada)' }), false));
 check('Europe in the title stays eligible', () =>
   assert.equal(isItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: 'Join our team.', remoteEvidence: '', title: 'Learning Designer (Remote - Europe)' }), true));
+check('scheduled scanner rejects the same deep applicant-residency restriction as the app', () => {
+  const longDescription = 'Remote Instructional Designer. ' + 'General role information. '.repeat(120) + 'Applicants must reside in the United States because customer visits are required.';
+  assert.equal(isScheduledItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description: longDescription, remoteEvidence: 'Marked remote.' }), false);
+});
+check('scheduled scanner does not reject an incidental US vendor mention when Europe is eligible', () => {
+  const description = 'Remote role. The recruiting software vendor is based in the United States. Applicants are welcome across Europe, including Italy.';
+  assert.equal(isScheduledItalyEligibleRemote({ remoteScope: 'unknown', location: 'Remote', description, remoteEvidence: 'Marked remote.' }), true);
+});
 check('a US residency restriction deep in a long description rejects Italy applicants', () => {
   const longDescription = 'Remote Instructional Designer. ' + 'General role information. '.repeat(120) + 'Applicants must reside in the United States because customer visits are required.';
   assert.equal(longDescription.indexOf('Applicants must reside') > 2500, true);
