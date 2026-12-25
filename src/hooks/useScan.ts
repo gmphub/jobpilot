@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
 import { dedupeJobs, getScheduledFeedHealth, scanSources } from '../lib/sources';
-import { isExcludedByFeedback, isExcludedByProfile, isItalyEligibleRemote, isPipelineJob } from '../lib/scoring';
+import { isExcludedByFeedback, isExcludedByProfile, italyRemoteEligibility, isPipelineJob } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import { AUTO_DRAFT_LABEL, hasUserCoverLetter, planAutoDrafts } from '../lib/autoDraft';
 import type { Job, ScanReport } from '../types';
@@ -148,9 +148,17 @@ export function useScan() {
         }
       }
       syncSourceActivity(activity);
-      const retained = useStore.getState().jobs.filter(
-        (job) => job.active !== false && isItalyEligibleRemote(job) && !isExcludedByProfile(job, currentProfile) && !isExcludedByFeedback(job, currentFeedback) && !isPipelineJob(job) && job.status !== 'dismissed' && job.status !== 'rejected'
-      );
+      const retained = useStore.getState().jobs.filter((job) => {
+        const eligibility = italyRemoteEligibility(job);
+        const remoteVisible = eligibility.eligible ||
+          (eligibility.reason === 'unknown: remote geography not stated' && currentSettings.includeUnknownRemote !== false);
+        return job.active !== false && remoteVisible &&
+          !isExcludedByProfile(job, currentProfile) &&
+          !isExcludedByFeedback(job, currentFeedback) &&
+          !isPipelineJob(job) &&
+          job.status !== 'dismissed' &&
+          job.status !== 'rejected';
+      });
       // The feed's own per-source report for the run. Only trusted when the feed
       // read itself succeeded — a failed read leaves the previous snapshot's
       // report behind, and the task-level error row already covers that.
