@@ -993,6 +993,14 @@ function digest(jobs, errors) {
   return lines.join('\n');
 }
 
+export function sourceVisibleCount(sourceName, jobs) {
+  return jobs.filter((job) =>
+    sourceName === 'Curated verified listings'
+      ? Boolean(job.curatedVerifiedAt)
+      : job.source === sourceName
+  ).length;
+}
+
 export async function curatedListings(now = Date.now()) {
   const file = path.resolve('public/automation/curated-jobs.json');
   if (!fs.existsSync(file)) return [];
@@ -1084,7 +1092,7 @@ async function main() {
     name: result.name,
     status: result.status,
     count: result.jobs.length,
-    visibleCount: scored.filter((job) => result.name === 'Curated verified listings' ? Boolean(job.curatedVerifiedAt) : job.source === result.name).length,
+    visibleCount: sourceVisibleCount(result.name, scored),
     ...(result.message ? { message: result.message } : {})
   }));
   if (linkedInHealth) {
