@@ -629,7 +629,7 @@ assert.equal(
 const automaticEntries = SOURCE_DIRECTORY.filter((entry) => entry.access === 'automatic');
 const appSourcesCode = await readFile('src/lib/sources.ts', 'utf8');
 const scheduledSourcesCode = await readFile('public/automation/scan.mjs', 'utf8');
-const adapterNames = (sourceCode: string, marker: string) => sourceCode.split('\\n').flatMap((line) => {
+const adapterNames = (sourceCode: string, marker: string) => sourceCode.split('\n').flatMap((line) => {
   const start = line.indexOf(marker);
   if (start < 0) return [];
   const rest = line.slice(start + marker.length);
