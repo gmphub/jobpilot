@@ -359,6 +359,7 @@ assert.equal((migratePersistedState({ settings: { minScore: 40 } }).settings as 
   'local persisted workspaces preserve the owner relevance threshold');
 
 const dashboardSource = await readFile('src/pages/Dashboard.tsx', 'utf8');
+const pipelineSource = await readFile('src/pages/Pipeline.tsx', 'utf8');
 const scanHookSource = await readFile('src/hooks/useScan.ts', 'utf8');
 const feedSource = await readFile('src/pages/Feed.tsx', 'utf8');
 const layoutSource = await readFile('src/components/Layout.tsx', 'utf8');
