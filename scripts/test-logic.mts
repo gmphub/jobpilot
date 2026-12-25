@@ -592,18 +592,28 @@ assert.equal(
   'scheduled scanner reads deep applicant residency restrictions'
 );
 
-const catalogAutomaticNames = SOURCE_DIRECTORY.filter((entry) => entry.access === 'automatic').map((entry) => entry.name);
+const automaticEntries = SOURCE_DIRECTORY.filter((entry) => entry.access === 'automatic');
 const appSourcesCode = await readFile('src/lib/sources.ts', 'utf8');
-const appAdapterNames = appSourcesCode.split('\\n').flatMap((line) => {
-  const marker = "tasks.push({ name: '";
+const scheduledSourcesCode = await readFile('public/automation/scan.mjs', 'utf8');
+const adapterNames = (sourceCode: string, marker: string) => sourceCode.split('\\n').flatMap((line) => {
   const start = line.indexOf(marker);
   if (start < 0) return [];
   const rest = line.slice(start + marker.length);
   const end = rest.indexOf("'");
   return end < 0 ? [] : [rest.slice(0, end)];
 });
-for (const name of catalogAutomaticNames) {
-  assert.ok(appAdapterNames.includes(name), `automatic source directory entry has a matching app adapter: ${name}`);
+const appAdapterNames = adapterNames(appSourcesCode, "tasks.push({ name: '");
+const scheduledAdapterNames = adapterNames(scheduledSourcesCode, "{ name: '").filter((name) =>
+  scheduledSourcesCode.split('\\n').some((line) => line.includes(`{ name: '${name}', run:`))
+);
+for (const entry of automaticEntries) {
+  assert.ok(entry.automatedIn?.length, `automatic source must declare its concrete adapter coverage: ${entry.name}`);
+  if (entry.automatedIn?.includes('app')) {
+    assert.ok(appAdapterNames.includes(entry.name), `app adapter exists for ${entry.name}`);
+  }
+  if (entry.automatedIn?.includes('scheduled')) {
+    assert.ok(scheduledAdapterNames.includes(entry.name), `scheduled adapter exists for ${entry.name}`);
+  }
 }
 assert.ok(!SOURCE_DIRECTORY.some((entry) => entry.name === 'Remote.co' && entry.access === 'automatic'),
   'Remote.co is not advertised as automatic until an adapter exists');
