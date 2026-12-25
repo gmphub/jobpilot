@@ -119,6 +119,7 @@ export type EligibilityReason =
   | 'country-limited: one country only'
   | 'region-limited: Europe not confirmed'
   | 'excludes Italy'
+  | 'unknown: remote geography not stated'
   | 'no remote evidence';
 
 const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
@@ -220,7 +221,7 @@ export function italyRemoteEligibility(
   }
   if (job.remoteScope === 'unknown') {
     return REMOTE_HINT.test(text)
-      ? { eligible: false, reason: 'region-limited: Europe not confirmed' }
+      ? { eligible: true, reason: 'unknown: remote geography not stated' }
       : { eligible: false, reason: 'no remote evidence' };
   }
   return REMOTE_HINT.test(text)
@@ -241,6 +242,7 @@ const ELIGIBILITY_EXPLANATIONS: Record<EligibilityReason, string> = {
   'country-limited: one country only': 'the posting restricts the role to a single country',
   'region-limited: Europe not confirmed': 'the eligible region is stated, but Europe is not confirmed',
   'excludes Italy': 'the posting says it cannot consider candidates based in Italy',
+  'unknown: remote geography not stated': 'remote is stated, but eligible applicant countries are not confirmed',
   'no remote evidence': 'the posting carries no evidence of remote work'
 };
 
