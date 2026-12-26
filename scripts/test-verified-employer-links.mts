@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  isWorkdayContactLink,
   discoverEmployerApplicationUrl,
   discoveredEmployerApplicationUrl,
   employerApplicationTargetUrl,
@@ -177,3 +178,19 @@ assert.equal(
 );
 
 console.log('Verified employer link registry passed: exact source identity, mismatch rejection, safe description discovery, ambiguity block, Apply target and Greenhouse draft detection.');
+
+
+const psu = {
+  ...job, source:'HigherEdJobs',
+  id:'HigherEdJobs:https://www.higheredjobs.com/details.cfm?JobCode=179639281',
+  url:'https://www.higheredjobs.com/details.cfm?JobCode=179639281',
+  title:'Assistant Professor of Learning, Design, and Technology (AI and Learning Technologies)',
+  company:'Penn State (University Park, PA)'
+};
+const workday='https://psu.wd1.myworkdayjobs.com/en-US/PSU_Academic/job/Penn-State-University-Park/Assistant-Professor-of-Learning--Design--and-Technology--AI-and-Learning-Technologies-_REQ_0000084684/apply/autofillWithResume?source=HigherEdJobs';
+assert.equal(applicationTargetUrl(psu),workday);
+assert.equal(verifiedEmployerApplicationUrl({...psu,company:'Other'}),undefined);
+assert.equal(isWorkdayContactLink(workday),true);
+assert.equal(isWorkdayContactLink(workday.replace('.com/', '.com.example.org/')),false);
+assert.equal(isWorkdayContactLink(workday+'&token=test'),false);
+assert.ok(!posting(workday),'Workday contact matching must not enable the runner');

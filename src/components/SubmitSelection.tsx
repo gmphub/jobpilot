@@ -1,3 +1,4 @@
+import { isWorkdayContactLink } from '../lib/verifiedEmployerLinks';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
@@ -70,6 +71,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     };
   }, [job.id, job.applyUrl, job.url, targetUrl]);
   const targetPosting = posting(targetUrl);
+  const contactOnly = isWorkdayContactLink(targetUrl);
   const needsEmployerUrl = !targetPosting;
   // Missing destination is a preparation task; it must not disable the preparation action.
   const reason = selectionBlock(job, draft, cv, jobs, { allowMissingDestination: true });
@@ -88,8 +90,8 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const findLink = availability.action === 'find-link';
   function saveEmployerUrl() {
     const value = applicationUrlInput.trim();
-    if (!posting(value)) {
-      setApplicationUrlError('Enter a direct HTTPS LinkedIn, Lever, Greenhouse or Ashby application URL.');
+    if (!posting(value) && !isWorkdayContactLink(value)) {
+      setApplicationUrlError('Enter a direct HTTPS LinkedIn, Lever, Greenhouse, Ashby or public Workday application URL.');
       return;
     }
     updateJob(job.id, { applyUrl: value });
@@ -356,11 +358,11 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           </label>
           <div className="row wrap mt-8">
             <button type="button" className="btn btn-ghost btn-sm" onClick={saveEmployerUrl}>Save employer link</button>
-            {targetUrl !== job.url && <a className="btn btn-ghost btn-sm" href={targetUrl} target="_blank" rel="noreferrer">Open employer form</a>}
+            {(contactOnly || targetUrl !== job.url) && <a className="btn btn-ghost btn-sm" href={targetUrl} target="_blank" rel="noreferrer">Open employer form</a>}
           </div>
           {applicationUrlError && <p className="hint mt-8" role="alert">{applicationUrlError}</p>}
           <p className="hint mt-8">
-            {targetUrl !== job.url && !job.applyUrl
+            {contactOnly ? 'Open the Workday form and click Contact Fill. Keep this Apply page open for field reports. Submission stays manual.' : targetUrl !== job.url && !job.applyUrl
               ? 'Verified employer destination found by JobPilot. The original source listing remains unchanged.'
               : `The original ${job.source} listing stays unchanged. This separate link is used only for the application runner.`}
           </p>
@@ -381,7 +383,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         </p>
       )}
       {/* One availability answer on every card state, including a pending attempt. */}
-      {offer.notice && attempt?.status !== 'confirmed' && (
+      {!contactOnly && offer.notice && attempt?.status !== 'confirmed' && (
         <p className="hint mt-8" role="status" data-runner-availability={availability.code}>
           {offer.notice}
         </p>
@@ -418,7 +420,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               )}
             </>
           )}
-          {reason && reason !== offer.notice && (
+          {!contactOnly && reason && reason !== offer.notice && (
             <p
               className="hint mt-8"
               role={availability.action === 'blocked' ? 'status' : undefined}
@@ -439,7 +441,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
               onApprove={approveTailored}
             />
           )}
-          <button
+          {!contactOnly && <button
             type="button"
             className="btn btn-primary mt-16"
             data-jobpilot-send={findLink ? undefined : draft.id}
@@ -471,7 +473,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
             }}
           >
             {findLink ? 'Find employer application link' : 'Apply'}
-          </button>
+          </button>}
         </>
       ) : null}
     </section>
