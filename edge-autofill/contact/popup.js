@@ -166,6 +166,7 @@
       const progress=setTimeout(()=>{info.textContent='Waiting for the database. This check stops after 14 seconds.';},3500);
       connection=await timed(chrome.runtime.sendMessage({type:'jp.connect'}),14000);
       clearTimeout(progress);
+      info.dataset.connection=connection?.status||'unreachable';
       if(connection?.profile)profile=connection.profile;
     }
     const data=profile||cache.imported||{};

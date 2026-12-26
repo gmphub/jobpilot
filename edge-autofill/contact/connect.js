@@ -2,6 +2,17 @@
 const endpoint='https://gmphub.github.io/jobpilot/?extension-profile=1';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let current;
+function readConnection(expected){
+  if(location.href!==expected || window!==top)return {status:'loading'};
+  const status=document.querySelector('[data-profile-sync]')?.dataset.profileSync||'loading';
+  if(status!=='ready')return {status};
+  let profile;
+  const receive=event=>{profile=JSON.parse(event.detail);};
+  window.addEventListener('jobpilot:contact-response',receive,{once:true});
+  window.dispatchEvent(new CustomEvent('jobpilot:contact-request',{detail:''}));
+  window.removeEventListener('jobpilot:contact-response',receive);
+  return profile?{status,profile}:{status:'loading'};
+}
 async function connect(){
   const tab=await chrome.tabs.create({url:endpoint,active:false});
   try{
@@ -9,7 +20,8 @@ async function connect(){
     while(Date.now()<until){
       await sleep(220);
       const result=await Promise.race([
-        chrome.tabs.sendMessage(tab.id,{type:'jp.readProfile'},{frameId:0}).catch(()=>null),
+        chrome.scripting.executeScript({target:{tabId:tab.id},func:readConnection,args:[endpoint]})
+          .then(values=>values[0]?.result).catch(()=>null),
         sleep(650).then(()=>null)
       ]);
       if(!result || result.status==='loading')continue;

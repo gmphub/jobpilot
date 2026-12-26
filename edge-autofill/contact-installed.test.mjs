@@ -225,6 +225,10 @@ try{
   assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
   await employer.goto(workday);
   await employer.bringToFront();
+  context.on('page',page=>{
+    page.on('pageerror',error=>console.error('Connection page error',error.message));
+    page.on('domcontentloaded',()=>console.log('Cold start URL',page.url()));
+  });
   const cold=await openPopup();
   try{
     await cold.getByText(/Loaded from JobPilot database/).waitFor({timeout:17000});
@@ -236,7 +240,7 @@ try{
     assert.deepEqual(await employer.locator('input[type=password]').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
     assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
     console.log('Cold start passed with empty storage, delayed profile reader, real background worker, automatic cleanup and email readback');
-  }catch(error){console.log('Cold start failed',await cold.locator('body').innerText());throw error;}
+  }catch(error){console.log('Cold start failed',await cold.locator('section p').first().getAttribute('data-connection'),await cold.locator('body').innerText());throw error;}
   await cold.close();
   // A nonresponsive workspace tab must never block the cached profile.
   const stuck=await context.newPage();

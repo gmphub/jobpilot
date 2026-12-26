@@ -53,19 +53,7 @@
     window.addEventListener('focus',schedule);
   }
   chrome.runtime.onMessage.addListener((message,sender,reply)=>{
-    if(connection){
-      if(sender.id!==chrome.runtime.id || sender.url!==chrome.runtime.getURL('connect.js') || message.type!=='jp.readProfile')return false;
-      const status=document.querySelector('[data-profile-sync]')?.dataset.profileSync||'loading';
-      let profile;
-      if(status==='ready'){
-        const read=e=>{profile=JSON.parse(e.detail);};
-        window.addEventListener('jobpilot:contact-response',read,{once:true});
-        window.dispatchEvent(new CustomEvent('jobpilot:contact-request',{detail:''}));
-        window.removeEventListener('jobpilot:contact-response',read);
-      }
-      reply({status:status==='ready' && !profile?'loading':status,profile});
-      return false;
-    }
+    if(connection)return false;
     if (sender.id !== chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html') ||
         !location.pathname.startsWith('/jobpilot/')) return false;
     const desk=location.pathname.startsWith('/jobpilot/apply/') && document.querySelector('[data-contact-desk]');
