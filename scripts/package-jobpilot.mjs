@@ -3,7 +3,7 @@ import {zipSync} from 'fflate';
 const dir='edge-autofill/contact/';
 const manifest=JSON.parse(readFileSync(dir+'manifest.json','utf8'));
 const files={};
-for(const file of ['manifest.json','popup.html','popup.js','settings.js','fields.js','desk.js',...Object.values(manifest.icons)])
+for(const file of ['manifest.json','popup.html','popup.js','settings.js','connect.js','fields.js','desk.js',...Object.values(manifest.icons)])
   files['JobPilot/'+file]=readFileSync(dir+file);
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/JobPilot.zip',zipSync(files));

@@ -122,20 +122,21 @@
       return result;
     };
     const preview=await scan(null);
-    info.textContent='Getting your JobPilot profile…';
+    info.textContent='Reading saved details…';
     const timed=(promise,ms)=>new Promise(resolve=>{
       const timer=setTimeout(()=>resolve(null),ms);
       promise.then(result=>{clearTimeout(timer);resolve(result);},()=>{clearTimeout(timer);resolve(null);});
     });
-    const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.report','jp.applied'].includes(type)?4500:1800);
+    const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.report','jp.applied'].includes(type)?4500:type==='jp.desks'?200:450);
     const local=chrome.storage?.local;
-    const cache=local?await local.get(['profile','imported','index','uploaded','labels']).catch(()=>({})):{};
-    const tabs=await chrome.tabs.query({url:home+'*'});
-    const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(async t=>{
+    const cache=local?await timed(local.get(['profile','imported','index','uploaded','labels']),400)||{}:{};
+    const hasCache=!!(cache.profile?.email || cache.imported?.email);
+    const tabs=await timed(chrome.tabs.query({url:home+'*'}),400)||[];
+    const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(t=>timed((async()=>{
       let meta=await send(t,'jp.desks');
       if(!meta && t.url?.startsWith(home)){
         try{
-          await chrome.scripting.executeScript({target:{tabId:t.id},files:['desk.js']});
+          await timed(chrome.scripting.executeScript({target:{tabId:t.id},files:['desk.js']}),350);
           meta=await send(t,'jp.desks');
         }catch{}
       }
@@ -151,14 +152,24 @@
           (!target.search || target.search===url.search);
       }catch{ /* Older Apply tabs do not have a target. */ }
       return {...meta,id:t.id,match,local:t.windowId===tab.windowId};
-    }))).filter(Boolean).sort((a,b)=>Number(b.match)-Number(a.match)||Number(b.local)-Number(a.local));
+    })(),hasCache?260:850)))).filter(Boolean).sort((a,b)=>Number(b.match)-Number(a.match)||Number(b.local)-Number(a.local));
     // Profile selection never depends on which vacancy, if any, matched.
     const liveProfiles=(await Promise.all(desks.map(d=>send(d,'jp.contacts').catch(()=>null))))
       .filter(p=>p && (p.email || p.phone || p.name || p.firstName));
     const live=liveProfiles.sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))[0];
-    const profile=live||cache.profile;
+    const required=preview.result.fields.filter(x=>x.state==='available').map(x=>x.key==='username'?'email':x.key);
+    let profile=live||cache.profile;
+    let connection;
+    const needsProfile=required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
+    if(needsProfile && chrome.runtime?.sendMessage){
+      info.textContent='Reading your JobPilot database profile…';
+      const progress=setTimeout(()=>{info.textContent='Waiting for the database. This check stops after 14 seconds.';},3500);
+      connection=await timed(chrome.runtime.sendMessage({type:'jp.connect'}),14000);
+      clearTimeout(progress);
+      if(connection?.profile)profile=connection.profile;
+    }
     const data=profile||cache.imported||{};
-    if(live && local)await local.set({profile:live}).catch(()=>{});
+    if(live && local && !connection?.profile)local.set({profile:live}).catch(()=>{});
     const matches=desks.filter((d,i)=>d.match && d.role && desks.findIndex(a=>a.match && a.role===d.role)===i);
     const clean=new URL(url.origin+url.pathname);
     for(const [k,v] of url.searchParams){
@@ -185,7 +196,7 @@
     let found=await lookup().catch(()=>[]);
     // Only reuse a recent link in the same tab and origin on a completion page.
     if(!found.length && !matches.length && session && /(?:^|[/_-])(?:thanks|thank[-_]?you|confirmation|application[-_]?(?:submitted|complete)|success)(?:[/_.-]|$)/i.test(url.pathname)){
-      const last=(await session.get(sessionKey))[sessionKey];
+      const last=(await timed(session.get(sessionKey),300))?.[sessionKey];
       if(last?.origin===url.origin && Date.now()-last.at<7200000)found=await lookup('',last.role);
     }
     const available=[...found,...desks.filter(d=>d.role && !found.some(f=>f.role===d.role))];
@@ -230,7 +241,7 @@
     const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
     const draft=questions.length?await getDraft(reportTo).catch(()=>({})):{};
     const memoryKey='answers:'+JSON.stringify([data.email||'',url.origin,reportTo?.role||url.pathname]);
-    const memory=local?(await local.get(memoryKey))[memoryKey]||[]:[];
+    const memory=local?(await timed(local.get(memoryKey),300))?.[memoryKey]||[]:[];
     const saved=new Map([...uploaded,...memory,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
     const aliases=new Map([...(cache.labels||[]),['linkedin','linkedin'],['linkedin profile url','linkedin'],['portfolio','portfolio'],['website','portfolio'],['location','location'],['tell us about yourself','summary'],['professional summary','summary'],['skills','skills'],['degree','degree'],['university','institution'],['headline','headline']]);
     const questionInputs=[];
@@ -288,6 +299,16 @@
     const listing=preview.result.listing;
     info.textContent=canFill?(live?'JobPilot profile':cache.profile?'Saved JobPilot profile':data.email?'Imported profile':'Enter details here or use Upload')+' · '+url.hostname:
       listing?'This listing has no application form. Click Apply Now on the page, then open JP on the form.':'No empty supported fields on this page.';
+    if(connection?.profile)info.textContent='Loaded from JobPilot database · '+url.hostname;
+    const missing=required.filter(key=>!data[key]);
+    if(missing.length){
+      const reason=connection?.status==='signed-out'?'Sign in to JobPilot in this browser to access your profile.':
+        connection?.status==='missing' || connection?.profile?'Your database profile is missing '+missing.map(k=>label[k]).join(', ')+'.':
+        'Could not load '+missing.map(k=>label[k]).join(', ')+'. Check JobPilot sign-in and connectivity.';
+      info.textContent=reason;
+      action('Connect JobPilot',()=>open(home+'?extension-profile=1'));
+      action('Retry profile',()=>location.reload());
+    }
     const render=({fields,required})=>{
       let i=0;
       for(const field of fields){
@@ -308,6 +329,10 @@
       const identity=Object.fromEntries(keys.map(k=>[k,inputs.get(k).value.trim()]));
       if(keys.includes('username')&&!identity.username)identity.username=data.email||'';
       identity.questions=questionInputs.map(({q,input})=>({token:q.token,answer:input.value.trim()}));
+      if(canFill && !keys.some(k=>identity[k]) && !identity.questions.some(q=>q.answer)){
+        result.textContent='No values available. Nothing was filled or reported.';
+        return;
+      }
       if(local && remember.checked && originalRole===dest?.role){
         const entries=questionInputs.map(({q,input})=>[q.title,input.value.trim()]).filter(([,v])=>v);
         await local.set({[memoryKey]:[...new Map([...memory,...entries])]});

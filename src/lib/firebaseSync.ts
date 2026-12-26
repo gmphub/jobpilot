@@ -11,6 +11,7 @@ import {
 } from 'firebase/auth';
 import {
   doc,
+  getDocFromServer,
   onSnapshot,
   runTransaction,
   type Unsubscribe,
@@ -53,6 +54,16 @@ const SHARED_WORKSPACE_UID = 'xjND75zaEMUIOCMZKmkhV3TrnJL2';
 
 function workspaceRef(_user: User) {
   return doc(firebaseDb, 'users', SHARED_WORKSPACE_UID, 'workspace', 'main');
+}
+
+// The extension connection is read-only. Do not mount the scanner or start a save subscription.
+export async function readExtensionProfile(user: User) {
+  if(firebaseAuth.currentUser?.uid!==user.uid)throw Error('Sign-in changed');
+  const snapshot=await getDocFromServer(workspaceRef(user));
+  if(!snapshot.exists())return undefined;
+  const remote=validateRemoteState(await decodeWorkspace(snapshot.data()));
+  if(firebaseAuth.currentUser?.uid!==user.uid || !remote)throw Error('Profile unavailable');
+  return remote.profile;
 }
 
 function notify(name: string, detail?: unknown) {
@@ -361,3 +372,4 @@ export function stopFirebaseSync() {
 export function isWorkspaceHydrated(): boolean {
   return typeof window !== 'undefined' && window.__jobPilotWorkspaceHydrated === true;
 }
+

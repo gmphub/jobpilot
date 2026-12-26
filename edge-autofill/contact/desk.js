@@ -5,7 +5,8 @@
   document.documentElement.dataset.jobpilotContactVersion=chrome.runtime.getManifest?.().version || '';
   window.dispatchEvent(new Event('jobpilot:contact-connected'));
   // Cache only the contact profile and job links, never passwords, CV files or field answers.
-  if(chrome.storage?.local){
+  const connection=location.href==='https://gmphub.github.io/jobpilot/?extension-profile=1';
+  if(!connection && chrome.storage?.local){
     const local=chrome.storage.local;
     const ask=(type,detail,response)=>{
       let value;
@@ -52,6 +53,19 @@
     window.addEventListener('focus',schedule);
   }
   chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+    if(connection){
+      if(sender.id!==chrome.runtime.id || sender.url!==chrome.runtime.getURL('connect.js') || message.type!=='jp.readProfile')return false;
+      const status=document.querySelector('[data-profile-sync]')?.dataset.profileSync||'loading';
+      let profile;
+      if(status==='ready'){
+        const read=e=>{profile=JSON.parse(e.detail);};
+        window.addEventListener('jobpilot:contact-response',read,{once:true});
+        window.dispatchEvent(new CustomEvent('jobpilot:contact-request',{detail:''}));
+        window.removeEventListener('jobpilot:contact-response',read);
+      }
+      reply({status:status==='ready' && !profile?'loading':status,profile});
+      return false;
+    }
     if (sender.id !== chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html') ||
         !location.pathname.startsWith('/jobpilot/')) return false;
     const desk=location.pathname.startsWith('/jobpilot/apply/') && document.querySelector('[data-contact-desk]');
