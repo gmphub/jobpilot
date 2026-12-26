@@ -14,13 +14,13 @@ const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
   { num: '02', label: 'Job feed', path: '/feed' },
   { num: '03', label: 'Freelance & contracts', path: '/freelance' },
-  { num: '03', label: 'Pipeline', path: '/pipeline' },
-  { num: '04', label: 'CV studio', path: '/cv' },
-  { num: '05', label: 'Cover letters', path: '/cover-letter' },
-  { num: '06', label: 'Interview desk', path: '/interview' },
-  { num: '07', label: 'Automation', path: '/automation' },
-  { num: '08', label: 'Settings', path: '/settings' },
-  { num: '09', label: 'Batch review', path: '/batch' }
+  { num: '04', label: 'Pipeline', path: '/pipeline' },
+  { num: '05', label: 'CV studio', path: '/cv' },
+  { num: '06', label: 'Cover letters', path: '/cover-letter' },
+  { num: '07', label: 'Interview desk', path: '/interview' },
+  { num: '08', label: 'Automation', path: '/automation' },
+  { num: '09', label: 'Settings', path: '/settings' },
+  { num: '10', label: 'Batch review', path: '/batch' }
 ];
 
 const TITLES: Record<string, string> = {
@@ -225,7 +225,7 @@ export function Layout() {
           LOCAL-FIRST · v1.1
           <br />
           {window.jobPilotSend && <strong style={{ display: 'block' }}>Submission runner connected</strong>}
-          {firebaseUser ? 'Workspace sync is active for this account.' : 'Your workspace stays local until you sign in.'}
+          {firebaseUser ? (firebaseStatus.status === 'error' ? firebaseStatus.message || 'Workspace sync failed.' : firebaseStatus.status === 'synced' ? 'Workspace synced.' : 'Signed in · see sync status above.') : 'Your workspace stays local until you sign in.'}
         </div>
       </aside>
 
