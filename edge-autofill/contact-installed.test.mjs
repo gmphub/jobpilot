@@ -435,9 +435,11 @@ try{
   await hosted.evaluate(()=>window.dispatchEvent(new Event('jobpilot:files-verified')));
   await hosted.waitForFunction(v=>document.documentElement.dataset.jobpilotActivation===v,published,{timeout:5000});
   await hosted.waitForTimeout(1800);
-  const reopened=await context.newPage();
-  await reopened.goto(popupUrl);
-  await reopened.waitForFunction(v=>document.querySelector('#version')?.textContent==='v'+v,published,{timeout:8000});
+  // Check a freshly injected content script, which reads runtime.getManifest()
+  // from the active extension. A direct navigation to its private popup is blocked.
+  await hosted.reload();
+  await hosted.waitForFunction(v=>document.documentElement.dataset.jobpilotContactVersion===v,published,{timeout:8000});
+  assert.equal(await hosted.locator('html').getAttribute('data-jobpilot-contact-version'),published);
   console.log('Update opened the hosted installer, rejected an unchanged folder and activated the installed test release');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
 
