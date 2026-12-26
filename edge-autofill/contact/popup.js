@@ -9,9 +9,97 @@
   const state={available:'Ready',existing:'Already entered',filled:'Filled',review:'Check manually',ambiguous:'Multiple matches',missing:'Missing in profile'};
   try {
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+    const home='https://gmphub.github.io/jobpilot/';
+    const action=(title,run)=>{
+      const b=el('button',title);
+      b.type='button';
+      b.style.cssText='width:100%;margin:6px 0;padding:10px;background:#124d45;color:white;border:0;border-radius:8px;cursor:pointer';
+      b.onclick=async()=>{
+        b.disabled=true;
+        try{await run();}
+        catch{info.textContent='The tab changed. Reopen Contact Fill on the current page.';}
+        finally{b.disabled=false;}
+      };
+    };
+    const open=url=>chrome.tabs.create({url,active:true,windowId:tab.windowId});
+    const feed=()=>action('Open JobPilot feed',()=>open(home+'feed'));
+    if(!tab?.url || !tab.url.startsWith('https://')){
+      info.textContent='This tab is not an accessible HTTPS page. Switch to the employer form and click Contact Fill there.';
+      if(tab)feed();
+      return;
+    }
     const url=new URL(tab.url);
-    if(url.protocol!=='https:' || url.origin==='https://gmphub.github.io'){
-      info.textContent='Keep the job open in JobPilot Apply. Open the employer’s HTTPS form in another tab, then click this extension there.';return;
+    if(url.origin==='https://gmphub.github.io'){
+      if(!url.href.startsWith(home)){
+        info.textContent='This is a GitHub Pages tab. Open JobPilot to select a job.';
+        feed();return;
+      }
+      // Only inspect JobPilot's visible job rows and the selected application.
+      // No profile data is retrieved by the launcher.
+      function inspectDesk(expected,selected){
+        if(location.href!==expected || !location.href.startsWith('https://gmphub.github.io/jobpilot/'))return null;
+        const desk=document.querySelector('[data-contact-desk]');
+        const target=document.querySelector('[data-contact-target]')?.dataset.contactTarget ||
+          [...document.querySelectorAll('[aria-label="Selected application"] a[href]')].find(a=>a.textContent.trim()==='Open employer form')?.href;
+        if(desk)return {label:desk.dataset.roleLabel,target};
+        const rows=[];
+        for(const row of document.querySelectorAll('article.job-row')){
+          const title=row.querySelector('h3');
+          const apply=[...row.querySelectorAll('a[href]')].find(a=>a.textContent.trim()==='Apply ↗');
+          const prepare=[...row.querySelectorAll('button')].find(b=>b.textContent.trim()==='Prepare application');
+          if(!title || !apply || !prepare || prepare.disabled || !row.getClientRects().length)continue;
+          const label=[row.querySelector('.company')?.textContent,title.textContent].filter(Boolean).join(' · ');
+          const item={id:title.querySelector('a[href]')?.href || label,target:apply.href,label};
+          if(selected && selected.id===item.id && selected.target===item.target){
+            prepare.click();
+            return {prepared:true};
+          }
+          rows.push(item);
+        }
+        return {rows};
+      }
+      const inspect=async selected=>(await chrome.scripting.executeScript({
+        target:{tabId:tab.id},func:inspectDesk,args:[tab.url,selected]
+      }))[0]?.result;
+      const external=raw=>{
+        try{
+          const dest=new URL(raw);
+          return dest.protocol==='https:' && dest.origin!==url.origin && !dest.username && !dest.password ? dest : null;
+        }catch{return null;}
+      };
+      const context=await inspect(null);
+      const next='On the new tab, go to the form and click Contact Fill again. If the form is already open, switch to it instead.';
+      if(context?.label){
+        el('strong',context.label);
+        const dest=external(context.target);
+        if(dest){
+          info.textContent='JobPilot Apply is ready. '+next;
+          action('Open '+dest.hostname,()=>open(dest.href));
+        }else info.textContent='Leave Apply open. Switch to the employer’s HTTPS form and click Contact Fill there. No direct HTTPS link is available here.';
+        return;
+      }
+      const rows=context?.rows?.filter(r=>external(r.target)) || [];
+      if(rows.length){
+        info.textContent='Select a job to prepare it in JobPilot and open its application link. '+next;
+        const select=el('select');
+        select.setAttribute('aria-label','Choose a job');
+        select.style.cssText='width:100%;padding:7px';
+        select.add(new Option('Choose a job',''));
+        rows.forEach((r,i)=>select.add(new Option(r.label,String(i))));
+        const site=el('p');
+        select.onchange=()=>{site.textContent=select.value ? external(rows[Number(select.value)].target).hostname : '';};
+        action('Prepare and open job link',async()=>{
+          if(!select.value){site.textContent='Select a job first.';return;}
+          const row=rows[Number(select.value)];
+          if(!(await inspect(row))?.prepared)throw Error();
+          await open(external(row.target).href);
+        });
+      }else{
+        info.textContent='Sign in to JobPilot and choose Prepare application for your role. Keep Apply open and click Contact Fill on the employer tab.';
+        if(url.pathname!=='/jobpilot/feed')feed();
+        action('Check again',()=>location.reload());
+      }
+      return;
     }
     const scan=async(identity,documentId)=>{
       const [result]=await chrome.scripting.executeScript({
@@ -39,7 +127,12 @@
       const desk=await chrome.tabs.sendMessage(t.id,{type:'jp.desks'},{frameId:0}).catch(()=>null);
       if(desk?.role)desks.push({...desk,id:t.id});
     }
-    if(!desks.length){info.textContent='Open the matching JobPilot Apply page in this window. Reload it after installation, then reopen this popup.';return;}
+    if(!desks.length){
+      info.textContent='Form detected on '+url.hostname+'. Choose Prepare application in JobPilot in this window. If Apply is already open, refresh it once after installing. Then return here.';
+      feed();
+      action('Check again',()=>location.reload());
+      return;
+    }
     const choice=el('select');
     choice.setAttribute('aria-label','JobPilot application');
     choice.style.cssText='width:100%;margin:12px 0;padding:7px;color:#183338;background:white';

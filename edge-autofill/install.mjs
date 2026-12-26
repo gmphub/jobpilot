@@ -62,7 +62,7 @@ for(const file of ['fields.js','popup.js','desk.js']) copyFileSync(join(src,'con
 const scripts=['contact-fields.js','contact-popup.js','status.js','documents.js'].filter(file=>!popup.includes('src="'+file+'"')).map(file=>'<script src="'+file+'"></script>').join('\n');
 if(scripts) writeFileSync(join(root,'popup.html'),popup.replace('</body>',scripts+'</body>'));
 manifest.background.service_worker='auto-worker.js';
-manifest.version='0.13.1';
+manifest.version='0.13.2';
 if (!manifest.permissions.includes('activeTab')) manifest.permissions.push('activeTab');
 manifest.content_scripts=manifest.content_scripts.filter(s=>!s.js.includes('contact-desk.js'));
 manifest.content_scripts.push({matches:['https://gmphub.github.io/jobpilot/*'],js:['contact-desk.js'],run_at:'document_idle'});

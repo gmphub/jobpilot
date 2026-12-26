@@ -54,5 +54,36 @@ try {
   assert.equal(await employer.locator('input').first().inputValue(),'custom-user');
   assert.deepEqual(await desk.evaluate(()=>window.report),{type:'jp.report',role:'role1',host:'agency.test',required:0,
     fields:[{key:'username',state:'filled'}]});
+  // Launch from Apply and the feed without requesting contacts or opening an arbitrary page.
+  await popup.exposeFunction('inspectTab',({source,args})=>desk.evaluate(({source,args})=>{
+    const inspect=Function('return ('+source+')')();
+    return inspect(...args);
+  },{source,args}));
+  const launch=async()=>{
+    await popup.evaluate(url=>{
+      document.body.replaceChildren();
+      window.opened=[];
+      chrome.tabs.query=async()=>[{id:9,url,windowId:1}];
+      chrome.tabs.create=async options=>window.opened.push(options);
+      chrome.scripting.executeScript=async({func,args})=>[{result:await window.inspectTab({source:String(func),args})}];
+    },desk.url());
+    await popup.addScriptTag({content:await script('popup.js')});
+  };
+  await desk.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<section data-contact-target="https://agency.test/apply"></section>'));
+  await launch();
+  await popup.getByRole('button',{name:'Open agency.test'}).click({timeout:5000});
+  assert.deepEqual(await popup.evaluate(()=>window.opened),[{url:'https://agency.test/apply',active:true,windowId:1}]);
+  await desk.evaluate(()=>document.querySelector('[data-contact-target]').dataset.contactTarget='javascript:alert(1)');
+  await launch();
+  await popup.getByText(/No direct HTTPS link/).waitFor({timeout:5000});
+  assert.equal(await popup.locator('button').count(),0);
+  await desk.goto('https://gmphub.github.io/jobpilot/feed');
+  await desk.setContent('<article class="job-row"><h3><span>01.</span>Learning Designer</h3><span class="company">Agency</span><a href="https://agency.test/post">Apply ↗</a><button onclick="window.prepared=true">Prepare application</button></article>');
+  await launch();
+  await popup.getByLabel('Choose a job').selectOption('0',{timeout:5000});
+  await popup.getByRole('button',{name:'Prepare and open job link'}).click({timeout:5000});
+  await popup.waitForFunction(()=>window.opened.length===1,null,{timeout:5000});
+  assert.equal(await desk.evaluate(()=>window.prepared),true);
+  assert.equal(await popup.evaluate(()=>window.opened[0].url),'https://agency.test/post');
   console.log('Popup, isolated form and Apply bridge passed with simulated browser messaging.');
 } finally { await browser.close(); }

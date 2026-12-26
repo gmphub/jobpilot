@@ -329,6 +329,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
     <section
       className="card card-pad mt-16"
       aria-label="Selected application"
+      data-contact-target={targetUrl}
       data-runner-availability={availability.code}
       data-pending-send={
         attempt?.status === 'pending' && attempt.url === targetUrl && !reason && draft.cvAssetId === cv?.id
