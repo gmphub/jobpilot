@@ -12,7 +12,8 @@ import { Interview } from './pages/Interview';
 import { Automation } from './pages/Automation';
 import { Settings } from './pages/Settings';
 import { SignIn } from './pages/SignIn';
-import { observeFirebaseUser } from './lib/firebaseSync';
+import { ProfileConnection } from './components/ProfileConnection';
+import { observeFirebaseUser, readExtensionProfile } from './lib/firebaseSync';
 import { AUTH_BOOTSTRAP_TIMEOUT_MS, watchFirstAuthState } from './lib/authBootstrap';
 import { isOwner } from './lib/access';
 import type { User } from 'firebase/auth';
@@ -27,6 +28,10 @@ function RequireAuth() {
     setUser
   ), []);
   if (user === undefined) return <div className="onboard" style={{ gridTemplateColumns: '1fr', placeItems: 'center' }}><p className="mono" style={{ color: 'var(--muted)' }}>Checking your session…</p></div>;
+  if (new URLSearchParams(location.search).get('extension-profile')==='1'){
+    if(!user || !isOwner(user.uid))return <div data-profile-sync="signed-out"><SignIn /></div>;
+    return <ProfileConnection read={()=>readExtensionProfile(user)} />;
+  }
   if (!user || !isOwner(user.uid)) return <SignIn />;
   return <Layout />;
 }
@@ -65,3 +70,4 @@ export default function App() {
     </BrowserRouter>
   );
 }
+

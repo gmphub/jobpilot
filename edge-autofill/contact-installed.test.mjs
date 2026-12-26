@@ -1,5 +1,5 @@
 // Exercise the packaged scripts as an installed MV3 extension in Chromium.
-// The test manifest adds only a bootstrap worker and a fake employer permission
+// The test manifest adds only fake employer permissions
 // to stand in for the toolbar gesture. All HTTPS traffic is fulfilled in memory.
 import {chromium} from 'playwright';
 import {build} from 'vite';
@@ -14,13 +14,13 @@ const manifest=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8'));
 assert.deepEqual(manifest.host_permissions,['https://gmphub.github.io/*']);
 manifest.host_permissions.push('https://agency.test/*','https://psu.wd1.myworkdayjobs.com/*');
 const workday='https://psu.wd1.myworkdayjobs.com/en-US/PSU_Academic/job/Penn-State-University-Park/Assistant-Professor-of-Learning--Design--and-Technology--AI-and-Learning-Technologies-_REQ_0000084684/apply/autofillWithResume?source=HigherEdJobs';
-manifest.background={service_worker:'bootstrap.js'};
-await writeFile(join(dir,'bootstrap.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
+assert.equal(manifest.background.service_worker,'connect.js');
 await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
 const bundle=await build({configFile:false,logLevel:'error',plugins:[{
   name:'profile-check',resolveId(id){if(id==='fixture')return id;},
   load(id){if(id==='fixture')return `
     import React from 'react';
+    import { ProfileConnection } from './src/components/ProfileConnection';
     import {createRoot} from 'react-dom/client';
     import {ExtensionReport,useContactProfile} from './src/components/ExtensionReport';
     import { useStore } from './src/store/useStore';
@@ -38,7 +38,9 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
       return React.createElement('main',{'data-contact-profile':'ready'},
         location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
     }
-    createRoot(document.getElementById('root')).render(React.createElement(Desk));`;}
+    const read=async()=>{await new Promise(r=>setTimeout(r,450));return {...profile,email:'db@fixturelabs.org'};};
+    createRoot(document.getElementById('root')).render(location.search==='?extension-profile=1'?
+      React.createElement(ProfileConnection,{read}):React.createElement(Desk));`;}
 }],build:{write:false,rollupOptions:{input:'fixture',output:{codeSplitting:false}}}});
 const js=(Array.isArray(bundle)?bundle[0]:bundle).output.find(x=>x.isEntry).code;
 const context=await chromium.launchPersistentContext(join(work,'profile'),{
@@ -49,6 +51,8 @@ try{
   const popupUrl='chrome-extension://'+new URL(worker.url()).host+'/popup.html';
   await context.route('https://**/*',route=>{
     const url=new URL(route.request().url());
+    if(url.search==='?extension-profile=1'||url.pathname==='/fixture.js')console.log('Profile fixture request',url.href);
+    if(url.pathname==='/jobpilot/stalled')return route.fulfill({contentType:'text/html',body:'<p>Loading</p>'});
     if(url.pathname==='/jobpilot/jobpilot-extension.json')return route.fulfill({json:{version:manifest.version,labels:[['skills','skills']]}});
     if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
       {contentType:'text/javascript',body:js}:
@@ -217,5 +221,48 @@ try{
   await profileOnly.close();
   await verifyIdentity('updated@fixturelabs.org','+39 321 7654321');
   console.log('Universal identity passed on unlinked forms, live profile change, offline reuse, shadow inputs and emergency contact protection');
+  // No workspace tab, no extension cache, no imported JSON, no job record.
+  await worker.evaluate(async()=>{await chrome.storage.local.clear();await chrome.storage.session.clear();});
+  assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
+  await employer.goto(workday);
+  await employer.bringToFront();
+  context.on('weberror',issue=>console.log('Page error',issue.error().message));
+  context.on('console',msg=>{if(msg.type()==='error')console.log('Browser error',msg.text().slice(0,200));});
+  context.on('page',page=>{
+    page.on('pageerror',error=>console.error('Connection page error',error.message));
+    page.on('domcontentloaded',()=>{
+      console.log('Cold start URL',page.url());
+      if(page.url().includes('extension-profile'))setTimeout(async()=>{
+        if(!page.isClosed())console.log('Reader DOM',await page.evaluate(()=>{
+          let responded=false;
+          window.addEventListener('jobpilot:contact-response',()=>{responded=true;},{once:true});
+          window.dispatchEvent(new CustomEvent('jobpilot:contact-request',{detail:''}));
+          return {html:document.body.innerHTML.slice(0,340),loaded:typeof window.readJob,state:document.readyState,profile:document.querySelector('[data-profile-sync]')?.dataset.profileSync,search:location.search,responded,content:document.body.innerText.slice(0,100)};
+        }).catch(()=>null));
+      },2300);
+    });
+  });
+  const cold=await openPopup();
+  try{
+    await cold.getByText(/Loaded from JobPilot database/).waitFor({timeout:17000});
+    assert.equal(await cold.locator('label input').first().inputValue(),'db@fixturelabs.org');
+    await cold.getByRole('button',{name:'Fill in',exact:true}).click();
+    await cold.getByText(/No report sent/).waitFor({timeout:5000});
+    assert.equal(await employer.locator('#input-4').inputValue(),'db@fixturelabs.org');
+    assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
+    assert.deepEqual(await employer.locator('input[type=password]').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
+    assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
+    console.log('Cold start passed with empty storage, delayed profile reader, real background worker, automatic cleanup and email readback');
+  }catch(error){console.log('Cold start failed',await cold.locator('section p').first().getAttribute('data-connection'),await cold.locator('body').innerText());throw error;}
+  await cold.close();
+  // A nonresponsive workspace tab must never block the cached profile.
+  const stuck=await context.newPage();
+  await stuck.goto('https://gmphub.github.io/jobpilot/stalled');
+  await employer.reload();
+  await employer.bringToFront();
+  const fast=await openPopup();
+  await fast.getByRole('button',{name:'Fill in',exact:true}).waitFor({timeout:2500});
+  assert.equal(await fast.locator('label input').first().inputValue(),'db@fixturelabs.org');
+  console.log('Cached profile remained available with a stalled JobPilot tab');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
 

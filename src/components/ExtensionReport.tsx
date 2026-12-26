@@ -7,11 +7,11 @@ export const states = { filled:'Filled', existing:'Already entered', review:'Che
 type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { profileEmailVerified: boolean; fields: Field[]; required: number; host: string; at: string };
 
-export function useContactProfile(profile: Profile, role: string, enabled: boolean) {
+export function useContactProfile(profile: Profile, role: string, enabled: boolean, fromServer = false) {
   useEffect(() => {
     if (!enabled) return;
     const contacts = (event: Event) => {
-      if (!(event instanceof CustomEvent) || event.detail !== role || !window.__jobPilotWorkspaceHydrated) return;
+      if (!(event instanceof CustomEvent) || event.detail !== role || (!fromServer && !window.__jobPilotWorkspaceHydrated)) return;
       const name = identityValueOrEmpty('name', profile.name);
       const parts = name.split(/\s+/);
       const values = {
@@ -29,7 +29,7 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
     window.addEventListener('jobpilot:contact-request',contacts);
     if (!role) window.dispatchEvent(new Event('jobpilot:profile-ready'));
     return () => window.removeEventListener('jobpilot:contact-request',contacts);
-  },[profile,role,enabled]);
+  },[profile,role,enabled,fromServer]);
 }
 
 export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
