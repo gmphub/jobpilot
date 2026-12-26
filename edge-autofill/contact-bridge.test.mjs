@@ -12,7 +12,7 @@ try {
   await employer.goto('https://agency.test/vacancies/123/apply');
   await employer.setContent('<form><label>Full name<input></label><label>Telefone<input type="tel"></label><input type="checkbox" required></form>');
   await desk.evaluate(()=>{
-    document.body.innerHTML='<section data-contact-desk="role1" data-role-label="Agency · Learning Designer"></section>';
+    document.body.innerHTML='<section data-contact-desk="role1" data-contact-target="https://agency.test/vacancies/123/apply" data-role-label="Agency · Learning Designer"></section>';
     window.chrome={runtime:{id:'test',getURL:file=>'chrome-extension://test/'+file,onMessage:{addListener:fn=>window.receive=fn}}};
     window.addEventListener('jobpilot:contact-request',e=>{
       if(e.detail==='role1')window.dispatchEvent(new CustomEvent('jobpilot:contact-response',{detail:JSON.stringify({name:'Alba Rossi',phone:'+39 321 1234567'})}));
@@ -69,6 +69,7 @@ try {
     },desk.url());
     await popup.addScriptTag({content:await script('popup.js')});
   };
+  await desk.evaluate(()=>delete document.querySelector("[data-contact-desk]").dataset.contactTarget);
   await desk.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<section data-contact-target="https://agency.test/apply"></section>'));
   await launch();
   await popup.getByRole('button',{name:'Open agency.test'}).click({timeout:5000});

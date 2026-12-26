@@ -1,5 +1,7 @@
 (() => {
   if (top !== self || location.origin!=='https://gmphub.github.io') return;
+  document.documentElement.dataset.jobpilotContactVersion=chrome.runtime.getManifest?.().version || '';
+  window.dispatchEvent(new Event('jobpilot:contact-connected'));
   chrome.runtime.onMessage.addListener((message,sender,reply)=>{
     if (sender.id !== chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html') ||
         !location.pathname.startsWith('/jobpilot/')) return false;
