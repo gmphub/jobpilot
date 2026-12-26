@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { identityValueOrEmpty } from '../lib/identity';
 import type { Job, Profile } from '../types';
 
-const labels = { name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
+const labels = { username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
 const states = { filled:'Filled', existing:'Already entered', review:'Check manually', missing:'Missing in profile', ambiguous:'Multiple matches' };
 type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { fields: Field[]; required: number; host: string; at: string };

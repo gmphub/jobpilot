@@ -5,7 +5,7 @@
   const el=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;panel.append(node);return node;};
   el('strong','JobPilot · Contact fill').style.fontSize='16px';
   const info=el('p','Checking the active form…');
-  const label={firstName:'First name',lastName:'Last name',name:'Full name',phone:'Phone',email:'Email'};
+  const label={username:'Username',firstName:'First name',lastName:'Last name',name:'Full name',phone:'Phone',email:'Email'};
   const state={available:'Ready',existing:'Already entered',filled:'Filled',review:'Check manually',ambiguous:'Multiple matches',missing:'Missing in profile'};
   try {
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
@@ -46,6 +46,15 @@
     if(desks.length>1)choice.add(new Option('Choose the matching application',''));
     desks.forEach((desk,i)=>choice.add(new Option(desk.label,String(i))));
     info.textContent='Check the job below before sharing contact details with '+url.hostname+'. Existing entries stay unchanged.';
+    let username;
+    if(preview.result.fields.some(f=>f.key==='username' && f.state==='available')){
+      const hint=el('label','Username defaults to your JobPilot email. Enter a different username here if needed.');
+      username=el('input');
+      username.id=hint.htmlFor='jp-account-name';
+      username.autocomplete='off';
+      username.placeholder='Use profile email';
+      username.style.cssText='width:100%;box-sizing:border-box;padding:7px;margin:6px 0 12px';
+    }
     const button=el('button','Fill contacts and report');
     button.type='button';
     button.style.cssText='width:100%;background:#124d45;color:white;padding:10px;border:none;border-radius:8px;font-weight:600;cursor:pointer';
@@ -62,7 +71,7 @@
       try{
         const data=keys.length?await send({type:'jp.contacts'}):{};
         if(!data){result.textContent='Wait for JobPilot to finish syncing and reopen the popup.';return;}
-        const identity=Object.fromEntries(keys.map(key=>[key,data[key]||'']));
+        const identity=Object.fromEntries(keys.map(key=>[key,key==='username' ? username.value.trim() || data.email || '' : data[key]||'']));
         const current=await chrome.tabs.query({currentWindow:true,active:true});
         if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
         const report=(await scan(identity,preview.documentId)).result;
@@ -72,6 +81,6 @@
         result.textContent=ack?.received?'Report received by JobPilot Apply. Review the form before submitting.':'Report not received. Reopen Apply and retry.';
       }catch{result.textContent=attempted?'Review the form. JobPilot did not confirm delivery.':'The page or Apply session changed. Reopen this popup.';}
     };
-    el('small','No automatic submission. No files or consent boxes changed.');
+    el('small','Passwords are left to your browser. No automatic submission. No files or consent boxes changed.');
   }catch{info.textContent='Could not inspect this tab. Open the employer form directly and allow access on click.';}
 })();
