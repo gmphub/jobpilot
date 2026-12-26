@@ -28,11 +28,13 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     import { useExtensionJobs } from './src/hooks/useExtensionJobs';
     import { leanJobsForSync } from './src/lib/backup';
     window.__jobPilotWorkspaceHydrated=true;
+    window.readCaptured=()=>leanJobsForSync(useStore.getState().jobs).find(j=>j.id.startsWith('page-'));
     window.readJob=()=>leanJobsForSync(useStore.getState().jobs).find(j=>j.id==='role1');
     if(!window.readJob())useStore.setState({jobs:[{id:'role1',company:'Agency',title:'Learning Designer',url:'https://agency.test/jobs/123',status:'new',timeline:[],description:'Our onboarding team designs practical exercises so new hires can master their first tasks independently.',tags:[],notes:'',location:'Worldwide',source:'Fixture',fetchedAt:new Date().toISOString()}]});
     useStore.subscribe(()=>setTimeout(()=>window.dispatchEvent(new Event('jobpilot:firebase-synced')),20));
     const profile={experiences:[{bullets:['Designed onboarding exercises for a distributed team.']}],headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     if(location.pathname.endsWith('profile-only'))Object.assign(profile,{email:'updated@fixturelabs.org',phone:'+39 321 7654321'});
+    if(location.pathname.endsWith('/dbdesk'))Object.assign(profile,{name:'Alba Maria Rossi',email:'db@fixturelabs.org'});
     function Desk(){
       useContactProfile(profile,'',true);
       useExtensionJobs(!location.pathname.endsWith('profile-only'));
@@ -40,7 +42,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
         location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
     }
     const read=async()=>{await new Promise(r=>setTimeout(r,450));const db={...profile,name:'Alba Maria Rossi',email:'db@fixturelabs.org',street:'Via Prova 8',postalCode:'00123',timezone:'Europe/Rome',languages:[{name:'Italian',level:'Native'},{name:'French',level:'Basic'}]};
-      return formIdentity(db,[{active:true,profile:{...db,location:'Testville (XX), Italy',portfolio:'https://alba-portfolio.invalid/work · https://other.invalid'}},{active:true,profile:{name:'Different Person',location:'Elsewhere'}}]);};
+      return {...formIdentity(db,[{active:true,profile:{...db,location:'Testville (XX), Italy',portfolio:'https://alba-portfolio.invalid/work · https://other.invalid'}},{active:true,profile:{name:'Different Person',location:'Elsewhere'}}]),masters:[{id:'one',fileName:'Master-ID.pdf',category:'instructional-design',extractedText:'ALBA MARIA ROSSI INSTRUCTIONAL DESIGN CONTACT db@fixturelabs.org PROFESSIONAL PROFILE I create practical learning materials. PROFESSIONAL EXPERIENCE COURSE DESIGNER 2020 – PRESENT • Built practice scenarios and assessments. TEACHER 2010 – 2019 • Taught classes. EDUCATION BA Education CORE SKILLS Course design DIGITAL TOOLS Figma LANGUAGES Italian CERTIFICATION Training AREAS OF INTEREST Teaching'}]};};
     createRoot(document.getElementById('root')).render(location.search==='?extension-profile=1'?
       React.createElement(ProfileConnection,{read}):React.createElement(Desk));`;}
 }],build:{write:false,rollupOptions:{input:'fixture',output:{codeSplitting:false}}}});
@@ -309,6 +311,34 @@ try{
   await liveDesk.locator('[data-contact-profile]').waitFor();
   await employer.goto('https://agency.test/jobs/123/apply');
   await letterCheck('<form><textarea name="coverLetter"></textarea></form>',/onboarding/,/Draft from JobPilot description/);
+  await liveDesk.goto('https://gmphub.github.io/jobpilot/dbdesk');
+  await liveDesk.locator('[data-contact-profile]').waitFor();
+  await employer.goto('https://agency.test/vacancies/learning-12');
+  await employer.setContent('<main><h1>Instructional Designer</h1><article>Design realistic scenarios and assessments for courses. We require a PhD and training experience.</article><form onsubmit="document.body.dataset.sent=1;return false"><label>Resume / CV<input type=file accept=".pdf"></label><label>Other attachment<input type=file></label><label>Cover letter<textarea></textarea></label><label>Email<input type=email></label><button>Submit</button></form></main>');
+  await employer.bringToFront();
+  const pack=await openPopup();
+  await pack.getByRole('button',{name:'Fill everything'}).waitFor({timeout:18000});
+  const body=await pack.locator('body').innerText();
+  assert.match(body,/Tailored CV · Master-ID.pdf/);
+  const pdf=(await pack.getByText('Download PDF').getAttribute('href')).split(',')[1];
+  assert.ok(pdf.startsWith('JVBER'));
+  assert.equal(await employer.locator('input[type=file]').first().evaluate(e=>e.files.length),0);
+  assert.match(await pack.getByLabel('Cover letter draft').inputValue(),/assessment/);
+  await pack.getByRole('button',{name:'Fill everything'}).click();
+  await pack.getByText(/Report received/).waitFor({timeout:7000});
+  assert.equal(await employer.locator('input[type=file]').first().evaluate(async e=>btoa(String.fromCharCode(...new Uint8Array(await e.files[0].arrayBuffer())))),pdf);
+  assert.equal(await employer.locator('input[type=file]').last().evaluate(e=>e.files.length),0);
+  assert.equal(await employer.locator('body').getAttribute('data-sent'),null);
+  const copy=await liveDesk.evaluate(()=>window.readCaptured());
+  assert.equal(copy.status,'new');
+  assert.match(copy.timeline.at(-1).label,/Tailored CV · Filled/);
+  assert.match(copy.timeline.at(-1).detail,/Built practice scenarios/);
+  assert.doesNotMatch(copy.timeline.at(-1).detail,/PhD/);
+  await pack.getByRole('button',{name:'Applied',exact:true}).click();
+  await pack.getByText(/Moved to Pipeline/).waitFor({timeout:5000});
+  assert.equal(await liveDesk.evaluate(()=>window.readCaptured().status),'applied');
+  await pack.close();
+  console.log('Tailored PDF preview bytes matched attachment, second file untouched, letter and CV saved to Apply before explicit Applied, no submission');
   await liveDesk.close();
   console.log('Cover letter verified on unlinked vacancy and matched description, with editable preview and no submission');
   await import('../scripts/make-autoload.mjs');

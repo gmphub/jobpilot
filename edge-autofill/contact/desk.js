@@ -34,7 +34,7 @@
         await local.set({index}).catch(()=>{});
         const data=await local.get(null);
         for(const [key,item] of Object.entries(data)){
-          if(!key.startsWith('out:') || item.owner!==profile.email || !index.some(j=>j.role===item.message.role))continue;
+          if(!key.startsWith('out:') || item.owner!==profile.email || (!item.message.imported && !index.some(j=>j.role===item.message.role)))continue;
           const ack=job(item.message);
           if(ack?.received){
             const done=()=>local.remove(key);

@@ -43,7 +43,7 @@ function composeLetter(person,job){
   const el=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;panel.append(node);return node;};
   el('strong','JobPilot').style.cssText='font-size:19px;background:#ffda28;padding:4px 10px;border-radius:6px';
   const info=el('p','Checking the active form…');
-  const label={username:'Username',firstName:'First name',lastName:'Last name',name:'Full name',phone:'Phone',email:'Email'};
+  const label={cv:'Tailored CV',coverLetter:'Cover letter',username:'Username',firstName:'First name',lastName:'Last name',name:'Full name',phone:'Phone',email:'Email'};
   const state={available:'Ready',existing:'Already entered',filled:'Filled',review:'Check manually',ambiguous:'Multiple matches',missing:'Missing in profile'};
   try {
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
@@ -196,6 +196,8 @@ function composeLetter(person,job){
       .filter(p=>p && (p.email || p.phone || p.name || p.firstName));
     const live=liveProfiles.sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))[0];
     const required=preview.result.fields.filter(x=>x.state==='available').map(x=>x.key==='username'?'email':x.key);
+    const page=preview.result.posting;
+    const fileKey=preview.result.fileKey;
     let profile=live||cache.profile;
     let connection;
     const outdated=profile && profile.identityVersion!==2 && (required.some(k=>k==='firstName'||k==='lastName') || preview.result.questions?.some(q=>q.semantic));
@@ -248,6 +250,12 @@ function composeLetter(person,job){
     const available=[...found,...desks.filter(d=>d.role && !found.some(f=>f.role===d.role))];
     let reportTo=found.length===1 ? found[0] : !found.length && matches.length===1 ? matches[0] : null;
 
+    if(!reportTo && !found.length && !matches.length && fileKey && page?.title && page.description?.length>=60 &&
+       !/^(?:apply|application|careers?|jobs?)\b/i.test(page.title) && clean.pathname.length>1){
+      const imported={title:page.title,company:page.company||url.hostname,url:clean.href};
+      const role='page-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean.href+' '+page.title)))).slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('');
+      reportTo={id:desks[0]?.id,role,imported,label:imported.company+' · '+imported.title};
+    }
     const route=el('strong');
     const more=el('details');
     const heading=document.createElement('summary');
@@ -274,7 +282,7 @@ function composeLetter(person,job){
       for(const d of items.slice(0,5)){
         const b=document.createElement('button');
         b.type='button';b.textContent=d.label;
-        b.onclick=async()=>{if(reportTo?.role!==d.role && questionInputs.length){const next=await getDraft(d);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs){
+        b.onclick=async()=>{if(reportTo?.role!==d.role && (questionInputs.length||fileKey)){const next=await getDraft(d);await buildCv(d,next);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs){
             if(q.semantic==='coverLetter'){
               const letter=letterFor(d,next);
               input.value=letter.text;
@@ -291,12 +299,60 @@ function composeLetter(person,job){
     const exact=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\s*\*$/,'').toLowerCase();
     const uploaded=cache.uploaded?.owner===(data.email||'')?cache.uploaded.answers:[];
     const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
-    const draft=questions.length?await getDraft(reportTo).catch(()=>({})):{};
+    const draft=(questions.length||fileKey)?await getDraft(reportTo).catch(()=>({})):{};
+    const postingFor=(dest,source)=>{
+      const saved=source.posting||dest?.posting;
+      if(page?.description?.trim().length>=60 && (!dest || dest===initialJob)){
+        return {...page,title:page.title||saved?.title,company:page.company||saved?.company};
+      }
+      return saved;
+    };
+    const initialJob=reportTo;
+    const cvBox=el('div');
+    let documentResult;
+    const buildCv=async(dest,source)=>{
+      if(!fileKey)return;
+      documentResult=null;
+      const posting=postingFor(dest,source);
+      if(!posting?.description || posting.description.trim().length<60){
+        cvBox.textContent='CV needs a job description on this page or in JobPilot.';return;
+      }
+      cvBox.textContent='Preparing a tailored PDF from JobPilot…';
+      const response=await timed(chrome.runtime.sendMessage({type:'jp.connect',posting}),14000);
+      if(!response?.profile?.email || (data.email && response.profile.email!==data.email)){
+        cvBox.textContent='CV unavailable. Check your JobPilot account.';return;
+      }
+      if(!data.email)Object.assign(data,response.profile);
+      const doc=response.documentResult;
+      if(!doc?.copy || !doc.pdf?.startsWith('JVBER')){
+        cvBox.textContent=doc?.error||'CV unavailable. Refresh JobPilot and reopen JP.';return;
+      }
+      documentResult=doc;
+      const summary=document.createElement('summary');
+      summary.textContent='Tailored CV · '+doc.copy.source;
+      const view=document.createElement('details');
+      view.append(summary);
+      const prose=document.createElement('div');
+      prose.style.cssText='max-height:210px;overflow:auto;white-space:pre-wrap';
+      prose.textContent=doc.copy.rows.map(row=>row[1]).join('\n\n');
+      view.append(prose);
+      const download=document.createElement('a');
+      download.download=doc.copy.filename;
+      download.href='data:application/pdf;base64,'+doc.pdf;
+      download.textContent='Download PDF';
+      const choice=document.createElement('label');
+      const attach=document.createElement('input');
+      attach.type='checkbox';attach.checked=true;attach.id='attachCv';
+      choice.append(attach,' Attach this CV when filling');
+      choice.style.display='block';
+      cvBox.replaceChildren(view,download,choice);
+    };
+    await buildCv(reportTo,draft);
     const letterFor=(dest,source)=>{
       const savedLetter=source.letter?.trim();
       if(savedLetter)return {text:savedLetter,origin:'Saved JobPilot letter'};
       const savedJob=source.posting||dest?.posting;
-      const posting=savedJob?.description?.trim().length>=60?savedJob:preview.result.posting;
+      const posting=postingFor(dest,source);
       const text=posting?composeLetter(data,posting):'';
       return {text,origin:text?(posting===savedJob?'Draft from JobPilot description':'Draft from this page'):'No suitable description or profile evidence found'};
     };
@@ -369,7 +425,7 @@ function composeLetter(person,job){
       details.append(choice);
     }
     const originalRole=reportTo?.role;
-    const canFill=keys.length||questions.length;
+    const canFill=keys.length||questions.length||fileKey;
     const listing=preview.result.listing;
     info.textContent=canFill?(live?'JobPilot profile':cache.profile?'Saved JobPilot profile':data.email?'Imported profile':'Enter details here or use Upload')+' · '+url.hostname:
       listing?'This listing has no application form. Click Apply Now on the page, then open JP on the form.':'No empty supported fields on this page.';
@@ -388,7 +444,7 @@ function composeLetter(person,job){
       for(const field of fields){
         if(field.state==='available')continue;
         const line=document.createElement('div');
-        const title=field.key==='question'?questions[i++]?.title:label[field.key];
+        const title=['question','coverLetter'].includes(field.key)?questions[i++]?.title:label[field.key];
         line.textContent=(title||'Question')+' · '+(field.key==='question' && field.state==='missing'?'Needs answer':state[field.state]);
         details.append(line);
       }
@@ -396,14 +452,25 @@ function composeLetter(person,job){
     };
     render(preview.result);
     const result=el('p');
-    const button=action(canFill?'Fill in':'Send review report only',async()=>{
+    const fill=async(mode='all')=>{
       const dest=reportTo;
       const current=await chrome.tabs.query({currentWindow:true,active:true});
       if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
       const identity=Object.fromEntries(keys.map(k=>[k,inputs.get(k).value.trim()]));
       if(keys.includes('username')&&!identity.username)identity.username=data.email||'';
       identity.questions=questionInputs.map(({q,input})=>({token:q.token,answer:input.value.trim()}));
-      if(canFill && !keys.some(k=>identity[k]) && !identity.questions.some(q=>q.answer)){
+      if(mode!=='all'){
+        for(const k of keys)delete identity[k];
+        identity.questions=identity.questions.filter((q,i)=>mode==='letter' && questionInputs[i].q.semantic==='coverLetter');
+      }
+      if(mode!=='letter' && documentResult && (mode==='cv'||document.getElementById('attachCv')?.checked)){
+        const fresh=(await scan(null,preview.documentId)).result;
+        if(fresh.fileKey!==fileKey || JSON.stringify(fresh.posting)!==JSON.stringify(page)){
+          result.textContent='The listing or upload field changed. Reopen JobPilot.';return;
+        }
+        identity.cv={key:fileKey,pdf:documentResult.pdf,filename:documentResult.copy.filename};
+      }
+      if(canFill && !identity.cv && !keys.some(k=>identity[k]) && !identity.questions.some(q=>q.answer)){
         result.textContent='No values available. Nothing was filled or reported.';
         return;
       }
@@ -416,18 +483,27 @@ function composeLetter(person,job){
         if(Object.keys(contacts).length)await local.set({imported:{...cache.imported,...contacts}});
       }
       const report=(await scan(identity,preview.documentId)).result;
+      const copy=identity.cv?documentResult.copy:undefined;
+      const letter=report.fields.some(f=>f.key==='coverLetter'&&f.state==='filled')?questionInputs.find(x=>x.q.semantic==='coverLetter')?.input.value:undefined;
+      if(copy||letter)report.documents={copy,letter};
       if(data.email && identity.email===data.email && report.fields.some(f=>f.key==='email' && f.state==='filled')){
         report.profileEmailVerified=true;
       }
       details.replaceChildren();render(report);
       button.remove();
+      for(const b of extras)b.remove();
       if(!dest){pending=report;result.textContent='Checked '+url.hostname+'. No report sent. '+(more.hidden?'No linked job available.':'Select a job above to save this check.');return;}
       await saveReport(dest,report);
-    });
+    };
+    const button=action(fileKey?'Fill everything':canFill?'Fill in':'Send review report only',()=>fill());
+    const extras=[];
+    if(fileKey && documentResult)extras.push(action('Attach tailored CV only',()=>fill('cv')));
+    if(questionInputs.some(x=>x.q.semantic==='coverLetter'))extras.push(action('Fill cover letter only',()=>fill('letter')));
+    for(const b of extras){b.style.background='#edf4f1';b.style.color='#124d45';panel.insertBefore(b,details);}
     async function queue(dest,type,extra={}){
-      if(!cache.profile?.email || !local)return false;
+      if(!data.email || !local || (!cache.profile?.email && !documentResult))return false;
       const eventId=crypto.randomUUID();
-      await local.set({['out:'+eventId]:{owner:cache.profile.email,message:{...extra,type,role:dest.role,eventId}}});
+      await local.set({['out:'+eventId]:{owner:data.email,message:{...extra,imported:dest.imported,type,role:dest.role,eventId}}});
       return true;
     }
     async function saveReport(dest,report){
@@ -439,7 +515,7 @@ function composeLetter(person,job){
         result.textContent=await queue(dest,'jp.report',{...report,host:url.hostname})?'Report queued. It will sync when JobPilot reconnects.':'Report not saved.';
         return;
       }
-      const ack=await send(dest,'jp.report',{...report,host:url.hostname});
+      const ack=await send(dest,'jp.report',{imported:dest.imported,...report,host:url.hostname});
       result.textContent=ack?.received?'Report received by JobPilot Apply. '+(ack.stored?(ack.synced?'Database synced. ':'Database sync pending. '):'Tab only. Refresh JobPilot to enable saving. ')+(report.profileEmailVerified?'Email matched your profile. ':'')+'Review the form before submitting.':'Review the form. JobPilot did not confirm delivery.';
     }
     const applied=action('Applied',async()=>{
@@ -454,7 +530,7 @@ function composeLetter(person,job){
         }
         return;
       }
-      const ack=await send(dest,'jp.applied');
+      const ack=await send(dest,'jp.applied',{imported:dest.imported});
       if(ack?.received){
         dest.status='applied';
         if(session)await session.remove(sessionKey).catch(()=>{});

@@ -42,7 +42,19 @@ export function useExtensionJobs(enabled: boolean) {
           respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status}))});
           return;
         }
-        const job = roles.find(j=>j.id===m.role);
+        let job = roles.find(j=>j.id===m.role);
+        if(!job && m.imported && /^page-[a-f0-9]{24}$/.test(m.role) && ['jp.report','jp.applied'].includes(m.type)){
+          const {url,title,company}=m.imported;
+          const link=new URL(url);
+          if(link.protocol!=='https:'||link.username||link.password||!title||typeof title!=='string'||title.length>140||
+             typeof company!=='string'||company.length>100||store.deletedJobIds?.includes(m.role)||
+             (m.type==='jp.report'&&m.host!==link.hostname))return;
+          const now=new Date().toISOString();
+          job={id:m.role,source:'JobPilot extension',externalId:m.role,url,title,company,location:'',tags:[],
+            description:'',remoteScope:'unknown',remoteEvidence:'',fetchedAt:now,manualImportAt:now,
+            status:'new',notes:'',research:'',timeline:[],contacts:[]};
+          useStore.setState({jobs:[job,...store.jobs]});
+        }
         if (!job) return;
         if (m.type==='jp.answers') {
           const draft=store.applicationDrafts[job.applicationDraftId ?? 'application:'+job.id];
@@ -66,7 +78,13 @@ export function useExtensionJobs(enabled: boolean) {
           });
           const id='fill-'+(typeof m.eventId==='string' && /^[a-f0-9-]{36}$/.test(m.eventId)?m.eventId:crypto.randomUUID());
           if(job.timeline?.some(item=>item.id===id)){ respond({received:true}); return; }
-          const entry = {id,date:new Date().toISOString(),
+          const copy=m.documents?.copy;
+          const letter=typeof m.documents?.letter==='string'?m.documents.letter.slice(0,10000):'';
+          const valid=copy && typeof copy.filename==='string' && /^[\p{L}\d_-]+\.pdf$/u.test(copy.filename) &&
+            Array.isArray(copy.rows) && copy.rows.length>0 && copy.rows.length<=100 &&
+            copy.rows.every((row:unknown)=>Array.isArray(row)&&row.length===2&&typeof row[0]==='string'&&typeof row[1]==='string'&&row[1].length<=2400);
+          const detail=(valid||letter)?JSON.stringify({copy:valid?copy:undefined,letter}):'';
+          const entry = {id,...(detail && detail.length<30000?{detail}:{}),date:new Date().toISOString(),
             label:'Form check · '+m.host+' · '+(results.join(', ') || 'No contact fields')+' · Other required controls: '+m.required};
           store.updateJob(job.id,{timeline:[...(job.timeline || []),entry]});
           window.dispatchEvent(new CustomEvent('jobpilot:field-report',{detail:event.detail,cancelable:true}));

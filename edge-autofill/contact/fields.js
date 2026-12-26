@@ -50,6 +50,18 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
   for(const root of roots)for(const el of root.querySelectorAll('*'))if(el.shadowRoot)roots.push(el.shadowRoot);
   const inputs = roots.flatMap(root=>[...root.querySelectorAll('input,textarea,select')]).filter(e => visible(e) &&
     !['hidden','submit','button','reset','image'].includes(e.type));
+  const files=roots.flatMap(root=>[...root.querySelectorAll('input[type=file]')]).filter(e=>{
+    const names=[...(e.labels||[])].map(label=>label.innerText||label.textContent);
+    const label=normalize([...names,e.name,e.id,e.getAttribute('aria-label'),e.getAttribute('data-automation-id'),
+      ...(e.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean).map(id=>e.getRootNode().getElementById(id)?.textContent)].join(' '));
+    if(e.matches(':disabled,[aria-disabled=true]')||e.closest('[inert],[hidden]')||e.files?.length)return false;
+    if(!visible(e)&&![...(e.labels||[])].some(visible))return false;
+    return /\b(resume|cv|curriculum(?: vitae)?|lebenslauf)\b/.test(label) &&
+      !/\b(cover|letter|reference|photo|portfolio|transcript|certificate|passport|diploma|additional|optional document)\b/.test(label)&&
+      (!e.accept || e.accept.split(',').some(t=>['application/pdf','.pdf','*/*','application/*'].includes(t.trim().toLowerCase())));
+  });
+  const file=files.length===1?files[0]:null;
+  const fileKey=file?JSON.stringify([file.name,file.id,file.accept,file.getAttribute('aria-label'),file.labels?.[0]?.textContent]):'';
   const candidates = [];
   const review = [];
   const questions=[];
@@ -138,7 +150,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
   if(includeQuestions && !identity){
     // Only read public vacancy content for an empty letter field. Exclude form values.
     let posting;
-    if(questions.some(q=>q.semantic==='coverLetter')){
+    if(file || questions.some(q=>q.semantic==='coverLetter')){
       const listings=[];
       for(const script of [...document.querySelectorAll('script[type="application/ld+json"]')].slice(0,20)){
         if(script.textContent.length>500000)continue;
@@ -161,7 +173,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
         posting={title:document.querySelector('h1')?.innerText?.trim().slice(0,140),description:copy.textContent.replace(/\s+/g,' ').trim().slice(0,15000)};
       }
     }
-    return {posting,fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
+    return {posting,fileKey,fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
       listing:[...document.querySelectorAll('a,button')].some(b=>visible(b) && /^apply now$/i.test(b.innerText.trim())),
       questions:questions.map(({title,options,token,semantic})=>({title,options,token,semantic}))};
   }
@@ -186,6 +198,18 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     }
     for(const type of ['input','change'])q.target.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
   }
+  let pdf;
+  if(identity?.cv && file && fileKey===identity.cv.key && !file.files.length && file.isConnected &&
+      location.href===expectedUrl && !file.disabled && identity.cv.pdf.startsWith('JVBER')){
+    try{
+      const bytes=Uint8Array.from(atob(identity.cv.pdf),c=>c.charCodeAt(0));
+      pdf=new File([bytes],identity.cv.filename,{type:'application/pdf'});
+      const transfer=new DataTransfer();
+      transfer.items.add(pdf);
+      file.files=transfer.files;
+      for(const type of ['input','change'])file.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
+    }catch{pdf=null;}
+  }
   if (identity) await new Promise(resolve=>setTimeout(resolve,identity.email ? 850 : 300));
   const fields=records.map(({e,key,state,value})=>{
     if (state==='filled' && (location.href!==expectedUrl || !visible(e) || !e.isConnected || !e.validity.valid || e.getAttribute('aria-invalid')==='true' ||
@@ -196,7 +220,12 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
   for(const q of questions){
     const ok=q.target && q.target.isConnected && visible(q.target) && q.verify() && q.target.validity.valid &&
       q.target.getAttribute('aria-invalid')!=='true' && location.href===expectedUrl;
-    fields.push({key:'question',state:ok?'filled':q.state});
+    fields.push({key:q.semantic==='coverLetter'?'coverLetter':'question',state:ok?'filled':q.state});
+  }
+  if(identity?.cv){
+    const attached=pdf && file.isConnected && file.files?.[0]?.name===pdf.name && file.files[0].size===pdf.size &&
+      file.validity.valid && file.getAttribute('aria-invalid')!=='true' && location.href===expectedUrl;
+    fields.push({key:'cv',state:attached?'filled':'review'});
   }
   const groups=new Set();
   const required = review.filter(e=>{
