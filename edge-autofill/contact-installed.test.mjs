@@ -291,7 +291,8 @@ try{
   // Existing 1.11 profiles have identityVersion 2 but can lack both portfolio links.
   await worker.evaluate(async()=>{
     const {profile}=await chrome.storage.local.get('profile');
-    await chrome.storage.local.set({profile:{...profile,portfolio:'',portfolio2:'',answerVersion:0}});
+    await chrome.storage.local.set({profile:{...profile,portfolio:'',portfolio2:'',answerVersion:0},
+      applicationPreferences:{owner:profile.email,declineDemographics:true,remoteOnly:true,source:{question:'Where did you first hear about ExampleCo?',answer:'Other'}}});
   });
   await employer.goto('https://agency.test/forms/12');
   await employer.setContent(`<main><h1>Instructional Designer</h1>
@@ -312,22 +313,30 @@ try{
     <fieldset><legend>I identify my ethnicity as</legend>
       <label><input type="checkbox">I prefer to self-describe</label><label><input type="checkbox">I don't wish to answer</label></fieldset>
     <div class="field"><label>Are you open to relocating to NYC, San Francisco, or Seattle?</label>
-      <button type="button" aria-pressed="false">Yes, I am willing to relocate</button><button type="button" aria-pressed="false">No, I am not willing to relocate</button></div>
+      <button type="button" aria-pressed="false">Yes, I am willing to relocate</button><button type="button" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true')">No, I am not willing to relocate</button></div>
+    <label>Where did you first hear about ExampleCo?<select><option value="">Select</option><option>Jobs</option><option>Other</option></select></label>
+    <fieldset class="survey"><legend>I identify my gender as</legend><label><input type="radio" name="survey0">Other</label><label><input type="radio" name="survey0">I don’t wish to answer</label></fieldset>
+    <fieldset class="survey"><legend>I identify as transgender</legend><label><input type="radio" name="survey1">Other</label><label><input type="radio" name="survey1">I don’t wish to answer</label></fieldset>
+    <fieldset class="survey"><legend>I identify my sexual orientation as</legend><label><input type="radio" name="survey2">Other</label><label><input type="radio" name="survey2">I don’t wish to answer</label></fieldset>
+    <fieldset class="survey"><legend>Veteran status</legend><label><input type="radio" name="survey3">Other</label><label><input type="radio" name="survey3">I don’t wish to answer</label></fieldset>
+    <fieldset class="survey"><legend>Disability status</legend><label><input type="radio" name="survey4">Other</label><label><input type="radio" name="survey4">I don’t wish to answer</label></fieldset>
     <label>I understand and agree to additional references<input type="checkbox" required></label>
     <label>Cover letter<input type="file" accept=".pdf"></label><label>Other attachment<input type="file"></label><button>Submit</button></form></main>`);
   await employer.bringToFront();
   const personal=await openPopup();
   await personal.getByRole('button',{name:'Fill everything'}).waitFor({timeout:18000});
   assert.match(await personal.getByLabel('Cover letter draft').inputValue(),/Instructional Designer/);
-  assert.equal(await personal.getByLabel(/Are you open to relocating/).inputValue(),'');
-  assert.equal(await personal.getByLabel(/I identify my ethnicity/).inputValue(),'');
-  await personal.getByRole('button',{name:/unanswered demographics/}).click();
+  assert.equal(await personal.getByLabel(/Are you open to relocating/).inputValue(),'No, I am not willing to relocate');
+  assert.equal(await personal.getByLabel(/I identify my ethnicity/).inputValue(),"I don't wish to answer");
+  assert.equal(await personal.getByLabel(/Where did you first hear/).inputValue(),'Other');
   await personal.getByRole('button',{name:'Fill everything'}).click();
   await personal.getByText('Download cover letter PDF').waitFor({timeout:18000});
   await employer.waitForFunction(()=>document.querySelector('input[type=file]').files.length===1,null,{timeout:4000});
   assert.deepEqual(await employer.locator('input').evaluateAll(nodes=>nodes.slice(0,5).map(e=>e.value)),['Alba Maria','https://alba-portfolio.invalid/work','https://other.invalid/','Testville, Italy','Previous Studio']);
-  assert.deepEqual(await employer.locator('input[type=radio],input[type=checkbox]').evaluateAll(nodes=>nodes.map(e=>e.checked)),[false,true,false,true,false]);
-  assert.equal(await employer.locator('[aria-pressed=true]').innerText(),'Yes');
+  assert.deepEqual(await employer.locator('input[name=work],input[type=checkbox]').evaluateAll(nodes=>nodes.map(e=>e.checked)),[false,true,false,true,false]);
+  assert.deepEqual(await employer.locator('.survey input').evaluateAll(nodes=>nodes.map(e=>e.checked)),Array(5).fill([false,true]).flat());
+  assert.deepEqual(await employer.locator('[aria-pressed=true]').allInnerTexts(),['Yes','No, I am not willing to relocate']);
+  assert.equal(await employer.locator('select').inputValue(),'Other');
   assert.equal(await employer.locator('input[type=file]').last().evaluate(e=>e.files.length),0);
   assert.match(await employer.locator('input[type=file]').first().evaluate(e=>e.files[0].name),/Cover_Letter.pdf$/);
   assert.equal(await employer.locator('body').getAttribute('data-sent'),null);

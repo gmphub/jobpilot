@@ -167,7 +167,7 @@ function composeLetter(person,job){
     });
     const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.report','jp.applied'].includes(type)?4500:type==='jp.desks'?200:450);
     const local=chrome.storage?.local;
-    const cache=local?await timed(local.get(['profile','imported','index','uploaded','labels']),400)||{}:{};
+    const cache=local?await timed(local.get(['profile','imported','index','uploaded','labels','applicationPreferences']),400)||{}:{};
     const hasCache=!!(cache.profile?.email || cache.imported?.email);
     const tabs=await timed(chrome.tabs.query({url:home+'*'}),400)||[];
     const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(t=>timed((async()=>{
@@ -389,6 +389,26 @@ function composeLetter(person,job){
     const memory=local?(await timed(local.get(memoryKey),300))?.[memoryKey]||[]:[];
     const saved=new Map([...uploaded,...memory,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
     const aliases=new Map([...(cache.labels||[]),['linkedin','linkedin'],['linkedin profile url','linkedin'],['portfolio','portfolio'],['website','portfolio'],['location','location'],['tell us about yourself','summary'],['professional summary','summary'],['skills','skills'],['degree','degree'],['university','institution'],['headline','headline']]);
+    // Personal builds may seed an owner-scoped preference record. Public builds have none.
+    const bundledPreferences=null;
+    const prefs=bundledPreferences||cache.applicationPreferences;
+    const owner=!!data.email && prefs?.owner===data.email;
+    if(local && owner && bundledPreferences && JSON.stringify(cache.applicationPreferences)!==JSON.stringify(prefs)){
+      await local.set({applicationPreferences:prefs});
+    }
+    function standingChoice(title,options){
+      if(!owner||!options.length)return '';
+      let match;
+      if(prefs.declineDemographics && /\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(title)){
+        match=/^i (don['’]t|do not) wish to answer$/i;
+      }else if(prefs.remoteOnly && /^are you (?:open|willing) to relocat(?:e|ing)\b/.test(title)){
+        match=/^no(?:, i am not willing to relocate)?$/i;
+      }else if(prefs.source && title===exact(prefs.source.question)){
+        return options.find(v=>exact(v)===exact(prefs.source.answer))||'';
+      }
+      const found=match?options.filter(v=>match.test(v)):[];
+      return found.length===1?found[0]:'';
+    }
     const questionInputs=[];
     const inputs=new Map();
     const details=el('div');
@@ -409,7 +429,7 @@ function composeLetter(person,job){
       wrap.textContent=q.title;
       const input=document.createElement(q.options.length?'select':'textarea');
       const letter=q.semantic==='coverLetter'?letterFor(reportTo,draft):null;
-      const value=letter?letter.text:q.semantic==='unusedLink'?'':(q.semantic && data[q.semantic]) || saved.get(title) || data[aliases.get(simple)] || '';
+      const value=letter?letter.text:q.semantic==='unusedLink'?'':standingChoice(title,q.options) || (q.semantic && data[q.semantic]) || saved.get(title) || data[aliases.get(simple)] || '';
       if(letter){
         const note=document.createElement('small');
         note.style.cssText='display:block;color:#126254';
