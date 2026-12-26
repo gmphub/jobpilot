@@ -1,3 +1,4 @@
+import { fitOrder } from '../lib/fitOrder';
 import { SOURCE_DIRECTORY as importDirectory } from '../lib/sourceCatalog';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -116,7 +117,7 @@ export function Feed() {
     });
     return list.sort((a, b) =>
       sort === 'score'
-        ? (b.score?.total ?? 0) - (a.score?.total ?? 0)
+        ? fitOrder(a, b)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
   }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote, channel]);
@@ -214,7 +215,7 @@ export function Feed() {
           ))}
         </select>
         <select className="select" value={sort} onChange={(event) => setSort(event.target.value as 'score' | 'date')} aria-label="Sort">
-          <option value="score">Sort: fit</option>
+          <option value="score">Sort: learning design first</option>
           <option value="date">Sort: newest</option>
         </select>
         <div className="row wrap" aria-label="Seniority level">

@@ -1,3 +1,4 @@
+import { fitOrder } from '../lib/fitOrder';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
@@ -34,7 +35,7 @@ export function Dashboard() {
   const employmentJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === 'employment');
   const pipeline = employmentJobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = employmentJobs.filter((job) => job.status === 'interview');
-  const top = [...open].sort((a, b) => (b.score?.total ?? 0) - (a.score?.total ?? 0)).slice(0, 5);
+  const top = [...open].sort(fitOrder).slice(0, 5);
 
   const endOfToday = new Date().setHours(23, 59, 59, 999);
   const followUps = pipeline
