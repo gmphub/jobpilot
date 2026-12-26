@@ -4,6 +4,14 @@
   globalThis.jobPilotDeskConnected=true;
   document.documentElement.dataset.jobpilotContactVersion=chrome.runtime.getManifest?.().version || '';
   window.dispatchEvent(new Event('jobpilot:contact-connected'));
+  if(location.pathname==='/jobpilot/JobPilot-Autoload.html'){
+    window.addEventListener('jobpilot:files-verified',()=>{
+      chrome.runtime.sendMessage({type:'jp.activate'}).then(reply=>{
+        document.documentElement.dataset.jobpilotActivation=reply?.version||'unverified';
+      }).catch(()=>{});
+    });
+    return;
+  }
   // Cache only the contact profile and job links, never passwords, CV files or field answers.
   const connection=location.href==='https://gmphub.github.io/jobpilot/?extension-profile=1';
   if(!connection && chrome.storage?.local){

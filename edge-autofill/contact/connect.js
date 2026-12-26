@@ -58,3 +58,17 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   current.then(reply);
   return true;
 });
+
+// Only the hosted updater can request activation. Read the actual installed folder.
+chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(message.type!=='jp.activate' || sender.id!==chrome.runtime.id || sender.frameId!==0 ||
+     !sender.url?.startsWith('https://gmphub.github.io/jobpilot/JobPilot-Autoload.html?v='))return false;
+  const target=new URL(sender.url).searchParams.get('v');
+  if(!target||target.localeCompare(chrome.runtime.getManifest().version,undefined,{numeric:true})<=0)return false;
+  fetch(chrome.runtime.getURL('manifest.json'),{cache:'no-store'}).then(r=>r.json()).then(m=>{
+    if(m.name!=='JobPilot'||m.version!==target||m.action?.default_popup!=='popup.html')return reply({});
+    reply({version:target});
+    setTimeout(()=>chrome.runtime.reload(),350);
+  }).catch(()=>reply({}));
+  return true;
+});

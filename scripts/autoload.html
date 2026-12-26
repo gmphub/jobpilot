@@ -14,6 +14,7 @@
 const files=BUNDLED_FILES;
 const button=document.querySelector('button'),statusLine=document.querySelector('output');
 async function update(dir){
+  if(location.protocol==='https:' && new URL(location.href).searchParams.has('v') && new URL(location.href).searchParams.get('v')!=='VERSION_NUMBER')throw Error('Release files changed. Check Update again.');
   const read=async handle=>new Uint8Array(await (await handle.getFile()).arrayBuffer());
   const write=async(handle,bytes)=>{
     const stream=await handle.createWritable();
@@ -42,6 +43,14 @@ async function update(dir){
     throw Error(restored?'Update stopped. Original files restored.':'Could not finish. Use the ZIP to restore the extension files.');
   }
   statusLine.textContent='Files verified. Open JobPilot and click Reload to activate vVERSION_NUMBER.';
+  if(location.origin==='https://gmphub.github.io' && location.pathname==='/jobpilot/JobPilot-Autoload.html'){
+    window.dispatchEvent(new Event('jobpilot:files-verified'));
+    setTimeout(()=>{
+      const state=document.documentElement.dataset.jobpilotActivation;
+      if(state==='VERSION_NUMBER')statusLine.textContent='Files verified. Reload requested. Reopen the JobPilot popup and check for vVERSION_NUMBER.';
+      if(state==='unverified' && document.documentElement.dataset.jobpilotContactVersion!=='VERSION_NUMBER')statusLine.textContent='Files verified. Check that you chose the folder Edge loaded, then click Reload in the popup.';
+    },1100);
+  }
 }
 button.onclick=async()=>{
   if(!window.showDirectoryPicker){statusLine.textContent='Open this file in desktop Edge or Chrome.';return;}

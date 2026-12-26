@@ -15,14 +15,14 @@
       const raw=JSON.parse(await file.text());
       const source=raw.profile||raw.state?.profile||raw;
       const profile={};
-      for(const k of ['name','firstName','lastName','email','phone','linkedin','location','portfolio','headline','skills','summary','institution','degree','street','addressLine2','city','province','postalCode','country','timezone','fluentLanguages']){
+      for(const k of ['name','firstName','lastName','email','phone','linkedin','location','portfolio','portfolio2','previousEmployer','metro','headline','skills','summary','institution','degree','street','addressLine2','city','province','postalCode','country','timezone','fluentLanguages']){
         const v=source[k];
         if(typeof v==='string' && v.trim())profile[k]=v.trim().slice(0,8000);
       }
       if(profile.portfolio){
         const [primary,secondary]=profile.portfolio.split('·').map(v=>v.trim());
         profile.portfolio=primary;
-        profile.portfolio2=secondary||'';
+        profile.portfolio2=secondary||profile.portfolio2||'';
       }
       if(profile.name){
         const parts=profile.name.split(/\s+/);
@@ -49,16 +49,18 @@
       const labels=data.labels.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&x[0].length<=120 &&
         ['linkedin','location','portfolio','summary','headline','skills','degree','institution'].includes(x[1])).slice(0,500);
       await local.set({labels,lastCheck:Date.now(),latest:data.version});
-      if(manual)message('Field mappings refreshed. Reopen to use them.');
+      if(manual)message('v'+version+' is current. Field mappings refreshed.');
       show(data.version);
+      if(manual && !$('download').hidden)await chrome.tabs.create({url:$('download').href});
     }catch{if(manual)message('Update unavailable. Saved fields still work.');}
   };
   function show(latest){
+    $('download').hidden=true;
     if(latest && latest.localeCompare(version,undefined,{numeric:true})>0){
       $('download').hidden=false;
       $('download').textContent='Update to v'+latest;
-      $('download').href=base+'JobPilot-Autoload.html';
-      message('Open the updater and select your JobPilot folder. Then click Reload.');
+      $('download').href=base+'JobPilot-Autoload.html?v='+encodeURIComponent(latest);
+      message('Choose your existing JobPilot folder in the updater. No reinstall needed.');
     }
   }
   $('update').onclick=()=>update(true);
