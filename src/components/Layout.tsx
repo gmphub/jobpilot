@@ -1,3 +1,4 @@
+import { useContactProfile } from './ExtensionReport';
 import { needsGmailReconnect } from '../lib/sourceHealth';
 import { useEmployerReceipts } from '../hooks/useEmployerReceipts';
 import { useEffect, useMemo, useState } from 'react';
@@ -193,10 +194,11 @@ export function Layout() {
 
   const title = location.pathname.startsWith('/jobs/') ? 'Job detail' : TITLES[location.pathname] ?? 'JobPilot';
 
+  useContactProfile(profile, '', Boolean(firebaseUser));
   const reconnectGmail = lastScan?.scheduledFeed?.sources.some(needsGmailReconnect) ?? false;
 
   return (
-    <div className="shell">
+    <div className="shell" data-contact-profile={firebaseUser ? 'ready' : undefined}>
       <aside className={`sidebar ${open ? 'open' : ''}`}>
         <button className="btn btn-icon sidebar-close" onClick={() => setOpen(false)} aria-label="Close menu" title="Close menu">
           <X size={16} />

@@ -1,0 +1,81 @@
+// Exercise the packaged scripts as an installed MV3 extension in Chromium.
+// The test manifest adds only a bootstrap worker and a fake employer permission
+// to stand in for the toolbar gesture. All HTTPS traffic is fulfilled in memory.
+import {chromium} from 'playwright';
+import {build} from 'vite';
+import {mkdtemp,cp,rm,writeFile,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+const work=await mkdtemp(join(tmpdir(),'jp-contact-'));
+const dir=join(work,'extension');
+await cp(new URL('./contact/',import.meta.url),dir,{recursive:true});
+const manifest=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8'));
+assert.deepEqual(manifest.host_permissions,['https://gmphub.github.io/*']);
+manifest.host_permissions.push('https://agency.test/*');
+manifest.background={service_worker:'bootstrap.js'};
+await writeFile(join(dir,'bootstrap.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
+await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
+const bundle=await build({configFile:false,logLevel:'error',plugins:[{
+  name:'profile-check',resolveId(id){if(id==='fixture')return id;},
+  load(id){if(id==='fixture')return `
+    import React from 'react';
+    import {createRoot} from 'react-dom/client';
+    import {ExtensionReport,useContactProfile} from './src/components/ExtensionReport';
+    window.__jobPilotWorkspaceHydrated=true;
+    const profile={name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
+    function Desk(){
+      useContactProfile(profile,'',true);
+      return React.createElement('main',{'data-contact-profile':'ready'},
+        location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
+    }
+    createRoot(document.getElementById('root')).render(React.createElement(Desk));`;}
+}],build:{write:false,rollupOptions:{input:'fixture',output:{codeSplitting:false}}}});
+const js=(Array.isArray(bundle)?bundle[0]:bundle).output.find(x=>x.isEntry).code;
+const context=await chromium.launchPersistentContext(join(work,'profile'),{
+  channel:'chromium',headless:true,args:['--disable-extensions-except='+dir,'--load-extension='+dir]
+});
+try{
+  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:10000});
+  const popupUrl='chrome-extension://'+new URL(worker.url()).host+'/popup.html';
+  await context.route('https://**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
+      {contentType:'text/javascript',body:js}:
+      {contentType:'text/html',body:'<main id="root"></main><section data-contact-target="https://agency.test/jobs/123"></section><script type="module" src="/fixture.js"></script>'});
+    if(url.hostname==='agency.test')return route.fulfill({contentType:'text/html',body:
+      '<form><label>First name<input></label><label>Last name<input></label><label>Email<input type="email"></label><label>Phone<input type="tel"></label><input type="checkbox" required></form>'});
+    return route.abort();
+  });
+  const desk=await context.newPage();
+  const employer=await context.newPage();
+  await employer.goto('https://agency.test/jobs/123/apply');
+  for(const path of ['feed','apply/role1']){
+    await desk.goto('https://gmphub.github.io/jobpilot/'+path);
+    await desk.locator('[data-contact-profile]').waitFor({timeout:8000});
+    await employer.reload();
+    await employer.bringToFront();
+    const popupPromise=context.waitForEvent('page',{timeout:8000});
+    await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
+    const popup=await popupPromise;
+    try{
+      await popup.getByRole('button',{name:'Fill contacts',exact:true}).waitFor({timeout:8000});
+      const expected=['Alba','Rossi','alba@fixturelabs.org','+39 321 1234567'];
+      assert.deepEqual(await popup.locator('input').evaluateAll(nodes=>nodes.map(e=>e.value)),expected);
+      assert.equal(await popup.locator('select').count(),0);
+      const values=()=>employer.locator('label input').evaluateAll(nodes=>nodes.map(e=>e.value));
+      assert.deepEqual(await values(),['','','','']);
+      await popup.getByRole('button',{name:'Fill contacts',exact:true}).click({timeout:5000});
+      await popup.getByText(path==='feed'?/No report sent/:/Report received/).waitFor({timeout:5000});
+      assert.deepEqual(await values(),expected);
+      assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
+      if(path!=='feed'){
+        const report=await desk.locator('[data-contact-desk]').innerText();
+        assert.match(report,/4 filled this time/);
+        for(const value of expected)assert.ok(!report.includes(value));
+      }
+      console.log('Installed contact extension passed',path);
+    }catch(error){console.error(await popup.locator('body').innerText());throw error;}
+    await popup.close();
+  }
+}finally{await context.close();await rm(work,{recursive:true,force:true});}
