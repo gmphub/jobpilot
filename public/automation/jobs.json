@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T09:49:56.744Z",
+  "generatedAt": "2026-12-26T11:37:46.794Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 9,
+      "count": 10,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -105,7 +105,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 125,
+      "count": 124,
       "visibleCount": 2,
       "unknownRemoteCount": 17
     }
