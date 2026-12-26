@@ -31,9 +31,10 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     if(!window.readJob())useStore.setState({jobs:[{id:'role1',company:'Agency',title:'Learning Designer',url:'https://agency.test/jobs/123',status:'new',timeline:[],description:'',tags:[],notes:'',location:'Worldwide',source:'Fixture',fetchedAt:new Date().toISOString()}]});
     useStore.subscribe(()=>setTimeout(()=>window.dispatchEvent(new Event('jobpilot:firebase-synced')),20));
     const profile={summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
+    if(location.pathname.endsWith('profile-only'))Object.assign(profile,{email:'updated@fixturelabs.org',phone:'+39 321 7654321'});
     function Desk(){
       useContactProfile(profile,'',true);
-      useExtensionJobs(true);
+      useExtensionJobs(!location.pathname.endsWith('profile-only'));
       return React.createElement('main',{'data-contact-profile':'ready'},
         location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
     }
@@ -192,5 +193,29 @@ try{
   assert.equal(await listing.getByText('Open JobPilot feed').count(),0);
   assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
   console.log('Uploaded answers, update and Apply Now listing passed without opening a feed');
+  // Unlinked forms must use the same identity regardless of their URL.
+  await listing.close();
+  const verifyIdentity=async (email,phone)=>{
+    await employer.goto('https://agency.test/unknown-path');
+    await employer.setContent('<form><label>What is your full name? <input></label><div><span>Personal email address</span><input id="f42"></div><label>Confirm email address<input></label><div id="component"></div><fieldset><legend>Emergency contact</legend><label>Full name<input></label><label>Telephone<input type="tel"></label></fieldset><button>Submit</button></form>');
+    await employer.evaluate(()=>document.querySelector('#component').attachShadow({mode:'open'}).innerHTML='<label>How can we reach you by phone?<input type="tel"></label>');
+    await employer.bringToFront();
+    const sheet=await openPopup();
+    await sheet.getByRole('button',{name:'Fill in',exact:true}).click({timeout:5000});
+    await sheet.getByText(/No report sent/).waitFor({timeout:5000});
+    assert.deepEqual(await employer.locator('form > label input, #f42').evaluateAll(nodes=>nodes.map(e=>e.value)),['Alba Rossi',email,email]);
+    assert.equal(await employer.locator('#component input').inputValue(),phone);
+    assert.deepEqual(await employer.locator('fieldset input').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
+    assert.equal(employer.url(),'https://agency.test/unknown-path');
+    await sheet.close();
+  };
+  await verifyIdentity('alba@fixturelabs.org','+39 321 1234567');
+  const profileOnly=await context.newPage();
+  await profileOnly.goto('https://gmphub.github.io/jobpilot/profile-only');
+  await profileOnly.locator('[data-contact-profile]').waitFor({timeout:5000});
+  await verifyIdentity('updated@fixturelabs.org','+39 321 7654321');
+  await profileOnly.close();
+  await verifyIdentity('updated@fixturelabs.org','+39 321 7654321');
+  console.log('Universal identity passed on unlinked forms, live profile change, offline reuse, shadow inputs and emergency contact protection');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
 

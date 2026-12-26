@@ -15,6 +15,7 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
       const name = identityValueOrEmpty('name', profile.name);
       const parts = name.split(/\s+/);
       const values = {
+        updatedAt:profile.updatedAt,
         linkedin:identityValueOrEmpty('linkedin',profile.linkedin),
         portfolio:portfolioForForm(profile.portfolio),
         location:identityValueOrEmpty('location',profile.location),
@@ -26,6 +27,7 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
       window.dispatchEvent(new CustomEvent('jobpilot:contact-response',{detail:JSON.stringify(values)}));
     };
     window.addEventListener('jobpilot:contact-request',contacts);
+    if (!role) window.dispatchEvent(new Event('jobpilot:profile-ready'));
     return () => window.removeEventListener('jobpilot:contact-request',contacts);
   },[profile,role,enabled]);
 }

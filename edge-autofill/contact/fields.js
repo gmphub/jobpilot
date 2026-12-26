@@ -14,10 +14,27 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     email:/^(e ?mail( address| pessoal| de contato)?|indirizzo e ?mail|correo electronico|login e ?mail|e ?mail (or )?user ?name|user ?name (or )?e ?mail|e ?mail address or user ?name|user ?name or e ?mail address)$/,
     phone:/^(primary |contact |mobile |cell |home |personal )?(phone|telephone|tel|mobile|cell|cellphone|telefono|telefone|telemovel|celular|cellulare|telefone celular|telefone movel|telefone de contato|telefono cellulare|numero de contato)( number| no| di contatto| para contato| principal| whatsapp| personale)?$|^(contact number|numero (di |de )?(telefone|telefono|celular|cellulare))$/
   };
+  // Identify the applicant's information by meaning, independent of the job URL.
+  function meaning(hint){
+    const text=hint.replace(/\b(please|enter|provide|insert|type in|what is|what s|can we have|could you provide|personal|primary|contact details|contact information|legal|user profile|sign up|register|registration|account|application|profilo|inserisci|digite|informe|qual e|seu|suo|tuo|obrigatorio|obligatorio|mandatory|confirm|confirmation|re enter|repeat|again|retype|conferma|confirme|including|include|with|international|format|as on passport)\b/g,' ')
+      .replace(/\s+/g,' ').trim();
+    const direct=Object.keys(labels).find(k=>labels[k].test(text));
+    if(direct)return direct;
+    if(/^(?:contact )?(?:e ?mail|emailadresse|courriel|posta elettronica|correo)(?: address| principale| valido| di contatto| para contato)?$/.test(text))return 'email';
+    if(/^(?:numero (?:di |de )?)?(?:mobile|cell|cellular|cellulare|contact|telefono|telefone|phone|telephone|tel|whatsapp|mobiltelefon|telefon)(?: phone| telephone| cellulare| mobile| number| no| nr| numero| de contato| para contato| di telefono| di cellulare| di contatto| principal| country code)*$/.test(text))return 'phone';
+    if(/^(?:full legal name|first and surname|first name and last name|name and surname|nome e sobrenome|nome e apelido|nombre y apellidos|nom complet|vollstandiger name)$/.test(text))return 'name';
+    if(/^(?:given|first|vorname|nome proprio)$/.test(text))return 'firstName';
+    if(/^(?:family|last|nachname|apelido|sobrenomes|nom)$/.test(text))return 'lastName';
+    if(/\b(?:e ?mail|correo electronico|courriel)\b/.test(text) && !/\b(?:name|phone|address of|domain|other)\b/.test(text))return 'email';
+    if(/\b(?:phone|telephone|mobile|cellphone|telefono|telefone|cellulare)\b/.test(text) &&
+       !/\b(?:type|device|method|sms|call|plan|model|consent|other|e ?mail|provider|prefix)\b/.test(text))return 'phone';
+  }
   const lookup = {name:'name','given-name':'firstName','family-name':'lastName',email:'email',username:'username',tel:'phone'};
   const visible = e => e.getClientRects().length && !e.closest('[hidden],[inert],[aria-hidden=true]') &&
     getComputedStyle(e).visibility==='visible' && getComputedStyle(e).opacity!=='0' && e.getBoundingClientRect().right>0;
-  const inputs = [...document.querySelectorAll('input,textarea,select')].filter(e => visible(e) &&
+  const roots=[document];
+  for(const root of roots)for(const el of root.querySelectorAll('*'))if(el.shadowRoot)roots.push(el.shadowRoot);
+  const inputs = roots.flatMap(root=>[...root.querySelectorAll('input,textarea,select')]).filter(e => visible(e) &&
     !['hidden','submit','button','reset','image'].includes(e.type));
   const candidates = [];
   const review = [];
@@ -28,30 +45,29 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     if (e.type==='password' || ['current-password','new-password','one-time-code'].includes(auto)) continue;
     const group = [e.closest('fieldset')?.querySelector('legend')?.innerText,
       e.closest('[role=group]')?.getAttribute('aria-label'),e.closest('form')?.getAttribute('aria-label')].join(' ');
-    const prompt = [...(e.labels || [])].map(l=>l.innerText).join(' ') || e.getAttribute('aria-label') ||
-      (e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>document.getElementById(id)?.innerText).join(' ').trim();
-    const hints = [prompt,e.name,e.id,e.placeholder].map(normalize);
-    // Group headings can identify an emergency contact even when the input only says Name.
+    const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>e.getRootNode().getElementById(id)?.textContent).join(' ').trim();
+    const before=e.previousElementSibling;
+    const adjacent=before?.matches('label:not([for]),span,strong,.label') && !before.querySelector('input,textarea,select') ? before.innerText : '';
+    const prompt = [...(e.labels || [])].map(l=>l.innerText).join(' ').trim() || e.getAttribute('aria-label') || labelled || adjacent;
+    const hints = [prompt,e.name,e.id,e.placeholder,e.title,e.getAttribute('data-automation-id'),e.getAttribute('data-testid')].map(normalize);
     const heading = e.closest('section,fieldset,[role=group]')?.querySelector('h2,h3,h4,[role=heading]')?.innerText;
     const context = normalize([group,heading,...hints].join(' '));
-    const blocked = /\b(reference|referee|emergency|manager|supervisor|employer|company|recruiter|relative|recommendation|school|business|organization|partner|guardian|referencia|emergencia|empresa|azienda|referente|password|search|otp|security|recovery|verification|confirm|alternate|extension|country code|fax|previous|middle|maiden|preferred|recommender)\b/.test(context)
-      || e.matches(':disabled,[readonly],[aria-disabled=true]');
+    const excluded=/\b(references?|referees?|emergency|manager|supervisor|employer|company|recruiter|relative|recommendation|school|business|organization|partner|guardian|referencias?|emergencia|empresa|azienda|referente|password|search|otp|security|recovery|verification|alternate|extension|fax|previous|middle|maiden|preferred|recommender|parent|spouse|other person|friend|bank|credit card|passport number|subscribe|newsletter|consent|signature|captcha|device type|phone type|phone prefix)\b/.test(context);
+    const blocked=excluded || e.matches(':disabled,[readonly],[aria-disabled=true]') ||
+      /^(?:telephone |phone |mobile )?(?:country code|dial code|area code|prefix|extension)$/.test(hints[0]) ||
+      /\b(?:country code|dial code|area code|prefix)\b/.test(hints.slice(1,3).join(' ')) ||
+      auto.startsWith('tel-') || e.form?.querySelector('input[autocomplete="one-time-code"]');
     let key;
     if (!blocked && ['text','tel','email'].includes(e.type)) {
-
-      const named = hints.map(h=>Object.keys(labels).find(k=>labels[k].test(h))).filter(Boolean);
-      // An email address can be the account username. Visible email labels take
-      // precedence over autocomplete=username, even for input type=text.
-      const explicit = auto==='username' && (e.type==='email' || named[0]==='email')
-        ? 'email' : Object.hasOwn(lookup,auto) ? lookup[auto] : undefined;
-      key = named[0] || explicit || (!hints[0] && (e.type==='tel'?'phone':e.type==='email'?'email':undefined));
-      if (key==='username' && (e.type==='email' || auto==='email')) key='email';
-      const account = e.form?.querySelector('input[type=password]') || /\b(login|sign in)\b/.test(context);
-      if (account && (!['email','username'].includes(key) || (!named.length && !explicit))) key=undefined;
-      if ((explicit && explicit!==key) || (hints[0] && !labels[key]?.test(hints[0]) && !explicit) ||
-          (e.type==='tel' && key!=='phone') || (e.type==='email' && key!=='email') ||
-          auto.startsWith('tel-') || e.closest('form')?.querySelector('input[autocomplete="one-time-code"]')) key=undefined;
-      if (key==='firstName' && hints[0]==='nome' && !inputs.some(i=>/sobrenome|cognome|last.?name/i.test([i.name,i.id,i.labels?.[0]?.innerText].join(' ')))) key='name';
+      const named=hints.map(meaning).filter(Boolean);
+      const explicit=Object.hasOwn(lookup,auto)?lookup[auto]:undefined;
+      const kind=e.type==='email'?'email':e.type==='tel'?'phone':undefined;
+      key=named[0] || explicit || kind;
+      if ((key==='username' && (kind==='email'||explicit==='email')) || (explicit==='username' && kind==='email'))key='email';
+      if (kind && kind!==key || explicit && explicit!==key && !(explicit==='username' && key==='email'))key=undefined;
+      const login=e.form?.querySelector('input[type=password]') && !e.form.querySelector('input[autocomplete="new-password"]');
+      if(login && (!named.length && !explicit || !['email','username'].includes(key) && !named.length))key=undefined;
+      if(key==='firstName' && hints[0]==='nome' && !inputs.some(i=>/sobrenome|cognome|last.?name/i.test([i.name,i.id,i.labels?.[0]?.innerText].join(' '))))key='name';
     }
     if (includeQuestions && !key && !e.matches(':disabled,[readonly],[aria-disabled=true]') &&
         ['text','email','tel','url','textarea','number','date','radio','select-one'].includes(e.type) &&
@@ -72,15 +88,16 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
         }
       }
     }
-    if (key) candidates.push({e,key});
+    if (key) candidates.push({e,key,repeat:/\b(confirm|confirmation|re enter|repeat|again|retype|conferma|confirme)\b/.test(hints.join(' '))});
     else if (!e.matches(':disabled') && (e.required || e.getAttribute('aria-required')==='true')) review.push(e);
   }
-  const duplicates = k => candidates.filter(x=>x.key===k).length>1;
+  const duplicates = (k,e) => candidates.filter(x=>x.key===k && x.e.form===e.form && !x.repeat).length>1;
   const records = [];
-  for (const {e,key} of candidates) {
+  for (const {e,key,repeat} of candidates) {
     const value=key==='username' ? (identity?.username || identity?.email) : identity?.[key];
-    let state = e.value.trim() ? 'existing' : duplicates(key) ? 'ambiguous' : !identity ? 'available'
+    let state = e.value.trim() ? 'existing' : duplicates(key,e) ? 'ambiguous' : !identity ? 'available'
       : !value ? 'missing' : e.maxLength>0 && value.length>e.maxLength ? 'review' : 'filled';
+    if (state==='filled' && repeat && candidates.some(x=>x.key===key && x.e.form===e.form && !x.repeat && x.e.value.trim() && x.e.value.trim()!==value))state='review';
     if (state==='filled') {
       if (!e.isConnected || !visible(e) || e.matches(':disabled,[readonly]') || location.href!==expectedUrl) state='review';
       else {

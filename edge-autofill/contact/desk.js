@@ -22,10 +22,15 @@
       running=true;
       try{
         const profile=ask('jobpilot:contact-request','','jobpilot:contact-response');
-        if(!profile?.email)return;
+        if(!profile || !(profile.email || profile.name || profile.phone))return;
+        // A missing job list or a full job index cannot block profile refresh.
+        const old=(await local.get('profile')).profile;
+        if(old?.email!==profile.email)await local.remove('index');
+        await local.set({profile});
+        if(!profile.email)return;
         const index=job({type:'jp.index'})?.jobs;
         if(!index)return;
-        await local.set({profile,index});
+        await local.set({index}).catch(()=>{});
         const data=await local.get(null);
         for(const [key,item] of Object.entries(data)){
           if(!key.startsWith('out:') || item.owner!==profile.email || !index.some(j=>j.role===item.message.role))continue;
@@ -42,6 +47,7 @@
     schedule();
     window.addEventListener('jobpilot:workspace-hydrated',schedule);
     window.addEventListener('jobpilot:extension-ready',schedule);
+    window.addEventListener('jobpilot:profile-ready',schedule);
     window.addEventListener('jobpilot:firebase-disconnected',()=>local.remove(['profile','index']));
     window.addEventListener('focus',schedule);
   }
