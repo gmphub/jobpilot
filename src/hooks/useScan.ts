@@ -176,13 +176,13 @@ export function useScan() {
         added,
         updated,
         sources: buildScanSourceRows(results, retained, feedSources),
-        scheduledFeed: feedHealth
+        scheduledFeed: feedResult?.status === 'ok' ? feedHealth : undefined
       };
       recordScan(report);
       if (!silent) {
-        const failed = results.filter((result) => result.status === 'error');
+        const failed = report.sources.filter((result) => result.status === 'error');
         if (failed.length) {
-          toast(`${failed.map((result) => result.name).join(', ')} needs browser access or re-authentication — see Settings › Source directory`);
+          toast(`Could not update ${failed.map((result) => result.name).join(', ')}. See Settings › Sources.`);
         } else {
           toast(
             added

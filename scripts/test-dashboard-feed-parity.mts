@@ -43,6 +43,7 @@ const entry = `
   }));
 
   jobs.push(
+    { ...jobs[5], id:'proposal', opportunityChannel:'freelance', status:'applied', followUpAt:'2020-01-01T10:00:00Z' },
     { ...jobs[5], id:'due', company:'Due Company', status:'applied', followUpAt:'2020-01-01T10:00:00Z' },
     { ...jobs[6], id:'later', company:'Future Company', status:'applied', followUpAt:'2100-01-01T10:00:00Z' },
     { ...jobs[0], id: 'expired', url: 'https://board.test/pricing' },
@@ -54,6 +55,14 @@ const entry = `
     cvs: [{ ...defaultCv, id:'test-master', isMaster:true }],
     jobs,
     irrelevantFeedback: [],
+    lastScan: {
+      finishedAt: new Date().toISOString(),
+      sources: [{name:'Fixture', status:'ok', count:51, visibleCount:9}],
+      scheduledFeed: { sources: [
+        {name:'Aquent', status:'error', message:'HTTP 502'},
+        {name:'LinkedIn alert', status:'error', message:'Gmail API HTTP 503'}
+      ] }
+    },
     settings: { ...useStore.getState().settings, includeUnknownRemote: true, scanOnOpen: false }
   });
 
@@ -104,6 +113,8 @@ try {
   assert.equal(await collectedRoles.textContent(), '—', 'Dashboard must not flash the stale local count while cloud hydration is pending');
   await page.getByText('Restoring your synced workspace…', { exact: true }).waitFor();
 
+  assert.equal(await page.getByText('Due Company', {exact:true}).count(), 0);
+  assert.equal(await page.getByText('In feed', {exact:true}).count(), 0);
   await page.evaluate(() => {
     window.__jobPilotWorkspaceHydrated = true;
     window.dispatchEvent(new Event('jobpilot:workspace-hydrated'));
@@ -117,6 +128,13 @@ try {
 
   assert.equal(await page.getByText('Due Company', {exact:true}).count(), 1);
   assert.equal(await page.getByText('Future Company', {exact:true}).count(), 0);
+  assert.equal(await page.getByText('applied 2', { exact: true }).count(), 1, 'exclude freelance proposals from employment totals');
+  const sourceRow = page.getByRole('row').filter({ hasText: 'Fixture' });
+  assert.equal(await sourceRow.getByRole('link', {name:'4', exact:true}).count(), 1);
+  for (const label of ['Aquent', 'LinkedIn alert']) {
+    assert.equal(await page.getByRole('row').filter({hasText:label}).getByText('error', {exact:true}).count(), 1);
+  }
+  assert.equal(await page.getByText(/Google rejected Gmail access/).count(), 0);
   const startSave = () => page.evaluate(async () => {
     window.dispatchEvent(new CustomEvent('jobpilot:firebase-status', { detail: { status: 'saving' } }));
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

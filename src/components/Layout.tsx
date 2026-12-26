@@ -1,3 +1,4 @@
+import { needsGmailReconnect } from '../lib/sourceHealth';
 import { useEmployerReceipts } from '../hooks/useEmployerReceipts';
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -192,11 +193,7 @@ export function Layout() {
 
   const title = location.pathname.startsWith('/jobs/') ? 'Job detail' : TITLES[location.pathname] ?? 'JobPilot';
 
-  // Scheduled-feed failure attribution for the error banner: the LinkedIn alert
-  // importer dies on its Gmail token (7-day Testing clock), not on browser access.
-  // Read straight from the last scan already in the store — no extra fetch.
-  const feedFailing = Boolean(lastScan?.sources.some((source) => source.name === 'Scheduled feed' && source.status === 'error'));
-  const linkedInTokenExpired = lastScan?.scheduledFeed?.sources.some((source) => source.name === 'LinkedIn alert' && source.status === 'error') ?? false;
+  const reconnectGmail = lastScan?.scheduledFeed?.sources.some(needsGmailReconnect) ?? false;
 
   return (
     <div className="shell">
@@ -292,11 +289,11 @@ export function Layout() {
                   ))}
                   {lastScan?.sources.some((source) => source.status === 'error') ? (
                     <div className="notification-item notification-error">
-                      <strong>Source access needs attention</strong>
+                      <strong>Some sources failed to update</strong>
                       <span>{lastScan.sources.filter((source) => source.status === 'error').map((source) => source.name).join(', ')}</span>
-                      {feedFailing && linkedInTokenExpired ? (
+                      {reconnectGmail ? (
                         <span>
-                          The scheduled feed failure is the LinkedIn alert importer’s Gmail token — open Settings › Sources for reconnection instructions.
+                          Google rejected Gmail access for LinkedIn alerts. Open Settings › Sources to reconnect.
                         </span>
                       ) : null}
                     </div>
