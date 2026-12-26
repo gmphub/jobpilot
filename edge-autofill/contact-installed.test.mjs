@@ -227,7 +227,17 @@ try{
   await employer.bringToFront();
   context.on('page',page=>{
     page.on('pageerror',error=>console.error('Connection page error',error.message));
-    page.on('domcontentloaded',()=>console.log('Cold start URL',page.url()));
+    page.on('domcontentloaded',()=>{
+      console.log('Cold start URL',page.url());
+      if(page.url().includes('extension-profile'))setTimeout(async()=>{
+        if(!page.isClosed())console.log('Reader DOM',await page.evaluate(()=>{
+          let responded=false;
+          window.addEventListener('jobpilot:contact-response',()=>{responded=true;},{once:true});
+          window.dispatchEvent(new CustomEvent('jobpilot:contact-request',{detail:''}));
+          return {state:document.readyState,profile:document.querySelector('[data-profile-sync]')?.dataset.profileSync,search:location.search,responded,content:document.body.innerText.slice(0,100)};
+        }).catch(()=>null));
+      },2300);
+    });
   });
   const cold=await openPopup();
   try{
