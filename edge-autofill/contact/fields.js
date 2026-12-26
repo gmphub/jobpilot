@@ -9,9 +9,9 @@ async function jobPilotContactScan(identity, expectedUrl) {
   const labels = {
     firstName:/^(first ?name|given names?|forename|nome|primeiro nome|prenom|nombre)$/,
     lastName:/^(last ?name|family ?name|surname|cognome|sobrenome|apellidos?|nom de famille)$/,
-    name:/^(name|full ?name|legal name|first and last name|nome completo|nome e cognome|nombre completo)$/,
-    email:/^(e ?mail( address)?|indirizzo e ?mail|correo electronico)$/,
-    phone:/^(primary |contact |mobile |cell |home |work )?(phone|telephone|tel|mobile|cell|cellphone|telefono|telefone|telemovel|celular|cellulare)( number| no| di contatto| para contato| principal)?$|^(contact number|numero (di |de )?(telefone|telefono|celular|cellulare))$/
+    name:/^(name|full ?name|legal name|first and last name|first last name|nome completo|nome e cognome|nombre completo)$/,
+    email:/^(e ?mail( address| pessoal| de contato)?|indirizzo e ?mail|correo electronico)$/,
+    phone:/^(primary |contact |mobile |cell |home |personal )?(phone|telephone|tel|mobile|cell|cellphone|telefono|telefone|telemovel|celular|cellulare|telefone celular|telefone movel|telefone de contato|telefono cellulare|numero de contato)( number| no| di contatto| para contato| principal| whatsapp| personale)?$|^(contact number|numero (di |de )?(telefone|telefono|celular|cellulare))$/
   };
   const lookup = {name:'name','given-name':'firstName','family-name':'lastName',email:'email',tel:'phone'};
   const visible = e => e.getClientRects().length && !e.closest('[hidden],[inert],[aria-hidden=true]') &&
@@ -21,12 +21,15 @@ async function jobPilotContactScan(identity, expectedUrl) {
   const candidates = [];
   const review = [];
   for (const e of inputs) {
-    const group = e.closest('fieldset')?.querySelector('legend')?.innerText;
+    const group = [e.closest('fieldset')?.querySelector('legend')?.innerText,
+      e.closest('[role=group]')?.getAttribute('aria-label'),e.closest('form')?.getAttribute('aria-label')].join(' ');
     const prompt = [...(e.labels || [])].map(l=>l.innerText).join(' ') || e.getAttribute('aria-label') ||
       (e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>document.getElementById(id)?.innerText).join(' ').trim();
     const hints = [prompt,e.name,e.id,e.placeholder].map(normalize);
-    const context = normalize([group,...hints].join(' '));
-    const blocked = /\b(reference|referee|emergency|manager|supervisor|employer|company|recruiter|relative|recommendation|school|business|organization|partner|guardian|referencia|emergencia|empresa|azienda|referente|password|login|search|otp|verification|confirm|alternate|extension|country code|fax|previous|middle|maiden|preferred|recommender)\b/.test(context)
+    // Group headings can identify an emergency contact even when the input only says Name.
+    const heading = e.closest('section,fieldset,[role=group]')?.querySelector('h2,h3,h4,[role=heading]')?.innerText;
+    const context = normalize([group,heading,...hints].join(' '));
+    const blocked = /\b(reference|referee|emergency|manager|supervisor|employer|company|recruiter|relative|recommendation|school|business|organization|partner|guardian|referencia|emergencia|empresa|azienda|referente|password|login|search|otp|security|recovery|verification|confirm|alternate|extension|country code|fax|previous|middle|maiden|preferred|recommender)\b/.test(context)
       || e.form?.querySelector('input[type=password]') || e.matches(':disabled,[readonly],[aria-disabled=true]');
     let key;
     if (!blocked && ['text','tel','email'].includes(e.type)) {
@@ -65,7 +68,15 @@ async function jobPilotContactScan(identity, expectedUrl) {
     if (state==='existing' && (!e.validity.valid || e.getAttribute('aria-invalid')==='true')) state='review';
     return {key,state};
   });
-  const required = review.filter(e=>e.isConnected && visible(e) && (e.matches(':invalid') ||
-    (['radio','checkbox'].includes(e.type) ? !e.checked && e.type==='checkbox' : !e.value.trim()))).length;
+  const groups=new Set();
+  const required = review.filter(e=>{
+    if(!e.isConnected || !visible(e)) return false;
+    if(e.type==='radio' && e.name) {
+      if(groups.has(e.name)) return false;
+      groups.add(e.name);
+      return !inputs.some(other=>other.type==='radio' && other.name===e.name && other.form===e.form && other.checked);
+    }
+    return e.matches(':invalid') || (e.type==='checkbox' ? !e.checked : !e.value.trim());
+  }).length;
   return {fields,required};
 }
