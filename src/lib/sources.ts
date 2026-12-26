@@ -424,7 +424,7 @@ async function fetchLxdGuild(proxyUrl: string): Promise<Job[]> {
   }));
 }
 
-async function fetchEuropeanRemoteSpecialist(source: 'Working Nomads' | 'Remote Rocketship', path: string, proxyUrl: string): Promise<Job[]> {
+async function fetchEuropeanRemoteSpecialist(source: 'Working Nomads', path: 'working-nomads', proxyUrl: string): Promise<Job[]> {
   const data = await fetchRelay<{ jobs: SiteRelayJob[] }>(path, [], proxyUrl);
   return (data.jobs ?? []).map((item) => makeJob({
     id: item.id, source, externalId: item.externalId || item.id,

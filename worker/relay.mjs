@@ -1267,47 +1267,6 @@ async function fetchWorkingNomads() {
     return { source: 'Working Nomads', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
   });
 }
-async function fetchRemoteRocketship() {
-  return cached('remote-rocketship:lxd-europe-v1', async () => {
-    const pages = [
-      'https://www.remoterocketship.com/country/italy/jobs/learning-and-development/',
-      'https://www.remoterocketship.com/country/europe/jobs/learning-and-development/'
-    ];
-    const htmlPages = await Promise.all(pages.map(url => fetchText(url, 'text/html, application/xhtml+xml', 15000, 1)));
-    const urls = new Set();
-    for (const html of htmlPages) for (const m of String(html).matchAll(/href=["']([^"'#]+)["']/gi)) {
-      try {
-        const u = new URL(htmlDecode(m[1]), 'https://www.remoterocketship.com');
-        if (u.hostname === 'www.remoterocketship.com' && /^\/publicjobs\//.test(u.pathname)) urls.add(u.toString());
-      } catch { /* ignore */ }
-    }
-    const jobs = [];
-    const candidates = [...urls].slice(0, 60);
-    for (let offset = 0; offset < candidates.length; offset += 6) {
-      const batch = await Promise.all(candidates.slice(offset, offset + 6).map(async url => {
-        try {
-          const html = await fetchText(url, 'text/html, application/xhtml+xml', 12000, 1);
-          const posting = jsonLd(html);
-          const title = plainText(posting.title || meta(html, 'og:title') || (String(html).match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '');
-          const description = plainText(posting.description || meta(html, 'description') || '');
-          if (!title || !description || !/instructional|learning experience|learning design|e-?learning|curriculum|training design/i.test(title + ' ' + description.slice(0,1000))) return null;
-          const location = teamedLocation(posting);
-          const [remoteScope, remoteEvidence] = teamedScope(location, description);
-          const validThrough = posting.validThrough ? new Date(posting.validThrough).getTime() : undefined;
-          if (validThrough && validThrough <= Date.now()) return null;
-          return { id:'RemoteRocketship:'+url, externalId:url, source:'Remote Rocketship',
-            sourceUrl:pages[0], title, company:posting.hiringOrganization?.name || 'Remote Rocketship listing',
-            location, description:description.slice(0,7000), url, postedAt:posting.datePosted,
-            active:true, remoteScope, remoteEvidence, employmentType:posting.employmentType,
-            tags:['Learning & Development','Instructional Design'] };
-        } catch { return null; }
-      }));
-      jobs.push(...batch.filter(Boolean));
-    }
-    return { source:'Remote Rocketship', fetchedAt:new Date().toISOString(), jobs:uniqueById(jobs) };
-  });
-}
-
 async function fetchFoundever() {
   return cached('foundever:rss-v1', async () => {
     const response = await fetch('https://jobs.foundever.com/services/rss/category/?catid=9234100', {
@@ -1382,7 +1341,6 @@ const ROUTES = {
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,
   '/api/relay/working-nomads': fetchWorkingNomads,
-  '/api/relay/remote-rocketship': fetchRemoteRocketship,
   '/api/relay/lxd-guild': fetchLxdGuild,
   '/api/relay/aquent': (terms) => fetchAquent(terms),
   '/api/relay/uxjobs': () => fetchUxJobs(),
