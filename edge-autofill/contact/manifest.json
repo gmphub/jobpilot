@@ -1,14 +1,40 @@
 {
   "manifest_version": 3,
-  "name": "JobPilot Contact Fill",
-  "description": "Fill contact details on the current form and return a field report to an open JobPilot Apply tab.",
-  "version": "1.4.0",
-  "host_permissions": ["https://gmphub.github.io/*"],
-  "permissions": ["activeTab", "scripting"],
-  "action": { "default_popup": "popup.html" },
-  "content_scripts": [{
-    "matches": ["https://gmphub.github.io/jobpilot/*"],
-    "js": ["desk.js"],
-    "run_at": "document_idle"
-  }]
+  "name": "JobPilot",
+  "description": "Fill contact fields, save outcomes to JobPilot and mark the matched job Applied in Pipeline.",
+  "version": "1.5.0",
+  "host_permissions": [
+    "https://gmphub.github.io/*"
+  ],
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gmphub.github.io/jobpilot/*"
+      ],
+      "js": [
+        "desk.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
 }

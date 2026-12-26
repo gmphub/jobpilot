@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { identityValueOrEmpty } from '../lib/identity';
 import type { Job, Profile } from '../types';
 
-const labels = { username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
-const states = { filled:'Filled', existing:'Already entered', review:'Check manually', missing:'Missing in profile', ambiguous:'Multiple matches' };
+export const labels = { username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
+export const states = { filled:'Filled', existing:'Already entered', review:'Check manually', missing:'Missing in profile', ambiguous:'Multiple matches' };
 type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { profileEmailVerified: boolean; fields: Field[]; required: number; host: string; at: string };
 
@@ -66,6 +66,7 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
     data-contact-desk={job.id} data-role-label={job.company + ' · ' + job.title}>
     <h3 className="card-title">Contact fill</h3>
     <p className="hint">{version ? 'Contact Fill ' + version + ' connected' : 'Extension version unavailable. Refresh this tab after installing or updating Contact Fill.'}</p>
+    {job.timeline?.some(item=>item.id.startsWith("fill-")) && <details><summary>Saved form checks</summary>{job.timeline.filter(item=>item.id.startsWith("fill-")).slice(-10).reverse().map(item=><p key={item.id}>{new Date(item.date).toLocaleString()} · {item.label}</p>)}</details>}
     {report ? <>
       {report.profileEmailVerified && <p>Email matched your profile after filling. Apply received the report.</p>}
       <p className="hint">{report.host} · {report.at} · {report.fields.filter(f=>f.state==='filled').length} filled this time</p>
@@ -81,8 +82,9 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
           <ul>{entry.fields.map(({key,state},j) => <li key={j}>{labels[key]} · {states[state]}</li>)}</ul>
         </div>)}
       </details>}
-      <p className="hint">Up to 10 checks while this application stays open. No field values are recorded. Application status is unchanged.</p>
+      <p className="hint">Recent checks in this tab. The job timeline keeps field outcomes without your answers. Only Applied changes the pipeline.</p>
       <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setReports([])}>Clear checks</button>
-    </> : <p className="hint">Keep this tab open. In the employer form, open JobPilot Contact Fill and confirm the role. Field results will appear here.</p>}
+    </> : <p className="hint">Keep this tab open for live results or use the extension with the dashboard open.</p>}
   </section>;
 }
+

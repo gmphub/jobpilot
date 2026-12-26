@@ -1,3 +1,4 @@
+import { useExtensionJobs } from '../hooks/useExtensionJobs';
 import { localSaveFailed } from '../lib/localWorkspace';
 import { useContactProfile } from './ExtensionReport';
 import { needsGmailReconnect } from '../lib/sourceHealth';
@@ -202,6 +203,7 @@ export function Layout() {
 
   const title = location.pathname.startsWith('/jobs/') ? 'Job detail' : TITLES[location.pathname] ?? 'JobPilot';
 
+  useExtensionJobs(Boolean(firebaseUser));
   useContactProfile(profile, '', Boolean(firebaseUser));
   const reconnectGmail = lastScan?.scheduledFeed?.sources.some(needsGmailReconnect) ?? false;
 
@@ -337,3 +339,4 @@ export function Layout() {
     </div>
   );
 }
+

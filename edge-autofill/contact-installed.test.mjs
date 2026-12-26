@@ -23,10 +23,17 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     import React from 'react';
     import {createRoot} from 'react-dom/client';
     import {ExtensionReport,useContactProfile} from './src/components/ExtensionReport';
+    import { useStore } from './src/store/useStore';
+    import { useExtensionJobs } from './src/hooks/useExtensionJobs';
+    import { leanJobsForSync } from './src/lib/backup';
     window.__jobPilotWorkspaceHydrated=true;
+    window.readJob=()=>leanJobsForSync(useStore.getState().jobs).find(j=>j.id==='role1');
+    if(!window.readJob())useStore.setState({jobs:[{id:'role1',company:'Agency',title:'Learning Designer',url:'https://agency.test/jobs/123',status:'new',timeline:[],description:'',tags:[],notes:'',location:'Worldwide',source:'Fixture',fetchedAt:new Date().toISOString()}]});
+    useStore.subscribe(()=>setTimeout(()=>window.dispatchEvent(new Event('jobpilot:firebase-synced')),20));
     const profile={name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     function Desk(){
       useContactProfile(profile,'',true);
+      useExtensionJobs(true);
       return React.createElement('main',{'data-contact-profile':'ready'},
         location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
     }
@@ -44,6 +51,7 @@ try{
     if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
       {contentType:'text/javascript',body:js}:
       {contentType:'text/html',body:'<main id="root"></main><section data-contact-target="https://agency.test/jobs/123"></section><script type="module" src="/fixture.js"></script>'});
+    if(url.pathname==='/confirmation')return route.fulfill({contentType:'text/html',body:'<p>Confirmation fixture</p>'});
     if(url.href===workday)return route.fulfill({contentType:'text/html',body:
       '<form><label for="input-4">Email Address*</label><input id="input-4" type="text" autocomplete="email" data-automation-id="email"><input type=password autocomplete=new-password required><input type=password autocomplete=new-password required><input type=checkbox required><button>Create Account</button></form>'});
     if(url.hostname==='agency.test')return route.fulfill({contentType:'text/html',body:
@@ -64,15 +72,20 @@ try{
     try{
       await popup.getByRole('button',{name:'Fill contacts',exact:true}).waitFor({timeout:8000});
       const expected=['Alba','Rossi','alba@fixturelabs.org','+39 321 1234567'];
-      assert.deepEqual(await popup.locator('input').evaluateAll(nodes=>nodes.map(e=>e.value)),expected);
+      assert.deepEqual(await popup.locator('label input').evaluateAll(nodes=>nodes.map(e=>e.value)),expected);
       assert.equal(await popup.locator('select').count(),0);
       const values=()=>employer.locator('label input').evaluateAll(nodes=>nodes.map(e=>e.value));
       assert.deepEqual(await values(),['','','','']);
       await popup.getByRole('button',{name:'Fill contacts',exact:true}).click({timeout:5000});
-      await popup.getByText(path==='feed'?/No report sent/:/Report received/).waitFor({timeout:5000});
+      await popup.getByText(/Report received/).waitFor({timeout:5000});
       assert.deepEqual(await values(),expected);
       assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
+      const saved=await desk.evaluate(()=>window.readJob());
+      assert.equal(saved.status,'new');
+      assert.match(saved.timeline.at(-1).label,/Email · Filled/);
+      for(const value of expected)assert.ok(!JSON.stringify(saved.timeline).includes(value));
       if(path!=='feed'){
+        assert.equal(saved.timeline.length,2);
         const report=await desk.locator('[data-contact-desk]').innerText();
         assert.match(report,/4 filled this time/);
         for(const value of expected)assert.ok(!report.includes(value));
@@ -109,5 +122,23 @@ try{
   await check.getByText(/Report received/).waitFor({timeout:5000});
   await desk.getByText('Email · Check manually').waitFor({timeout:5000});
   assert.equal(await desk.getByText(/Email matched your profile/).count(),0);
+  assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
+  await check.close();
+  await employer.goto('https://psu.wd1.myworkdayjobs.com/confirmation');
+  await employer.bringToFront();
+  const resumed=context.waitForEvent('page',{timeout:8000});
+  await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
+  const completed=await resumed;
+  await completed.getByRole('button',{name:'Applied',exact:true}).click({timeout:5000});
+  await completed.getByText(/Moved to Pipeline/).waitFor({timeout:5000});
+  await desk.reload();
+  await desk.locator('[data-contact-profile]').waitFor({timeout:8000});
+  const persisted=await desk.evaluate(()=>window.readJob());
+  assert.equal(persisted.status,'applied');
+  assert.equal(persisted.timeline.filter(e=>e.id.startsWith('fill-')).length,4);
+  assert.equal(persisted.timeline.filter(e=>e.id.endsWith('-applied')).length,1);
+  assert.equal(employer.url(),'https://psu.wd1.myworkdayjobs.com/confirmation');
+  console.log('Installed extension saved four timeline reports, verified sync projection and Applied pipeline status across reload');
   console.log('Workday replica email and Apply receipt passed');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
+
