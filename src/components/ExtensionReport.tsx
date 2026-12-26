@@ -5,7 +5,7 @@ import type { Job, Profile } from '../types';
 const labels = { username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
 const states = { filled:'Filled', existing:'Already entered', review:'Check manually', missing:'Missing in profile', ambiguous:'Multiple matches' };
 type Field = { key: keyof typeof labels; state: keyof typeof states };
-type Report = { fields: Field[]; required: number; host: string; at: string };
+type Report = { profileEmailVerified: boolean; fields: Field[]; required: number; host: string; at: string };
 
 export function useContactProfile(profile: Profile, role: string, enabled: boolean) {
   useEffect(() => {
@@ -27,6 +27,13 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
 
 export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
   useContactProfile(profile,job.id,true);
+  const [version,setVersion] = useState('');
+  useEffect(() => {
+    const readVersion = () => setVersion(document.documentElement.dataset.jobpilotContactVersion || '');
+    window.addEventListener('jobpilot:contact-connected',readVersion);
+    readVersion();
+    return () => window.removeEventListener('jobpilot:contact-connected',readVersion);
+  },[]);
   const [reports,setReports] = useState<Report[]>([]);
   const [report,...previous] = reports;
   useEffect(() => {
@@ -42,7 +49,8 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
               !Object.prototype.hasOwnProperty.call(labels,key) || !Object.prototype.hasOwnProperty.call(states,state)) return;
           fields.push({key:key as Field['key'],state:state as Field['state']});
         }
-        const check = {fields,required:data.required,host:data.host,at:new Date().toLocaleTimeString()};
+        const profileEmailVerified = data.profileEmailVerified === true && fields.some(f=>f.key==='email' && f.state==='filled');
+        const check = {profileEmailVerified,fields,required:data.required,host:data.host,at:new Date().toLocaleTimeString()};
         setReports(history => [check,...history].slice(0,10));
         event.preventDefault();
       } catch { /* An incomplete message cannot change a job. */ }
@@ -57,7 +65,9 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
   return <section className="card card-pad mt-16" aria-label="Extension report" aria-live="polite"
     data-contact-desk={job.id} data-role-label={job.company + ' · ' + job.title}>
     <h3 className="card-title">Contact fill</h3>
+    <p className="hint">{version ? 'Contact Fill ' + version + ' connected' : 'Extension version unavailable. Refresh this tab after installing or updating Contact Fill.'}</p>
     {report ? <>
+      {report.profileEmailVerified && <p>Email matched your profile after filling. Apply received the report.</p>}
       <p className="hint">{report.host} · {report.at} · {report.fields.filter(f=>f.state==='filled').length} filled this time</p>
       {report.fields.length ? <ul>{report.fields.map(({key,state},i)=><li key={i}>{labels[key]} · {states[state]}</li>)}</ul>
         : <p>No supported contact fields found.</p>}

@@ -136,7 +136,10 @@
       try{
         const target=new URL(meta.target);
         const path=target.pathname.replace(/\/$/,'');
-        match=target.origin===url.origin && !!path && (url.pathname===path || url.pathname.startsWith(path+'/')) &&
+        const workdayJob=u=>u.pathname.match(/^(.*?\/job\/.+_REQ_[0-9]+)(?:\/apply(?:\/.*)?)?\/?$/i)?.[1];
+        if(url.hostname.endsWith('.myworkdayjobs.com') && workdayJob(target)){
+          match=target.origin===url.origin && workdayJob(target)===workdayJob(url);
+        }else match=target.origin===url.origin && !!path && (url.pathname===path || url.pathname.startsWith(path+'/')) &&
           (!target.search || target.search===url.search);
       }catch{ /* Older Apply tabs do not have a target. */ }
       return {...meta,id:t.id,match,local:t.windowId===tab.windowId};
@@ -146,9 +149,9 @@
       info.textContent='Open JobPilot and sign in. If it is already open, refresh that tab once after installation. Then return to this form.';
       feed();retry();return;
     }
-    const matches=desks.filter(d=>d.match && d.role);
+    const matches=desks.filter((d,i)=>d.match && d.role && desks.findIndex(a=>a.match && a.role===d.role)===i);
     let desk=matches.length===1 ? matches[0] : desks.find(d=>!d.role) || desks[0];
-    let reportTo=matches.length===1 ? desk : desks.length===1 && desk.role && !desk.target ? desk : null;
+    let reportTo=matches.length===1 ? desk : null;
     const route=el('div');
     const describe=()=>{route.textContent=reportTo?'Report to '+reportTo.label:'Profile only · no job will be updated.';};
     describe();
@@ -216,12 +219,15 @@
       const identity=Object.fromEntries(keys.map(k=>[k,inputs.get(k).value.trim()]));
       if(keys.includes('username')&&!identity.username)identity.username=data.email||'';
       const report=(await scan(identity,preview.documentId)).result;
+      if(data.email && identity.email===data.email && report.fields.some(f=>f.key==='email' && f.state==='filled')){
+        report.profileEmailVerified=true;
+      }
       details.replaceChildren();render(report);
       button.remove();
       panel.querySelector('details')?.remove();
       if(!dest){result.textContent='Checked '+url.hostname+'. Review the form. No report sent.';return;}
       const ack=await send(dest,'jp.report',{...report,host:url.hostname});
-      result.textContent=ack?.received?'Report received by JobPilot Apply. Review the form before submitting.':'Review the form. JobPilot did not confirm delivery.';
+      result.textContent=ack?.received?'Report received by JobPilot Apply. '+(report.profileEmailVerified?'Email matched your profile. ':'')+'Review the form before submitting.':'Review the form. JobPilot did not confirm delivery.';
     });
     if(!keys.length&&!available.length)button.remove();
     el('small','Edits apply once. Passwords and consent stay manual. Nothing is submitted.');

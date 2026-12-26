@@ -82,7 +82,7 @@ try{
     await popup.close();
   }
   // Intercepted replica only. No account or real employer request.
-  await desk.locator('[data-contact-target]').evaluate((node,value)=>node.dataset.contactTarget=value,workday);
+  await desk.locator('[data-contact-target]').evaluate((node,value)=>node.dataset.contactTarget=value,workday.split('/apply/')[0]+'/apply');
   await employer.goto(workday);
   await employer.bringToFront();
   const next=context.waitForEvent('page',{timeout:8000});
@@ -94,5 +94,20 @@ try{
   assert.deepEqual(await employer.locator('input[type=password]').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
   assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
   assert.match(await desk.locator('[data-contact-desk]').innerText(),/psu.wd1.myworkdayjobs.com.*1 filled this time/);
+  await desk.getByText('Contact Fill '+manifest.version+' connected').waitFor({timeout:5000});
+  await desk.getByText(/Email matched your profile/).waitFor({timeout:5000});
+  await contact.close();
+  await employer.evaluate(()=>{
+    const input=document.querySelector('#input-4');
+    input.value='';
+    input.addEventListener('input',()=>setTimeout(()=>{input.value='';},450));
+  });
+  const retry=context.waitForEvent('page',{timeout:8000});
+  await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
+  const check=await retry;
+  await check.getByRole('button',{name:'Fill contacts',exact:true}).click({timeout:8000});
+  await check.getByText(/Report received/).waitFor({timeout:5000});
+  await desk.getByText('Email · Check manually').waitFor({timeout:5000});
+  assert.equal(await desk.getByText(/Email matched your profile/).count(),0);
   console.log('Workday replica email and Apply receipt passed');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}

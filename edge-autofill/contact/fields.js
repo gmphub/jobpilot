@@ -71,9 +71,9 @@ async function jobPilotContactScan(identity, expectedUrl) {
     }
     records.push({e,key,state,value});
   }
-  if (identity) await new Promise(resolve=>setTimeout(resolve,300));
+  if (identity) await new Promise(resolve=>setTimeout(resolve,identity.email ? 850 : 300));
   const fields=records.map(({e,key,state,value})=>{
-    if (state==='filled' && (!e.isConnected || !e.validity.valid || e.getAttribute('aria-invalid')==='true' ||
+    if (state==='filled' && (location.href!==expectedUrl || !visible(e) || !e.isConnected || !e.validity.valid || e.getAttribute('aria-invalid')==='true' ||
        (key==='phone' ? e.value.replace(/\D/g,'')!==identity.phone.replace(/\D/g,'') : e.value!==value))) state='review';
     if (state==='existing' && (!e.validity.valid || e.getAttribute('aria-invalid')==='true')) state='review';
     return {key,state};
