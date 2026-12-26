@@ -96,7 +96,7 @@ async function cached(key, loader) {
   const value = await loader();
   // Never cache empty/partial results — a transient upstream limit should not
   // pin the source at zero for a whole TTL window.
-  const ok = value && (!Array.isArray(value.jobs) || value.jobs.length > 0) && value.status !== 'partial';
+  const ok = value && (!Array.isArray(value.jobs) || value.jobs.length > 0) && value.status !== 'partial' && !value.incompleteCount;
   if (ok) cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
   return value;
 }
@@ -874,7 +874,7 @@ function aquentMcpValue(result) {
 function aquentMcpRecords(value) {
   if (Array.isArray(value)) return value;
   if (!value || typeof value !== 'object') return [];
-  for (const key of ['jobs', 'postings', 'results', 'items', 'records', 'data']) {
+  for (const key of ['jobs', 'postings', 'jobPostings', 'results', 'items', 'records', 'data', 'result']) {
     if (Array.isArray(value[key])) return value[key];
     if (value[key] && typeof value[key] === 'object') {
       const nested = aquentMcpRecords(value[key]);
@@ -886,7 +886,7 @@ function aquentMcpRecords(value) {
 
 function aquentMcpDetail(value) {
   if (!value || typeof value !== 'object') return {};
-  for (const key of ['job', 'posting', 'jobPosting', 'details', 'data']) {
+  for (const key of ['job', 'posting', 'jobPosting', 'details', 'data', 'result']) {
     if (value[key] && typeof value[key] === 'object' && !Array.isArray(value[key])) return aquentMcpDetail(value[key]);
   }
   return value;
@@ -909,7 +909,7 @@ function normalizeAquentMcpPosting(item) {
   const id = aquentMcpField(item, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
   const title = aquentMcpField(item, ['title', 'jobTitle', 'job_title', 'name']);
   const company = aquentMcpField(item, ['company', 'companyName', 'clientName', 'employer', 'hiringOrganization']) || 'Aquent client';
-  const description = plainText(aquentMcpField(item, ['description', 'jobDescription', 'summary', 'job_description']));
+  const description = plainText(aquentMcpField(item, ['description', 'jobDescription', 'job_description', 'text', 'summary']));
   const rawUrl = aquentMcpField(item, ['applyUrl', 'applicationUrl', 'jobUrl', 'postingUrl', 'url', 'externalUrl', 'link']);
   if (!id || !title || !rawUrl) return null;
   let url;
@@ -917,7 +917,7 @@ function normalizeAquentMcpPosting(item) {
     url = new URL(rawUrl);
     if (url.protocol !== 'https:') return null;
   } catch { return null; }
-  const location = aquentMcpField(item, ['location', 'locations', 'eligibleLocations', 'workLocation']) || 'Remote — geographic eligibility not stated';
+  const location = aquentMcpField(item, ['location', 'locations', 'eligibleLocations', 'workLocation']);
   const country = aquentMcpField(item, ['countryCode', 'country_code', 'country']);
   const workplace = aquentMcpField(item, ['offSitePreference', 'workplaceType', 'workplace', 'workArrangement']);
   const scope = fetchAquentScope(location, description, workplace, country);
@@ -931,7 +931,7 @@ function normalizeAquentMcpPosting(item) {
     sourceUrl: 'https://aquent.com/',
     title,
     company,
-    location,
+    location: location || 'Geographic eligibility not stated',
     description: description.slice(0, 7000),
     url: url.toString(),
     postedAt: postedAt || undefined,
@@ -966,28 +966,86 @@ async function fetchAquentMcp(terms) {
     const payload = aquentMcpValue(response.result);
     for (const item of aquentMcpRecords(payload)) {
       const id = aquentMcpField(item, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
-      if (id && !rawById.has(id)) rawById.set(id, item);
+      if (!id) continue;
+      const previous = rawById.get(id);
+      if (!previous || (!normalizeAquentMcpPosting(previous)?.description && normalizeAquentMcpPosting(item)?.description)) {
+        rawById.set(id, item);
+      }
     }
   }
+  // Preserve complete search hits even when a different posting expires.
+  // Reserve subrequests for initialization, search and the RSS fallback.
+  let remainingDetails = 36;
+  let incompleteCount = 0;
   for (const [id, summary] of rawById) {
-    let item = summary;
-    const summaryJob = normalizeAquentMcpPosting(summary);
-    if (!summaryJob?.description || !summaryJob?.url) {
-      if (/^\d+$/.test(id)) {
+    let job = normalizeAquentMcpPosting(summary);
+    if (!job?.description && /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && remainingDetails > 0) {
+      remainingDetails--;
+      try {
         const detailResponse = await aquentMcpRequest('tools/call', {
           name: 'jobs_get_details',
           arguments: { jobPostingId: Number(id) }
         }, sessionId, requestId++);
         sessionId = detailResponse.sessionId;
-        item = { ...summary, ...aquentMcpDetail(aquentMcpValue(detailResponse.result)) };
+        if (!detailResponse.result?.isError) {
+          const detail = aquentMcpDetail(aquentMcpValue(detailResponse.result));
+          const detailId = aquentMcpField(detail, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
+          if (!detailId || detailId === id) job = normalizeAquentMcpPosting({ ...summary, ...detail });
+        }
+      } catch (error) {
+        // Do not keep requesting details after throttling or a timeout.
+        if (/HTTP 429|timeout|timed out/i.test(String(error))) remainingDetails = 0;
       }
     }
-    const job = normalizeAquentMcpPosting(item);
-    if (job && job.description && !byId.has(job.id)) byId.set(job.id, job);
+    if (job?.description) byId.set(job.id, job);
+    else incompleteCount++;
+  }
+  // Aquent exposes a separate document index. Its opaque IDs are valid only
+  // with fetch, never with jobs_get_details. Require explicit remote evidence.
+  if (!byId.size && remainingDetails > 0) {
+    const seenDocuments = new Set();
+    let budget = Math.min(remainingDetails, 12);
+    for (const keyword of queries) {
+      if (budget < 2) break;
+      budget--;
+      const search = await aquentMcpRequest('tools/call', {
+        name: 'search', arguments: { query: keyword + ' remote' }
+      }, sessionId, requestId++);
+      sessionId = search.sessionId;
+      if (search.result?.isError) continue;
+      for (const hit of aquentMcpRecords(aquentMcpValue(search.result))) {
+        if (budget <= 0) break;
+        const id = aquentMcpField(hit, ['id']);
+        if (!id || seenDocuments.has(id)) continue;
+        seenDocuments.add(id);
+        budget--;
+        try {
+          const doc = await aquentMcpRequest('tools/call', {
+            name: 'fetch', arguments: { id }
+          }, sessionId, requestId++);
+          sessionId = doc.sessionId;
+          if (doc.result?.isError) continue;
+          const detail = aquentMcpDetail(aquentMcpValue(doc.result));
+          if (detail.id != null && String(detail.id) !== id) continue;
+          const description = aquentMcpField(detail, ['description', 'jobDescription', 'text']);
+          if (!description) continue;
+          const job = normalizeAquentMcpPosting({ ...hit, ...detail, id, description });
+          if (!job?.description || job.remoteScope === 'onsite') continue;
+          const evidence = [job.location, detail.offSitePreference, job.description].join(' ');
+          if (!/\bremote\b|work from home|telecommut/i.test(evidence)
+              || /\b(?:not remote|no remote|hybrid|on[- ]?site only)\b/i.test(evidence)) continue;
+          byId.set(job.id, job);
+        } catch (error) {
+          incompleteCount++;
+          if (/HTTP 429|timeout|timed out/i.test(String(error))) budget = 0;
+        }
+      }
+      if (byId.size) break;
+    }
   }
   const jobs = [...byId.values()];
-  if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records for the requested specialist terms.');
-  return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180) };
+  if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records (' + rawById.size + ' primary IDs, ' + incompleteCount + ' incomplete).');
+  return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180), ...(incompleteCount ? { incompleteCount } : {}) };
 }
 
 async function fetchAquent(terms) {
@@ -1267,47 +1325,6 @@ async function fetchWorkingNomads() {
     return { source: 'Working Nomads', fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
   });
 }
-async function fetchRemoteRocketship() {
-  return cached('remote-rocketship:lxd-europe-v1', async () => {
-    const pages = [
-      'https://www.remoterocketship.com/country/italy/jobs/learning-and-development/',
-      'https://www.remoterocketship.com/country/europe/jobs/learning-and-development/'
-    ];
-    const htmlPages = await Promise.all(pages.map(url => fetchText(url, 'text/html, application/xhtml+xml', 15000, 1)));
-    const urls = new Set();
-    for (const html of htmlPages) for (const m of String(html).matchAll(/href=["']([^"'#]+)["']/gi)) {
-      try {
-        const u = new URL(htmlDecode(m[1]), 'https://www.remoterocketship.com');
-        if (u.hostname === 'www.remoterocketship.com' && /^\/publicjobs\//.test(u.pathname)) urls.add(u.toString());
-      } catch { /* ignore */ }
-    }
-    const jobs = [];
-    const candidates = [...urls].slice(0, 60);
-    for (let offset = 0; offset < candidates.length; offset += 6) {
-      const batch = await Promise.all(candidates.slice(offset, offset + 6).map(async url => {
-        try {
-          const html = await fetchText(url, 'text/html, application/xhtml+xml', 12000, 1);
-          const posting = jsonLd(html);
-          const title = plainText(posting.title || meta(html, 'og:title') || (String(html).match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '');
-          const description = plainText(posting.description || meta(html, 'description') || '');
-          if (!title || !description || !/instructional|learning experience|learning design|e-?learning|curriculum|training design/i.test(title + ' ' + description.slice(0,1000))) return null;
-          const location = teamedLocation(posting);
-          const [remoteScope, remoteEvidence] = teamedScope(location, description);
-          const validThrough = posting.validThrough ? new Date(posting.validThrough).getTime() : undefined;
-          if (validThrough && validThrough <= Date.now()) return null;
-          return { id:'RemoteRocketship:'+url, externalId:url, source:'Remote Rocketship',
-            sourceUrl:pages[0], title, company:posting.hiringOrganization?.name || 'Remote Rocketship listing',
-            location, description:description.slice(0,7000), url, postedAt:posting.datePosted,
-            active:true, remoteScope, remoteEvidence, employmentType:posting.employmentType,
-            tags:['Learning & Development','Instructional Design'] };
-        } catch { return null; }
-      }));
-      jobs.push(...batch.filter(Boolean));
-    }
-    return { source:'Remote Rocketship', fetchedAt:new Date().toISOString(), jobs:uniqueById(jobs) };
-  });
-}
-
 async function fetchFoundever() {
   return cached('foundever:rss-v1', async () => {
     const response = await fetch('https://jobs.foundever.com/services/rss/category/?catid=9234100', {
@@ -1382,7 +1399,6 @@ const ROUTES = {
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,
   '/api/relay/working-nomads': fetchWorkingNomads,
-  '/api/relay/remote-rocketship': fetchRemoteRocketship,
   '/api/relay/lxd-guild': fetchLxdGuild,
   '/api/relay/aquent': (terms) => fetchAquent(terms),
   '/api/relay/uxjobs': () => fetchUxJobs(),

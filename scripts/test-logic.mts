@@ -13,7 +13,7 @@ const { defaultProfile, jobChangedAt, migratePersistedState, sanitizeImportedSta
 const { scoreJob, detectRemoteScope, italyRemoteEligibility, isItalyEligibleRemote, isExcludedByProfile, isExcludedByFeedback, titleSignalsForFeedback, availableJobs, titleMatchScore } = await import('../src/lib/scoring.ts');
 const { isItalyEligibleRemote: isScheduledItalyEligibleRemote, isUnknownRemoteCandidate: isScheduledUnknownRemoteCandidate, sourceVisibleCount } = await import('../public/automation/scan.mjs');
 const { SOURCE_DIRECTORY } = await import('../src/lib/sourceCatalog.ts');
-const { selectNewestScheduledSnapshot } = await import('../src/lib/sources.ts');
+const { selectNewestScheduledSnapshot, scheduledJobsFromSnapshot } = await import('../src/lib/sources.ts');
 const { isRelevantTitle, filterRelevant, resolveRelayBase, DEFAULT_SOURCE_RELAY_URL, classifyJobicyGeo, classifyHimalayasRestrictions } = await import('../src/lib/sources.ts');
 const { safeExternalPostingUrl } = await import('../src/lib/posting.ts');
 const { tailorCV } = await import('../src/lib/tailoring.ts');
@@ -672,6 +672,23 @@ assert.equal(selectNewestScheduledSnapshot([olderSnapshot, newerSnapshot]).sourc
   'newer scheduled snapshot beats a stale but valid Pages response');
 assert.equal(selectNewestScheduledSnapshot([newerSnapshot, olderSnapshot]).data.generatedAt, newerSnapshot.data.generatedAt,
   'snapshot choice is independent of request completion order');
+
+const malformedSnapshot = { ...newerSnapshot, data: { ...newerSnapshot.data, unknownRemoteJobs: {} } };
+assert.equal(selectNewestScheduledSnapshot([olderSnapshot, malformedSnapshot as unknown as typeof newerSnapshot]).source,
+  'pages', 'a malformed secondary list cannot displace a usable snapshot');
+const scheduledRole = {
+  title: 'Learning designer', url: 'https://example.org/role', description: 'Design learning programmes',
+  companyLogo: 'https://example.org/logo.png', employmentType: 'Freelance', remoteScope: 'region' as const
+};
+const scheduledRecords = scheduledJobsFromSnapshot({
+  jobs: [scheduledRole], unknownRemoteJobs: [{ ...scheduledRole, id: 'other', remoteScope: 'unknown' }]
+});
+assert.equal(scheduledRecords.length, 2);
+for (const record of scheduledRecords) {
+  assert.equal(record.employmentType, 'Freelance', 'scheduled roles retain their employment type');
+  assert.equal(record.companyLogo, scheduledRole.companyLogo, 'publisher logo survives ingestion');
+}
+assert.equal(scheduledRecords[1].remoteScope, 'unknown', 'uncertain geography stays uncertain');
 
 assert.equal(sourceVisibleCount('Curated verified listings', [{ source: 'Indeed', curatedVerifiedAt: '2026-12-25T18:00:00Z' }]), 1,
   'curated listings count under the curated source health row while retaining publisher attribution');

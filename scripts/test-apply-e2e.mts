@@ -275,6 +275,8 @@ try {
   await desk.goto(feedUrl, { waitUntil: 'domcontentloaded' });
   const row = desk.locator(`[data-job-id="${jobId}"]`);
   await row.waitFor();
+  await desk.keyboard.press('Tab');
+  assert.ok(await desk.locator(':focus').isVisible(), 'Tab reaches a visible control in the rendered feed');
   await row.click();
   assert.match(await row.innerText(), /Learning Designer/);
   assert.match(await row.innerText(), /Fixture Labs/);

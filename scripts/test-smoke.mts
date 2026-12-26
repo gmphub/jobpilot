@@ -11,7 +11,6 @@
  * - print: built CSS carries an @media print block
  */
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:net';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -72,12 +71,13 @@ async function waitForHttpReady(): Promise<void> {
   throw new Error(`vite preview did not become HTTP-ready: ${lastError}\n${serverOutput}`);
 }
 
-const routes = ['/', '/feed', '/pipeline', '/cv', '/cover-letter', '/interview', '/automation', '/settings'];
+const routes = ['/', '/feed', '/freelance', '/batch', '/pipeline', '/cv', '/cover-letter', '/interview', '/automation', '/settings'];
 const pageErrors: string[] = [];
 
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   await waitForHttpReady();
-  const browser = await chromium.launch();
+  browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -87,9 +87,9 @@ try {
     // should verify app readiness, not wait for third-party network quiescence.
     const res = await page.goto(BASE + route.replace(/^\//, ''), { waitUntil: 'domcontentloaded', timeout: 15_000 });
     assert.equal(res?.status(), 200, `route ${route} returns 200`);
-    const app = page.locator('#root > *').first();
+    const app = page.locator('#root button:visible, #root a[href]:visible').first();
     await app.waitFor({ state: 'visible', timeout: 10_000 });
-    assert.ok(await page.locator('#root > *').count() > 0, `route ${route} renders the app`);
+    assert.equal(new URL(page.url()).pathname, '/jobpilot' + route, `route ${route} stays on its own path`);
   }
 
   // 2. PWA: manifest JSON + icons + service worker served.
@@ -108,7 +108,7 @@ try {
 
   // 3. Accessibility basics on the feed page.
   await page.goto(BASE + 'feed', { waitUntil: 'domcontentloaded', timeout: 15_000 });
-  await page.locator('#root > *').first().waitFor({ state: 'visible', timeout: 10_000 });
+  await page.locator('#root button:visible, #root a[href]:visible').first().waitFor({ state: 'visible', timeout: 10_000 });
   assert.ok(await page.locator('html[lang]').count(), 'html has a lang attribute');
   const imgs = await page.locator('img:not([alt])').count();
   assert.equal(imgs, 0, 'every <img> has an alt attribute');
@@ -126,14 +126,9 @@ try {
   );
   assert.equal(unlabeledControls, 0, 'every form control has a label association');
 
-  // 4. Keyboard: test native Tab navigation in isolation without replacing
-  // the app page used by the remaining theme and print checks.
-  const keyboardPage = await browser.newPage();
-  await keyboardPage.setContent('<main><a href="#target">First link</a><button type="button">Second control</button><div id="target" tabindex="-1">Target</div></main>');
-  await keyboardPage.keyboard.press('Tab');
-  const focused = await keyboardPage.evaluate(() => document.activeElement?.tagName ?? 'NONE');
-  assert.equal(focused, 'A', `first Tab focuses the first native interactive element (got ${focused})`);
-  await keyboardPage.close();
+  // 4. Exercise the built app after session bootstrap, including the signed-out gate.
+  await page.keyboard.press('Tab');
+  assert.ok(await page.locator('#root :focus').isVisible(), 'Tab reaches a visible application control');
 
   // 5. Theme toggle flips the theme attribute/class on <html> or <body>.
   const themeBefore = await page.evaluate(() => document.documentElement.className + ' ' + document.body.className);
@@ -148,7 +143,7 @@ try {
   const assetsDir = path.join(ROOT, 'dist', 'assets');
   const cssFiles = (await readdir(assetsDir)).filter((f) => f.endsWith('.css'));
   assert.ok(cssFiles.length >= 1, 'bundle has a CSS file');
-  const css = await readFile(path.join(assetsDir, cssFiles[0]), 'utf8');
+  const css = (await Promise.all(cssFiles.map(file => readFile(path.join(assetsDir, file), 'utf8')))).join('\n');
   assert.ok(css.includes('@media print'), 'built CSS contains an @media print block');
 
   // 7. The not-relevant dropdown must outrank the fixed sidebar, or it renders behind the left nav.
@@ -162,16 +157,15 @@ try {
   assert.ok(panelZ !== undefined && sidebarZ !== undefined, 'panel and sidebar declare a z-index in the built CSS');
   assert.ok(panelZ! > sidebarZ!, `not-relevant panel (${panelZ}) must paint above the fixed sidebar (${sidebarZ})`);
 
-  await browser.close();
 
   // 8. No page errors on any visited route.
   assert.deepEqual(pageErrors, [], `no uncaught page errors (got: ${pageErrors.join(' | ')})`);
 
-  console.log('Browser smoke checks passed: routes, PWA, a11y basics, keyboard, theme, print CSS, dropdown layering.');
-  process.exit(0); // vite preview would otherwise keep the CI step alive
+  console.log('Browser smoke checks passed: route shells, PWA, a11y basics, keyboard, print CSS, dropdown layering.');
 } finally {
   if (server.pid) {
     try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already gone */ }
   }
   server.kill('SIGTERM');
+  await browser?.close();
 }
