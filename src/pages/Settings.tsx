@@ -97,7 +97,7 @@ export function Settings() {
               {([
                 ['firstName','First name'], ['lastName','Last name'], ['street','Street address'],
                 ['addressLine2','Address line 2'], ['city','City'], ['province','State or province'],
-                ['postalCode','Postal code'], ['country','Country'], ['portfolio','Portfolio URL'], ['linkedin','LinkedIn URL']
+                ['postalCode','Postal code'], ['country','Country'], ['portfolio','Portfolio URLs in order (separate with ·)'], ['linkedin','LinkedIn URL']
               ] as const).map(([key,label]) => (
                 <div key={key} className="field">
                   <label htmlFor={'identity-'+key}>{label}</label>

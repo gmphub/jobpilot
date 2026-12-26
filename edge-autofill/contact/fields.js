@@ -38,7 +38,8 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     province:/^(?:state|region|province|state province|province state|state region|provincia|estado)$/,
     postalCode:/^(?:zip|postal|post|zip postal|postal zip)(?: ?code)?$|^(?:cap|cep|codice postale|codigo postal)$/,
     country:/^(?:country|country of residence|paese|pais|nazione)$/,
-    portfolio:/^(?:website blog or portfolio|portfolio(?: url| link)?|website(?: url)?|personal website|website or portfolio)$/,
+    portfolio2:/^(?:(?:second|additional|another|secondary) (?:portfolio|website)(?: link| url)?|(?:portfolio|website)(?: link| url)? (?:2|two))$/,
+    portfolio:/^(?:(?:first|primary) (?:portfolio|website)(?: url| link)?|(?:portfolio|website)(?: link| url)? (?:1|one)|website blog or portfolio|portfolio(?: url| link)?|website(?: url)?|personal website|website or portfolio)$/,
     fluentLanguages:/^(?:what languages do you speak fluently|which languages do you speak fluently|fluent languages)$/,
     timezone:/^(?:select (?:the )?)?time ?zone(?: you are in)?$/
   };

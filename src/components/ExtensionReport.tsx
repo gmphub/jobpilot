@@ -21,6 +21,7 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
         updatedAt:profile.updatedAt,
         linkedin:identityValueOrEmpty('linkedin',resolved.linkedin),
         portfolio:portfolioForForm(resolved.portfolio),
+        portfolio2:portfolioForForm(resolved.portfolio?.split('·')[1]),
         location:identityValueOrEmpty('location',resolved.location),
         summary:profile.summary, headline:profile.headline, skills:profile.skills?.join(', '),
         degree:profile.education?.[0]?.degree, institution:profile.education?.[0]?.institution,

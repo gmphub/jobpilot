@@ -19,6 +19,11 @@
         const v=source[k];
         if(typeof v==='string' && v.trim())profile[k]=v.trim().slice(0,8000);
       }
+      if(profile.portfolio){
+        const [primary,secondary]=profile.portfolio.split('·').map(v=>v.trim());
+        profile.portfolio=primary;
+        profile.portfolio2=secondary||'';
+      }
       if(profile.name){
         const parts=profile.name.split(/\s+/);
         profile.firstName ||= parts.length>1?parts.slice(0,-1).join(' '):parts[0];
