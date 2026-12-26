@@ -12,7 +12,8 @@ const dir=join(work,'extension');
 await cp(new URL('./contact/',import.meta.url),dir,{recursive:true});
 const manifest=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8'));
 assert.deepEqual(manifest.host_permissions,['https://gmphub.github.io/*']);
-manifest.host_permissions.push('https://agency.test/*');
+manifest.host_permissions.push('https://agency.test/*','https://psu.wd1.myworkdayjobs.com/*');
+const workday='https://psu.wd1.myworkdayjobs.com/en-US/PSU_Academic/job/Penn-State-University-Park/Assistant-Professor-of-Learning--Design--and-Technology--AI-and-Learning-Technologies-_REQ_0000084684/apply/autofillWithResume?source=HigherEdJobs';
 manifest.background={service_worker:'bootstrap.js'};
 await writeFile(join(dir,'bootstrap.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
 await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
@@ -43,6 +44,8 @@ try{
     if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
       {contentType:'text/javascript',body:js}:
       {contentType:'text/html',body:'<main id="root"></main><section data-contact-target="https://agency.test/jobs/123"></section><script type="module" src="/fixture.js"></script>'});
+    if(url.href===workday)return route.fulfill({contentType:'text/html',body:
+      '<form><label for="input-4">Email Address*</label><input id="input-4" type="text" autocomplete="email" data-automation-id="email"><input type=password autocomplete=new-password required><input type=password autocomplete=new-password required><input type=checkbox required><button>Create Account</button></form>'});
     if(url.hostname==='agency.test')return route.fulfill({contentType:'text/html',body:
       '<form><label>First name<input></label><label>Last name<input></label><label>Email<input type="email"></label><label>Phone<input type="tel"></label><input type="checkbox" required></form>'});
     return route.abort();
@@ -78,4 +81,18 @@ try{
     }catch(error){console.error(await popup.locator('body').innerText());throw error;}
     await popup.close();
   }
+  // Intercepted replica only. No account or real employer request.
+  await desk.locator('[data-contact-target]').evaluate((node,value)=>node.dataset.contactTarget=value,workday);
+  await employer.goto(workday);
+  await employer.bringToFront();
+  const next=context.waitForEvent('page',{timeout:8000});
+  await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
+  const contact=await next;
+  await contact.getByRole('button',{name:'Fill contacts',exact:true}).click({timeout:8000});
+  await contact.getByText(/Report received/).waitFor({timeout:5000});
+  assert.equal(await employer.locator('#input-4').inputValue(),'alba@fixturelabs.org');
+  assert.deepEqual(await employer.locator('input[type=password]').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
+  assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
+  assert.match(await desk.locator('[data-contact-desk]').innerText(),/psu.wd1.myworkdayjobs.com.*1 filled this time/);
+  console.log('Workday replica email and Apply receipt passed');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}

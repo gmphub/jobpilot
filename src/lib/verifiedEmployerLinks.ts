@@ -18,6 +18,13 @@ const VERIFIED_EMPLOYER_LINKS: Record<string, {
   company: string;
   applyUrl: string;
 }> = {
+  'HigherEdJobs:https://www.higheredjobs.com/details.cfm?JobCode=179639281': {
+    source: 'HigherEdJobs',
+    sourceUrl: 'https://www.higheredjobs.com/details.cfm?JobCode=179639281',
+    title: 'Assistant Professor of Learning, Design, and Technology (AI and Learning Technologies)',
+    company: 'Penn State (University Park, PA)',
+    applyUrl: 'https://psu.wd1.myworkdayjobs.com/en-US/PSU_Academic/job/Penn-State-University-Park/Assistant-Professor-of-Learning--Design--and-Technology--AI-and-Learning-Technologies-_REQ_0000084684/apply/autofillWithResume?source=HigherEdJobs'
+  },
   'jobicy:168550': {
     source: 'Jobicy',
     sourceUrl: 'https://jobicy.com/jobs/168550-learning-architect',
@@ -330,4 +337,17 @@ export function employerApplicationTargetUrl(
     discoveredEmployerApplicationUrl(job) ||
     job.url
   );
+}
+
+
+// Allow public Workday requisitions for the contact extension only. Keep the
+// runner's supported posting types and submission checks independent.
+export function isWorkdayContactLink(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash &&
+      /^[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com$/i.test(url.hostname) &&
+      /^\/(?:[a-z]{2}-[a-z]{2}\/)?[\w.-]+\/job\/(?:[^/]+\/)?[^/]+_[\w-]+(?:\/apply(?:\/(?:autofillWithResume|applyManually|useMyLastApplication))?)?\/?$/i.test(url.pathname) &&
+      (!url.search || /^\?source=[\w.-]+$/i.test(url.search));
+  } catch { return false; }
 }
