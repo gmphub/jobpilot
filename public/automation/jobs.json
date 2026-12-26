@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-26T11:37:46.794Z",
+  "generatedAt": "2026-12-26T16:19:08.767Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 217,
+  "fetched": 216,
   "eligible": 5,
   "unknownRemoteCandidates": 17,
   "unknownRemoteCount": 17,
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 10,
+      "count": 9,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -182,7 +182,7 @@
         "eLearning Industry",
         "Learning Designer"
       ],
-      "score": 76,
+      "score": 75,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Instructional design",
@@ -446,8 +446,8 @@
       "tags": [
         "remote"
       ],
-      "score": 65,
-      "verdict": "Good fit — tailor before applying",
+      "score": 64,
+      "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
       ],
