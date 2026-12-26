@@ -1,5 +1,10 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><title>JobPilot</title>
-<style>body{width:338px;margin:0;padding:16px;background:#faf9f5;color:#172d32;font:14px/1.5 system-ui}</style>
-<body><script src="fields.js"></script><script src="popup.js"></script></body></html>
-
+<style>
+body{width:346px;margin:0;padding:12px;background:#faf9f5;color:#172d32;font:14px/1.5 system-ui}
+summary,button{cursor:pointer}button,select,input,textarea{font:inherit}button{background:white;border:1px solid #b7c8c4;border-radius:6px;padding:5px 10px;color:#124d45}footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}#notice{font-size:12px}details{margin:8px 0}textarea{resize:vertical}
+</style>
+<body><footer><span id="version"></span><button id="upload">Upload</button><input id="file" type="file" hidden accept=".json,application/json"><button id="update">Update</button><button id="reload">Reload</button><a id="download" hidden download>Download</a></footer>
+<div id="notice" role="status"></div>
+<details><summary>Saved data</summary>Upload a JobPilot JSON profile or a JSON file with an “answers” object mapping questions to answers. Saved in this browser. Clearing removes pending reports too. <button id="clear">Clear local data</button></details>
+<script src="fields.js"></script><script src="settings.js"></script><script src="popup.js"></script></body></html>

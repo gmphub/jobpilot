@@ -23,17 +23,17 @@
       return b;
     };
     const open=url=>chrome.tabs.create({url,active:true,windowId:tab.windowId});
-    const feed=()=>action('Open JobPilot feed',()=>open(home+'feed'));
+
     if(!tab?.url || !tab.url.startsWith('https://')){
       info.textContent='This tab is not an accessible HTTPS page. Switch to the employer form and click Contact Fill there.';
-      if(tab)feed();
+
       return;
     }
     const url=new URL(tab.url);
     if(url.origin==='https://gmphub.github.io'){
       if(!url.href.startsWith(home)){
         info.textContent='This is a GitHub Pages tab. Open JobPilot to select a job.';
-        feed();return;
+        return;
       }
       // Only inspect JobPilot's visible job rows and the selected application.
       // No profile data is retrieved by the launcher.
@@ -108,7 +108,7 @@
         draw();
       }else{
         info.textContent='Sign in to JobPilot and choose Prepare application for your role. Keep Apply open and click Contact Fill on the employer tab.';
-        if(url.pathname!=='/jobpilot/feed')feed();
+
         action('Check again',()=>location.reload());
       }
       return;
@@ -116,7 +116,7 @@
     const scan=async(identity,documentId)=>{
       const [result]=await chrome.scripting.executeScript({
         target:documentId?{tabId:tab.id,documentIds:[documentId]}:{tabId:tab.id},
-        func:jobPilotContactScan,args:[identity,tab.url]
+        func:jobPilotContactScan,args:[identity,tab.url,true]
       });
       if(!result?.result?.fields || !result.documentId) throw Error();
       return result;
@@ -128,19 +128,17 @@
       promise.then(result=>{clearTimeout(timer);resolve(result);},()=>{clearTimeout(timer);resolve(null);});
     });
     const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.report','jp.applied'].includes(type)?4500:1800);
-    let tabs=await chrome.tabs.query({url:home+'*'});
-    if(!tabs.length && chrome.tabs.create){
-      info.textContent='Connecting to JobPilot…';
-      const background=await chrome.tabs.create({url:home,active:false});
-      for(let i=0;i<24;i++){
-        await new Promise(resolve=>setTimeout(resolve,300));
-        const meta=await send(background,'jp.desks');
-        if(meta && await send({...background,...meta},'jp.contacts'))break;
-      }
-      tabs=[background];
-    }
+    const local=chrome.storage?.local;
+    const cache=local?await local.get(['profile','imported','index','uploaded','labels']):{};
+    const tabs=await chrome.tabs.query({url:home+'*'});
     const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(async t=>{
-      const meta=await send(t,'jp.desks');
+      let meta=await send(t,'jp.desks');
+      if(!meta && t.url?.startsWith(home)){
+        try{
+          await chrome.scripting.executeScript({target:{tabId:t.id},files:['desk.js']});
+          meta=await send(t,'jp.desks');
+        }catch{}
+      }
       if(!meta?.label)return null;
       let match=false;
       try{
@@ -154,17 +152,21 @@
       }catch{ /* Older Apply tabs do not have a target. */ }
       return {...meta,id:t.id,match,local:t.windowId===tab.windowId};
     }))).filter(Boolean).sort((a,b)=>Number(b.match)-Number(a.match)||Number(b.local)-Number(a.local));
-    const retry=()=>action('Try again',()=>location.reload());
-    if(!desks.length){
-      info.textContent='Open JobPilot and sign in. If it is already open, refresh that tab once after installation. Then return to this form.';
-      feed();retry();return;
-    }
     const matches=desks.filter((d,i)=>d.match && d.role && desks.findIndex(a=>a.match && a.role===d.role)===i);
     const clean=new URL(url.origin+url.pathname);
     for(const [k,v] of url.searchParams){
       if(/^(id|job|jobid|job_id|jobcode|gh_jid|jobseqno|requisitionid|postingid|vacancyid|jk)$/i.test(k))clean.searchParams.append(k,v);
     }
     const lookup=async(query='',previous='')=>{
+      if(!desks.length && cache.profile?.email){
+        return (cache.index||[]).filter(job=>previous?job.role===previous:query?job.label.toLowerCase().includes(query):
+          job.urls.some(raw=>{try{
+            const link=new URL(raw);
+            const key=u=>u.pathname.replace(/\/apply(?:\/.*)?$/i,'').replace(/\/$/,'');
+            if(link.origin!==url.origin || !key(link) || key(link)!==key(url))return false;
+            return link.search===url.search || (link.hostname.endsWith('.myworkdayjobs.com') && /_REQ_\d+$/.test(key(link)));
+          }catch{return false;}})).slice(0,5);
+      }
       const results=await Promise.all(desks.map(async d=>{
         const found=await send(d,'jp.lookup',{url:clean.href,query,previous});
         return (found?.jobs||[]).map(job=>({...d,...job,bridge:true,source:d}));
@@ -181,7 +183,7 @@
     }
     const available=[...found,...desks.filter(d=>d.role && !found.some(f=>f.role===d.role))];
     let reportTo=found.length===1 ? found[0] : !found.length && matches.length===1 ? matches[0] : null;
-    const desk=reportTo?.source || reportTo || desks.find(d=>!d.role) || desks[0];
+    const desk=reportTo?.source || (reportTo?.id?reportTo:null) || desks.find(d=>!d.role) || desks[0];
     const route=el('strong');
     const more=el('details');
     const heading=document.createElement('summary');
@@ -193,7 +195,8 @@
     more.append(filter,options);
     let pending;
     const describe=()=>{
-      route.textContent=reportTo?reportTo.label:'No matching job. You can still fill this form.';
+      route.textContent=reportTo?reportTo.label:'';
+      more.hidden=!desks.length && !cache.index?.length;
       heading.textContent=reportTo?'Change job':'Find job for reporting and Applied';
     };
     describe();
@@ -207,68 +210,120 @@
       for(const d of items.slice(0,5)){
         const b=document.createElement('button');
         b.type='button';b.textContent=d.label;
-        b.onclick=()=>{reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
+        b.onclick=async()=>{if(reportTo?.role!==d.role && questionInputs.length){const next=await getDraft(d);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs)input.value=answers.get(exact(q.title))||'';}reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
         options.append(b);
       }
       if(!items.length)options.textContent=query.length>=2?'No job found.':'Type at least two characters.';
     };
     filter.oninput=draw;draw();
     const keys=[...new Set(preview.result.fields.filter(x=>x.state==='available').map(x=>x.key))];
-    const data=keys.length?await send(desk,'jp.contacts'):{};
-    if(!data){
-      info.textContent='JobPilot has not returned a profile. Check sign-in and sync, then retry.';
-      retry();return;
-    }
-    info.textContent='Review before filling '+url.hostname+'. Existing entries stay unchanged.';
+    const questions=preview.result.questions||[];
+    const live=desk ? await send(desk,'jp.contacts'):null;
+    const profile=live||cache.profile||{};
+    const data={...(!profile.email || !cache.imported?.email || cache.imported.email===profile.email?cache.imported:{}),...Object.fromEntries(Object.entries(profile).filter(([,v])=>v))};
+    if(live?.email && local)await local.set({profile:live}).catch(()=>{});
+    const exact=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\s*\*$/,'').toLowerCase();
+    const uploaded=cache.uploaded?.owner===(data.email||'')?cache.uploaded.answers:[];
+    const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
+    const draft=questions.length?await getDraft(reportTo):{};
+    const memoryKey='answers:'+JSON.stringify([data.email||'',url.origin,reportTo?.role||url.pathname]);
+    const memory=local?(await local.get(memoryKey))[memoryKey]||[]:[];
+    const saved=new Map([...uploaded,...memory,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
+    const aliases=new Map([...(cache.labels||[]),['linkedin','linkedin'],['linkedin profile url','linkedin'],['portfolio','portfolio'],['website','portfolio'],['location','location'],['tell us about yourself','summary'],['professional summary','summary'],['skills','skills'],['degree','degree'],['university','institution'],['headline','headline']]);
+    const questionInputs=[];
     const inputs=new Map();
     const details=el('div');
+    const style='display:block;width:100%;padding:7px;box-sizing:border-box;margin:3px 0 8px;border:1px solid #91aaa4;border-radius:6px';
     for(const key of keys){
       const wrap=document.createElement('label');
       wrap.textContent=label[key]+(key==='username'?' · defaults to email':'');
       const input=document.createElement('input');
       input.value=data[key==='username'?'email':key] || '';
       input.autocomplete='off';
-      input.placeholder=key==='username'?'Use profile email':'Missing in profile';
-      input.style.cssText='display:block;width:100%;padding:7px;box-sizing:border-box;margin:3px 0 8px;border:1px solid #91aaa4;border-radius:6px';
+      input.placeholder=key==='username'?'Use profile email':'Enter once or upload a profile';
+      input.style.cssText=style;
       wrap.append(input);details.append(wrap);inputs.set(key,input);
     }
+    for(const q of questions){
+      const title=exact(q.title),simple=title.replace(/[?:.]$/,'');
+      const wrap=document.createElement('label');
+      wrap.textContent=q.title;
+      const input=document.createElement(q.options.length?'select':'textarea');
+      const value=saved.get(title) || (simple==='cover letter'?draft.letter:data[aliases.get(simple)]) || '';
+      if(q.options.length){
+        input.add(new Option('Choose an answer',''));
+        for(const opt of q.options)input.add(new Option(opt,opt));
+        input.value=q.options.find(opt=>exact(opt)===exact(value))||'';
+      }else{
+        input.value=value;input.placeholder='Enter an answer or leave blank';input.rows=value.length>80?4:2;
+      }
+      input.style.cssText=style;
+      wrap.append(input);details.append(wrap);questionInputs.push({q,input});
+    }
+    const remember=document.createElement('input');
+    remember.type='checkbox';
+    if(questionInputs.length){
+      const choice=document.createElement('label');
+      choice.append(remember,' Remember these answers for this application on this browser');
+      details.append(choice);
+    }
+    const originalRole=reportTo?.role;
+    const canFill=keys.length||questions.length;
+    const listing=preview.result.listing;
+    info.textContent=canFill?(live?'JobPilot profile':data.email?'Saved profile':'Enter details here or use Upload')+' · '+url.hostname:
+      listing?'This listing has no application form. Click Apply Now on the page, then open JP on the form.':'No empty supported fields on this page.';
     const render=({fields,required})=>{
+      let i=0;
       for(const field of fields){
         if(field.state==='available')continue;
         const line=document.createElement('div');
-        line.textContent=label[field.key]+' · '+state[field.state];
+        const title=field.key==='question'?questions[i++]?.title:label[field.key];
+        line.textContent=(title||'Question')+' · '+(field.key==='question' && field.state==='missing'?'Needs answer':state[field.state]);
         details.append(line);
       }
-      if(!fields.length)details.append(document.createTextNode('No supported visible contact fields. Open the form directly.'));
-      if(required)details.append(document.createTextNode(required+' other required controls need review.'));
+      if(required)details.append(document.createTextNode(required+' required controls need review.'));
     };
     render(preview.result);
     const result=el('p');
-    const button=action(keys.length?'Fill contacts':'Send review report only',async()=>{
+    const button=action(canFill?'Fill in':'Send review report only',async()=>{
       const dest=reportTo;
-      if(!keys.length&&!dest){result.textContent='No empty contact fields. Link an Apply tab to send a report.';return;}
       const current=await chrome.tabs.query({currentWindow:true,active:true});
       if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
-      const fresh=keys.length?await send(desk,'jp.contacts'):{};
-      if(!fresh || keys.some(k=>fresh[k==='username'?'email':k]!==data[k==='username'?'email':k])){
-        info.textContent='JobPilot changed or closed. Reopen Contact Fill to refresh the preview.';return;
-      }
       const identity=Object.fromEntries(keys.map(k=>[k,inputs.get(k).value.trim()]));
       if(keys.includes('username')&&!identity.username)identity.username=data.email||'';
+      identity.questions=questionInputs.map(({q,input})=>({token:q.token,answer:input.value.trim()}));
+      if(local && remember.checked && originalRole===dest?.role){
+        const entries=questionInputs.map(({q,input})=>[q.title,input.value.trim()]).filter(([,v])=>v);
+        await local.set({[memoryKey]:[...new Map([...memory,...entries])]});
+      }
+      if(!live && !cache.profile && local){
+        const contacts=Object.fromEntries(keys.filter(k=>k!=='username' && identity[k]).map(k=>[k,identity[k]]));
+        if(Object.keys(contacts).length)await local.set({imported:{...cache.imported,...contacts}});
+      }
       const report=(await scan(identity,preview.documentId)).result;
       if(data.email && identity.email===data.email && report.fields.some(f=>f.key==='email' && f.state==='filled')){
         report.profileEmailVerified=true;
       }
       details.replaceChildren();render(report);
       button.remove();
-      if(!dest){pending=report;more.open=true;result.textContent='Checked '+url.hostname+'. No report sent. Select the job above to save this check.';return;}
+      if(!dest){pending=report;result.textContent='Checked '+url.hostname+'. No report sent. '+(more.hidden?'No linked job available.':'Select a job above to save this check.');return;}
       await saveReport(dest,report);
     });
+    async function queue(dest,type,extra={}){
+      if(!cache.profile?.email || !local)return false;
+      const eventId=crypto.randomUUID();
+      await local.set({['out:'+eventId]:{owner:cache.profile.email,message:{...extra,type,role:dest.role,eventId}}});
+      return true;
+    }
     async function saveReport(dest,report){
       pending=null;
       more.remove();
       if(session)await session.set({[sessionKey]:{role:dest.role,origin:url.origin,at:Date.now()}}).catch(()=>{});
       result.textContent='Saving field report…';
+      if(!dest.id){
+        result.textContent=await queue(dest,'jp.report',{...report,host:url.hostname})?'Report queued. It will sync when JobPilot reconnects.':'Report not saved.';
+        return;
+      }
       const ack=await send(dest,'jp.report',{...report,host:url.hostname});
       result.textContent=ack?.received?'Report received by JobPilot Apply. '+(ack.stored?(ack.synced?'Database synced. ':'Database sync pending. '):'Tab only. Refresh JobPilot to enable saving. ')+(report.profileEmailVerified?'Email matched your profile. ':'')+'Review the form before submitting.':'Review the form. JobPilot did not confirm delivery.';
     }
@@ -277,6 +332,13 @@
       if(!dest)return;
       const [current]=await chrome.tabs.query({currentWindow:true,active:true});
       if(current?.id!==tab.id || current.url!==tab.url)throw Error();
+      if(!dest.id){
+        if(await queue(dest,'jp.applied')){
+          result.textContent='Applied queued for Pipeline. It will sync when JobPilot reconnects.';
+          applied.hidden=true;
+        }
+        return;
+      }
       const ack=await send(dest,'jp.applied');
       if(ack?.received){
         dest.status='applied';
@@ -293,8 +355,9 @@
       note.textContent=!reportTo?'':reportTo.status==='applied'?'Already in Pipeline · Applied':'Click Applied after you submit. It only updates JobPilot.';
     }
     showApplied();
-    if(!keys.length&&!reportTo)button.hidden=true;
-    el('small','Edits apply once. Passwords and consent stay manual. Nothing is submitted.');
+    if(!canFill && (!reportTo || listing))button.hidden=true;
+    if(canFill)panel.insertBefore(button,details);
+    el('small','Passwords and consent stay manual. Nothing is submitted.');
   }catch{info.textContent='Could not inspect this tab. Open the employer form directly and allow access on click.';}
 })();
 

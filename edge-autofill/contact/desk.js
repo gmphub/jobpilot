@@ -1,7 +1,50 @@
 (() => {
   if (top !== self || location.origin!=='https://gmphub.github.io') return;
+  if(globalThis.jobPilotDeskConnected)return;
+  globalThis.jobPilotDeskConnected=true;
   document.documentElement.dataset.jobpilotContactVersion=chrome.runtime.getManifest?.().version || '';
   window.dispatchEvent(new Event('jobpilot:contact-connected'));
+  // Cache only the contact profile and job links, never passwords, CV files or field answers.
+  if(chrome.storage?.local){
+    const local=chrome.storage.local;
+    const ask=(type,detail,response)=>{
+      let value;
+      const read=e=>{try{value=JSON.parse(e.detail);}catch{}};
+      window.addEventListener(response,read,{once:true});
+      window.dispatchEvent(new CustomEvent(type,{detail}));
+      window.removeEventListener(response,read);
+      return value;
+    };
+    const job=msg=>ask('jobpilot:extension-job',JSON.stringify(msg),'jobpilot:extension-answer');
+    let running=false;
+    const refresh=async()=>{
+      if(running || !document.querySelector('[data-contact-profile]'))return;
+      running=true;
+      try{
+        const profile=ask('jobpilot:contact-request','','jobpilot:contact-response');
+        if(!profile?.email)return;
+        const index=job({type:'jp.index'})?.jobs;
+        if(!index)return;
+        await local.set({profile,index});
+        const data=await local.get(null);
+        for(const [key,item] of Object.entries(data)){
+          if(!key.startsWith('out:') || item.owner!==profile.email || !index.some(j=>j.role===item.message.role))continue;
+          const ack=job(item.message);
+          if(ack?.received){
+            const done=()=>local.remove(key);
+            window.addEventListener('jobpilot:firebase-synced',done,{once:true});
+            setTimeout(()=>window.removeEventListener('jobpilot:firebase-synced',done),60000);
+          }
+        }
+      }finally{running=false;}
+    };
+    const schedule=()=>setTimeout(()=>refresh().catch(()=>{}),250);
+    schedule();
+    window.addEventListener('jobpilot:workspace-hydrated',schedule);
+    window.addEventListener('jobpilot:extension-ready',schedule);
+    window.addEventListener('jobpilot:firebase-disconnected',()=>local.remove(['profile','index']));
+    window.addEventListener('focus',schedule);
+  }
   chrome.runtime.onMessage.addListener((message,sender,reply)=>{
     if (sender.id !== chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html') ||
         !location.pathname.startsWith('/jobpilot/')) return false;
@@ -13,7 +56,7 @@
       reply({role,label:role?desk.dataset.roleLabel:'JobPilot profile',target:role?target:undefined});
       return false;
     }
-    if (['jp.lookup','jp.applied','jp.report'].includes(message.type)) {
+    if (['jp.lookup','jp.answers','jp.applied','jp.report'].includes(message.type)) {
       let answer;
       const read=e=>{answer=JSON.parse(e.detail);};
       window.addEventListener('jobpilot:extension-answer',read,{once:true});

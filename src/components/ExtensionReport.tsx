@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { identityValueOrEmpty } from '../lib/identity';
+import { identityValueOrEmpty, portfolioForForm } from '../lib/identity';
 import type { Job, Profile } from '../types';
 
-export const labels = { username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
+export const labels = { question:'Question', username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
 export const states = { filled:'Filled', existing:'Already entered', review:'Check manually', missing:'Missing in profile', ambiguous:'Multiple matches' };
 type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { profileEmailVerified: boolean; fields: Field[]; required: number; host: string; at: string };
@@ -15,6 +15,11 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
       const name = identityValueOrEmpty('name', profile.name);
       const parts = name.split(/\s+/);
       const values = {
+        linkedin:identityValueOrEmpty('linkedin',profile.linkedin),
+        portfolio:portfolioForForm(profile.portfolio),
+        location:identityValueOrEmpty('location',profile.location),
+        summary:profile.summary, headline:profile.headline, skills:profile.skills?.join(', '),
+        degree:profile.education?.[0]?.degree, institution:profile.education?.[0]?.institution,
         name, firstName: parts[0], lastName: parts.slice(1).join(' '),
         email: identityValueOrEmpty('email', profile.email), phone: identityValueOrEmpty('phone', profile.phone)
       };

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "JobPilot",
-  "description": "Fill contact fields, save outcomes to JobPilot and mark the matched job Applied in Pipeline.",
-  "version": "1.5.0",
+  "description": "Fill applications with saved profile details and answers. Save reports and mark jobs Applied in JobPilot.",
+  "version": "1.6.0",
   "host_permissions": [
     "https://gmphub.github.io/*"
   ],
