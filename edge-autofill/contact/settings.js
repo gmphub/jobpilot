@@ -56,9 +56,9 @@
   function show(latest){
     if(latest && latest.localeCompare(version,undefined,{numeric:true})>0){
       $('download').hidden=false;
-      $('download').textContent='Download v'+latest;
-      $('download').href=base+'JobPilot.zip';
-      message('Replace the files in the loaded folder, then click Reload.');
+      $('download').textContent='Update to v'+latest;
+      $('download').href=base+'JobPilot-Autoload.html';
+      message('Open the updater and select your JobPilot folder. Then click Reload.');
     }
   }
   $('update').onclick=()=>update(true);

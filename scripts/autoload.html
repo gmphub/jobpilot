@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>JobPilot · Update VERSION_NUMBER</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:10vh 18px;font:16px/1.55 system-ui;color:#153a37;background:#f5f6ef}main{max-width:530px;margin:auto;background:white;border-radius:20px;box-shadow:0 12px 50px #23433612;padding:clamp(22px,6vw,42px)}b{background:#ffda28;border-radius:7px;padding:5px 9px;font-size:20px;letter-spacing:-.7px}header{display:flex;align-items:center;justify-content:space-between}h1{font-size:30px;line-height:1.15;letter-spacing:-1px;margin:36px 0 15px}p{color:#415c57}button{background:#124d45;color:white;border:0;border-radius:10px;font:600 16px system-ui;padding:16px;width:100%;cursor:pointer}button:disabled{opacity:.6}small{display:block;color:#546962;margin-top:18px}output{display:block;font-weight:600;margin-top:15px}
+</style>
+<main><header><b>JobPilot</b><span>vVERSION_NUMBER</span></header>
+<h1>Update your extension</h1>
+<p>Choose the JobPilot folder already loaded in Edge or Chrome. It contains <strong>manifest.json</strong>. This updater replaces the extension files and checks each one.</p>
+<button>Choose folder and update</button><output aria-live="polite"></output>
+<small>All files are included. No network access or profile upload. After the update, click Reload in the JobPilot popup.</small></main>
+<script>
+const files=BUNDLED_FILES;
+const button=document.querySelector('button'),statusLine=document.querySelector('output');
+async function update(dir){
+  const read=async handle=>new Uint8Array(await (await handle.getFile()).arrayBuffer());
+  const write=async(handle,bytes)=>{
+    const stream=await handle.createWritable();
+    try{await stream.write(bytes);await stream.close();}catch(e){await stream.abort().catch(()=>{});throw e;}
+    const actual=await read(handle);
+    if(actual.length!==bytes.length||!actual.every((v,i)=>bytes[i]===v))throw Error('Verification failed.');
+  };
+  const manifest=JSON.parse(await (await (await dir.getFileHandle('manifest.json')).getFile()).text());
+  if(manifest.name!=='JobPilot'||manifest.action?.default_popup!=='popup.html'||manifest.background?.service_worker!=='connect.js')throw Error('Choose the existing JobPilot extension folder.');
+  if(manifest.version.localeCompare('VERSION_NUMBER',undefined,{numeric:true})>0)throw Error('A newer version is already installed.');
+  const backup=[];
+  for(const name of Object.keys(files)){
+    const handle=await dir.getFileHandle(name);
+    backup.push({name,handle,before:await read(handle)});
+  }
+  const touched=[];
+  try{
+    for(const entry of backup){
+      statusLine.textContent='Updating '+entry.name+'…';
+      touched.push(entry);
+      await write(entry.handle,Uint8Array.from(atob(files[entry.name]),c=>c.charCodeAt(0)));
+    }
+  }catch(e){
+    let restored=true;
+    for(const {handle,before} of touched.reverse())try{await write(handle,before);}catch{restored=false;}
+    throw Error(restored?'Update stopped. Original files restored.':'Could not finish. Use the ZIP to restore the extension files.');
+  }
+  statusLine.textContent='Files verified. Open JobPilot and click Reload to activate vVERSION_NUMBER.';
+}
+button.onclick=async()=>{
+  if(!window.showDirectoryPicker){statusLine.textContent='Open this file in desktop Edge or Chrome.';return;}
+  button.disabled=true;
+  try{await update(await showDirectoryPicker({mode:'readwrite'}));}
+  catch(e){statusLine.textContent=e.name==='AbortError'?'Cancelled.':e.name==='NotFoundError'?'Choose the unpacked JobPilot folder containing manifest.json and all extension files.':e.message;}
+  finally{button.disabled=false;}
+};
+</script></html>

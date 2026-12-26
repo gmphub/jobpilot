@@ -29,8 +29,9 @@ export function useExtensionJobs(enabled: boolean) {
         const store = useStore.getState();
         const respond = (data: object) => window.dispatchEvent(new CustomEvent('jobpilot:extension-answer',{detail:JSON.stringify(data)}));
         const roles = store.jobs.filter(j=>j.opportunityChannel!=='freelance');
+        const posting=(job:typeof roles[number])=>({title:job.title,company:job.company,description:(job.description||'').slice(0,12000)});
         if(m.type==='jp.index'){
-          respond({jobs:roles.map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status,urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
+          respond({jobs:roles.map((j,i)=>({posting:i<500?{...posting(j),description:(j.description||'').slice(0,2400)}:undefined,role:j.id,label:j.company+' · '+j.title,status:j.status,urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
           return;
         }
         if (m.type==='jp.lookup') {
@@ -49,7 +50,7 @@ export function useExtensionJobs(enabled: boolean) {
             ...(draft?.answers || []).filter(a=>!a.sensitive && (a.approved || (!a.requiresApproval && a.source==='user-entered'))).map(a=>[a.label,a.value]),
             ...(draft?.formAnswers || []).map(a=>[a.question,a.answer])
           ];
-          respond({answers,letter:draft?.coverLetter || job.coverLetter || ''});
+          respond({answers,posting:posting(job),letter:draft?.coverLetter || job.coverLetter || ''});
           return;
         }
         if (m.type==='jp.applied') {
