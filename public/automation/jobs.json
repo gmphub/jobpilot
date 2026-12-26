@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-26T06:07:49.416Z",
+  "generatedAt": "2026-12-26T06:28:03.495Z",
   "minScore": 40,
   "sourceErrorCount": 1,
   "sourceErrors": [
     "Aquent: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
   ],
-  "fetched": 183,
+  "fetched": 180,
   "eligible": 5,
   "unknownRemoteCandidates": 26,
   "unknownRemoteCount": 26,
@@ -37,7 +37,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 11,
+      "count": 8,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -209,7 +209,9 @@
       "company": "Cloudbeds",
       "location": "LATAM,  Canada,  Europe,  USA",
       "url": "https://jobicy.com/jobs/171415-manager-training-and-enablement-3",
+      "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/3aef1a38-221.png",
       "postedAt": "2026-12-25T05:17:19+00:00",
+      "employmentType": "Full-Time",
       "tags": [
         "Education & E-learning",
         "Full-Time"
