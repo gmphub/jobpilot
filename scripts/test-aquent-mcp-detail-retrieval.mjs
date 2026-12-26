@@ -4,6 +4,7 @@ import relay from '../worker/relay.mjs';
 const originalFetch = globalThis.fetch;
 const requests = [];
 let mixed = false;
+let documents = false;
 const fullPosting = {
   jobPostingId: 48124,
   title: 'Learning Experience Designer',
@@ -31,7 +32,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (body?.method === 'tools/call' && body.params?.name === 'jobs_search_postings') {
     return new Response(JSON.stringify({
       jsonrpc: '2.0', id: body.id,
-      result: { structuredContent: { jobs: mixed ? [
+      result: { structuredContent: { jobs: documents ? [] : mixed ? [
         { jobPostingId: 48125, title: 'Closed posting' },
         { jobPostingId: 48124, title: 'First summary' },
         fullPosting,
@@ -49,6 +50,20 @@ globalThis.fetch = async (url, init = {}) => {
       jsonrpc: '2.0', id: body.id,
       result: { structuredContent: { job: fullPosting } }
     }), { status: 200, headers: { 'Content-Type': 'application/json', 'mcp-session-id': 'detail-test-session' } });
+  }
+  if (documents && body.params.name === 'search') {
+    return Response.json({ result: { content: [{ type: 'text', text: JSON.stringify({
+      results: ['it-role', 'hybrid', 'unsafe', 'wrong', 'missing', 'it-role'].map(id => ({ id, title: 'Learning designer' }))
+    }) }] } });
+  }
+  if (documents && body.params.name === 'fetch') {
+    const { id } = body.params.arguments;
+    return Response.json({ result: { structuredContent: {
+      id: id === 'wrong' ? 'different' : id,
+      url: id === 'unsafe' ? 'javascript:void(0)' : 'https://jobs.aquent.com/' + id,
+      text: id === 'hybrid' ? 'Hybrid, some remote work' : id === 'missing' ? 'Design training' : 'Remote design work in Italy',
+      location: 'Italy'
+    } } });
   }
   throw new Error('Unexpected MCP request: ' + JSON.stringify(body));
 };
@@ -78,6 +93,15 @@ try {
   requests.length = 0;
   await relay.fetch(new Request(mixedUrl));
   assert.ok(requests.length > 0, 'incomplete results do not poison the cache');
+  documents = true;
+  requests.length = 0;
+  const indexed = await relay.fetch(new Request('https://relay.test/api/relay/aquent?terms=document-regression'));
+  assert.equal(indexed.status, 200);
+  const indexedJobs = (await indexed.json()).jobs;
+  assert.deepEqual(indexedJobs.map(job => job.externalId), ['it-role']);
+  assert.equal(indexedJobs[0].remoteScope, 'region');
+  assert.equal(requests.filter(r => r.body.params?.name === 'fetch').length, 5);
+  assert.ok(!requests.some(r => r.body.params?.name === 'jobs_get_details'));
   console.log('Aquent MCP detail retrieval regression passed.');
 } finally {
   globalThis.fetch = originalFetch;

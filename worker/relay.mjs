@@ -874,7 +874,7 @@ function aquentMcpValue(result) {
 function aquentMcpRecords(value) {
   if (Array.isArray(value)) return value;
   if (!value || typeof value !== 'object') return [];
-  for (const key of ['jobs', 'postings', 'results', 'items', 'records', 'data']) {
+  for (const key of ['jobs', 'postings', 'jobPostings', 'results', 'items', 'records', 'data', 'result']) {
     if (Array.isArray(value[key])) return value[key];
     if (value[key] && typeof value[key] === 'object') {
       const nested = aquentMcpRecords(value[key]);
@@ -886,7 +886,7 @@ function aquentMcpRecords(value) {
 
 function aquentMcpDetail(value) {
   if (!value || typeof value !== 'object') return {};
-  for (const key of ['job', 'posting', 'jobPosting', 'details', 'data']) {
+  for (const key of ['job', 'posting', 'jobPosting', 'details', 'data', 'result']) {
     if (value[key] && typeof value[key] === 'object' && !Array.isArray(value[key])) return aquentMcpDetail(value[key]);
   }
   return value;
@@ -909,7 +909,7 @@ function normalizeAquentMcpPosting(item) {
   const id = aquentMcpField(item, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
   const title = aquentMcpField(item, ['title', 'jobTitle', 'job_title', 'name']);
   const company = aquentMcpField(item, ['company', 'companyName', 'clientName', 'employer', 'hiringOrganization']) || 'Aquent client';
-  const description = plainText(aquentMcpField(item, ['description', 'jobDescription', 'summary', 'job_description']));
+  const description = plainText(aquentMcpField(item, ['description', 'jobDescription', 'job_description', 'text', 'summary']));
   const rawUrl = aquentMcpField(item, ['applyUrl', 'applicationUrl', 'jobUrl', 'postingUrl', 'url', 'externalUrl', 'link']);
   if (!id || !title || !rawUrl) return null;
   let url;
@@ -917,7 +917,7 @@ function normalizeAquentMcpPosting(item) {
     url = new URL(rawUrl);
     if (url.protocol !== 'https:') return null;
   } catch { return null; }
-  const location = aquentMcpField(item, ['location', 'locations', 'eligibleLocations', 'workLocation']) || 'Remote — geographic eligibility not stated';
+  const location = aquentMcpField(item, ['location', 'locations', 'eligibleLocations', 'workLocation']);
   const country = aquentMcpField(item, ['countryCode', 'country_code', 'country']);
   const workplace = aquentMcpField(item, ['offSitePreference', 'workplaceType', 'workplace', 'workArrangement']);
   const scope = fetchAquentScope(location, description, workplace, country);
@@ -931,7 +931,7 @@ function normalizeAquentMcpPosting(item) {
     sourceUrl: 'https://aquent.com/',
     title,
     company,
-    location,
+    location: location || 'Geographic eligibility not stated',
     description: description.slice(0, 7000),
     url: url.toString(),
     postedAt: postedAt || undefined,
@@ -1000,8 +1000,51 @@ async function fetchAquentMcp(terms) {
     if (job?.description) byId.set(job.id, job);
     else incompleteCount++;
   }
+  // Aquent exposes a separate document index. Its opaque IDs are valid only
+  // with fetch, never with jobs_get_details. Require explicit remote evidence.
+  if (!byId.size && remainingDetails > 0) {
+    const seenDocuments = new Set();
+    let budget = Math.min(remainingDetails, 12);
+    for (const keyword of queries) {
+      if (budget < 2) break;
+      budget--;
+      const search = await aquentMcpRequest('tools/call', {
+        name: 'search', arguments: { query: keyword + ' remote' }
+      }, sessionId, requestId++);
+      sessionId = search.sessionId;
+      if (search.result?.isError) continue;
+      for (const hit of aquentMcpRecords(aquentMcpValue(search.result))) {
+        if (budget <= 0) break;
+        const id = aquentMcpField(hit, ['id']);
+        if (!id || seenDocuments.has(id)) continue;
+        seenDocuments.add(id);
+        budget--;
+        try {
+          const doc = await aquentMcpRequest('tools/call', {
+            name: 'fetch', arguments: { id }
+          }, sessionId, requestId++);
+          sessionId = doc.sessionId;
+          if (doc.result?.isError) continue;
+          const detail = aquentMcpDetail(aquentMcpValue(doc.result));
+          if (detail.id != null && String(detail.id) !== id) continue;
+          const description = aquentMcpField(detail, ['description', 'jobDescription', 'text']);
+          if (!description) continue;
+          const job = normalizeAquentMcpPosting({ ...hit, ...detail, id, description });
+          if (!job?.description || job.remoteScope === 'onsite') continue;
+          const evidence = [job.location, detail.offSitePreference, job.description].join(' ');
+          if (!/\bremote\b|work from home|telecommut/i.test(evidence)
+              || /\b(?:not remote|no remote|hybrid|on[- ]?site only)\b/i.test(evidence)) continue;
+          byId.set(job.id, job);
+        } catch (error) {
+          incompleteCount++;
+          if (/HTTP 429|timeout|timed out/i.test(String(error))) budget = 0;
+        }
+      }
+      if (byId.size) break;
+    }
+  }
   const jobs = [...byId.values()];
-  if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records for the requested specialist terms.');
+  if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records (' + rawById.size + ' primary IDs, ' + incompleteCount + ' incomplete).');
   return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180), ...(incompleteCount ? { incompleteCount } : {}) };
 }
 
