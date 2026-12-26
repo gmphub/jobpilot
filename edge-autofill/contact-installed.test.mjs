@@ -51,6 +51,7 @@ try{
   const popupUrl='chrome-extension://'+new URL(worker.url()).host+'/popup.html';
   await context.route('https://**/*',route=>{
     const url=new URL(route.request().url());
+    if(url.search==='?extension-profile=1'||url.pathname==='/fixture.js')console.log('Profile fixture request',url.href);
     if(url.pathname==='/jobpilot/stalled')return route.fulfill({contentType:'text/html',body:'<p>Loading</p>'});
     if(url.pathname==='/jobpilot/jobpilot-extension.json')return route.fulfill({json:{version:manifest.version,labels:[['skills','skills']]}});
     if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
@@ -225,6 +226,8 @@ try{
   assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
   await employer.goto(workday);
   await employer.bringToFront();
+  context.on('weberror',issue=>console.log('Page error',issue.error().message));
+  context.on('console',msg=>{if(msg.type()==='error')console.log('Browser error',msg.text().slice(0,200));});
   context.on('page',page=>{
     page.on('pageerror',error=>console.error('Connection page error',error.message));
     page.on('domcontentloaded',()=>{
@@ -234,7 +237,7 @@ try{
           let responded=false;
           window.addEventListener('jobpilot:contact-response',()=>{responded=true;},{once:true});
           window.dispatchEvent(new CustomEvent('jobpilot:contact-request',{detail:''}));
-          return {state:document.readyState,profile:document.querySelector('[data-profile-sync]')?.dataset.profileSync,search:location.search,responded,content:document.body.innerText.slice(0,100)};
+          return {html:document.body.innerHTML.slice(0,340),loaded:typeof window.readJob,state:document.readyState,profile:document.querySelector('[data-profile-sync]')?.dataset.profileSync,search:location.search,responded,content:document.body.innerText.slice(0,100)};
         }).catch(()=>null));
       },2300);
     });

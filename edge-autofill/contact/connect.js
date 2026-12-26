@@ -14,8 +14,9 @@ function readConnection(expected){
   return profile?{status,profile}:{status:'loading',stage:'bridge'};
 }
 async function connect(){
-  const tab=await chrome.tabs.create({url:endpoint,active:false});
+  const tab=await chrome.tabs.create({url:'about:blank',active:false});
   try{
+    await chrome.tabs.update(tab.id,{url:endpoint});
     let stage='start';
     const until=Date.now()+12000;
     while(Date.now()<until){
