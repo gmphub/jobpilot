@@ -29,9 +29,14 @@ globalThis.fetch = async (url, init) => {
   return response;
 };
 try {
-  const response = await relay.fetch(new Request('https://relay.test/api/relay/aquent?term=instructional%20designer'));
+  const url = new URL('https://relay.test/api/relay/aquent');
+  url.searchParams.set('terms', 'instructional designer,learning experience designer,learning designer,ux designer,product designer');
+  const response = await relay.fetch(new Request(url));
   const { jobs } = await response.json();
   console.log('Relay status', response.status, 'complete jobs', jobs?.length ?? 0);
+  if (jobs?.some(job => !job.description || !job.title || !job.url?.startsWith('https://'))) {
+    throw new Error('Public relay emitted an incomplete record');
+  }
   if (!response.ok || !jobs?.length) console.warn('::warning::No complete public Aquent results for this sample');
 } finally {
   globalThis.fetch = request;
