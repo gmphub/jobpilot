@@ -640,6 +640,10 @@ const appAdapterNames = adapterNames(appSourcesCode, "tasks.push({ name: '");
 const scheduledAdapterNames = adapterNames(scheduledSourcesCode, "{ name: '").filter((name) =>
   scheduledSourcesCode.split('\n').some((line) => line.includes(`{ name: '${name}', run:`))
 );
+for (const name of ['EdTech.com', 'EdTechJobs.io']) {
+  assert.equal(SOURCE_DIRECTORY.find(entry => entry.name === name)?.access, 'public-link');
+  assert.ok(!appAdapterNames.includes(name) && !scheduledAdapterNames.includes(name));
+}
 const remoteRocketshipEntry = SOURCE_DIRECTORY.find((entry) => entry.name === 'Remote Rocketship');
 assert.ok(remoteRocketshipEntry, 'Remote Rocketship remains available as a manual discovery link');
 assert.equal(remoteRocketshipEntry.access, 'public-link', 'Remote Rocketship must not be presented as an automated feed under its anti-scraping terms');

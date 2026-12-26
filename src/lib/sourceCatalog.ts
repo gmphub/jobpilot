@@ -12,6 +12,20 @@ export interface SourceDirectoryEntry {
 
 export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
   {
+    name: 'EdTech.com',
+    rootUrl: 'https://www.edtech.com/',
+    jobsUrl: 'https://www.edtech.com/jobs/instructional-design-jobs',
+    access: 'public-link',
+    description: 'Browse instructional design openings and import an individual posting link from the feed.'
+  },
+  {
+    name: 'EdTechJobs.io',
+    rootUrl: 'https://edtechjobs.io/',
+    jobsUrl: 'https://edtechjobs.io/jobs/instructional-design',
+    access: 'public-link',
+    description: 'Browse instructional design opportunities and save individual links for review.'
+  },
+  {
     name: 'Jobicy',
     rootUrl: 'https://jobicy.com/',
     jobsUrl: 'https://jobicy.com/jobs',

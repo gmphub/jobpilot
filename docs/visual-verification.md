@@ -27,6 +27,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 ## Register
 
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
+| 2026-12-26 | Contact fill and EdTech | Check role selection in Edge, contact updates on an employer form, field status in Apply, original posting links and source labels. | PENDING | Owner session and extension installation required. No submission. |
 | 2026-12-26 | #467 dashboard and source status | Compare employment pipeline badges and follow-ups with a freelance proposal present. Compare In feed links with the employment feed. | PENDING | Owner session required. Check for no stale counts on reload and no Gmail reconnect warning on ordinary HTTP errors. |
 | 2026-12-26 | #478 follow-up, #467 | Confirm a new scan omits Remote Rocketship as an automated source, verify Aquent status and compare eligible Dashboard and Feed counts after reload. | PENDING | Published Google sign-in gate observed. Worker and logged-in workspace require post-deploy verification. |
 | 2026-12-23 | Production Gmail authorization | Check both public information pages and Gmail status after deployment. | PENDING | Verify token renewal and absence of false weekly reminders. |
