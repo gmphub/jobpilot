@@ -134,7 +134,8 @@
       const background=await chrome.tabs.create({url:home,active:false});
       for(let i=0;i<24;i++){
         await new Promise(resolve=>setTimeout(resolve,300));
-        if(await send(background,'jp.desks'))break;
+        const meta=await send(background,'jp.desks');
+        if(meta && await send({...background,...meta},'jp.contacts'))break;
       }
       tabs=[background];
     }
@@ -163,14 +164,21 @@
     for(const [k,v] of url.searchParams){
       if(/^(id|job|jobid|job_id|jobcode|gh_jid|jobseqno|requisitionid|postingid|vacancyid|jk)$/i.test(k))clean.searchParams.append(k,v);
     }
-    const lookup=async(query='')=>{
+    const lookup=async(query='',previous='')=>{
       const results=await Promise.all(desks.map(async d=>{
-        const found=await send(d,'jp.lookup',{url:clean.href,query});
+        const found=await send(d,'jp.lookup',{url:clean.href,query,previous});
         return (found?.jobs||[]).map(job=>({...d,...job,bridge:true,source:d}));
       }));
       return results.flat().filter((d,i,all)=>all.findIndex(j=>j.role===d.role)===i);
     };
-    const found=await lookup();
+    const session=chrome.storage?.session;
+    const sessionKey='job:'+tab.id;
+    let found=await lookup();
+    // Only reuse a recent link in the same tab and origin on a completion page.
+    if(!found.length && !matches.length && session && /(?:^|[/_-])(?:thanks|thank[-_]?you|confirmation|application[-_]?(?:submitted|complete)|success)(?:[/_.-]|$)/i.test(url.pathname)){
+      const last=(await session.get(sessionKey))[sessionKey];
+      if(last?.origin===url.origin && Date.now()-last.at<7200000)found=await lookup('',last.role);
+    }
     const available=[...found,...desks.filter(d=>d.role && !found.some(f=>f.role===d.role))];
     let reportTo=found.length===1 ? found[0] : !found.length && matches.length===1 ? matches[0] : null;
     const desk=reportTo?.source || reportTo || desks.find(d=>!d.role) || desks[0];
@@ -183,6 +191,7 @@
     filter.placeholder='Job title or company';
     const options=document.createElement('div');
     more.append(filter,options);
+    let pending;
     const describe=()=>{
       route.textContent=reportTo?reportTo.label:'No matching job. You can still fill this form.';
       heading.textContent=reportTo?'Change job':'Find job for reporting and Applied';
@@ -198,7 +207,7 @@
       for(const d of items.slice(0,5)){
         const b=document.createElement('button');
         b.type='button';b.textContent=d.label;
-        b.onclick=()=>{reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();};
+        b.onclick=()=>{reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
         options.append(b);
       }
       if(!items.length)options.textContent=query.length>=2?'No job found.':'Type at least two characters.';
@@ -252,13 +261,18 @@
       }
       details.replaceChildren();render(report);
       button.remove();
-      panel.querySelector('details')?.remove();
-      if(!dest){result.textContent='Checked '+url.hostname+'. Review the form. No report sent.';return;}
+      if(!dest){pending=report;more.open=true;result.textContent='Checked '+url.hostname+'. No report sent. Select the job above to save this check.';return;}
+      await saveReport(dest,report);
+    });
+    async function saveReport(dest,report){
+      pending=null;
+      more.remove();
+      if(session)await session.set({[sessionKey]:{role:dest.role,origin:url.origin,at:Date.now()}}).catch(()=>{});
       result.textContent='Saving field report…';
       const ack=await send(dest,'jp.report',{...report,host:url.hostname});
       result.textContent=ack?.received?'Report received by JobPilot Apply. '+(ack.stored?(ack.synced?'Database synced. ':'Database sync pending. '):'Tab only. Refresh JobPilot to enable saving. ')+(report.profileEmailVerified?'Email matched your profile. ':'')+'Review the form before submitting.':'Review the form. JobPilot did not confirm delivery.';
-    });
-        const applied=action('Applied',async()=>{
+    }
+    const applied=action('Applied',async()=>{
       const dest=reportTo;
       if(!dest)return;
       const [current]=await chrome.tabs.query({currentWindow:true,active:true});
@@ -266,6 +280,7 @@
       const ack=await send(dest,'jp.applied');
       if(ack?.received){
         dest.status='applied';
+        if(session)await session.remove(sessionKey).catch(()=>{});
         result.textContent='Moved to Pipeline · Applied. '+(ack.synced?'Database synced.':'Database sync pending.');
         showApplied();
       }else result.textContent=ack?.locked?'Current pipeline status protected.':'No confirmation. Refresh JobPilot and check Pipeline.';

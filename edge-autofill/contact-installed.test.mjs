@@ -51,6 +51,7 @@ try{
     if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
       {contentType:'text/javascript',body:js}:
       {contentType:'text/html',body:'<main id="root"></main><section data-contact-target="https://agency.test/jobs/123"></section><script type="module" src="/fixture.js"></script>'});
+    if(url.pathname==='/confirmation')return route.fulfill({contentType:'text/html',body:'<p>Confirmation fixture</p>'});
     if(url.href===workday)return route.fulfill({contentType:'text/html',body:
       '<form><label for="input-4">Email Address*</label><input id="input-4" type="text" autocomplete="email" data-automation-id="email"><input type=password autocomplete=new-password required><input type=password autocomplete=new-password required><input type=checkbox required><button>Create Account</button></form>'});
     if(url.hostname==='agency.test')return route.fulfill({contentType:'text/html',body:
@@ -121,16 +122,22 @@ try{
   await check.getByText(/Report received/).waitFor({timeout:5000});
   await desk.getByText('Email · Check manually').waitFor({timeout:5000});
   assert.equal(await desk.getByText(/Email matched your profile/).count(),0);
-  await check.getByRole('button',{name:'Applied',exact:true}).click({timeout:5000});
-  await check.getByText(/Moved to Pipeline/).waitFor({timeout:5000});
+  assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
+  await check.close();
+  await employer.goto('https://psu.wd1.myworkdayjobs.com/confirmation');
+  await employer.bringToFront();
+  const resumed=context.waitForEvent('page',{timeout:8000});
+  await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
+  const completed=await resumed;
+  await completed.getByRole('button',{name:'Applied',exact:true}).click({timeout:5000});
+  await completed.getByText(/Moved to Pipeline/).waitFor({timeout:5000});
   await desk.reload();
   await desk.locator('[data-contact-profile]').waitFor({timeout:8000});
   const persisted=await desk.evaluate(()=>window.readJob());
   assert.equal(persisted.status,'applied');
   assert.equal(persisted.timeline.filter(e=>e.id.startsWith('fill-')).length,4);
   assert.equal(persisted.timeline.filter(e=>e.id.endsWith('-applied')).length,1);
-  assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
-  assert.equal(employer.url(),workday);
+  assert.equal(employer.url(),'https://psu.wd1.myworkdayjobs.com/confirmation');
   console.log('Installed extension saved four timeline reports, verified sync projection and Applied pipeline status across reload');
   console.log('Workday replica email and Apply receipt passed');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}

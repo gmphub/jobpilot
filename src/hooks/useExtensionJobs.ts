@@ -32,7 +32,7 @@ export function useExtensionJobs(enabled: boolean) {
         if (m.type==='jp.lookup') {
           const url = new URL(m.url);
           const query = String(m.query || '').trim().toLowerCase();
-          const found = roles.filter(j=>query ? query.length>=2 && (j.company+' '+j.title).toLowerCase().includes(query)
+          const found = roles.filter(j=>m.previous ? j.id===m.previous : query ? query.length>=2 && (j.company+' '+j.title).toLowerCase().includes(query)
             : [j.url,j.applyUrl,j.applicationUrl].some(link=>matches(link,url)));
           respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status}))});
           return;
