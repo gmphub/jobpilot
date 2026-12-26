@@ -7,12 +7,11 @@ const states = { filled:'Filled', existing:'Already entered', review:'Check manu
 type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { fields: Field[]; required: number; host: string; at: string };
 
-export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
-  const [reports,setReports] = useState<Report[]>([]);
-  const [report,...previous] = reports;
+export function useContactProfile(profile: Profile, role: string, enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return;
     const contacts = (event: Event) => {
-      if (!(event instanceof CustomEvent) || event.detail !== job.id || !window.__jobPilotWorkspaceHydrated) return;
+      if (!(event instanceof CustomEvent) || event.detail !== role || !window.__jobPilotWorkspaceHydrated) return;
       const name = identityValueOrEmpty('name', profile.name);
       const parts = name.split(/\s+/);
       const values = {
@@ -21,6 +20,16 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
       };
       window.dispatchEvent(new CustomEvent('jobpilot:contact-response',{detail:JSON.stringify(values)}));
     };
+    window.addEventListener('jobpilot:contact-request',contacts);
+    return () => window.removeEventListener('jobpilot:contact-request',contacts);
+  },[profile,role,enabled]);
+}
+
+export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
+  useContactProfile(profile,job.id,true);
+  const [reports,setReports] = useState<Report[]>([]);
+  const [report,...previous] = reports;
+  useEffect(() => {
     const receive = (event: Event) => {
       if (!(event instanceof CustomEvent) || typeof event.detail !== 'string' || !window.__jobPilotWorkspaceHydrated) return;
       try {
@@ -38,10 +47,10 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
         event.preventDefault();
       } catch { /* An incomplete message cannot change a job. */ }
     };
-    window.addEventListener('jobpilot:contact-request',contacts);
+
     window.addEventListener('jobpilot:field-report',receive);
     return () => {
-      window.removeEventListener('jobpilot:contact-request',contacts);
+
       window.removeEventListener('jobpilot:field-report',receive);
     };
   },[job.id,profile]);

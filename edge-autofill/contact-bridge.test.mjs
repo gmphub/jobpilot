@@ -37,7 +37,7 @@ try {
   },employer.url());
   await popup.addScriptTag({content:await script('fields.js')});
   await popup.addScriptTag({content:await script('popup.js')});
-  await popup.getByRole('button',{name:'Fill contacts and report'}).click({timeout:5000});
+  await popup.getByRole('button',{name:'Fill contacts'}).click({timeout:5000});
   await popup.getByText(/Report received by JobPilot/).waitFor({timeout:5000});
   assert.equal(await employer.locator('input').first().inputValue(),'Alba Rossi');
   assert.equal(await employer.locator('input[type=tel]').inputValue(),'+39 321 1234567');
@@ -49,7 +49,7 @@ try {
   await popup.evaluate(()=>document.body.replaceChildren());
   await popup.addScriptTag({content:await script('popup.js')});
   await popup.getByPlaceholder('Use profile email').fill('custom-user',{timeout:5000});
-  await popup.getByRole('button',{name:'Fill contacts and report'}).click({timeout:5000});
+  await popup.getByRole('button',{name:'Fill contacts'}).click({timeout:5000});
   await popup.getByText(/Report received by JobPilot/).waitFor({timeout:5000});
   assert.equal(await employer.locator('input').first().inputValue(),'custom-user');
   assert.deepEqual(await desk.evaluate(()=>window.report),{type:'jp.report',role:'role1',host:'agency.test',required:0,
@@ -79,11 +79,27 @@ try {
   assert.equal(await popup.locator('button').count(),0);
   await desk.goto('https://gmphub.github.io/jobpilot/feed');
   await desk.setContent('<article class="job-row"><h3><span>01.</span>Learning Designer</h3><span class="company">Agency</span><a href="https://agency.test/post">Apply ↗</a><button onclick="window.prepared=true">Prepare application</button></article>');
+  await desk.evaluate(()=>{
+    const row=document.querySelector('article');
+    for(let i=0;i<500;i++){
+      const copy=row.cloneNode(true);
+      copy.querySelector('h3').textContent='Designer '+i;
+      copy.querySelector('a').href='https://agency.test/post/'+i;
+      if(i===411)copy.classList.add('is-active');
+      document.body.append(copy);
+    }
+  });
   await launch();
-  await popup.getByLabel('Choose a job').selectOption('0',{timeout:5000});
-  await popup.getByRole('button',{name:'Prepare and open job link'}).click({timeout:5000});
+  await popup.getByPlaceholder('Search role or company').waitFor({timeout:5000});
+  assert.equal(await popup.locator('select').count(),0);
+  assert.equal(await popup.getByRole('button',{name:/Designer 411/}).count(),1);
+  await popup.getByPlaceholder('Search role or company').fill('Learning');
+  await popup.getByRole('button',{name:/Prepare and open ·/}).click({timeout:5000});
   await popup.waitForFunction(()=>window.opened.length===1,null,{timeout:5000});
   assert.equal(await desk.evaluate(()=>window.prepared),true);
   assert.equal(await popup.evaluate(()=>window.opened[0].url),'https://agency.test/post');
   console.log('Popup, isolated form and Apply bridge passed with simulated browser messaging.');
 } finally { await browser.close(); }
+
+
+await import('./contact-installed.test.mjs');

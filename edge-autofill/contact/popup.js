@@ -20,6 +20,7 @@
         catch{info.textContent='The tab changed. Reopen Contact Fill on the current page.';}
         finally{b.disabled=false;}
       };
+      return b;
     };
     const open=url=>chrome.tabs.create({url,active:true,windowId:tab.windowId});
     const feed=()=>action('Open JobPilot feed',()=>open(home+'feed'));
@@ -49,7 +50,7 @@
           const prepare=[...row.querySelectorAll('button')].find(b=>b.textContent.trim()==='Prepare application');
           if(!title || !apply || !prepare || prepare.disabled || !row.getClientRects().length)continue;
           const label=[row.querySelector('.company')?.textContent,title.textContent].filter(Boolean).join(' · ');
-          const item={id:title.querySelector('a[href]')?.href || label,target:apply.href,label};
+          const item={active:row.classList.contains('is-active'),id:title.querySelector('a[href]')?.href || label,target:apply.href,label};
           if(selected && selected.id===item.id && selected.target===item.target){
             prepare.click();
             return {prepared:true};
@@ -80,20 +81,31 @@
       }
       const rows=context?.rows?.filter(r=>external(r.target)) || [];
       if(rows.length){
-        info.textContent='Select a job to prepare it in JobPilot and open its application link. '+next;
-        const select=el('select');
-        select.setAttribute('aria-label','Choose a job');
-        select.style.cssText='width:100%;padding:7px';
-        select.add(new Option('Choose a job',''));
-        rows.forEach((r,i)=>select.add(new Option(r.label,String(i))));
-        const site=el('p');
-        select.onchange=()=>{site.textContent=select.value ? external(rows[Number(select.value)].target).hostname : '';};
-        action('Prepare and open job link',async()=>{
-          if(!select.value){site.textContent='Select a job first.';return;}
-          const row=rows[Number(select.value)];
-          if(!(await inspect(row))?.prepared)throw Error();
-          await open(external(row.target).href);
-        });
+        info.textContent='Already on the employer form? Click Contact Fill there to use your profile directly. '+next;
+        const search=el('input');
+        search.type='search';
+        search.placeholder='Search role or company';
+        search.setAttribute('aria-label',search.placeholder);
+        search.style.cssText='width:100%;padding:8px;box-sizing:border-box';
+        const list=el('div');
+        const draw=()=>{
+          list.replaceChildren();
+          const q=search.value.toLowerCase().trim().split(/\s+/);
+          const matches=rows.filter(r=>q.every(word=>r.label.toLowerCase().includes(word)));
+          const focus=matches.find(r=>r.active);
+          const shown=search.value.trim()?matches.slice(0,5):focus?[focus]:matches.slice(0,3);
+          for(const row of shown){
+            const b=action('Prepare and open · '+row.label+' · '+external(row.target).hostname,async()=>{
+              if(!(await inspect(row))?.prepared)throw Error();
+              await open(external(row.target).href);
+            });
+            list.append(b);
+          }
+          if(!matches.length)list.textContent='No visible job matches this search.';
+          else if(matches.length>shown.length)list.append(document.createTextNode('Search to find other jobs on this page.'));
+        };
+        search.oninput=draw;
+        draw();
       }else{
         info.textContent='Sign in to JobPilot and choose Prepare application for your role. Keep Apply open and click Contact Fill on the employer tab.';
         if(url.pathname!=='/jobpilot/feed')feed();
@@ -110,70 +122,108 @@
       return result;
     };
     const preview=await scan(null);
+    info.textContent='Getting your JobPilot profile…';
+    const timed=(promise,ms)=>new Promise(resolve=>{
+      const timer=setTimeout(()=>resolve(null),ms);
+      promise.then(result=>{clearTimeout(timer);resolve(result);},()=>{clearTimeout(timer);resolve(null);});
+    });
+    const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),1800);
+    const tabs=await chrome.tabs.query({url:home+'*'});
+    const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(async t=>{
+      const meta=await send(t,'jp.desks');
+      if(!meta?.label)return null;
+      let match=false;
+      try{
+        const target=new URL(meta.target);
+        const path=target.pathname.replace(/\/$/,'');
+        match=target.origin===url.origin && !!path && (url.pathname===path || url.pathname.startsWith(path+'/')) &&
+          (!target.search || target.search===url.search);
+      }catch{ /* Older Apply tabs do not have a target. */ }
+      return {...meta,id:t.id,match,local:t.windowId===tab.windowId};
+    }))).filter(Boolean).sort((a,b)=>Number(b.match)-Number(a.match)||Number(b.local)-Number(a.local));
+    const retry=()=>action('Try again',()=>location.reload());
+    if(!desks.length){
+      info.textContent='Open JobPilot and sign in. If it is already open, refresh that tab once after installation. Then return to this form.';
+      feed();retry();return;
+    }
+    const matches=desks.filter(d=>d.match && d.role);
+    let desk=matches.length===1 ? matches[0] : desks.find(d=>!d.role) || desks[0];
+    let reportTo=matches.length===1 ? desk : desks.length===1 && desk.role && !desk.target ? desk : null;
+    const route=el('div');
+    const describe=()=>{route.textContent=reportTo?'Report to '+reportTo.label:'Profile only · no job will be updated.';};
+    describe();
+    const available=desks.filter(d=>d.role);
+    if(available.length && !reportTo){
+      const more=el('details');
+      const heading=document.createElement('summary');
+      heading.textContent='Link to an open Apply tab (optional)';
+      more.append(heading);
+      const filter=document.createElement('input');
+      filter.placeholder='Find an open application';
+      const options=document.createElement('div');
+      more.append(filter,options);
+      const draw=()=>{
+        options.replaceChildren();
+        for(const d of available.filter(d=>d.label.toLowerCase().includes(filter.value.toLowerCase())).slice(0,5)){
+          const b=document.createElement('button');
+          b.type='button';b.textContent=d.label;
+          b.onclick=()=>{reportTo=d;describe();more.open=false;};
+          options.append(b);
+        }
+      };
+      filter.oninput=draw;draw();
+    }
+    const keys=[...new Set(preview.result.fields.filter(x=>x.state==='available').map(x=>x.key))];
+    const data=keys.length?await send(desk,'jp.contacts'):{};
+    if(!data){
+      info.textContent='JobPilot has not returned a profile. Check sign-in and sync, then retry.';
+      retry();return;
+    }
+    info.textContent='Review before filling '+url.hostname+'. Existing entries stay unchanged.';
+    const inputs=new Map();
     const details=el('div');
+    for(const key of keys){
+      const wrap=document.createElement('label');
+      wrap.textContent=label[key]+(key==='username'?' · defaults to email':'');
+      const input=document.createElement('input');
+      input.value=data[key==='username'?'email':key] || '';
+      input.autocomplete='off';
+      input.placeholder=key==='username'?'Use profile email':'Missing in profile';
+      input.style.cssText='display:block;width:100%;padding:7px;box-sizing:border-box;margin:3px 0 8px;border:1px solid #91aaa4;border-radius:6px';
+      wrap.append(input);details.append(wrap);inputs.set(key,input);
+    }
     const render=({fields,required})=>{
-      details.replaceChildren();
       for(const field of fields){
+        if(field.state==='available')continue;
         const line=document.createElement('div');
         line.textContent=label[field.key]+' · '+state[field.state];
         details.append(line);
       }
+      if(!fields.length)details.append(document.createTextNode('No supported visible contact fields. Open the form directly.'));
       if(required)details.append(document.createTextNode(required+' other required controls need review.'));
     };
     render(preview.result);
-    const desks=[];
-    for(const t of await chrome.tabs.query({currentWindow:true})){
-      if (t.id===tab.id) continue;
-      const desk=await chrome.tabs.sendMessage(t.id,{type:'jp.desks'},{frameId:0}).catch(()=>null);
-      if(desk?.role)desks.push({...desk,id:t.id});
-    }
-    if(!desks.length){
-      info.textContent='Form detected on '+url.hostname+'. Choose Prepare application in JobPilot in this window. If Apply is already open, refresh it once after installing. Then return here.';
-      feed();
-      action('Check again',()=>location.reload());
-      return;
-    }
-    const choice=el('select');
-    choice.setAttribute('aria-label','JobPilot application');
-    choice.style.cssText='width:100%;margin:12px 0;padding:7px;color:#183338;background:white';
-    if(desks.length>1)choice.add(new Option('Choose the matching application',''));
-    desks.forEach((desk,i)=>choice.add(new Option(desk.label,String(i))));
-    info.textContent='Check the job below before sharing contact details with '+url.hostname+'. Existing entries stay unchanged.';
-    let username;
-    if(preview.result.fields.some(f=>f.key==='username' && f.state==='available')){
-      const hint=el('label','Username defaults to your JobPilot email. Enter a different username here if needed.');
-      username=el('input');
-      username.id=hint.htmlFor='jp-account-name';
-      username.autocomplete='off';
-      username.placeholder='Use profile email';
-      username.style.cssText='width:100%;box-sizing:border-box;padding:7px;margin:6px 0 12px';
-    }
-    const button=el('button','Fill contacts and report');
-    button.type='button';
-    button.style.cssText='width:100%;background:#124d45;color:white;padding:10px;border:none;border-radius:8px;font-weight:600;cursor:pointer';
     const result=el('p');
-    const keys=[...new Set(preview.result.fields.filter(x=>x.state==='available').map(x=>x.key))];
-    if(!keys.length)button.textContent='Send review report only';
-    button.onclick=async()=>{
-      if(!choice.value){result.textContent='Choose a JobPilot application first.';return;}
-      const desk=desks[Number(choice.value)];
-      const send=message=>chrome.tabs.sendMessage(desk.id,{...message,role:desk.role},{frameId:0});
-      button.disabled=true;
-      choice.disabled=true;
-      let attempted=false;
-      try{
-        const data=keys.length?await send({type:'jp.contacts'}):{};
-        if(!data){result.textContent='Wait for JobPilot to finish syncing and reopen the popup.';return;}
-        const identity=Object.fromEntries(keys.map(key=>[key,key==='username' ? username.value.trim() || data.email || '' : data[key]||'']));
-        const current=await chrome.tabs.query({currentWindow:true,active:true});
-        if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
-        const report=(await scan(identity,preview.documentId)).result;
-        attempted=true;
-        render(report);
-        const ack=await send({type:'jp.report',...report,host:url.hostname});
-        result.textContent=ack?.received?'Report received by JobPilot Apply. Review the form before submitting.':'Report not received. Reopen Apply and retry.';
-      }catch{result.textContent=attempted?'Review the form. JobPilot did not confirm delivery.':'The page or Apply session changed. Reopen this popup.';}
-    };
-    el('small','Passwords are left to your browser. No automatic submission. No files or consent boxes changed.');
+    const button=action(keys.length?'Fill contacts':'Send review report only',async()=>{
+      const dest=reportTo;
+      if(!keys.length&&!dest){result.textContent='No empty contact fields. Link an Apply tab to send a report.';return;}
+      const current=await chrome.tabs.query({currentWindow:true,active:true});
+      if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
+      const fresh=keys.length?await send(desk,'jp.contacts'):{};
+      if(!fresh || keys.some(k=>fresh[k==='username'?'email':k]!==data[k==='username'?'email':k])){
+        info.textContent='JobPilot changed or closed. Reopen Contact Fill to refresh the preview.';return;
+      }
+      const identity=Object.fromEntries(keys.map(k=>[k,inputs.get(k).value.trim()]));
+      if(keys.includes('username')&&!identity.username)identity.username=data.email||'';
+      const report=(await scan(identity,preview.documentId)).result;
+      details.replaceChildren();render(report);
+      button.remove();
+      panel.querySelector('details')?.remove();
+      if(!dest){result.textContent='Checked '+url.hostname+'. Review the form. No report sent.';return;}
+      const ack=await send(dest,'jp.report',{...report,host:url.hostname});
+      result.textContent=ack?.received?'Report received by JobPilot Apply. Review the form before submitting.':'Review the form. JobPilot did not confirm delivery.';
+    });
+    if(!keys.length&&!available.length)button.remove();
+    el('small','Edits apply once. Passwords and consent stay manual. Nothing is submitted.');
   }catch{info.textContent='Could not inspect this tab. Open the employer form directly and allow access on click.';}
 })();

@@ -1,12 +1,16 @@
 (() => {
   if (top !== self || location.origin!=='https://gmphub.github.io') return;
   chrome.runtime.onMessage.addListener((message,sender,reply)=>{
-    if (sender.id !== chrome.runtime.id || sender.tab || sender.url!==chrome.runtime.getURL('popup.html') ||
-        !location.pathname.startsWith('/jobpilot/apply/')) return false;
-    const desk=document.querySelector('[data-contact-desk]');
-    if (!desk) return false;
-    const role=desk.dataset.contactDesk;
-    if (message.type==='jp.desks') reply({role,label:desk.dataset.roleLabel});
+    if (sender.id !== chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html') ||
+        !location.pathname.startsWith('/jobpilot/')) return false;
+    const desk=location.pathname.startsWith('/jobpilot/apply/') && document.querySelector('[data-contact-desk]');
+    const role=desk ? desk.dataset.contactDesk : '';
+    if (!role && !document.querySelector('[data-contact-profile]')) return false;
+    if (message.type==='jp.desks') {
+      const target=document.querySelector('[data-contact-target]')?.dataset.contactTarget;
+      reply({role,label:role?desk.dataset.roleLabel:'JobPilot profile',target:role?target:undefined});
+      return false;
+    }
     if (message.role!==role) return false;
     if (message.type==='jp.contacts') {
       const provide=event=>reply(JSON.parse(event.detail));
@@ -14,7 +18,7 @@
       window.dispatchEvent(new CustomEvent('jobpilot:contact-request',{detail:role}));
       window.removeEventListener('jobpilot:contact-response',provide);
     }
-    if (message.type==='jp.report') {
+    if (role && message.type==='jp.report') {
       const received=!window.dispatchEvent(new CustomEvent('jobpilot:field-report',{
         detail:JSON.stringify(message),cancelable:true
       }));
