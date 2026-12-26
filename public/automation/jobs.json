@@ -1,15 +1,13 @@
 {
-  "generatedAt": "2026-12-26T06:28:03.495Z",
+  "generatedAt": "2026-12-26T06:45:32.253Z",
   "minScore": 40,
-  "sourceErrorCount": 1,
-  "sourceErrors": [
-    "Aquent: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
-  ],
-  "fetched": 180,
-  "eligible": 5,
+  "sourceErrorCount": 0,
+  "sourceErrors": [],
+  "fetched": 209,
+  "eligible": 10,
   "unknownRemoteCandidates": 26,
   "unknownRemoteCount": 26,
-  "count": 5,
+  "count": 10,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -78,11 +76,10 @@
     },
     {
       "name": "Aquent",
-      "status": "error",
-      "count": 0,
-      "visibleCount": 0,
-      "unknownRemoteCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+      "status": "ok",
+      "count": 29,
+      "visibleCount": 5,
+      "unknownRemoteCount": 0
     },
     {
       "name": "Teamed for Learning",
@@ -234,6 +231,72 @@
       ]
     },
     {
+      "id": "Aquent:215306",
+      "externalId": "215306",
+      "source": "Aquent",
+      "sourceUrl": "https://aquent.com/",
+      "title": "UX Researcher",
+      "company": "Aquent client",
+      "location": "US - California (North) - San Francisco",
+      "description": "&nbsp; Experience: 5–7+ years Role Type: UX Research / Product Research About the Company &nbsp; As a small, focused organization, the research function works closely with Product, Design, Engineering, and company leadership. This provides an opportunity to have a direct impact on product strategy and customer experience. The Role We are seeking an experienced, hands-on UX Researcher to establish and build the company's research practice while serving as the voice of the customer across the organization. This person will be responsible for developing research processes from the ground up, leading both generative and evaluative research, and translating customer insights into actionable recommendations that influence product strategy and design decisions. The ideal candidate is comfortable operating independently, determining which research methods are most appropriate, managing multiple research initiatives, and making research findings accessible to cross-functional stakeholders. A key focus will be understanding the experiences of multiple customer groups, including gift senders, gift recipients, and corporate customers. Research will span the entire customer journey, with particular emphasis on the mobile experience, where most recipients interact with their gifts. This is an opportunity for someone who enjoys building a research function, creating structure where it doesn't yet exist, and seeing their work directly influence product development. Key Responsibilities Build and Establish the UX Research Practice Develop the company's research practice from the ground up, establishing repeatable processes, methodologies, templates, and best practices. Create a centralized research repository to organize findings, insights, and historical studies. Establish participant recruiting processes and a streamlined system for internal teams to request and prioritize research. Develop scalable research workflows that can evolve as the organization grows. Lead Research and Customer Discovery Plan and execute generative and evaluative research, including user interviews, usability testing, surveys, and other appropriate research methods. Identify research opportunities and determine the best methodologies to answer key product and customer experience questions. Study the end-to-end customer journey for gift senders, recipients, and corporate customers. Evaluate the mobile experience, identifying usability challenges, friction points, and opportunities to improve engagement and conversion. Gather insights into customer behaviors, expectations, motivations, and pain points. Partner with Product and Cross-Functional Teams Collaborate closely with Product Managers, UX/UI Designers, Engineers, and leadership to identify research priorities and influence product decisions. Translate research findings into clear, actionable recommendations for product improvements and future iterations. Balance competing stakeholder requests while ensuring research efforts align with broader business and product priorities. Help teams understand customer needs and incorporate research insights into product roadmaps and design decisions. Own the Voice of the Customer Make customer insights accessible across the organization through research presentations, readouts, highlight reels, and concise insight summaries. Establish a consistent approach to communicating findings and recommendations to stakeholders. Track how research influences product decisions and measure the impact of research initiatives. Help build a customer-centered culture by ensuring user feedback is incorporated into ongoing product development. Research Tools and Technology Utilize research platforms such as Maze, Dscout, or comparable tools to conduct studies efficiently. Combine qualitative and quantitative data to identify trends, validate assumptions, and uncover opportunities. Continuously evaluate research tools and processes to improve efficiency and scalability. Required Qualifications 5–7+ years of professional UX Research experience. Demonstrated experience building or establishing research processes and frameworks, ideally within a growing organization. Strong experience independently planning and conducting multiple research studies. Expertise in both generative and evaluative research methodologies, including usability testing, user interviews, surveys, and customer discovery. Hands-on experience with UX research platforms such as Maze, Dscout, or similar tools. Ability to synthesize qualitative and quantitative findings into meaningful insights and actionable product recommendations. Experience partnering with Product, Design, and Engineering teams to influence product decisions. Strong organizational skills and the ability to prioritize competing research requests. Excellent communication and presentation skills, with the ability to clearly communicate findings and tell a compelling story without overstating conclusions. A data-informed approach to understanding user behavior and improving the overall customer experience. Preferred Qualifications Experience researching two-sided or multi-party platforms, such as marketplaces or products involving both buyers and recipients. B2B research experience, particularly involving corporate customers or enterprise-facing products. Background in e-commerce, gifting, fintech, or consumer-facing digital products. Experience conducting research in regulated environments or working with products subject to external compliance or banking reviews. Experience coaching designers, product managers, or other team members on conducting lightweight research independently. Experience building research repositories, participant recruitment programs, and scalable research operations. What Success Looks Like Establishing a structured, repeatable UX research practice that the organization can build upon. Developing a deeper understanding of the needs and behaviors of gift senders, recipients, and corporate customers. Identifying meaningful opportunities to improve the mobile experience and overall customer journey. Delivering actionable research insights that directly influence product design, prioritization, and development. Creating greater visibility into the voice of the customer across Product, Design, Engineering, and leadership. Building a research function that can scale alongside the company's growth.",
+      "url": "https://aquent.com/find-work/215306",
+      "postedAt": "2026-12-21T22:46:57.527Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "Aquent says remote but does not state whether Italy is eligible: US - California (North) - San Francisco.",
+      "employmentType": "Temporary",
+      "tags": [
+        "Aquent",
+        "Creative & Digital Staffing",
+        "Remote"
+      ],
+      "score": 72,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Stakeholder management",
+        "Facilitation",
+        "customer",
+        "design"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "Aquent:215137",
+      "externalId": "215137",
+      "source": "Aquent",
+      "sourceUrl": "https://aquent.com/",
+      "title": "UX Designer (Interactive Experiences)",
+      "company": "Aquent client",
+      "location": "US - California (South) - Los Angeles",
+      "description": "Imagine designing the foundational digital blueprints that shape how millions of people around the globe interact with cutting-edge technology in physical environments. Partnering with Aquent, you will join a world-class creative team at a pioneering global technology and retail leader, playing a pivotal role in redefining the intersection of physical spaces and digital experiences. This is an extraordinary opportunity to architect the digital touchpoints that shoppers interact with worldwide, redefining how customers explore and connect with technology in physical spaces. The Opportunity We are seeking an experienced user experience architect who thrives on creating seamless, intuitive connections between physical environments and digital interfaces. In this dynamic role, you will act as the UX lead on collaborative, cross-functional teams alongside producers, copywriters, experience strategists, visual designers, and creative technologists. Instead of focusing on final visual UI polish, you will own the structural blueprint of the experience—mapping user journeys, creating wireframes, and building interactive prototypes that bring innovative physical-digital concepts to life. Key Responsibilities Own Foundational UX Architecture: Define the core user experience from the ground up, producing clear sitemaps, multi-touchpoint user journeys, wireframes, and interactive prototypes before handing off to visual/UI design teams. Design for Physical-Digital Spaces: Craft intuitive on-device and in-store interactions—optimizing touch targets at arm’s length, defining idle and reset behaviors, and guiding shoppers smoothly from an initial walk-up moment to a focused task. Navigate Ambiguity & Iterate Rapidly: Build momentum from early, evolving briefs, adapting quickly as creative concepts emerge and priorities shift across projects of varying timelines. Collaborate & Conduct Visual QA: Partner closely with copywriters, experience strategists, visual designers, and developers throughout the lifecycle, stepping back in during the build phase to conduct thorough visual QA of the final interactive experience. Present Strategic Rationale: Confidently present UX flows and prototypes to internal project teams and creative leadership, clearly articulating the logic and user-centered thinking behind every design decision. What You'll Need (Required Qualifications) 7+ years of professional UX design experience with a clean, easy-to-navigate portfolio that showcases early-stage wireframes, user flows, and clear storytelling around your specific role and design process (portfolios showing only final visual UI screens will not be considered). Physical or omnichannel UX experience: Proven background designing digital interfaces for physical environments (such as retail stores, kiosks, installations, or point-of-sale flows) or complex omnichannel journeys connecting app, web, and in-store touchpoints. Ergonomic & spatial interaction expertise: Deep understanding of physical interaction principles, including walk-up discoverability, idle/reset states, and spatial user flows. Proficiency in Sketch & prototyping tools: Strong hands-on proficiency in Sketch as well as interactive prototyping tools (such as Principle, Figma, or AI-assisted prototyping workflows). Ability to operate independently: Comfort serving as the sole UX designer on a project team with minimal initial direction, paired with strong communication skills and a solid grasp of web and native app (iOS/HTML/CSS) fundamentals. Bonus Points (Preferred Qualifications) Experience with motion design as it relates to interactive prototyping and micro-interactions. Experience using analytics and user testing to inform and refine UX flows. A Bachelor’s degree in Human-Computer Interaction (HCI), psychology, computer science, information sciences, or a related multidisciplinary field.",
+      "url": "https://aquent.com/find-work/215137",
+      "postedAt": "2026-12-14T19:54:39.510Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "Aquent says remote but does not state whether Italy is eligible: US - California (South) - Los Angeles.",
+      "employmentType": "Temporary",
+      "tags": [
+        "Aquent",
+        "Creative & Digital Staffing",
+        "Remote"
+      ],
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "source": "UX Jobs",
@@ -255,6 +318,74 @@
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Learning analytics",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "Aquent:215239",
+      "externalId": "215239",
+      "source": "Aquent",
+      "sourceUrl": "https://aquent.com/",
+      "title": "Senior UX Designer",
+      "company": "Aquent client",
+      "location": "US - Connecticut",
+      "description": "Are you ready to make a lasting impact by shaping how teams collaborate and build world-class user experiences? We have partnered with a global leader in electrical and digital building infrastructures to find a talented design leader for an exciting, high-impact contract assignment. In this role, you will step in to champion design consistency across platforms, brands, and commercial products. Your primary mission will be to dive deep into the current design system, unraveling its usage to author a comprehensive, master-level guide that empowers internal teams, contractors, and external agency partners. This is your opportunity to leave a legacy of clarity, alignment, and design excellence that will guide the organization long after your assignment is complete. About the Partner Company Our client is a pioneering global specialist in electrical and digital building infrastructures, dedicated to delivering innovative solutions for commercial and industrial spaces. They focus on creating connected, sustainable, and highly functional environments. By partnering with Aquent, they are seeking top-tier talent to ensure their digital interfaces match the world-class quality of their physical products. The Opportunity As a key design champion during this critical coverage period, you will support the User Experience Manager in elevating on-screen experiences across a diverse product portfolio. You will be the bridge between vision and execution, collaborating closely with Industrial Design, Product Marketing, and Software Engineering teams. By translating complex requirements into elegant, intuitive, and cohesive user interfaces, you will directly influence how users interact with commercial applications globally. Key Responsibilities Research existing design system usage and develop comprehensive documentation, guidelines, and onboarding resources for internal employees, contractors, and external agency partners. Develop, author, and maintain user interface (UI) specifications, standards, and guidelines to ensure brand and design consistency. Create and oversee graphic assets for production, ensuring high-quality visual outputs. Develop wireframes, interaction models, and high-fidelity simulations for internal alignment, communication, and prototype testing. Collaborate cross-functionally with Industrial Design, Product Marketing, and Software Engineering to build cohesive on-screen experiences that align with physical product design strategies. Communicate UI/UX strategies and design direction clearly to internal teams and external partners. Assist in developing research methodologies for end-user testing and conduct user research to validate design concepts. Partner with internal and external development teams to guide UI strategies seamlessly from concept through production. Manage and direct external vendors and creative partners to maintain project momentum. Collaborate with international teams to share best practices and coordinate global product development efforts. What You Bring Bachelor's degree in User Experience, Interaction Design, Visual Communications, Graphic Design, or a related field. 5 to 10 years of experience in product development, with a dedicated focus on user interface and user experience design. Proven experience working in a corporate environment or as a UX/UI design consultant. Demonstrated expertise working with design systems, creating reusable UX components, and developing comprehensive design guidelines. A strong portfolio demonstrating an end-to-end UX design process, including research, wireframing, prototyping, design systems, iconography, and software development deliverables. Proficiency in Figma and Microsoft Office 365. Excellent communication, collaboration, and presentation skills, with the ability to advocate for the end user while aligning with cross-functional business goals. Strong self-motivation and organizational skills, with the ability to manage multiple priorities in a fast-paced environment. Nice to Have Experience or a background in Industrial Design, bridging the gap between physical and digital product experiences.",
+      "url": "https://aquent.com/find-work/215239",
+      "postedAt": "2026-12-17T22:16:34.787Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "Aquent says remote but does not state whether Italy is eligible: US - Connecticut.",
+      "employmentType": "Temporary",
+      "tags": [
+        "Aquent",
+        "Creative & Digital Staffing",
+        "Remote"
+      ],
+      "score": 68,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "Onboarding",
+        "design"
+      ],
+      "missingKeywords": [
+        "Information design",
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "Aquent:214154",
+      "externalId": "214154",
+      "source": "Aquent",
+      "sourceUrl": "https://aquent.com/",
+      "title": "Sr. Product Designer",
+      "company": "Aquent client",
+      "location": "US - California (North) - San Francisco",
+      "description": "Partnering with Aquent, you will step into a pivotal creative leadership role with an innovative pioneer in the family entertainment space, taking ownership of the end-to-end user experience across a custom operating system and web platforms. By leveraging cutting-edge motion-tracking technology, you will transform everyday screen time into active, joyful physical experiences, making a profound and lasting impact on households worldwide. This is your opportunity to shape the future of play, designing digital experiences that get families moving, laughing, and connecting in the real world. About the Opportunity In this dynamic and highly collaborative role, you will partner with a passionate, product-led team dedicated to enriching family life through technology. You will spearhead the user experience for a custom operating system and web-based platforms, ensuring every digital touchpoint is seamless, delightful, and highly engaging. This is the perfect platform for a seasoned creative who thrives in fast-paced environments, champions human-centered design, and wants to innovate at the intersection of physical play and digital interaction. Key Responsibilities Lead the end-to-end UI/UX design process for a custom operating system, including navigation, settings, play modes, and web-based account management features. Create and deliver wireframes, interactive prototypes, and high-fidelity specifications, partnering closely with engineering teams to ensure flawless implementation. Expand, maintain, and scale a cross-platform design system to guarantee visual consistency and premium quality across all device and web touchpoints. Plan, execute, and synthesize usability testing and user research to validate design decisions, eliminate friction, and foster deep user empathy across the team. Collaborate cross-functionally with product managers, engineers, and key stakeholders to define requirements, solve complex design challenges, and champion user-centered design principles. Must-Have Qualifications 8+ years of product and UX design experience, with a proven track record of designing highly engaging, consumer-facing digital products. A stellar portfolio demonstrating deep expertise in interaction design, visual design, and intuitive user flows. Demonstrated experience collaborating closely with software development teams to bring designs to life. High proficiency in modern design and prototyping tools, specifically Figma. Bachelor’s or Master’s degree in Design, Human-Computer Interaction (HCI), or a related field, or equivalent practical experience. Exceptional communication and presentation skills, with the ability to clearly articulate design rationale and navigate ambiguity with ease. Willingness to collaborate across multiple time zones and flexibility for occasional travel. Nice-to-Have Qualifications Experience designing for operating systems, TV/10-foot UI experiences, or content-rich entertainment platforms. Direct experience establishing, launching, or scaling comprehensive design systems. Formal experience conducting, analyzing, and synthesizing user research and usability testing. What We Offer Flexible working hours and an open vacation policy to support work-life harmony. A collaborative, product-led culture working with innovative motion-tracking technology. An environment deeply committed to personal growth, professional development, and family-centered innovation.",
+      "url": "https://aquent.com/find-work/214154",
+      "postedAt": "2026-10-30T20:11:22.527Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "Aquent says remote but does not state whether Italy is eligible: US - California (North) - San Francisco.",
+      "employmentType": "Permanent",
+      "tags": [
+        "Aquent",
+        "Creative & Digital Staffing",
+        "Remote"
+      ],
+      "score": 68,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design",
+        "custom",
         "designer"
       ],
       "missingKeywords": [
@@ -286,6 +417,41 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "Aquent:215001",
+      "externalId": "215001",
+      "source": "Aquent",
+      "sourceUrl": "https://aquent.com/",
+      "title": "Senior UX/Content Strategist",
+      "company": "Aquent client",
+      "location": "US - Texas - Austin",
+      "description": "Imagine shaping the digital landscape for financial professionals, turning complex workflows into intuitive, elegant experiences that inspire trust and confidence. In this role, you will have the unique opportunity to champion user-centered design, elevate content strategy, and directly impact how users navigate sophisticated platforms that support them in managing their businesses and serving their clients. About the Opportunity Aquent has partnered with a world-class financial services leader dedicated to simplifying complex financial systems and empowering users. In this collaborative environment, you will play a pivotal role in defining experience strategies, establishing information architecture, and shaping content direction for highly visible enterprise platforms. How You Will Make an Impact You will step into a collaborative, fast-paced environment where you can frame ambiguous problems and translate them into clear, actionable experience principles. By bridging the gap between complex financial concepts and user-friendly digital interactions, your work will make sophisticated processes easier to find, understand, and use. You will have the opportunity to influence product direction, collaborate with cross-functional Agile teams, and drive meaningful, measurable outcomes on a highly visible platform. What You Will Do Partner with cross-functional teams, including product management, engineering, and research, to define holistic experience strategies grounded in user and business needs. Translate research insights, analytics, and business requirements into clear experience principles and prioritized opportunities. Define information architecture for complex digital products, including navigation, hierarchy, labeling, and taxonomy. Plan, create, and govern UX content that makes complex workflows clear, concise, accessible, and actionable. Lead content and information architecture reviews, articulate decisions with clear rationale, and influence stakeholders through evidence and storytelling. Maintain high accessibility, content, and brand standards while applying sound judgment to new or undefined situations. Work within Agile teams to shape solutions iteratively, balancing user value, technical feasibility, and business outcomes. What You Bring Bachelor's degree or equivalent experience in information architecture, content strategy, interaction design, human-computer interaction, English, journalism, technical communication, or a related field. 6+ years of experience in UX strategy, content strategy, content design, information architecture, or a related role within digital product development. A strong portfolio or case studies demonstrating strategic thinking, information architecture, user-centered processes, and the ability to connect insights to shipped experiences. Exceptional communication and storytelling skills, with the ability to turn complex findings into clear, persuasive narratives for diverse audiences. Proficiency with collaborative design and documentation tools such as Figma, Jira, and Confluence. Strong self-management skills, with comfort owning project direction, managing schedules, and collaborating directly with partners.",
+      "url": "https://aquent.com/find-work/215001",
+      "postedAt": "2026-12-08T16:48:58.773Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "Aquent says remote but does not state whether Italy is eligible: US - Texas - Austin.",
+      "employmentType": "Temporary",
+      "tags": [
+        "Aquent",
+        "Creative & Digital Staffing",
+        "Remote"
+      ],
+      "score": 46,
+      "verdict": "Low priority for your search",
+      "matchedKeywords": [
+        "Figma",
+        "Accessibility",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design"
+      ],
+      "missingKeywords": [
+        "Information design",
+        "UX / usability",
+        "Project management"
       ]
     }
   ],
