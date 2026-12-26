@@ -34,5 +34,23 @@ try {
   assert.deepEqual((await run(identity)).fields.map(f=>f.state),['review','review']);
   assert.deepEqual(await values(),['','','','']);
   assert.ok((await page.evaluate(()=>jobPilotContactScan({},'https://other.test/'))).error);
+  // Penn State Workday Create Account: text, not email type, inside a password form.
+  await page.evaluate(()=>document.body.innerHTML=`<form>
+    <label for="input-4">Email Address*</label><input id="input-4" type="text" autocomplete="email" data-automation-id="email">
+    <input required type="password" autocomplete="new-password"><input required type="password" autocomplete="new-password">
+    <input type="checkbox" required><button>Create Account</button></form>`);
+  assert.deepEqual((await run(null)).fields,[{key:'email',state:'available'}]);
+  assert.deepEqual(await run(identity),{fields:[{key:'email',state:'filled'}],required:1});
+  assert.deepEqual(await values(),[identity.email,'','','on']);
+  assert.equal(await page.locator('[type=checkbox]').isChecked(),false);
+  assert.equal((await run(identity)).fields[0].state,'existing');
+  await page.evaluate(()=>document.body.innerHTML=`<form aria-label="Login">
+    <label>Email or Username<input autocomplete="username"></label>
+    <input type="password"><input autocomplete="name"><input autocomplete="new-password"></form>`);
+  assert.deepEqual((await run(identity)).fields,[{key:'email',state:'filled'}]);
+  assert.deepEqual(await values(),[identity.email,'','','']);
+  await page.evaluate(()=>document.body.innerHTML='<form><label>Username<input autocomplete=username></label><label>Email<input type=email></label><input type=password></form>');
+  await run({...identity,username:'alba123'});
+  assert.deepEqual(await values(),['alba123',identity.email,'']);
   console.log('Unfamiliar HTTPS application contact fill, preservation, validation and privacy passed.');
 } finally { await browser.close(); }

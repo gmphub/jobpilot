@@ -45,5 +45,14 @@ try {
   assert.deepEqual(await desk.evaluate(()=>window.report),{type:'jp.report',role:'role1',host:'agency.test',required:1,
     fields:[{key:'name',state:'filled'},{key:'phone',state:'filled'}]});
   assert.equal(await popup.evaluate(()=>window.relay({type:'jp.contacts',role:'wrong'})),null);
+  await employer.evaluate(()=>document.body.innerHTML='<form><label>Username<input autocomplete=username></label><input type=password></form>');
+  await popup.evaluate(()=>document.body.replaceChildren());
+  await popup.addScriptTag({content:await script('popup.js')});
+  await popup.getByPlaceholder('Use profile email').fill('custom-user',{timeout:5000});
+  await popup.getByRole('button',{name:'Fill contacts and report'}).click({timeout:5000});
+  await popup.getByText(/Report received by JobPilot/).waitFor({timeout:5000});
+  assert.equal(await employer.locator('input').first().inputValue(),'custom-user');
+  assert.deepEqual(await desk.evaluate(()=>window.report),{type:'jp.report',role:'role1',host:'agency.test',required:0,
+    fields:[{key:'username',state:'filled'}]});
   console.log('Popup, isolated form and Apply bridge passed with simulated browser messaging.');
 } finally { await browser.close(); }
