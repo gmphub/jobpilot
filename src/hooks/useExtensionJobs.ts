@@ -1,0 +1,64 @@
+import { useEffect } from 'react';
+import { useStore } from '../store/useStore';
+import { labels, states } from '../components/ExtensionReport';
+
+function matches(raw: string | undefined, current: URL) {
+  if (!raw) return false;
+  try {
+    const target = new URL(raw);
+    if (target.origin !== current.origin || current.protocol !== 'https:') return false;
+    const path = target.pathname.replace(/\/$/,'');
+    const req = (url: URL) => url.pathname.match(/^(.*?\/job\/.+_REQ_[0-9]+)(?:\/apply(?:\/.*)?)?\/?$/i)?.[1];
+    if (target.hostname.endsWith('.myworkdayjobs.com') && req(target)) return req(target) === req(current);
+    const ids = (url: URL) => [...url.searchParams].filter(([key])=>/^(id|job|jobid|job_id|jobcode|gh_jid|jobseqno|requisitionid|postingid|vacancyid|jk)$/i.test(key))
+      .map(([k,v])=>[k.toLowerCase(),v]).sort();
+    const keys = ids(target);
+    if (JSON.stringify(keys)!==JSON.stringify(ids(current))) return false;
+    if (!keys.length && (!path || /^\/(?:jobs?|careers?|apply|login|application|register)$/i.test(path))) return false;
+    return current.pathname.replace(/\/$/,'')===path || (!!path && current.pathname.startsWith(path+'/apply') && /^\/apply(?:\/|$)/.test(current.pathname.slice(path.length)));
+  } catch { return false; }
+}
+
+export function useExtensionJobs(enabled: boolean) {
+  useEffect(()=>{
+    if (!enabled) return;
+    const handle = (event: Event) => {
+      if (!(event instanceof CustomEvent) || !window.__jobPilotWorkspaceHydrated) return;
+      try {
+        const m = JSON.parse(event.detail);
+        const store = useStore.getState();
+        const respond = (data: object) => window.dispatchEvent(new CustomEvent('jobpilot:extension-answer',{detail:JSON.stringify(data)}));
+        const roles = store.jobs.filter(j=>j.opportunityChannel!=='freelance');
+        if (m.type==='jp.lookup') {
+          const url = new URL(m.url);
+          const query = String(m.query || '').trim().toLowerCase();
+          const found = roles.filter(j=>query ? query.length>=2 && (j.company+' '+j.title).toLowerCase().includes(query)
+            : [j.url,j.applyUrl,j.applicationUrl].some(link=>matches(link,url)));
+          respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status}))});
+          return;
+        }
+        const job = roles.find(j=>j.id===m.role);
+        if (!job) return;
+        if (m.type==='jp.applied') {
+          if (!['new','saved','tailoring','applied'].includes(job.status)) { respond({locked:true}); return; }
+          if (job.status!=='applied') store.markJobApplied(job.id,{applicationUrl:job.applicationUrl || job.applyUrl || job.url});
+          respond({received:useStore.getState().jobs.some(j=>j.id===job.id && j.status==='applied')});
+        } else if (m.type==='jp.report') {
+          if (!/^[a-z0-9.-]{1,253}$/i.test(m.host) || !Number.isSafeInteger(m.required) || m.required<0 ||
+              !Array.isArray(m.fields) || m.fields.length>100) return;
+          const results = m.fields.map(({key,state}:{key:keyof typeof labels;state:keyof typeof states})=>{
+            if (typeof key!=='string' || typeof state!=='string' || !Object.hasOwn(labels,key) || !Object.hasOwn(states,state)) throw Error();
+            return labels[key]+' · '+states[state];
+          });
+          const entry = {id:'fill-'+crypto.randomUUID(),date:new Date().toISOString(),
+            label:'Form check · '+m.host+' · '+(results.join(', ') || 'No contact fields')+' · Other required controls: '+m.required};
+          store.updateJob(job.id,{timeline:[...(job.timeline || []),entry]});
+          window.dispatchEvent(new CustomEvent('jobpilot:field-report',{detail:event.detail,cancelable:true}));
+          respond({received:true});
+        }
+      } catch { /* Ignore incomplete extension messages. */ }
+    };
+    window.addEventListener('jobpilot:extension-job',handle);
+    return ()=>window.removeEventListener('jobpilot:extension-job',handle);
+  },[enabled]);
+}

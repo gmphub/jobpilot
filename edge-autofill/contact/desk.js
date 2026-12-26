@@ -13,6 +13,26 @@
       reply({role,label:role?desk.dataset.roleLabel:'JobPilot profile',target:role?target:undefined});
       return false;
     }
+    if (['jp.lookup','jp.applied','jp.report'].includes(message.type)) {
+      let answer;
+      const read=e=>{answer=JSON.parse(e.detail);};
+      window.addEventListener('jobpilot:extension-answer',read,{once:true});
+      window.dispatchEvent(new CustomEvent('jobpilot:extension-job',{detail:JSON.stringify(message)}));
+      window.removeEventListener('jobpilot:extension-answer',read);
+      if(answer){
+        if(!answer.received || message.type==='jp.lookup'){reply(answer);return false;}
+        const finish=synced=>{
+          clearTimeout(timer);
+          window.removeEventListener('jobpilot:firebase-synced',saved);
+          reply({...answer,stored:true,synced});
+        };
+        const saved=()=>finish(true);
+        const timer=setTimeout(()=>finish(false),2500);
+        window.addEventListener('jobpilot:firebase-synced',saved);
+        return true;
+      }
+      if(message.type!=='jp.report')return false;
+    }
     if (message.role!==role) return false;
     if (message.type==='jp.contacts') {
       const provide=event=>reply(JSON.parse(event.detail));
