@@ -64,7 +64,10 @@ export async function readExtensionProfile(user: User) {
   if(!snapshot.exists())return undefined;
   const remote=validateRemoteState(await decodeWorkspace(snapshot.data()));
   if(firebaseAuth.currentUser?.uid!==user.uid || !remote)throw Error('Profile unavailable');
-  return remote.profile ? formIdentity(remote.profile, remote.cvs) : undefined;
+  if(!remote.profile)return undefined;
+  const masters=(remote.cvs||[]).filter(cv=>cv.active!==false && cv.id!=='cv-master-default' && cv.extractedText)
+    .map(({id,category,fileName,extractedText})=>({id,category,fileName,extractedText}));
+  return {...formIdentity(remote.profile,remote.cvs),masters};
 }
 
 function notify(name: string, detail?: unknown) {

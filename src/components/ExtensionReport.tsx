@@ -1,10 +1,11 @@
+import { renderCv } from '../lib/extensionPdf';
 import { formIdentity } from '../lib/formIdentity';
 import { useStore } from '../store/useStore';
 import { useEffect, useState } from 'react';
 import { identityValueOrEmpty, portfolioForForm } from '../lib/identity';
 import type { Job, Profile } from '../types';
 
-export const labels = { question:'Question', username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
+export const labels = { cv:'Tailored CV', coverLetter:'Cover letter', question:'Question', username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
 export const states = { filled:'Filled', existing:'Already entered', review:'Check manually', missing:'Missing in profile', ambiguous:'Multiple matches' };
 type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { profileEmailVerified: boolean; fields: Field[]; required: number; host: string; at: string };
@@ -78,7 +79,15 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
   },[job.id,profile]);
   return <section className="card card-pad mt-16" aria-label="Extension report" aria-live="polite"
     data-contact-desk={job.id} data-role-label={job.company + ' · ' + job.title}>
-    <h3 className="card-title">Contact fill</h3>
+    <h3 className="card-title">Application fill</h3>
+    {job.timeline?.filter(item=>item.id.startsWith('fill-')&&item.detail).slice(-1).map(item=>{
+      try{
+        const {copy,letter}=JSON.parse(item.detail!);
+        return <details key={item.id}><summary>Latest extension documents</summary>
+          {copy && <a download={copy.filename} href={'data:application/pdf;base64,'+renderCv(copy)}>Download {copy.filename}</a>}
+          {letter && <p style={{whiteSpace:'pre-wrap'}}>{letter}</p>}</details>;
+      }catch{return null;}
+    })}
     <p className="hint">{version ? 'Contact Fill ' + version + ' connected' : 'Extension version unavailable. Refresh this tab after installing or updating Contact Fill.'}</p>
     {job.timeline?.some(item=>item.id.startsWith("fill-")) && <details><summary>Saved form checks</summary>{job.timeline.filter(item=>item.id.startsWith("fill-")).slice(-10).reverse().map(item=><p key={item.id}>{new Date(item.date).toLocaleString()} · {item.label}</p>)}</details>}
     {report ? <>
