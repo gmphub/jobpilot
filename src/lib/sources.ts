@@ -947,7 +947,6 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources['Teamed for Learning'] !== false) tasks.push({ name: 'Teamed for Learning', run: () => fetchSiteRelay('Teamed for Learning', 'teamed', terms, settings.proxyUrl) });
   if (settings.enabledSources['LXD Guild'] !== false) tasks.push({ name: 'LXD Guild', run: () => fetchLxdGuild(settings.proxyUrl) });
   if (settings.enabledSources['Working Nomads'] !== false) tasks.push({ name: 'Working Nomads', run: () => fetchEuropeanRemoteSpecialist('Working Nomads', 'working-nomads', settings.proxyUrl) });
-  if (settings.enabledSources['Remote Rocketship'] !== false) tasks.push({ name: 'Remote Rocketship', run: () => fetchEuropeanRemoteSpecialist('Remote Rocketship', 'remote-rocketship', settings.proxyUrl) });
   if (settings.enabledSources.Aquent !== false) tasks.push({ name: 'Aquent', run: () => fetchSiteRelay('Aquent', 'aquent', terms, settings.proxyUrl) });
   if (settings.enabledSources['UX Jobs'] !== false) tasks.push({ name: 'UX Jobs', run: () => fetchUxJobs(settings.proxyUrl) });
   if (settings.enabledSources.Arbeitnow !== false) tasks.push({ name: 'Arbeitnow', run: fetchArbeitnow });
