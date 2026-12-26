@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-26T16:19:08.767Z",
+  "generatedAt": "2026-12-26T20:47:48.648Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 216,
+  "fetched": 215,
   "eligible": 5,
-  "unknownRemoteCandidates": 17,
-  "unknownRemoteCount": 17,
+  "unknownRemoteCandidates": 19,
+  "unknownRemoteCount": 19,
   "count": 5,
   "sources": [
     {
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 9,
+      "count": 8,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 124,
       "visibleCount": 2,
-      "unknownRemoteCount": 17
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -530,7 +530,62 @@
       "tags": [
         "remote"
       ],
-      "score": 64,
+      "score": 62,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:nichecom:6300754004",
+      "externalId": "nichecom:6300754004",
+      "source": "UX Jobs",
+      "title": "Sr. Director, Product Design",
+      "company": "Niche",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=niche.com&sz=128",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/sr-director-product-design-niche-e4a17m/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-18T17:32:56.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$203k–$253k",
+      "tags": [
+        "remote"
+      ],
+      "score": 62,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "design"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:jobs.khoslaventures.com:104095723",
+      "externalId": "jobs.khoslaventures.com:104095723",
+      "source": "UX Jobs",
+      "title": "Senior Content Designer, Member Experience",
+      "company": "SplitPay",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/splitpay.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-content-designer-member-experience-splitpay-t9gaid/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-26T19:12:32.044Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
@@ -638,7 +693,7 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
+      "score": 59,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
@@ -664,7 +719,7 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
+      "score": 59,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
@@ -744,7 +799,7 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
