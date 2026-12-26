@@ -37,7 +37,7 @@ if (!existsSync(configPath)) {
 if(manifest.background.service_worker!=='dist/background.js' && manifest.background.service_worker!=='auto-worker.js') throw Error('Unsupported extension build');
 const backup=join(homedir(),'.config/jobpilot','before-auto-'+Date.now());
 mkdirSync(backup,{recursive:true,mode:0o700});
-for(const f of ['manifest.json','host/main.ts','host/automatic.mjs','host/field-mapping.mjs','host/receipts.mjs','auto-worker.js','automatic.js','popup.html','status.js','confirmation.js','documents.js']){
+for(const f of ['manifest.json','host/main.ts','host/automatic.mjs','host/field-mapping.mjs','host/receipts.mjs','auto-worker.js','automatic.js','popup.html','status.js','confirmation.js','documents.js','contact-fields.js','contact-popup.js','contact-desk.js']){
   if(existsSync(join(root,f))) copyFileSync(join(root,f),join(backup,f.replace('/','-')));
 }
 const main=read('host/main.ts');
@@ -58,10 +58,14 @@ copyFileSync(join(src,'automatic.js'),join(root,'automatic.js'));
 copyFileSync(join(src,'status.js'),join(root,'status.js'));
 copyFileSync(join(src,'documents.js'),join(root,'documents.js'));
 const popup=read('popup.html');
-const scripts=['status.js','documents.js'].filter(file=>!popup.includes('src="'+file+'"')).map(file=>'<script src="'+file+'"></script>').join('\n');
+for(const file of ['fields.js','popup.js','desk.js']) copyFileSync(join(src,'contact',file),join(root,'contact-'+file));
+const scripts=['contact-fields.js','contact-popup.js','status.js','documents.js'].filter(file=>!popup.includes('src="'+file+'"')).map(file=>'<script src="'+file+'"></script>').join('\n');
 if(scripts) writeFileSync(join(root,'popup.html'),popup.replace('</body>',scripts+'</body>'));
 manifest.background.service_worker='auto-worker.js';
-manifest.version='0.12.1';
+manifest.version='0.13.0';
+if (!manifest.permissions.includes('activeTab')) manifest.permissions.push('activeTab');
+manifest.content_scripts=manifest.content_scripts.filter(s=>!s.js.includes('contact-desk.js'));
+manifest.content_scripts.push({matches:['https://gmphub.github.io/jobpilot/*'],js:['contact-desk.js'],run_at:'document_idle'});
 if (!manifest.permissions.includes('scripting')) manifest.permissions.push('scripting');
 manifest.name='JobPilot ATS Assistant';
 const first='https://careers.firstam.com/apply*';

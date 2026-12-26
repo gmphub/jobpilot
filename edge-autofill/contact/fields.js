@@ -1,0 +1,71 @@
+// Serialized by chrome.scripting. Keep helpers inside this isolated function.
+async function jobPilotContactScan(identity, expectedUrl) {
+  if (location.protocol !== 'https:' || location.href !== expectedUrl || self !== top ||
+      location.origin === 'https://gmphub.github.io') return {error:'Choose the employer’s HTTPS form.'};
+  const normalize = s => (s || '').replace(/([a-z])([A-Z])/g,'$1 $2').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ')
+    .replace(/\b(required|optional|obrigatorio|obrigatoria|obbligatorio|obbligatoria|applicant|candidate|your|seu|sua)\b/g,' ')
+    .replace(/\s+/g,' ').trim();
+  const labels = {
+    firstName:/^(first ?name|given names?|forename|nome|primeiro nome|prenom|nombre)$/,
+    lastName:/^(last ?name|family ?name|surname|cognome|sobrenome|apellidos?|nom de famille)$/,
+    name:/^(name|full ?name|legal name|first and last name|nome completo|nome e cognome|nombre completo)$/,
+    email:/^(e ?mail( address)?|indirizzo e ?mail|correo electronico)$/,
+    phone:/^(primary |contact |mobile |cell |home |work )?(phone|telephone|tel|mobile|cell|cellphone|telefono|telefone|telemovel|celular|cellulare)( number| no| di contatto| para contato| principal)?$|^(contact number|numero (di |de )?(telefone|telefono|celular|cellulare))$/
+  };
+  const lookup = {name:'name','given-name':'firstName','family-name':'lastName',email:'email',tel:'phone'};
+  const visible = e => e.getClientRects().length && !e.closest('[hidden],[inert],[aria-hidden=true]') &&
+    getComputedStyle(e).visibility==='visible' && getComputedStyle(e).opacity!=='0' && e.getBoundingClientRect().right>0;
+  const inputs = [...document.querySelectorAll('input,textarea,select')].filter(e => visible(e) &&
+    !['hidden','submit','button','reset','image'].includes(e.type));
+  const candidates = [];
+  const review = [];
+  for (const e of inputs) {
+    const group = e.closest('fieldset')?.querySelector('legend')?.innerText;
+    const prompt = [...(e.labels || [])].map(l=>l.innerText).join(' ') || e.getAttribute('aria-label') ||
+      (e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>document.getElementById(id)?.innerText).join(' ').trim();
+    const hints = [prompt,e.name,e.id,e.placeholder].map(normalize);
+    const context = normalize([group,...hints].join(' '));
+    const blocked = /\b(reference|referee|emergency|manager|supervisor|employer|company|recruiter|relative|recommendation|school|business|organization|partner|guardian|referencia|emergencia|empresa|azienda|referente|password|login|search|otp|verification|confirm|alternate|extension|country code|fax|previous|middle|maiden|preferred|recommender)\b/.test(context)
+      || e.form?.querySelector('input[type=password]') || e.matches(':disabled,[readonly],[aria-disabled=true]');
+    let key;
+    if (!blocked && ['text','tel','email'].includes(e.type)) {
+      const auto = e.autocomplete.split(' ').pop();
+      const named = hints.map(h=>Object.keys(labels).find(k=>labels[k].test(h))).filter(Boolean);
+      const explicit = Object.hasOwn(lookup,auto) ? lookup[auto] : undefined;
+      key = named[0] || explicit || (!hints[0] && (e.type==='tel'?'phone':e.type==='email'?'email':undefined));
+      if ((explicit && explicit!==key) || (hints[0] && !labels[key]?.test(hints[0]) && !explicit) ||
+          (e.type==='tel' && key!=='phone') || (e.type==='email' && key!=='email') ||
+          auto.startsWith('tel-') || e.closest('form')?.querySelector('input[autocomplete="one-time-code"]')) key=undefined;
+      if (key==='firstName' && hints[0]==='nome' && !inputs.some(i=>/sobrenome|cognome|last.?name/i.test([i.name,i.id,i.labels?.[0]?.innerText].join(' ')))) key='name';
+    }
+    if (key) candidates.push({e,key});
+    else if (!e.matches(':disabled') && (e.required || e.getAttribute('aria-required')==='true')) review.push(e);
+  }
+  const duplicates = k => candidates.filter(x=>x.key===k).length>1;
+  const records = [];
+  for (const {e,key} of candidates) {
+    const value=identity?.[key];
+    let state = e.value.trim() ? 'existing' : duplicates(key) ? 'ambiguous' : !identity ? 'available'
+      : !value ? 'missing' : e.maxLength>0 && value.length>e.maxLength ? 'review' : 'filled';
+    if (state==='filled') {
+      if (!e.isConnected || !visible(e) || e.matches(':disabled,[readonly]') || location.href!==expectedUrl) state='review';
+      else {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);
+        e.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
+        e.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+    }
+    records.push({e,key,state});
+  }
+  if (identity) await new Promise(resolve=>setTimeout(resolve,300));
+  const fields=records.map(({e,key,state})=>{
+    if (state==='filled' && (!e.isConnected || !e.validity.valid || e.getAttribute('aria-invalid')==='true' ||
+       (key==='phone' ? e.value.replace(/\D/g,'')!==identity.phone.replace(/\D/g,'') : e.value!==identity[key]))) state='review';
+    if (state==='existing' && (!e.validity.valid || e.getAttribute('aria-invalid')==='true')) state='review';
+    return {key,state};
+  });
+  const required = review.filter(e=>e.isConnected && visible(e) && (e.matches(':invalid') ||
+    (['radio','checkbox'].includes(e.type) ? !e.checked && e.type==='checkbox' : !e.value.trim()))).length;
+  return {fields,required};
+}

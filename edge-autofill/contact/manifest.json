@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "JobPilot Contact Fill",
+  "description": "Fill contact details on the current form and return a field report to an open JobPilot Apply tab.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting"],
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [{
+    "matches": ["https://gmphub.github.io/jobpilot/*"],
+    "js": ["desk.js"],
+    "run_at": "document_idle"
+  }]
+}

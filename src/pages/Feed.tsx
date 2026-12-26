@@ -1,3 +1,4 @@
+import { SOURCE_DIRECTORY as importDirectory } from '../lib/sourceCatalog';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
@@ -414,6 +415,7 @@ function Preview({ job, onNotRelevant, onApplied }: { job: Job; onNotRelevant: (
   );
 }
 
+const educationBoards = importDirectory.filter(board => ['EdTech.com','EdTechJobs.io'].includes(board.name));
 function ImportJobModal({
   open,
   onClose,
@@ -443,7 +445,12 @@ function ImportJobModal({
     const id = `manual:${Date.now()}`;
     onSave({
       id,
-      source: form.source || 'Manual import',
+      source: educationBoards.find(board => {
+        try {
+          const url = new URL(form.url.trim());
+          return url.protocol === 'https:' && url.hostname.replace(/^www\./, '') === new URL(board.rootUrl).hostname.replace(/^www\./, '');
+        } catch { return false; }
+      })?.name || form.source || 'Manual import',
       externalId: id,
       manualImportAt: new Date().toISOString(),
       title: form.title.trim(),
@@ -483,8 +490,8 @@ function ImportJobModal({
       }
     >
       <p className="hint mb-16">
-        Use this for LinkedIn, Indeed, Teamed for Learning, HigherEdJobs or a company page. Paste the description once;
-        JobPilot scores it, detects the remote scope and keeps the original link.
+        Choose a listing on {educationBoards.map((board,index) => <span key={board.name}>{index ? ' or ' : ''}<a href={board.jobsUrl} target="_blank" rel="noreferrer">{board.name}</a></span>)} or another job board. Enter the original URL and a brief summary.
+        JobPilot detects the EdTech source from the link and scores the role.
       </p>
       <div className="form-grid">
         <div className="field">

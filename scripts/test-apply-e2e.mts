@@ -313,6 +313,21 @@ try {
   await desk.waitForURL((url) => url.pathname === '/jobpilot/apply/' + encodeURIComponent(jobId));
   const section = desk.locator('section[aria-label="Selected application"]');
   await section.waitFor();
+  const fieldResult = await desk.evaluate((id) => {
+    const report = (role: string) => !window.dispatchEvent(new CustomEvent('jobpilot:field-report', {
+      cancelable: true, detail: JSON.stringify({role, host:'employer.test', required:1, fields:[
+        {key:'phone',state:'filled'}, {key:'email',state:'existing'}, {key:'name',state:'review'}
+      ]})
+    }));
+    return [report('wrong-job'), report(id)];
+  },jobId);
+  assert.deepEqual(fieldResult,[false,true]);
+  const fieldPanel = desk.getByRole('region',{name:'Extension report'});
+  await fieldPanel.getByText('Phone · Filled').waitFor();
+  assert.match(await fieldPanel.innerText(), /Email · Already entered/);
+  assert.match(await fieldPanel.innerText(), /Full name · Check manually/);
+  assert.equal(await desk.getByRole('link',{name:'View Pipeline'}).count(),0);
+
   assert.equal(await section.getAttribute('data-runner-availability'), 'ready');
   // The verified employer link was discovered safely from the listing description; the source URL stays untouched.
   assert.equal(await section.getByRole('link', { name: 'Open employer form' }).getAttribute('href'), employerUrl);

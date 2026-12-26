@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { ExtensionReport } from '../components/ExtensionReport';
 import { SubmitSelection } from '../components/SubmitSelection';
 import { toast } from '../components/Toast';
 import { markSubmissionOutcome, markSubmissionSent, prepareApplicationDraft, retryAllowed, timelineEvent } from '../lib/applicationAssistant';
@@ -167,6 +168,8 @@ export function ApplicationAssistant() {
       </header>
 
       <SubmitSelection key={job.id} job={job} draft={activeDraft} cv={selectedCv} />
+
+      <ExtensionReport key={'contact:' + job.id} job={job} profile={profile} />
 
       {activeDraft.sendAttempt?.status === 'pending' && (
         <div className="card card-pad mt-16" role="status">

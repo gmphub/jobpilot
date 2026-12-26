@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react';
+import { identityValueOrEmpty } from '../lib/identity';
+import type { Job, Profile } from '../types';
+
+const labels = { name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
+const states = { filled:'Filled', existing:'Already entered', review:'Check manually', missing:'Missing in profile', ambiguous:'Multiple matches' };
+type Field = { key: keyof typeof labels; state: keyof typeof states };
+type Report = { fields: Field[]; required: number; host: string; at: string };
+
+export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
+  const [report,setReport] = useState<Report>();
+  useEffect(() => {
+    const contacts = (event: Event) => {
+      if (!(event instanceof CustomEvent) || event.detail !== job.id || !window.__jobPilotWorkspaceHydrated) return;
+      const name = identityValueOrEmpty('name', profile.name);
+      const parts = name.split(/\s+/);
+      const values = {
+        name, firstName: parts[0], lastName: parts.slice(1).join(' '),
+        email: identityValueOrEmpty('email', profile.email), phone: identityValueOrEmpty('phone', profile.phone)
+      };
+      window.dispatchEvent(new CustomEvent('jobpilot:contact-response',{detail:JSON.stringify(values)}));
+    };
+    const receive = (event: Event) => {
+      if (!(event instanceof CustomEvent) || typeof event.detail !== 'string' || !window.__jobPilotWorkspaceHydrated) return;
+      try {
+        const data = JSON.parse(event.detail);
+        if (data.role !== job.id || typeof data.host !== 'string' || !/^[a-z0-9.-]{1,253}$/i.test(data.host)
+          || !Number.isInteger(data.required) || data.required < 0 || !Array.isArray(data.fields) || data.fields.length > 100) return;
+        const fields: Field[] = [];
+        for (const {key,state} of data.fields) {
+          if (typeof key !== 'string' || typeof state !== 'string' ||
+              !Object.prototype.hasOwnProperty.call(labels,key) || !Object.prototype.hasOwnProperty.call(states,state)) return;
+          fields.push({key:key as Field['key'],state:state as Field['state']});
+        }
+        setReport({fields,required:data.required,host:data.host,at:new Date().toLocaleTimeString()});
+        event.preventDefault();
+      } catch { /* An incomplete message cannot change a job. */ }
+    };
+    window.addEventListener('jobpilot:contact-request',contacts);
+    window.addEventListener('jobpilot:field-report',receive);
+    return () => {
+      window.removeEventListener('jobpilot:contact-request',contacts);
+      window.removeEventListener('jobpilot:field-report',receive);
+    };
+  },[job.id,profile]);
+  return <section className="card card-pad mt-16" aria-label="Extension report" aria-live="polite"
+    data-contact-desk={job.id} data-role-label={job.company + ' · ' + job.title}>
+    <h3 className="card-title">Contact fill</h3>
+    {report ? <>
+      <p className="hint">{report.host} · {report.at} · {report.fields.filter(f=>f.state==='filled').length} filled this time</p>
+      {report.fields.length ? <ul>{report.fields.map(({key,state},i)=><li key={i}>{labels[key]} · {states[state]}</li>)}</ul>
+        : <p>No supported contact fields found.</p>}
+      <p>{report.required} other required controls need review. Check the form before submitting.</p>
+      <p className="hint">This tab shows the latest check only. Application status is unchanged.</p>
+    </> : <p className="hint">Keep this tab open. In the employer form, open JobPilot Contact Fill and confirm the role. Field results will appear here.</p>}
+  </section>;
+}

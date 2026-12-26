@@ -1,3 +1,13 @@
+# Contact fill and Apply reports
+
+For contact filling alone, load the unpacked `edge-autofill/contact` directory in Edge or Chrome. For an existing native install, rerun the installer below instead. Reload JobPilot after installation.
+
+1. Open Prepare application for the job. Keep its Apply tab open and signed in.
+2. On the employer form in the same window, click the extension and check the domain and selected role. Pick a role if several are open.
+3. Choose **Fill contacts and report**. Review existing, filled, missing and ambiguous fields in Apply. Run again on a new step. A report never changes application status.
+
+The one-click path uses activeTab and the current JobPilot contact profile. It does not depend on the approved PDF or an employer list. It supports visible standard inputs in the top document. Open embedded forms directly if possible. It does not set consent, submit, or attach files. Employer pages can retain draft data. The latest report remains in the open Apply view until navigation or reload. No contact values are returned in reports.
+
 # Automatic application filling
 
 This add-on updates the existing JobPilot unpacked Edge extension and its native messaging host. It does not change the website. Run `node edge-autofill/install.mjs` with the unpacked folder as its optional argument, then reload the extension in Edge and refresh application tabs. Previous files are backed up in the local JobPilot configuration folder.
