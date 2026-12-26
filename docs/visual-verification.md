@@ -27,6 +27,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 ## Register
 
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
+| 2026-12-26 | #467 dashboard and source status | Compare employment pipeline badges and follow-ups with a freelance proposal present. Compare In feed links with the employment feed. | PENDING | Owner session required. Check for no stale counts on reload and no Gmail reconnect warning on ordinary HTTP errors. |
 | 2026-12-26 | #478 follow-up, #467 | Confirm a new scan omits Remote Rocketship as an automated source, verify Aquent status and compare eligible Dashboard and Feed counts after reload. | PENDING | Published Google sign-in gate observed. Worker and logged-in workspace require post-deploy verification. |
 | 2026-12-23 | Production Gmail authorization | Check both public information pages and Gmail status after deployment. | PENDING | Verify token renewal and absence of false weekly reminders. |
 | 2026-12-23 | #396 Aquent Quick Apply | After an owner submission with the updated extension, verify one Applied card across profiles and no active listing after refresh. | PENDING | Live autofill and CV verified before submission. The owner reported submitting and the application was recorded manually. Only a new employer receipt can verify automatic tracking live. |

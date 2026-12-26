@@ -1,3 +1,4 @@
+import { needsGmailReconnect } from '../lib/sourceHealth';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import type { ScanReport } from '../types';
@@ -18,7 +19,7 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
   const ageHours = generatedAt ? (Date.now() - generatedAt.getTime()) / 3_600_000 : null;
   const stale = ageHours !== null && ageHours > STALE_HOURS;
   const linkedIn = feed.sources.find((source) => source.name === 'LinkedIn alert');
-  const tokenExpired = linkedIn?.status === 'error';
+  const reconnectGmail = needsGmailReconnect(linkedIn);
   // Jobs of this source that reached the app, from the scan report's per-source
   // rows. Kept separate from what the feed reported: LinkedIn parses listings
   // out of alert emails and only some of them survive into the published feed.
@@ -37,7 +38,7 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
     const parts: string[] = [];
     if (reported !== undefined) parts.push(`${reported} fetched`);
     if ((source.unknownRemoteCount ?? 0) > 0) parts.push(`${source.unknownRemoteCount} unknown geography`);
-    if (inApp !== undefined) parts.push(`${inApp} in app`);
+    if (inApp !== undefined) parts.push(`${inApp} matched at scan time`);
     return parts.length ? parts.join(' · ') : '—';
   };
 
@@ -45,7 +46,7 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
     <div className="mt-16">
       <div className="mono mb-8">
         Scheduled feed (hourly GitHub Action){' '}
-        {generatedAt ? `· updated ${formatDistanceToNow(generatedAt, { addSuffix: true })}` : ''}
+        {generatedAt && Number.isFinite(generatedAt.getTime()) ? `· updated ${formatDistanceToNow(generatedAt, { addSuffix: true })}` : ''}
         {feed.minScore !== undefined ? ` · score floor ${feed.minScore}` : ''}
         {feed.snapshotSource ? ` · ${feed.snapshotSource === 'pages' ? 'Pages snapshot' : 'branch snapshot'}` : ''}
       </div>
@@ -54,8 +55,8 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
           <tr>
             <th>Source</th>
             <th>Status</th>
-            <th className="right" title="Fetched listings, unconfirmed remote-geography candidates and records retained in the app.">
-              Fetched / unknown / in app
+            <th className="right" title="Fetched listings, unconfirmed remote-geography candidates and employment matches at the last scan.">
+              Scan results
             </th>
           </tr>
         </thead>
@@ -67,7 +68,7 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
               </td>
               <td>
                 <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>
-                  {source.status === 'ok' ? 'ok' : 'expired'}
+                  {needsGmailReconnect(source) ? 'reconnect' : source.status}
                 </span>
               </td>
               <td className="right">{listingCount(source)}</td>
@@ -81,13 +82,12 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
       {(feed.unknownRemoteCount ?? 0) > 0 && (
         <p className="hint mt-8">{feed.unknownRemoteCount} additional remote listings have unconfirmed applicant-country eligibility; they are not included in confirmed Italy-eligible totals.</p>
       )}
-      {tokenExpired && (
+      {reconnectGmail && (
         <p className="hint mt-8" style={{ color: 'var(--danger, #e5484d)' }}>
-          <strong>LinkedIn alerts token expired.</strong> Google rejected the saved Gmail authorization.
-          Ask your agent to re-mint it (one consent click) — the command is <code>scripts/gmail-refresh-token.mjs</code>.
+          <strong>LinkedIn alerts need attention.</strong> Google rejected Gmail access. Open Settings › Sources to reconnect.
         </p>
       )}
-      {!tokenExpired && stale && (
+      {stale && (
         <p className="hint mt-8">
           Scheduled feed is stale (last update older than {STALE_HOURS}h) — the job-scan workflow may be failing; check the Actions tab.
         </p>

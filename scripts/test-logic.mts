@@ -699,6 +699,14 @@ for (const remoteEvidence of [
   assert.equal(isScheduledItalyEligibleRemote(supported), true);
 }
 
+const { needsGmailReconnect } = await import('../src/lib/sourceHealth.ts');
+const gmailFailure = { name: 'LinkedIn alert', status: 'error' as const, message: 'Gmail token refresh failed: invalid_grant' };
+assert.equal(needsGmailReconnect(gmailFailure), true);
+assert.equal(needsGmailReconnect({ ...gmailFailure, message: 'Gmail API HTTP 503' }), false);
+assert.equal(needsGmailReconnect({ ...gmailFailure, message: 'invalid_client' }), false);
+assert.equal(needsGmailReconnect({ ...gmailFailure, name: 'Aquent' }), false);
+assert.equal(needsGmailReconnect({ ...gmailFailure, status: 'ok' }), false);
+
 const olderSnapshot = { source: 'pages' as const, data: { generatedAt: '2026-12-25T18:00:00Z', jobs: [] } };
 const newerSnapshot = { source: 'scheduled-feed-branch' as const, data: { generatedAt: '2026-12-25T20:00:00Z', jobs: [] } };
 assert.equal(selectNewestScheduledSnapshot([olderSnapshot, newerSnapshot]).source, 'scheduled-feed-branch',

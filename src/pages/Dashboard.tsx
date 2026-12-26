@@ -25,6 +25,11 @@ export function Dashboard() {
 
   const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
   const freelance = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore, channel: 'freelance' }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
+  const feedCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const job of open) counts.set(job.source, (counts.get(job.source) ?? 0) + 1);
+    return counts;
+  }, [open]);
   const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
   const employmentJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === 'employment');
   const pipeline = employmentJobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
@@ -134,7 +139,9 @@ export function Dashboard() {
             <h2 className="section-title">Next actions</h2>
             <span className="section-rule" />
           </div>
-          {followUps.length ? (
+          {!workspaceReady ? (
+            <p className="hint">Loading follow-ups…</p>
+          ) : followUps.length ? (
             <div className="stack">
               {followUps.map((job) => (
                 <div key={job.id} className="card card-pad">
@@ -171,7 +178,7 @@ export function Dashboard() {
             <div className="row wrap">
               {(['saved', 'tailoring', 'applied', 'interview', 'offer'] as const).map((status) => (
                 <span key={status} className={`pill ${status}`}>
-                  {status} {jobs.filter((job) => job.status === status).length}
+                  {status} {workspaceReady ? pipeline.filter((job) => job.status === status).length : '—'}
                 </span>
               ))}
             </div>
@@ -188,17 +195,19 @@ export function Dashboard() {
             </Link>
           </div>
           <div className="card card-pad">
-            {lastScan ? (
+            {!workspaceReady ? (
+              <p className="hint">Loading source results…</p>
+            ) : lastScan ? (
               <>
                 <div className="mono mb-16">
-                  Last scan {formatDistanceToNow(new Date(lastScan.finishedAt), { addSuffix: true })} · {availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).filter((job) => job.status === 'new').length} new relevant roles
+                  Last scan {formatDistanceToNow(new Date(lastScan.finishedAt), { addSuffix: true })} · {open.filter((job) => job.status === 'new').length} new relevant roles
                 </div>
                 <table className="table">
                   <thead>
                     <tr>
                       <th>Source</th>
-                      <th>Status</th><th className="right" title="Roles from this source currently held in your workspace.">
-                        In app
+                      <th>Status</th><th className="right" title="Current employment feed matches after your filters.">
+                        In feed
                       </th>
                     </tr>
                   </thead>
@@ -209,7 +218,7 @@ export function Dashboard() {
                         <td>
                           <span className={`pill ${source.status === 'ok' ? 'interview' : 'rejected'}`}>{source.status}</span>
                         </td>
-                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).filter((job) => job.source === source.name).length}</Link></strong></td>
+                        <td className="right"><strong><Link to={`/feed?source=${encodeURIComponent(source.name)}`}>{feedCounts.get(source.name) ?? 0}</Link></strong></td>
                       </tr>
                     ))}
                   </tbody>
