@@ -26,6 +26,7 @@ const result = await build({
           exists: () => !!data, data: () => structuredClone(data),
           metadata: { hasPendingWrites: pending }
         });
+        export async function getDocFromServer(){ return snapshot(remote,false); }
         export function onSnapshot(ref, fn) { listener = fn; return () => {}; }
         window.deliver = (data, pending = false) => {
           if (!pending) remote = data;
@@ -51,8 +52,9 @@ const result = await build({
         import {createRoot} from 'react-dom/client';
         import {Settings} from './src/pages/Settings';
         import {Toaster} from './src/components/Toast';
-        import {startFirebaseSync} from './src/lib/firebaseSync';
+        import {startFirebaseSync,readExtensionProfile} from './src/lib/firebaseSync';
         window.connect = startFirebaseSync;
+        window.readProfile = ()=>readExtensionProfile({uid:'fixture'});
         window.syncStates = [];
         window.addEventListener('jobpilot:firebase-status', e => window.syncStates.push(e.detail.status));
         createRoot(document.body).render(h('main', null, h(Settings), h(Toaster)));
@@ -92,6 +94,8 @@ try {
     jobs: [{ id: 'deleted', source: 'Test' }], deletedJobIds: ['deleted']
   }};
   await page.evaluate(data => window.deliver(data), cloud);
+  assert.equal(await page.evaluate(async ()=>(await window.readProfile()).name),'Before restore');
+  console.log('Read-only extension profile decoded the database fixture');
   const restoreInput = page.locator('input[type=file][accept="application/json"]');
   for (const accept of [false, true]) {
     const handled = page.waitForEvent('dialog', { timeout: 5000 }).then(async dialog => {
@@ -152,3 +156,4 @@ try {
   console.log('Backup retry, cross-context recovery, deletion and pending snapshot checks passed.');
 
 } finally { await browser.close(); }
+
