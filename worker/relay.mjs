@@ -889,7 +889,21 @@ function aquentMcpDetail(value) {
   for (const key of ['job', 'posting', 'jobPosting', 'details', 'data', 'result']) {
     if (value[key] && typeof value[key] === 'object' && !Array.isArray(value[key])) return aquentMcpDetail(value[key]);
   }
-  return value;
+  // The live API stores title and description inside one translation.
+  // Its language/country pair is a locale, not applicant eligibility.
+  const translations = Array.isArray(value.localizedPostings)
+    ? value.localizedPostings.filter(row => row && typeof row.jobDescription === 'string'
+      && row.jobDescription.trim() && (row.jobPostingId == null || String(row.jobPostingId) === String(value.jobPostingId)))
+    : [];
+  const localized = translations.find(row => /^en(?:[-_]|$)/i.test(row.langCode)) || translations[0];
+  if (!localized) return value;
+  return {
+    ...value,
+    ...(localized.jobTitle ? { jobTitle: localized.jobTitle } : {}),
+    jobDescription: [localized.jobDescription, localized.otherReqs].filter(v => typeof v === 'string' && v.trim()).join(' '),
+    ...(localized.salary ? { salary: localized.salary } : {}),
+    ...(!value.location && localized.location ? { location: localized.location } : {})
+  };
 }
 
 function aquentMcpField(value, keys) {
@@ -1013,7 +1027,9 @@ async function fetchAquentMcp(terms) {
       }, sessionId, requestId++);
       sessionId = search.sessionId;
       if (search.result?.isError) continue;
-      for (const hit of aquentMcpRecords(aquentMcpValue(search.result))) {
+      const index = aquentMcpValue(search.result);
+      const hits = Array.isArray(index?.ids) ? index.ids.map(id => ({ id })) : aquentMcpRecords(index);
+      for (const hit of hits) {
         if (budget <= 0) break;
         const id = aquentMcpField(hit, ['id']);
         if (!id || seenDocuments.has(id)) continue;

@@ -5,6 +5,7 @@ const originalFetch = globalThis.fetch;
 const requests = [];
 let mixed = false;
 let documents = false;
+let localized = false;
 const fullPosting = {
   jobPostingId: 48124,
   title: 'Learning Experience Designer',
@@ -30,6 +31,10 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (body?.method === 'notifications/initialized') return new Response(null, { status: 202 });
   if (body?.method === 'tools/call' && body.params?.name === 'jobs_search_postings') {
+    if (localized) return Response.json({ result: { structuredContent: { postings: [{
+      jobPostingId: 48124, jobTitle: 'Learning designer', url: fullPosting.applyUrl,
+      location: 'Italy', offSitePreference: 'remote'
+    }] } } });
     return new Response(JSON.stringify({
       jsonrpc: '2.0', id: body.id,
       result: { structuredContent: { jobs: documents ? [] : mixed ? [
@@ -46,6 +51,15 @@ globalThis.fetch = async (url, init = {}) => {
       return Response.json({ result: { isError: true, content: [] } });
     }
     assert.equal(body.params.arguments.jobPostingId, 48124);
+    if (localized) return Response.json({ result: { structuredContent: { posting: {
+      jobPostingId: 48124, url: fullPosting.applyUrl, location: 'Italy', offSitePreference: 'remote',
+      localizedPostings: [
+        { jobPostingId: 999, langCode: 'en', jobDescription: 'Wrong posting' },
+        { jobPostingId: 48124, langCode: 'fr', jobDescription: 'Programme de formation' },
+        { jobPostingId: 48124, langCode: 'en', countryCode: 'US', jobTitle: 'Learning designer',
+          jobDescription: '<p>Design training.</p>', otherReqs: 'Must live in Italy.', salary: 'EUR 45000' }
+      ]
+    } } } });
     return new Response(JSON.stringify({
       jsonrpc: '2.0', id: body.id,
       result: { structuredContent: { job: fullPosting } }
@@ -102,6 +116,17 @@ try {
   assert.equal(indexedJobs[0].remoteScope, 'region');
   assert.equal(requests.filter(r => r.body.params?.name === 'fetch').length, 5);
   assert.ok(!requests.some(r => r.body.params?.name === 'jobs_get_details'));
+  localized = true;
+  documents = false;
+  requests.length = 0;
+  const localResponse = await relay.fetch(new Request('https://relay.test/api/relay/aquent?terms=localized-regression'));
+  assert.equal(localResponse.status, 200);
+  const localJobs = (await localResponse.json()).jobs;
+  assert.equal(localJobs.length, 1);
+  assert.equal(localJobs[0].remoteScope, 'region', 'translation locale does not override location');
+  assert.match(localJobs[0].description, /Design training\.\s+Must live in Italy\./);
+  assert.equal(localJobs[0].salary, 'EUR 45000');
+  assert.ok(!requests.some(r => r.body.params?.name === 'search'));
   console.log('Aquent MCP detail retrieval regression passed.');
 } finally {
   globalThis.fetch = originalFetch;
