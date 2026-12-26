@@ -1,3 +1,4 @@
+import { decodeWorkspace, encodeWorkspace } from './workspaceCodec';
 import { canonicalize, mergeApplicationBatches, mergeApplicationDrafts, mergeNewest } from './workspaceData';
 import { letterWinner, withLetterBookkeeping } from './autoDraft';
 import {
@@ -195,19 +196,13 @@ async function saveWorkspace(user: User): Promise<void> {
   const local = buildBackupPayload({ sync: true });
   await runTransaction(firebaseDb, async (transaction) => {
     const snapshot = await transaction.get(workspaceRef(user));
-    const remote = snapshot.exists() ? validateRemoteState(snapshot.data()) : undefined;
+    const remote = snapshot.exists() ? validateRemoteState(await decodeWorkspace(snapshot.data())) : undefined;
     if (snapshot.exists() && !remote) throw new Error('Firebase workspace has an unsupported or malformed version');
     const merged = mergeSyncPayload(local, remote);
     const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? [], (merged.irrelevantFeedback ?? []).map((item) => item.jobId)) };
     if (remote && comparableWorkspace(lean) === comparableWorkspace(remote)) return;
-    if (new TextEncoder().encode(JSON.stringify(lean)).byteLength > 900 * 1024) {
-      throw new Error('Firebase workspace is too large to sync; remove large notes or CV text before retrying');
-    }
-    transaction.set(workspaceRef(user), {
-      version: WORKSPACE_VERSION,
-      updatedAt: new Date().toISOString(),
-      state: lean,
-    });
+    const encoded = await encodeWorkspace(lean);
+    transaction.set(workspaceRef(user), { ...encoded, updatedAt: new Date().toISOString() });
   });
 }
 
@@ -247,7 +242,9 @@ async function flushSave(user: User) {
   await saveInFlight;
 }
 
+let snapshotGeneration = 0;
 function stopWorkspaceSync() {
+  snapshotGeneration++;
   stopWorkspace?.();
   stopWorkspace = undefined;
   window.clearTimeout(saveTimer);
@@ -260,14 +257,25 @@ function startWorkspaceSync(user: User) {
   stopWorkspaceSync();
   window.__jobPilotWorkspaceHydrated = false;
   status('connecting');
-  stopWorkspace = onSnapshot(workspaceRef(user), (snapshot) => {
+  stopWorkspace = onSnapshot(workspaceRef(user), async (snapshot) => {
     if (snapshot.metadata.hasPendingWrites) return;
+    const generation = ++snapshotGeneration;
     if (!snapshot.exists()) {
       markWorkspaceHydrated();
       queueSave(user);
       return;
     }
-    const remote = validateRemoteState(snapshot.data());
+    let remote: Partial<AppState> | undefined;
+    try {
+      remote = validateRemoteState(await decodeWorkspace(snapshot.data()));
+    } catch {
+      if (generation !== snapshotGeneration) return;
+      const message = 'Could not read the compressed workspace. Update your browser and retry. Local data is unchanged.';
+      status('error', message);
+      notify('jobpilot:firebase-error', message);
+      return;
+    }
+    if (generation !== snapshotGeneration) return;
     if (!remote) {
       const message = 'Firebase workspace has an unsupported or malformed version';
       status('error', message);
@@ -295,6 +303,7 @@ function startWorkspaceSync(user: User) {
       notify('jobpilot:firebase-synced');
     }
   }, (error) => {
+    snapshotGeneration++;
     const transient = isTransientSyncError(error);
     status(navigator.onLine === false ? 'offline' : transient ? 'connecting' : 'error', transient ? 'Reconnecting to Firebase…' : error.message);
     notify('jobpilot:firebase-error', error.message);

@@ -750,3 +750,17 @@ const firebaseSettings = mergeSyncPayload(buildBackupPayload({ sync: true }), { 
 assert.equal(firebaseSettings.settings.minScore, 40, 'Firebase reconciliation preserves the relevance threshold');
 
 console.log('nested merge checks passed');
+
+import { encodeWorkspace, decodeWorkspace } from '../src/lib/workspaceCodec.ts';
+import { fitOrder } from '../src/lib/fitOrder.ts';
+{
+  const small = { profile: {}, settings: {}, jobs: [] };
+  assert.deepEqual(await encodeWorkspace(small), { version: 2, state: small });
+  const large = { ...small, cvs: [{ text: 'Italiano português 📚'.repeat(50000) }], jobs: [{ status: 'applied', notes: 'keep' }] };
+  const compressed = await encodeWorkspace(large);
+  assert.equal(compressed.version, 3);
+  assert.deepEqual(await decodeWorkspace(compressed), { version: 2, state: large });
+  await assert.rejects(decodeWorkspace({version: 3, gzip: 'broken'}));
+  const roles = ['Product Designer','Instructional Designer','Learning Experience Designer'].map((title,i)=>({title,score:{total:[90,50,80][i]}}));
+  assert.deepEqual(roles.sort(fitOrder).map(r=>r.score.total),[80,50,90]);
+}
