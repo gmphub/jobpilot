@@ -40,7 +40,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
         location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
     }
     const read=async()=>{await new Promise(r=>setTimeout(r,450));const db={...profile,name:'Alba Maria Rossi',email:'db@fixturelabs.org',street:'Via Prova 8',postalCode:'00123',timezone:'Europe/Rome',languages:[{name:'Italian',level:'Native'},{name:'French',level:'Basic'}]};
-      return formIdentity(db,[{active:true,profile:{...db,location:'Testville (XX), Italy',portfolio:'https://folio.fixturelabs.org'}},{active:true,profile:{name:'Different Person',location:'Elsewhere'}}]);};
+      return formIdentity(db,[{active:true,profile:{...db,location:'Testville (XX), Italy',portfolio:'https://alba-portfolio.invalid'}},{active:true,profile:{name:'Different Person',location:'Elsewhere'}}]);};
     createRoot(document.getElementById('root')).render(location.search==='?extension-profile=1'?
       React.createElement(ProfileConnection,{read}):React.createElement(Desk));`;}
 }],build:{write:false,rollupOptions:{input:'fixture',output:{codeSplitting:false}}}});
@@ -282,7 +282,7 @@ try{
   await grouped.getByRole('button',{name:'Fill in',exact:true}).click();
   await grouped.getByText(/No report sent/).waitFor({timeout:5000});
   assert.deepEqual(await employer.locator('input,select').evaluateAll(nodes=>nodes.map(e=>e.value)),
-    ['Alba Maria','Rossi','Via Prova 8','Testville','XX','00123','Italy','https://folio.fixturelabs.org/','Italian','Rome (CET)','','','']);
+    ['Alba Maria','Rossi','Via Prova 8','Testville','XX','00123','Italy','https://alba-portfolio.invalid/','Italian','Rome (CET)','','','']);
   assert.equal(await employer.locator('body').getAttribute('data-submitted'),null);
   console.log('Compound given name, matching CV, grouped address, portfolio, fluent languages and timezone verified without submission');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}

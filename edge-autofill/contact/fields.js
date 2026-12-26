@@ -58,10 +58,16 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     if (e.type==='password' || ['current-password','new-password','one-time-code'].includes(auto)) continue;
     const group = [e.closest('fieldset')?.querySelector('legend')?.innerText,
       e.closest('[role=group]')?.getAttribute('aria-label'),e.closest('form')?.getAttribute('aria-label')].join(' ');
-    const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>e.getRootNode().getElementById(id)?.textContent).join(' ').trim();
+    const labelText=node=>{
+      if(!node?.querySelector('select,textarea'))return node?.innerText || node?.textContent || '';
+      const copy=node.cloneNode(true);
+      for(const field of copy.querySelectorAll('select,textarea'))field.remove();
+      return copy.textContent;
+    };
+    const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>labelText(e.getRootNode().getElementById(id))).join(' ').trim();
     const before=e.previousElementSibling;
     const adjacent=before?.matches('label:not([for]),span,strong,.label') && !before.querySelector('input,textarea,select') ? before.innerText : '';
-    const prompt = [...(e.labels || [])].map(l=>l.innerText).join(' ').trim() || e.getAttribute('aria-label') || labelled || adjacent;
+    const prompt = [...(e.labels || [])].map(labelText).join(' ').trim() || e.getAttribute('aria-label') || labelled || adjacent;
     const hints = [prompt,e.name,e.id,e.placeholder,e.title,e.getAttribute('data-automation-id'),e.getAttribute('data-testid')].map(normalize);
     const heading = e.closest('section,fieldset,[role=group]')?.querySelector('h2,h3,h4,[role=heading]')?.innerText;
     const context = normalize([group,heading,...hints].join(' '));

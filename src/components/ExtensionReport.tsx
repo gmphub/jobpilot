@@ -25,7 +25,7 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
         summary:profile.summary, headline:profile.headline, skills:profile.skills?.join(', '),
         degree:profile.education?.[0]?.degree, institution:profile.education?.[0]?.institution,
         identityVersion:2, name, firstName, lastName, street, addressLine2, city, province, postalCode, country, timezone,
-        fluentLanguages:profile.languages?.filter(l=>/\b(native|fluent|bilingual|mother tongue|c1|c2|madrelingua|fluente)\b/i.test(l.level)).map(l=>l.name).join(', '),
+        fluentLanguages:resolved.languages?.filter(l=>/\b(native|fluent|bilingual|mother tongue|c1|c2|madrelingua|fluente)\b/i.test(l.level)).map(l=>l.name).join(', '),
         email: identityValueOrEmpty('email', resolved.email), phone: identityValueOrEmpty('phone', resolved.phone)
       };
       window.dispatchEvent(new CustomEvent('jobpilot:contact-response',{detail:JSON.stringify(values)}));

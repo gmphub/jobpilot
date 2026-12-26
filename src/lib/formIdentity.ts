@@ -21,6 +21,11 @@ export function formIdentity(profile: Profile, cvs: CVAsset[] = []): Profile {
     result[key] = identityValueOrEmpty(key,profile[key]) ||
       (new Set(options.map(norm)).size===1 ? options[0] : '');
   }
+  if (!profile.languages?.length) {
+    const lists = matching.map(p=>p.languages).filter(list=>list?.length);
+    const signatures = lists.map(list=>JSON.stringify(list.map(l=>[norm(l.name),norm(l.level)]).sort()));
+    if (new Set(signatures).size===1) result.languages = lists[0];
+  }
   const parts = clean(result.name).split(' ');
   const explicit = clean(profile.firstName) && clean(profile.lastName);
   result.firstName = explicit ? clean(profile.firstName) : parts.length>1 ? parts.slice(0,-1).join(' ') : parts[0];
