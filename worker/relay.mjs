@@ -976,14 +976,14 @@ async function fetchAquentMcp(terms) {
   // Preserve complete search hits even when a different posting expires.
   // Reserve subrequests for initialization, search and the RSS fallback.
   // A large set of unusable IDs must not exhaust the independent index.
-  // 2 session calls + 6 searches + 24 details + 12 index calls + 2 RSS.
-  let remainingDetails = 24;
+  // 2 session calls + 6 searches + 36 details (or 24 + 12 index calls) + 2 RSS.
+  let remainingDetails = 36;
   let throttled = false;
   let documentCalls = 0;
   let incompleteCount = 0;
   for (const [id, summary] of rawById) {
     let job = normalizeAquentMcpPosting(summary);
-    if (!job?.description && /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && remainingDetails > 0 && !throttled) {
+    if (!job?.description && /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && remainingDetails > (byId.size ? 0 : 12) && !throttled) {
       remainingDetails--;
       try {
         const detailResponse = await aquentMcpRequest('tools/call', {

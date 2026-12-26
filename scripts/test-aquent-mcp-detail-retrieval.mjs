@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import relay from '../worker/relay.mjs';
 
 const originalFetch = globalThis.fetch;
+let crowded = false;
+let throttle = false;
 const requests = [];
 let mixed = false;
 let documents = false;
-let crowded = false;
-let throttle = false;
 const fullPosting = {
   jobPostingId: 48124,
   title: 'Learning Experience Designer',
@@ -24,6 +24,9 @@ globalThis.fetch = async (url, init = {}) => {
   const body = init.body ? JSON.parse(init.body) : null;
   requests.push({ url: String(url), body });
   if (String(url) !== 'https://jobs.mcp.skill.com/mcp') throw new Error('Unexpected upstream URL: ' + url);
+  if (body?.params?.name === 'jobs_get_details' && crowded) {
+    return throttle ? new Response(null, { status: 429 }) : Response.json({ result: { isError: true } });
+  }
   if (body?.method === 'initialize') {
     return new Response(JSON.stringify({
       jsonrpc: '2.0', id: body.id,
@@ -43,8 +46,6 @@ globalThis.fetch = async (url, init = {}) => {
     }), { status: 200, headers: { 'Content-Type': 'application/json', 'mcp-session-id': 'detail-test-session' } });
   }
   if (body?.method === 'tools/call' && body.params?.name === 'jobs_get_details') {
-    if (throttle) return new Response(null, { status: 429 });
-    if (crowded) return Response.json({ result: { isError: true } });
     if (body.params.arguments.jobPostingId === 48125) return new Response(null, { status: 404 });
     if (body.params.arguments.jobPostingId === 48126) {
       return Response.json({ result: { isError: true, content: [] } });
@@ -98,14 +99,6 @@ try {
   await relay.fetch(new Request(mixedUrl));
   assert.ok(requests.length > 0, 'incomplete results do not poison the cache');
   documents = true;
-  requests.length = 0;
-  const indexed = await relay.fetch(new Request('https://relay.test/api/relay/aquent?terms=document-regression'));
-  assert.equal(indexed.status, 200);
-  const indexedJobs = (await indexed.json()).jobs;
-  assert.deepEqual(indexedJobs.map(job => job.externalId), ['it-role']);
-  assert.equal(indexedJobs[0].remoteScope, 'region');
-  assert.equal(requests.filter(r => r.body.params?.name === 'fetch').length, 5);
-  assert.ok(!requests.some(r => r.body.params?.name === 'jobs_get_details'));
   crowded = true;
   requests.length = 0;
   const crowdedResponse = await relay.fetch(new Request('https://relay.test/api/relay/aquent?terms=id,learning,ux,design,product,training'));
@@ -120,6 +113,15 @@ try {
   assert.equal(limited.status, 502);
   assert.equal(requests.filter(r => r.body?.params?.name === 'jobs_get_details').length, 1);
   assert.ok(!requests.some(r => r.body?.params?.name === 'search'));
+  crowded = throttle = false;
+  requests.length = 0;
+  const indexed = await relay.fetch(new Request('https://relay.test/api/relay/aquent?terms=document-regression'));
+  assert.equal(indexed.status, 200);
+  const indexedJobs = (await indexed.json()).jobs;
+  assert.deepEqual(indexedJobs.map(job => job.externalId), ['it-role']);
+  assert.equal(indexedJobs[0].remoteScope, 'region');
+  assert.equal(requests.filter(r => r.body.params?.name === 'fetch').length, 5);
+  assert.ok(!requests.some(r => r.body.params?.name === 'jobs_get_details'));
   console.log('Aquent MCP detail retrieval regression passed.');
 } finally {
   globalThis.fetch = originalFetch;
