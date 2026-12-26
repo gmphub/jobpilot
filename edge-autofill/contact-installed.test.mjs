@@ -48,9 +48,14 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
 }],build:{write:false,rollupOptions:{input:'fixture',output:{codeSplitting:false}}}});
 const js=(Array.isArray(bundle)?bundle[0]:bundle).output.find(x=>x.isEntry).code;
 const context=await chromium.launchPersistentContext(join(work,'profile'),{
-  channel:'chromium',headless:true,args:['--disable-extensions-except='+dir,'--load-extension='+dir]
+  channel:'chromium',headless:true,ignoreDefaultArgs:['--disable-extensions'],
+  args:['--enable-unsafe-extension-debugging']
 });
 try{
+  // Load as an unpacked install, since command-line extensions can disappear on runtime.reload().
+  const browserSession=await context.browser().newBrowserCDPSession();
+  const installed=await browserSession.send('Extensions.loadUnpacked',{path:dir});
+  console.log('Unpacked test installation',installed.id);
   const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:10000});
   const popupUrl='chrome-extension://'+new URL(worker.url()).host+'/popup.html';
   let published=manifest.version;
@@ -438,6 +443,8 @@ try{
   // Check a freshly injected content script, which reads runtime.getManifest()
   // from the active extension. A direct navigation to its private popup is blocked.
   await hosted.reload();
+  await hosted.waitForTimeout(600);
+  console.log('Runtime after reload',await hosted.locator('html').getAttribute('data-jobpilot-contact-version'),context.serviceWorkers().map(w=>w.url()));
   await hosted.waitForFunction(v=>document.documentElement.dataset.jobpilotContactVersion===v,published,{timeout:8000});
   assert.equal(await hosted.locator('html').getAttribute('data-jobpilot-contact-version'),published);
   console.log('Update opened the hosted installer, rejected an unchanged folder and activated the installed test release');
