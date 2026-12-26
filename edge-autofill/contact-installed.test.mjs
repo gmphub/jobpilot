@@ -32,7 +32,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     window.readJob=()=>leanJobsForSync(useStore.getState().jobs).find(j=>j.id==='role1');
     if(!window.readJob())useStore.setState({jobs:[{id:'role1',company:'Agency',title:'Learning Designer',url:'https://agency.test/jobs/123',status:'new',timeline:[],description:'Our onboarding team designs practical exercises so new hires can master their first tasks independently.',tags:[],notes:'',location:'Worldwide',source:'Fixture',fetchedAt:new Date().toISOString()}]});
     useStore.subscribe(()=>setTimeout(()=>window.dispatchEvent(new Event('jobpilot:firebase-synced')),20));
-    const profile={experiences:[{bullets:['Designed onboarding exercises for a distributed team.']}],headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
+    const profile={experiences:[{organisation:'Previous Studio',period:'2012 – 2014',bullets:['Designed onboarding exercises for a distributed team.']}],headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     if(location.pathname.endsWith('profile-only'))Object.assign(profile,{email:'updated@fixturelabs.org',phone:'+39 321 7654321'});
     if(location.pathname.endsWith('/dbdesk'))Object.assign(profile,{name:'Alba Maria Rossi',email:'db@fixturelabs.org'});
     function Desk(){
@@ -42,7 +42,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
         location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
     }
     const read=async()=>{await new Promise(r=>setTimeout(r,450));const db={...profile,name:'Alba Maria Rossi',email:'db@fixturelabs.org',street:'Via Prova 8',postalCode:'00123',timezone:'Europe/Rome',languages:[{name:'Italian',level:'Native'},{name:'French',level:'Basic'}]};
-      return {...formIdentity(db,[{active:true,profile:{...db,location:'Testville (XX), Italy',portfolio:'https://alba-portfolio.invalid/work · https://other.invalid'}},{active:true,profile:{name:'Different Person',location:'Elsewhere'}}]),masters:[{id:'one',fileName:'Master-ID.pdf',category:'instructional-design',extractedText:'ALBA MARIA ROSSI INSTRUCTIONAL DESIGN CONTACT db@fixturelabs.org PROFESSIONAL PROFILE I create practical learning materials. PROFESSIONAL EXPERIENCE COURSE DESIGNER 2020 – PRESENT • Built practice scenarios and assessments. TEACHER 2010 – 2019 • Taught classes. EDUCATION BA Education CORE SKILLS Course design DIGITAL TOOLS Figma LANGUAGES Italian CERTIFICATION Training AREAS OF INTEREST Teaching'}]};};
+      return {...formIdentity(db,[{active:true,profile:{...db,location:'Testville (XX), Italy',portfolio:'https://alba-portfolio.invalid/work · https://other.invalid'}},{active:true,profile:{name:'Different Person',location:'Elsewhere'}}]),standing:{workAuthorisation:'no',sponsorshipRequired:true},masters:[{id:'one',fileName:'Master-ID.pdf',category:'instructional-design',extractedText:'ALBA MARIA ROSSI INSTRUCTIONAL DESIGN CONTACT db@fixturelabs.org PROFESSIONAL PROFILE I create practical learning materials. PROFESSIONAL EXPERIENCE COURSE DESIGNER 2020 – PRESENT • Built practice scenarios and assessments. TEACHER 2010 – 2019 • Taught classes. EDUCATION BA Education CORE SKILLS Course design DIGITAL TOOLS Figma LANGUAGES Italian CERTIFICATION Training AREAS OF INTEREST Teaching'}]};};
     createRoot(document.getElementById('root')).render(location.search==='?extension-profile=1'?
       React.createElement(ProfileConnection,{read}):React.createElement(Desk));`;}
 }],build:{write:false,rollupOptions:{input:'fixture',output:{codeSplitting:false}}}});
@@ -288,6 +288,45 @@ try{
   assert.equal(await employer.locator('body').getAttribute('data-submitted'),null);
   console.log('Compound given name, matching CV, grouped address, portfolio, fluent languages and timezone verified without submission');
   await grouped.close();
+  // Existing 1.11 profiles have identityVersion 2 but can lack both portfolio links.
+  await worker.evaluate(async()=>{
+    const {profile}=await chrome.storage.local.get('profile');
+    await chrome.storage.local.set({profile:{...profile,portfolio:'',portfolio2:'',answerVersion:0}});
+  });
+  await employer.goto('https://agency.test/forms/12');
+  await employer.setContent(`<main><h1>Instructional Designer</h1>
+    <article>Develop engaging online courses and practice scenarios, assessments and onboarding activities.</article>
+    <form onsubmit="document.body.dataset.sent='yes';return false">
+    <label>Name Pronunciation / Preferred Name<input placeholder="Type here..."></label>
+    <label>Personal Website/Portfolio<input type="url" placeholder="https://example.com..."></label>
+    <label>Website<input type="url"></label>
+    <div class="field"><label>Please enter your current working location</label>
+    <small>Please select your nearest metropolitan area</small>
+    <input role="combobox" aria-controls="cities" aria-expanded="true" placeholder="Start typing...">
+    <div id="cities" role="listbox"><div role="option" onclick="this.parentElement.previousElementSibling.value=this.innerText;this.parentElement.previousElementSibling.setAttribute('aria-expanded','false')">Testville, Italy</div></div></div>
+    <label>Who is your current or previous employer?<input placeholder="Type here..."></label>
+    <fieldset><legend>Are you authorized to work in the United States for any employer?</legend>
+    <label><input type="radio" name="work">Yes</label><label><input type="radio" name="work">No</label></fieldset>
+    <div class="field"><label>Will you now, or in the future, require visa sponsorship for employment visa status (e.g. H-1B visa status)?</label>
+    <button type="button" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true')">Yes</button><button type="button" aria-pressed="false">No</button></div>
+    <label>I understand and agree to additional references<input type="checkbox" required></label>
+    <label>Cover letter<input type="file" accept=".pdf"></label><label>Other attachment<input type="file"></label><button>Submit</button></form></main>`);
+  await employer.bringToFront();
+  const personal=await openPopup();
+  await personal.getByRole('button',{name:'Fill everything'}).waitFor({timeout:18000});
+  assert.match(await personal.getByLabel('Cover letter draft').inputValue(),/Instructional Designer/);
+  await personal.getByRole('button',{name:'Fill everything'}).click();
+  await personal.getByText('Download cover letter PDF').waitFor({timeout:18000});
+  await employer.waitForFunction(()=>document.querySelector('input[type=file]').files.length===1,null,{timeout:4000});
+  assert.deepEqual(await employer.locator('input').evaluateAll(nodes=>nodes.slice(0,5).map(e=>e.value)),['Alba Maria','https://alba-portfolio.invalid/work','https://other.invalid/','Testville, Italy','Previous Studio']);
+  assert.deepEqual(await employer.locator('input[type=radio],input[type=checkbox]').evaluateAll(nodes=>nodes.map(e=>e.checked)),[false,true,false]);
+  assert.equal(await employer.locator('[aria-pressed=true]').innerText(),'Yes');
+  assert.equal(await employer.locator('input[type=file]').last().evaluate(e=>e.files.length),0);
+  assert.match(await employer.locator('input[type=file]').first().evaluate(e=>e.files[0].name),/Cover_Letter.pdf$/);
+  assert.equal(await employer.locator('body').getAttribute('data-sent'),null);
+  await personal.close();
+  console.log('Portfolio refresh, preferred name, location autocomplete, previous employer, US answers and separate letter PDF passed without consent or submission');
+
   const letterCheck=async(html,expected,origin)=>{
     await employer.setContent(html);
     await employer.bringToFront();

@@ -17,7 +17,13 @@ function Ready({profile}:{profile:Profile}) {
   useEffect(()=>{
     function generate(e:Event){
       if(!(e instanceof CustomEvent) || typeof e.detail!=='string' || e.detail.length>40000)return;
-      const result=prepare(JSON.parse(e.detail));
+      const request=JSON.parse(e.detail);
+      const result=typeof request.letter==='string' && request.letter.trim() && request.letter.length<=10000
+        ? {pdf:renderCv({source:'Cover letter',filename:'Cover_Letter.pdf',rows:[
+            ['name',profile.name],['contact',[profile.email,profile.phone,profile.location].filter(Boolean).join(' | ')],
+            ['heading','Cover letter'],...request.letter.split(/\n+/).filter(Boolean).map((s:string):['body',string]=>['body',s])
+          ]})}
+        :prepare(request);
       window.dispatchEvent(new CustomEvent('jobpilot:cv-response',{detail:JSON.stringify(result)}));
     }
     window.addEventListener('jobpilot:cv-request',generate);

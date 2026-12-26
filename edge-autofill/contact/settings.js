@@ -15,14 +15,14 @@
       const raw=JSON.parse(await file.text());
       const source=raw.profile||raw.state?.profile||raw;
       const profile={};
-      for(const k of ['name','firstName','lastName','email','phone','linkedin','location','portfolio','headline','skills','summary','institution','degree','street','addressLine2','city','province','postalCode','country','timezone','fluentLanguages']){
+      for(const k of ['name','firstName','lastName','email','phone','linkedin','location','portfolio','portfolio2','previousEmployer','metro','headline','skills','summary','institution','degree','street','addressLine2','city','province','postalCode','country','timezone','fluentLanguages']){
         const v=source[k];
         if(typeof v==='string' && v.trim())profile[k]=v.trim().slice(0,8000);
       }
       if(profile.portfolio){
         const [primary,secondary]=profile.portfolio.split('·').map(v=>v.trim());
         profile.portfolio=primary;
-        profile.portfolio2=secondary||'';
+        profile.portfolio2=secondary||profile.portfolio2||'';
       }
       if(profile.name){
         const parts=profile.name.split(/\s+/);
