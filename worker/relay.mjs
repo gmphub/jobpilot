@@ -973,7 +973,7 @@ async function fetchAquentMcp(terms) {
     let item = summary;
     const summaryJob = normalizeAquentMcpPosting(summary);
     if (!summaryJob?.description || !summaryJob?.url) {
-      if (/^\\d+$/.test(id)) {
+      if (/^\d+$/.test(id)) {
         const detailResponse = await aquentMcpRequest('tools/call', {
           name: 'jobs_get_details',
           arguments: { jobPostingId: Number(id) }
