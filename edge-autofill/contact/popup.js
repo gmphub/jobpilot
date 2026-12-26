@@ -44,11 +44,12 @@
         if(desk)return {label:desk.dataset.roleLabel,target};
         const rows=[];
         for(const row of document.querySelectorAll('article.job-row')){
-          const link=row.querySelector('h3 a[href]');
+          const title=row.querySelector('h3');
           const apply=[...row.querySelectorAll('a[href]')].find(a=>a.textContent.trim()==='Apply ↗');
           const prepare=[...row.querySelectorAll('button')].find(b=>b.textContent.trim()==='Prepare application');
-          if(!link || !apply || !prepare || prepare.disabled || !row.getClientRects().length)continue;
-          const item={id:link.href,target:apply.href,label:[row.querySelector('.company')?.textContent,link.textContent].filter(Boolean).join(' · ')};
+          if(!title || !apply || !prepare || prepare.disabled || !row.getClientRects().length)continue;
+          const label=[row.querySelector('.company')?.textContent,title.textContent].filter(Boolean).join(' · ');
+          const item={id:title.querySelector('a[href]')?.href || label,target:apply.href,label};
           if(selected && selected.id===item.id && selected.target===item.target){
             prepare.click();
             return {prepared:true};

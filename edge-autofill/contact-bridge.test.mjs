@@ -78,7 +78,7 @@ try {
   await popup.getByText(/No direct HTTPS link/).waitFor({timeout:5000});
   assert.equal(await popup.locator('button').count(),0);
   await desk.goto('https://gmphub.github.io/jobpilot/feed');
-  await desk.setContent('<article class="job-row"><h3><a href="/jobpilot/jobs/role1">Learning Designer</a></h3><span class="company">Agency</span><a href="https://agency.test/post">Apply ↗</a><button onclick="window.prepared=true">Prepare application</button></article>');
+  await desk.setContent('<article class="job-row"><h3><span>01.</span>Learning Designer</h3><span class="company">Agency</span><a href="https://agency.test/post">Apply ↗</a><button onclick="window.prepared=true">Prepare application</button></article>');
   await launch();
   await popup.getByLabel('Choose a job').selectOption('0',{timeout:5000});
   await popup.getByRole('button',{name:'Prepare and open job link'}).click({timeout:5000});
