@@ -8,7 +8,8 @@ type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { fields: Field[]; required: number; host: string; at: string };
 
 export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
-  const [report,setReport] = useState<Report>();
+  const [reports,setReports] = useState<Report[]>([]);
+  const [report,...previous] = reports;
   useEffect(() => {
     const contacts = (event: Event) => {
       if (!(event instanceof CustomEvent) || event.detail !== job.id || !window.__jobPilotWorkspaceHydrated) return;
@@ -32,7 +33,8 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
               !Object.prototype.hasOwnProperty.call(labels,key) || !Object.prototype.hasOwnProperty.call(states,state)) return;
           fields.push({key:key as Field['key'],state:state as Field['state']});
         }
-        setReport({fields,required:data.required,host:data.host,at:new Date().toLocaleTimeString()});
+        const check = {fields,required:data.required,host:data.host,at:new Date().toLocaleTimeString()};
+        setReports(history => [check,...history].slice(0,10));
         event.preventDefault();
       } catch { /* An incomplete message cannot change a job. */ }
     };
@@ -50,8 +52,18 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
       <p className="hint">{report.host} · {report.at} · {report.fields.filter(f=>f.state==='filled').length} filled this time</p>
       {report.fields.length ? <ul>{report.fields.map(({key,state},i)=><li key={i}>{labels[key]} · {states[state]}</li>)}</ul>
         : <p>No supported contact fields found.</p>}
-      <p>{report.required} other required controls need review. Check the form before submitting.</p>
-      <p className="hint">This tab shows the latest check only. Application status is unchanged.</p>
+      <p>{report.required === 0 ? 'No other visible required fields detected.' :
+        report.required === 1 ? '1 other required field needs review.' : report.required + ' other required fields need review.'}
+        {' '}Check the form before submitting.</p>
+      {previous.length > 0 && <details>
+        <summary>Previous checks ({previous.length})</summary>
+        {previous.map((entry,i) => <div key={i}>
+          <p className="hint">{entry.host} · {entry.at} · Other required fields to review: {entry.required}</p>
+          <ul>{entry.fields.map(({key,state},j) => <li key={j}>{labels[key]} · {states[state]}</li>)}</ul>
+        </div>)}
+      </details>}
+      <p className="hint">Up to 10 checks while this application stays open. No field values are recorded. Application status is unchanged.</p>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setReports([])}>Clear checks</button>
     </> : <p className="hint">Keep this tab open. In the employer form, open JobPilot Contact Fill and confirm the role. Field results will appear here.</p>}
   </section>;
 }
