@@ -191,9 +191,8 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     name: 'Remote Rocketship',
     rootUrl: 'https://www.remoterocketship.com/',
     jobsUrl: 'https://www.remoterocketship.com/country/worldwide/',
-    access: 'automatic',
-    automatedIn: ["app","scheduled"],
-    description: 'Worldwide remote-job board; its API requires an account and subscription.'
+    access: 'public-link',
+    description: 'Manual discovery only. Remote Rocketship prohibits scraping and automated browser collection; its live API requires a personal API key and active paid subscription. Do not collect automatically without an authorized API account.'
   },
   {
     name: 'Remote Army',
