@@ -1,0 +1,19 @@
+name: Aquent public response check
+on:
+  pull_request:
+    paths:
+      - worker/relay.mjs
+      - scripts/check-aquent-contract.mjs
+      - .github/workflows/aquent-contract.yml
+permissions:
+  contents: read
+jobs:
+  public-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Inspect public posting schema without logging values
+        run: node scripts/check-aquent-contract.mjs
