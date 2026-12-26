@@ -76,7 +76,7 @@ export function Settings() {
             <div className="form-grid">
               <div className="field">
                 <label>Name</label>
-                <input className="input" value={profile.name} onChange={(event) => updateProfile({ name: event.target.value })} />
+                <input className="input" value={profile.name} onChange={(event) => updateProfile({ name: event.target.value, firstName: "", lastName: "" })} />
               </div>
               <div className="field">
                 <label>Email</label>
@@ -94,6 +94,22 @@ export function Settings() {
                 <label>Timezone</label>
                 <input className="input" value={profile.timezone} onChange={(event) => updateProfile({ timezone: event.target.value })} />
               </div>
+              {([
+                ['firstName','First name'], ['lastName','Last name'], ['street','Street address'],
+                ['addressLine2','Address line 2'], ['city','City'], ['province','State or province'],
+                ['postalCode','Postal code'], ['country','Country'], ['portfolio','Portfolio URLs in order (separate with ·)'], ['linkedin','LinkedIn URL']
+              ] as const).map(([key,label]) => (
+                <div key={key} className="field">
+                  <label htmlFor={'identity-'+key}>{label}</label>
+                  <input id={'identity-'+key} className="input" value={profile[key] ?? ''} onChange={(event) => {
+                    const value = event.target.value;
+                    const first = key==='firstName' ? value : profile.firstName;
+                    const last = key==='lastName' ? value : profile.lastName;
+                    updateProfile({[key]:value, ...((key==='firstName'||key==='lastName') && first?.trim() && last?.trim()
+                      ? {name:first.trim()+' '+last.trim()} : {})});
+                  }} />
+                </div>
+              ))}
               <div className="field">
                 <label>Digest email</label>
                 <input className="input" value={settings.digestEmail} onChange={(event) => updateSettings({ digestEmail: event.target.value })} />

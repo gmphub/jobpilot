@@ -1,3 +1,4 @@
+import { formIdentity } from './formIdentity';
 import { decodeWorkspace, encodeWorkspace } from './workspaceCodec';
 import { canonicalize, mergeApplicationBatches, mergeApplicationDrafts, mergeNewest } from './workspaceData';
 import { letterWinner, withLetterBookkeeping } from './autoDraft';
@@ -63,7 +64,7 @@ export async function readExtensionProfile(user: User) {
   if(!snapshot.exists())return undefined;
   const remote=validateRemoteState(await decodeWorkspace(snapshot.data()));
   if(firebaseAuth.currentUser?.uid!==user.uid || !remote)throw Error('Profile unavailable');
-  return remote.profile;
+  return remote.profile ? formIdentity(remote.profile, remote.cvs) : undefined;
 }
 
 function notify(name: string, detail?: unknown) {

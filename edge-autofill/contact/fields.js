@@ -30,6 +30,20 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
        !/\b(?:type|device|method|sms|call|plan|model|consent|other|e ?mail|provider|prefix)\b/.test(text))return 'phone';
   }
   const lookup = {name:'name','given-name':'firstName','family-name':'lastName',email:'email',username:'username',tel:'phone'};
+  const addressTokens={'street-address':'street','address-line1':'street','address-line2':'addressLine2','address-level2':'city','address-level1':'province','postal-code':'postalCode',country:'country','country-name':'country'};
+  const meanings={
+    street:/^(?:(?:home|residential|mailing|current|street) )?address(?: (?:line )?1)?$|^(?:street|indirizzo|endereco|direccion)$/,
+    addressLine2:/^(?:address (?:line )?2|apartment|unit|complemento)$/,
+    city:/^(?:city|town|town city|city town|city of residence|locality|citta|cidade|ciudad|comune)$/,
+    province:/^(?:state|region|province|state province|province state|state region|provincia|estado)$/,
+    postalCode:/^(?:zip|postal|post|zip postal|postal zip)(?: ?code)?$|^(?:cap|cep|codice postale|codigo postal)$/,
+    country:/^(?:country|country of residence|paese|pais|nazione)$/,
+    portfolio2:/^(?:(?:second|additional|another|secondary) (?:portfolio|website)(?: link| url)?|(?:portfolio|website)(?: link| url)? (?:2|two))$/,
+    portfolio:/^(?:(?:first|primary) (?:portfolio|website)(?: url| link)?|(?:portfolio|website)(?: link| url)? (?:1|one)|website blog or portfolio|portfolio(?: url| link)?|website(?: url)?|personal website|website or portfolio)$/,
+    fluentLanguages:/^(?:what languages do you speak fluently|which languages do you speak fluently|fluent languages)$/,
+    timezone:/^(?:select (?:the )?)?time ?zone(?: you are in)?$/
+  };
+  const blank=e=>!e.value.trim() || (e.type==='select-one' && /^(no answer|select|please select|choose an option)$/.test(normalize(e.selectedOptions[0]?.text)));
   const visible = e => e.getClientRects().length && !e.closest('[hidden],[inert],[aria-hidden=true]') &&
     getComputedStyle(e).visibility==='visible' && getComputedStyle(e).opacity!=='0' && e.getBoundingClientRect().right>0;
   const roots=[document];
@@ -45,10 +59,16 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     if (e.type==='password' || ['current-password','new-password','one-time-code'].includes(auto)) continue;
     const group = [e.closest('fieldset')?.querySelector('legend')?.innerText,
       e.closest('[role=group]')?.getAttribute('aria-label'),e.closest('form')?.getAttribute('aria-label')].join(' ');
-    const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>e.getRootNode().getElementById(id)?.textContent).join(' ').trim();
+    const labelText=node=>{
+      if(!node?.querySelector('select,textarea'))return node?.innerText || node?.textContent || '';
+      const copy=node.cloneNode(true);
+      for(const field of copy.querySelectorAll('select,textarea'))field.remove();
+      return copy.textContent;
+    };
+    const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>labelText(e.getRootNode().getElementById(id))).join(' ').trim();
     const before=e.previousElementSibling;
     const adjacent=before?.matches('label:not([for]),span,strong,.label') && !before.querySelector('input,textarea,select') ? before.innerText : '';
-    const prompt = [...(e.labels || [])].map(l=>l.innerText).join(' ').trim() || e.getAttribute('aria-label') || labelled || adjacent;
+    const prompt = [...(e.labels || [])].map(labelText).join(' ').trim() || e.getAttribute('aria-label') || labelled || adjacent;
     const hints = [prompt,e.name,e.id,e.placeholder,e.title,e.getAttribute('data-automation-id'),e.getAttribute('data-testid')].map(normalize);
     const heading = e.closest('section,fieldset,[role=group]')?.querySelector('h2,h3,h4,[role=heading]')?.innerText;
     const context = normalize([group,heading,...hints].join(' '));
@@ -76,8 +96,11 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
         !e.form?.querySelector('input[type=password],input[autocomplete="one-time-code"]') &&
         !/\b(password|passcode|otp|security|captcha|verification|consent|signature|agree|certify|search|subscribe|newsletter|reference|emergency|referee|fax|social security|ssn|passport|credit card|cvv)\b/.test(context)){
       const radio=e.type==='radio';
+      const semantic=blocked || radio || !['text','number','textarea','url','select-one'].includes(e.type) ? undefined :
+        (Object.hasOwn(addressTokens,auto)?addressTokens[auto]:undefined) ||
+        [hints[3],...hints].map(h=>Object.keys(meanings).find(k=>meanings[k].test(h))).find(Boolean);
       const title=(radio ? e.closest('fieldset')?.querySelector('legend')?.innerText ||
-        e.closest('[role=radiogroup]')?.getAttribute('aria-label') : prompt || e.placeholder || e.name)?.trim().replace(/\s+/g,' ').replace(/\s*\*$/,'');
+        e.closest('[role=radiogroup]')?.getAttribute('aria-label') : (semantic && e.placeholder) || prompt || e.placeholder || e.name || semantic)?.trim().replace(/\s+/g,' ').replace(/\s*\*$/,'');
       if(title && title.length<=500 && !/^(?:yes|no|true|false)$/i.test(title) &&
          !/\b(agree|consent|certify|signature|password|captcha|verification)\b/i.test(title)){
         const group=radio ? inputs.filter(r=>r.type==='radio' && r.name===e.name && r.form===e.form && !r.disabled) : [e];
@@ -85,8 +108,8 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
           const options=radio ? group.map(r=>r.labels?.[0]?.innerText?.trim() || r.getAttribute('aria-label') || r.value) :
             e.type==='select-one' ? [...e.options].filter(o=>!o.disabled && o.value).map(o=>o.text.trim()) : [];
           const token=JSON.stringify([title,e.type,questions.length,options]);
-          const existing=radio ? group.some(r=>r.checked) : !!e.value.trim();
-          if(!existing || identity?.questions?.some(q=>q.token===token))questions.push({e,group,title,options,token,existing});
+          const existing=radio ? group.some(r=>r.checked) : !blank(e);
+          if(!existing || identity?.questions?.some(q=>q.token===token))questions.push({e,group,semantic,title,options,token,existing});
         }
       }
     }
@@ -113,7 +136,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
   if(includeQuestions && !identity){
     return {fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
       listing:[...document.querySelectorAll('a,button')].some(b=>visible(b) && /^apply now$/i.test(b.innerText.trim())),
-      questions:questions.map(({title,options,token})=>({title,options,token}))};
+      questions:questions.map(({title,options,token,semantic})=>({title,options,token,semantic}))};
   }
   for(const q of questions){
     const value=identity?.questions?.find(item=>item.token===q.token)?.answer?.trim();
@@ -127,7 +150,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'checked').set.call(chosen,true);
       q.target=chosen;q.verify=()=>chosen.checked;
     }else{
-      if(e.value.trim() || e.disabled || e.readOnly || (e.maxLength>0 && value.length>e.maxLength))continue;
+      if(!blank(e) || e.disabled || e.readOnly || (e.maxLength>0 && value.length>e.maxLength))continue;
       const option=e.type==='select-one' ? [...e.options].filter(o=>o.value && !o.disabled && eq(o.text)) : null;
       if(option && option.length!==1)continue;
       const v=option?option[0].value:value;
@@ -156,7 +179,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
       groups.add(e.name);
       return !inputs.some(other=>other.type==='radio' && other.name===e.name && other.form===e.form && other.checked);
     }
-    return e.matches(':invalid') || (e.type==='checkbox' ? !e.checked : !e.value.trim());
+    return e.matches(':invalid') || (e.type==='checkbox' ? !e.checked : !blank(e));
   }).length;
   return {fields,required};
 }

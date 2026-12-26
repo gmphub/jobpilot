@@ -15,13 +15,19 @@
       const raw=JSON.parse(await file.text());
       const source=raw.profile||raw.state?.profile||raw;
       const profile={};
-      for(const k of ['name','firstName','lastName','email','phone','linkedin','location','portfolio','headline','skills','summary','institution','degree']){
+      for(const k of ['name','firstName','lastName','email','phone','linkedin','location','portfolio','headline','skills','summary','institution','degree','street','addressLine2','city','province','postalCode','country','timezone','fluentLanguages']){
         const v=source[k];
         if(typeof v==='string' && v.trim())profile[k]=v.trim().slice(0,8000);
       }
+      if(profile.portfolio){
+        const [primary,secondary]=profile.portfolio.split('·').map(v=>v.trim());
+        profile.portfolio=primary;
+        profile.portfolio2=secondary||'';
+      }
       if(profile.name){
-        const [first,...rest]=profile.name.split(/\s+/);
-        profile.firstName ||= first;profile.lastName ||= rest.join(' ');
+        const parts=profile.name.split(/\s+/);
+        profile.firstName ||= parts.length>1?parts.slice(0,-1).join(' '):parts[0];
+        profile.lastName ||= parts.length>1?parts.at(-1):'';
       }else if(profile.firstName)profile.name=[profile.firstName,profile.lastName].filter(Boolean).join(' ');
       const answers=Object.entries(raw.answers||{}).filter(([k,v])=>k && typeof v==='string').slice(0,500);
       if(!Object.keys(profile).length && !answers.length)throw Error();

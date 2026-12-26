@@ -1,3 +1,5 @@
+import { formIdentity } from '../lib/formIdentity';
+import { useStore } from '../store/useStore';
 import { useEffect, useState } from 'react';
 import { identityValueOrEmpty, portfolioForForm } from '../lib/identity';
 import type { Job, Profile } from '../types';
@@ -8,28 +10,31 @@ type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { profileEmailVerified: boolean; fields: Field[]; required: number; host: string; at: string };
 
 export function useContactProfile(profile: Profile, role: string, enabled: boolean, fromServer = false) {
+  const cvs = useStore(state=>state.cvs);
   useEffect(() => {
     if (!enabled) return;
     const contacts = (event: Event) => {
       if (!(event instanceof CustomEvent) || event.detail !== role || (!fromServer && !window.__jobPilotWorkspaceHydrated)) return;
-      const name = identityValueOrEmpty('name', profile.name);
-      const parts = name.split(/\s+/);
+      const resolved = fromServer ? formIdentity(profile) : formIdentity(profile,cvs);
+      const {name,firstName,lastName,street,addressLine2,city,province,postalCode,country,timezone} = resolved;
       const values = {
         updatedAt:profile.updatedAt,
-        linkedin:identityValueOrEmpty('linkedin',profile.linkedin),
-        portfolio:portfolioForForm(profile.portfolio),
-        location:identityValueOrEmpty('location',profile.location),
+        linkedin:identityValueOrEmpty('linkedin',resolved.linkedin),
+        portfolio:portfolioForForm(resolved.portfolio),
+        portfolio2:portfolioForForm(resolved.portfolio?.split('·')[1]),
+        location:identityValueOrEmpty('location',resolved.location),
         summary:profile.summary, headline:profile.headline, skills:profile.skills?.join(', '),
         degree:profile.education?.[0]?.degree, institution:profile.education?.[0]?.institution,
-        name, firstName: parts[0], lastName: parts.slice(1).join(' '),
-        email: identityValueOrEmpty('email', profile.email), phone: identityValueOrEmpty('phone', profile.phone)
+        identityVersion:2, name, firstName, lastName, street, addressLine2, city, province, postalCode, country, timezone,
+        fluentLanguages:resolved.languages?.filter(l=>/\b(native|fluent|bilingual|mother tongue|c1|c2|madrelingua|fluente)\b/i.test(l.level)).map(l=>l.name).join(', '),
+        email: identityValueOrEmpty('email', resolved.email), phone: identityValueOrEmpty('phone', resolved.phone)
       };
       window.dispatchEvent(new CustomEvent('jobpilot:contact-response',{detail:JSON.stringify(values)}));
     };
     window.addEventListener('jobpilot:contact-request',contacts);
     if (!role) window.dispatchEvent(new Event('jobpilot:profile-ready'));
     return () => window.removeEventListener('jobpilot:contact-request',contacts);
-  },[profile,role,enabled,fromServer]);
+  },[profile,role,enabled,fromServer,cvs]);
 }
 
 export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
