@@ -65,8 +65,10 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
       key=named[0] || explicit || kind;
       if ((key==='username' && (kind==='email'||explicit==='email')) || (explicit==='username' && kind==='email'))key='email';
       if (kind && kind!==key || explicit && explicit!==key && !(explicit==='username' && key==='email'))key=undefined;
-      const login=e.form?.querySelector('input[type=password]') && !e.form.querySelector('input[autocomplete="new-password"]');
-      if(login && (!named.length && !explicit || !['email','username'].includes(key) && !named.length))key=undefined;
+      const login=/\b(log ?in|sign ?in)\b/.test(normalize(group));
+      const passwordForm=e.form?.querySelector('input[type=password]');
+      if(login && !['email','username'].includes(key))key=undefined;
+      if(passwordForm && !named.length && (!explicit || !['email','username'].includes(key)))key=undefined;
       if(key==='firstName' && hints[0]==='nome' && !inputs.some(i=>/sobrenome|cognome|last.?name/i.test([i.name,i.id,i.labels?.[0]?.innerText].join(' '))))key='name';
     }
     if (includeQuestions && !key && !e.matches(':disabled,[readonly],[aria-disabled=true]') &&
