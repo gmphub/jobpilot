@@ -30,7 +30,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     window.readJob=()=>leanJobsForSync(useStore.getState().jobs).find(j=>j.id==='role1');
     if(!window.readJob())useStore.setState({jobs:[{id:'role1',company:'Agency',title:'Learning Designer',url:'https://agency.test/jobs/123',status:'new',timeline:[],description:'',tags:[],notes:'',location:'Worldwide',source:'Fixture',fetchedAt:new Date().toISOString()}]});
     useStore.subscribe(()=>setTimeout(()=>window.dispatchEvent(new Event('jobpilot:firebase-synced')),20));
-    const profile={name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
+    const profile={summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     function Desk(){
       useContactProfile(profile,'',true);
       useExtensionJobs(true);
@@ -70,13 +70,13 @@ try{
     await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
     const popup=await popupPromise;
     try{
-      await popup.getByRole('button',{name:'Fill contacts',exact:true}).waitFor({timeout:8000});
+      await popup.getByRole('button',{name:'Fill in',exact:true}).waitFor({timeout:8000});
       const expected=['Alba','Rossi','alba@fixturelabs.org','+39 321 1234567'];
       assert.deepEqual(await popup.locator('label input').evaluateAll(nodes=>nodes.map(e=>e.value)),expected);
       assert.equal(await popup.locator('select').count(),0);
       const values=()=>employer.locator('label input').evaluateAll(nodes=>nodes.map(e=>e.value));
       assert.deepEqual(await values(),['','','','']);
-      await popup.getByRole('button',{name:'Fill contacts',exact:true}).click({timeout:5000});
+      await popup.getByRole('button',{name:'Fill in',exact:true}).click({timeout:5000});
       await popup.getByText(/Report received/).waitFor({timeout:5000});
       assert.deepEqual(await values(),expected);
       assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
@@ -101,7 +101,7 @@ try{
   const next=context.waitForEvent('page',{timeout:8000});
   await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
   const contact=await next;
-  await contact.getByRole('button',{name:'Fill contacts',exact:true}).click({timeout:8000});
+  await contact.getByRole('button',{name:'Fill in',exact:true}).click({timeout:8000});
   await contact.getByText(/Report received/).waitFor({timeout:5000});
   assert.equal(await employer.locator('#input-4').inputValue(),'alba@fixturelabs.org');
   assert.deepEqual(await employer.locator('input[type=password]').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
@@ -118,7 +118,7 @@ try{
   const retry=context.waitForEvent('page',{timeout:8000});
   await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
   const check=await retry;
-  await check.getByRole('button',{name:'Fill contacts',exact:true}).click({timeout:8000});
+  await check.getByRole('button',{name:'Fill in',exact:true}).click({timeout:8000});
   await check.getByText(/Report received/).waitFor({timeout:5000});
   await desk.getByText('Email · Check manually').waitFor({timeout:5000});
   assert.equal(await desk.getByText(/Email matched your profile/).count(),0);
@@ -140,5 +140,37 @@ try{
   assert.equal(employer.url(),'https://psu.wd1.myworkdayjobs.com/confirmation');
   console.log('Installed extension saved four timeline reports, verified sync projection and Applied pipeline status across reload');
   console.log('Workday replica email and Apply receipt passed');
+  await completed.close();
+  await desk.waitForFunction(()=>document.documentElement.dataset.jobpilotContactVersion);
+  await desk.waitForTimeout(600);
+  await desk.close();
+  await employer.goto('https://agency.test/jobs/123/apply');
+  await employer.setContent('<form><label>Email<input type="email"></label><label>Tell us about yourself<textarea></textarea></label><label>Preferred schedule<select><option value="">Select</option><option>Remote</option></select></label><fieldset><legend>Can you travel?</legend><label><input name="travel" type="radio" value="y">Yes</label><label><input name="travel" type="radio" value="n">No</label></fieldset><input type="checkbox" required><button>Submit</button></form>');
+  await employer.bringToFront();
+  const openPopup=async()=>{
+    const opened=context.waitForEvent('page',{timeout:8000});
+    await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
+    return opened;
+  };
+  const offline=await openPopup();
+  await offline.getByRole('button',{name:'Fill in',exact:true}).waitFor({timeout:5000});
+  assert.equal(await offline.getByText('Open JobPilot feed').count(),0);
+  assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
+  assert.equal(await offline.locator('textarea').inputValue(),'I design courses.');
+  await offline.locator('select').nth(0).selectOption('Remote');
+  await offline.locator('select').nth(1).selectOption('No');
+  await offline.getByRole('button',{name:'Fill in',exact:true}).click();
+  await offline.getByText(/Report queued/).waitFor({timeout:5000});
+  assert.equal(await employer.locator('input[type=email]').inputValue(),'alba@fixturelabs.org');
+  assert.equal(await employer.locator('textarea').inputValue(),'I design courses.');
+  assert.equal(await employer.locator('select').inputValue(),'Remote');
+  assert.equal(await employer.locator('input[value=n]').isChecked(),true);
+  assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
+  await offline.close();
+  const again=await context.newPage();
+  await again.goto('https://gmphub.github.io/jobpilot/');
+  await again.waitForFunction(()=>window.readJob?.().timeline.filter(e=>e.id.startsWith('fill-')).length===5,null,{timeout:8000});
+  assert.ok(!JSON.stringify(await again.evaluate(()=>window.readJob().timeline)).includes('I design courses.'));
+  console.log('Closed JobPilot test passed: no feed, cached email, text, dropdown, radio and report replay');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
 

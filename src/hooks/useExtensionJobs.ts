@@ -29,6 +29,10 @@ export function useExtensionJobs(enabled: boolean) {
         const store = useStore.getState();
         const respond = (data: object) => window.dispatchEvent(new CustomEvent('jobpilot:extension-answer',{detail:JSON.stringify(data)}));
         const roles = store.jobs.filter(j=>j.opportunityChannel!=='freelance');
+        if(m.type==='jp.index'){
+          respond({jobs:roles.map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status,urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
+          return;
+        }
         if (m.type==='jp.lookup') {
           const url = new URL(m.url);
           const query = String(m.query || '').trim().toLowerCase();
@@ -39,6 +43,15 @@ export function useExtensionJobs(enabled: boolean) {
         }
         const job = roles.find(j=>j.id===m.role);
         if (!job) return;
+        if (m.type==='jp.answers') {
+          const draft=store.applicationDrafts[job.applicationDraftId ?? 'application:'+job.id];
+          const answers = [
+            ...(draft?.answers || []).filter(a=>!a.sensitive && (a.approved || (!a.requiresApproval && a.source==='user-entered'))).map(a=>[a.label,a.value]),
+            ...(draft?.formAnswers || []).map(a=>[a.question,a.answer])
+          ];
+          respond({answers,letter:draft?.coverLetter || job.coverLetter || ''});
+          return;
+        }
         if (m.type==='jp.applied') {
           if (!['new','saved','tailoring','applied'].includes(job.status)) { respond({locked:true}); return; }
           if (job.status!=='applied') store.markJobApplied(job.id,{applicationUrl:job.applicationUrl || job.applyUrl || job.url});
@@ -50,7 +63,9 @@ export function useExtensionJobs(enabled: boolean) {
             if (typeof key!=='string' || typeof state!=='string' || !Object.hasOwn(labels,key) || !Object.hasOwn(states,state)) throw Error();
             return labels[key]+' · '+states[state];
           });
-          const entry = {id:'fill-'+crypto.randomUUID(),date:new Date().toISOString(),
+          const id='fill-'+(typeof m.eventId==='string' && /^[a-f0-9-]{36}$/.test(m.eventId)?m.eventId:crypto.randomUUID());
+          if(job.timeline?.some(item=>item.id===id)){ respond({received:true}); return; }
+          const entry = {id,date:new Date().toISOString(),
             label:'Form check · '+m.host+' · '+(results.join(', ') || 'No contact fields')+' · Other required controls: '+m.required};
           store.updateJob(job.id,{timeline:[...(job.timeline || []),entry]});
           window.dispatchEvent(new CustomEvent('jobpilot:field-report',{detail:event.detail,cancelable:true}));
@@ -59,6 +74,7 @@ export function useExtensionJobs(enabled: boolean) {
       } catch { /* Ignore incomplete extension messages. */ }
     };
     window.addEventListener('jobpilot:extension-job',handle);
+    window.dispatchEvent(new Event('jobpilot:extension-ready'));
     return ()=>window.removeEventListener('jobpilot:extension-job',handle);
   },[enabled]);
 }

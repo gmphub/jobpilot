@@ -37,7 +37,7 @@ try {
   },employer.url());
   await popup.addScriptTag({content:await script('fields.js')});
   await popup.addScriptTag({content:await script('popup.js')});
-  await popup.getByRole('button',{name:'Fill contacts'}).click({timeout:5000});
+  await popup.getByRole('button',{name:'Fill in'}).click({timeout:5000});
   await popup.getByText(/Report received by JobPilot/).waitFor({timeout:5000});
   assert.equal(await employer.locator('input').first().inputValue(),'Alba Rossi');
   assert.equal(await employer.locator('input[type=tel]').inputValue(),'+39 321 1234567');
@@ -49,7 +49,7 @@ try {
   await popup.evaluate(()=>document.body.replaceChildren());
   await popup.addScriptTag({content:await script('popup.js')});
   await popup.getByPlaceholder('Use profile email').fill('custom-user',{timeout:5000});
-  await popup.getByRole('button',{name:'Fill contacts'}).click({timeout:5000});
+  await popup.getByRole('button',{name:'Fill in'}).click({timeout:5000});
   await popup.getByText(/Report received by JobPilot/).waitFor({timeout:5000});
   assert.equal(await employer.locator('input').first().inputValue(),'custom-user');
   assert.deepEqual(await desk.evaluate(()=>window.report),{type:'jp.report',role:'role1',host:'agency.test',required:0,

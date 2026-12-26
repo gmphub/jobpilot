@@ -1,5 +1,5 @@
 // Serialized by chrome.scripting. Keep helpers inside this isolated function.
-async function jobPilotContactScan(identity, expectedUrl) {
+async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false) {
   if (location.protocol !== 'https:' || location.href !== expectedUrl || self !== top ||
       location.origin === 'https://gmphub.github.io') return {error:'Choose the employer’s HTTPS form.'};
   const normalize = s => (s || '').replace(/([a-z])([A-Z])/g,'$1 $2').normalize('NFD')
@@ -21,6 +21,7 @@ async function jobPilotContactScan(identity, expectedUrl) {
     !['hidden','submit','button','reset','image'].includes(e.type));
   const candidates = [];
   const review = [];
+  const questions=[];
   for (const e of inputs) {
     // Never read a password or one-time code, including for the outstanding count.
     const auto = e.autocomplete.split(' ').pop();
@@ -52,6 +53,25 @@ async function jobPilotContactScan(identity, expectedUrl) {
           auto.startsWith('tel-') || e.closest('form')?.querySelector('input[autocomplete="one-time-code"]')) key=undefined;
       if (key==='firstName' && hints[0]==='nome' && !inputs.some(i=>/sobrenome|cognome|last.?name/i.test([i.name,i.id,i.labels?.[0]?.innerText].join(' ')))) key='name';
     }
+    if (includeQuestions && !key && !e.matches(':disabled,[readonly],[aria-disabled=true]') &&
+        ['text','email','tel','url','textarea','number','date','radio','select-one'].includes(e.type) &&
+        !e.form?.querySelector('input[type=password],input[autocomplete="one-time-code"]') &&
+        !/\b(password|passcode|otp|security|captcha|verification|consent|signature|agree|certify|search|subscribe|newsletter|reference|emergency|referee|fax|social security|ssn|passport|credit card|cvv)\b/.test(context)){
+      const radio=e.type==='radio';
+      const title=(radio ? e.closest('fieldset')?.querySelector('legend')?.innerText ||
+        e.closest('[role=radiogroup]')?.getAttribute('aria-label') : prompt || e.placeholder || e.name)?.trim().replace(/\s+/g,' ').replace(/\s*\*$/,'');
+      if(title && title.length<=500 && !/^(?:yes|no|true|false)$/i.test(title) &&
+         !/\b(agree|consent|certify|signature|password|captcha|verification)\b/i.test(title)){
+        const group=radio ? inputs.filter(r=>r.type==='radio' && r.name===e.name && r.form===e.form && !r.disabled) : [e];
+        if(!radio || (e.name && group[0]===e)){
+          const options=radio ? group.map(r=>r.labels?.[0]?.innerText?.trim() || r.getAttribute('aria-label') || r.value) :
+            e.type==='select-one' ? [...e.options].filter(o=>!o.disabled && o.value).map(o=>o.text.trim()) : [];
+          const token=JSON.stringify([title,e.type,questions.length,options]);
+          const existing=radio ? group.some(r=>r.checked) : !!e.value.trim();
+          if(!existing || identity?.questions?.some(q=>q.token===token))questions.push({e,group,title,options,token,existing});
+        }
+      }
+    }
     if (key) candidates.push({e,key});
     else if (!e.matches(':disabled') && (e.required || e.getAttribute('aria-required')==='true')) review.push(e);
   }
@@ -71,6 +91,32 @@ async function jobPilotContactScan(identity, expectedUrl) {
     }
     records.push({e,key,state,value});
   }
+  if(includeQuestions && !identity){
+    return {fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
+      listing:[...document.querySelectorAll('a,button')].some(b=>visible(b) && /^apply now$/i.test(b.innerText.trim())),
+      questions:questions.map(({title,options,token})=>({title,options,token}))};
+  }
+  for(const q of questions){
+    const value=identity?.questions?.find(item=>item.token===q.token)?.answer?.trim();
+    const {e,group,options}=q;
+    q.state=q.existing?'existing':!value?'missing':'review';
+    if(q.existing || !value || !visible(e) || !e.isConnected || location.href!==expectedUrl)continue;
+    const eq=t=>t.trim().toLowerCase()===value.toLowerCase();
+    if(e.type==='radio'){
+      const chosen=group[options.findIndex(eq)];
+      if(!chosen || options.filter(eq).length!==1 || group.some(r=>r.checked) || !visible(chosen))continue;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'checked').set.call(chosen,true);
+      q.target=chosen;q.verify=()=>chosen.checked;
+    }else{
+      if(e.value.trim() || e.disabled || e.readOnly || (e.maxLength>0 && value.length>e.maxLength))continue;
+      const option=e.type==='select-one' ? [...e.options].filter(o=>o.value && !o.disabled && eq(o.text)) : null;
+      if(option && option.length!==1)continue;
+      const v=option?option[0].value:value;
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),'value').set.call(e,v);
+      q.target=e;q.verify=()=>e.value===v;
+    }
+    for(const type of ['input','change'])q.target.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
+  }
   if (identity) await new Promise(resolve=>setTimeout(resolve,identity.email ? 850 : 300));
   const fields=records.map(({e,key,state,value})=>{
     if (state==='filled' && (location.href!==expectedUrl || !visible(e) || !e.isConnected || !e.validity.valid || e.getAttribute('aria-invalid')==='true' ||
@@ -78,6 +124,11 @@ async function jobPilotContactScan(identity, expectedUrl) {
     if (state==='existing' && (!e.validity.valid || e.getAttribute('aria-invalid')==='true')) state='review';
     return {key,state};
   });
+  for(const q of questions){
+    const ok=q.target && q.target.isConnected && visible(q.target) && q.verify() && q.target.validity.valid &&
+      q.target.getAttribute('aria-invalid')!=='true' && location.href===expectedUrl;
+    fields.push({key:'question',state:ok?'filled':q.state});
+  }
   const groups=new Set();
   const required = review.filter(e=>{
     if(!e.isConnected || !visible(e)) return false;

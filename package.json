@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "dev:relay": "pnpm build && pnpm start",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/package-jobpilot.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "start": "node server/index.cjs",
     "typecheck": "tsc --noEmit",
