@@ -3,6 +3,7 @@ import relay from '../worker/relay.mjs';
 
 const originalFetch = globalThis.fetch;
 const requests = [];
+let mixed = false;
 const fullPosting = {
   jobPostingId: 48124,
   title: 'Learning Experience Designer',
@@ -30,10 +31,19 @@ globalThis.fetch = async (url, init = {}) => {
   if (body?.method === 'tools/call' && body.params?.name === 'jobs_search_postings') {
     return new Response(JSON.stringify({
       jsonrpc: '2.0', id: body.id,
-      result: { structuredContent: { jobs: [{ jobPostingId: 48124, title: 'Learning Experience Designer', location: 'Italy', offSitePreference: 'remote' }] } }
+      result: { structuredContent: { jobs: mixed ? [
+        { jobPostingId: 48125, title: 'Closed posting' },
+        { jobPostingId: 48124, title: 'First summary' },
+        fullPosting,
+        { jobPostingId: 48126, title: 'Incomplete posting' }
+      ] : [{ jobPostingId: 48124, title: 'Learning Experience Designer', location: 'Italy', offSitePreference: 'remote' }] } }
     }), { status: 200, headers: { 'Content-Type': 'application/json', 'mcp-session-id': 'detail-test-session' } });
   }
   if (body?.method === 'tools/call' && body.params?.name === 'jobs_get_details') {
+    if (body.params.arguments.jobPostingId === 48125) return new Response(null, { status: 404 });
+    if (body.params.arguments.jobPostingId === 48126) {
+      return Response.json({ result: { isError: true, content: [] } });
+    }
     assert.equal(body.params.arguments.jobPostingId, 48124);
     return new Response(JSON.stringify({
       jsonrpc: '2.0', id: body.id,
@@ -55,6 +65,19 @@ try {
   assert.equal(payload.jobs[0].remoteScope, 'region');
   assert.equal(payload.jobs[0].employmentType, 'Project');
   assert.ok(requests.some(r => r.body?.params?.name === 'jobs_get_details'), 'numeric posting ID triggers full-detail retrieval');
+  mixed = true;
+  requests.length = 0;
+  const mixedUrl = 'https://relay.test/api/relay/aquent?terms=mixed-retrieval';
+  const mixedResponse = await relay.fetch(new Request(mixedUrl));
+  assert.equal(mixedResponse.status, 200, 'a stale detail must not discard complete search results');
+  const mixedPayload = await mixedResponse.json();
+  assert.deepEqual(mixedPayload.jobs.map(job => job.externalId), ['48124']);
+  assert.equal(mixedPayload.incompleteCount, 2);
+  assert.deepEqual(requests.filter(r => r.body?.params?.name === 'jobs_get_details')
+    .map(r => r.body.params.arguments.jobPostingId), [48125, 48126]);
+  requests.length = 0;
+  await relay.fetch(new Request(mixedUrl));
+  assert.ok(requests.length > 0, 'incomplete results do not poison the cache');
   console.log('Aquent MCP detail retrieval regression passed.');
 } finally {
   globalThis.fetch = originalFetch;

@@ -857,13 +857,13 @@ async function remotive() {
   return jobs;
 }
 
-async function jobicy() {
+export async function jobicy() {
   const urls = [
     'https://jobicy.com/api/jobs?count=50&industry=education',
     'https://jobicy.com/api/jobs?count=50&tag=instructional%20design',
     'https://jobicy.com/api/jobs?count=50&tag=learning%20design'
   ];
-  const jobs = [];
+  const jobs = new Map();
   for (const url of urls) {
     const data = await getJson(url);
     for (const item of data.jobs ?? []) {
@@ -877,24 +877,27 @@ async function jobicy() {
       if (!relevant(item.jobTitle)) continue;
       const description = strip(item.jobDescription);
       const scope = classifyJobicyGeo(item.jobGeo, description);
-      jobs.push({
+      const jobTypes = Array.isArray(item.jobType) ? item.jobType : item.jobType ? [item.jobType] : [];
+      jobs.set(String(item.id || safeUrl), {
         id: `jobicy:${item.id}`,
         source: 'Jobicy',
         sourceUrl: 'https://jobicy.com',
         title: item.jobTitle,
         company: item.companyName,
         location: item.jobGeo || 'Remote',
-        url: item.url,
+        url: safeUrl,
+        companyLogo: item.companyLogo,
         salary: item.annualSalaryMin && item.annualSalaryMax ? `${item.salaryCurrency ?? ''} ${item.annualSalaryMin}–${item.annualSalaryMax}`.trim() : undefined,
         postedAt: item.pubDate,
-        tags: [...(item.jobIndustry ?? []), ...(item.jobType ?? [])].filter(Boolean),
+        employmentType: jobTypes.join(', ') || undefined,
+        tags: [...(item.jobIndustry ?? []), ...jobTypes].filter(Boolean),
         description: description.slice(0, 4000),
         remoteScope: scope.scope,
         remoteEvidence: scope.evidence
       });
     }
   }
-  return jobs;
+  return [...jobs.values()];
 }
 
 async function relaySource(path, source) {

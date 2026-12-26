@@ -128,7 +128,7 @@ interface JobicyJob {
   companyName: string;
   companyLogo?: string;
   jobIndustry?: string[];
-  jobType?: string[];
+  jobType?: string[] | string;
   jobGeo?: string;
   jobLevel?: string;
   jobExcerpt?: string;
@@ -192,6 +192,7 @@ export async function fetchJobicy(): Promise<Job[]> {
       item.annualSalaryMin && item.annualSalaryMax
         ? `${item.salaryCurrency ?? ''} ${item.annualSalaryMin}–${item.annualSalaryMax}`.trim()
         : undefined;
+    const jobTypes = Array.isArray(item.jobType) ? item.jobType : item.jobType ? [item.jobType] : [];
     const scope = classifyJobicyGeo(item.jobGeo, item.jobDescription);
     return [makeJob({
       id: `jobicy:${item.id}`,
@@ -206,9 +207,9 @@ export async function fetchJobicy(): Promise<Job[]> {
       remoteEvidence: scope.evidence,
       url: safeUrl,
       description: item.jobDescription,
-      tags: [...(item.jobIndustry ?? []), ...(item.jobType ?? []), item.jobLevel ?? ''].filter(Boolean),
+      tags: [...(item.jobIndustry ?? []), ...jobTypes, item.jobLevel ?? ''].filter(Boolean),
       salary,
-      employmentType: item.jobType?.join(', '),
+      employmentType: jobTypes.join(', ') || undefined,
       postedAt: item.pubDate,
       active: !item.expiryDate || new Date(item.expiryDate).getTime() > Date.now()
     })];
@@ -709,6 +710,8 @@ export function isRelevantTitle(title: string): boolean {
 }
 
 interface ScheduledFeedJob {
+  employmentType?: string;
+  companyLogo?: string;
   id?: string;
   externalId?: string;
   source?: string;
@@ -751,7 +754,9 @@ export interface ScheduledFeedSnapshotCandidate {
 /** Choose the newest valid feed snapshot; a stale HTTP 200 must not beat newer data. */
 export function selectNewestScheduledSnapshot(candidates: Array<ScheduledFeedSnapshotCandidate | null>): ScheduledFeedSnapshotCandidate {
   const valid = candidates.filter((candidate): candidate is ScheduledFeedSnapshotCandidate =>
-    Boolean(candidate && Array.isArray(candidate.data.jobs))
+    Boolean(candidate && Array.isArray(candidate.data?.jobs)
+      && (candidate.data.unknownRemoteJobs === undefined || Array.isArray(candidate.data.unknownRemoteJobs))
+      && (candidate.data.sources === undefined || Array.isArray(candidate.data.sources)))
   );
   if (!valid.length) throw new Error('Neither the deployed Pages feed nor the scheduled-feed branch returned a valid jobs snapshot.');
   const generatedTime = (value?: string) => {
@@ -789,9 +794,15 @@ async function fetchScheduledFeed(): Promise<Job[]> {
     snapshotSource: selected.source,
     sources: data.sources ?? []
   };
+  return scheduledJobsFromSnapshot(data);
+}
+
+export function scheduledJobsFromSnapshot(data: ScheduledFeedSnapshotCandidate['data']): Job[] {
   const feedJobs = [...(data.jobs ?? []), ...(data.unknownRemoteJobs ?? [])];
   return feedJobs.flatMap((item, index) => {
-    if (!item.title || !item.url || !item.description) return [];
+    if (!item || typeof item.title !== 'string' || !item.title.trim()
+      || typeof item.url !== 'string' || !item.url.trim()
+      || typeof item.description !== 'string' || !item.description.trim()) return [];
     const id = item.id || item.url || String(index);
     return [makeJob({
       id: `scheduled:${id}`,
@@ -800,6 +811,8 @@ async function fetchScheduledFeed(): Promise<Job[]> {
       externalId: item.externalId || id,
       title: item.title,
       company: item.company || 'Scheduled feed listing',
+      companyLogo: item.companyLogo,
+      employmentType: item.employmentType,
       location: item.location || 'Remote',
       remoteScope: item.remoteScope,
       remoteEvidence: item.remoteEvidence,

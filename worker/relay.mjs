@@ -96,7 +96,7 @@ async function cached(key, loader) {
   const value = await loader();
   // Never cache empty/partial results — a transient upstream limit should not
   // pin the source at zero for a whole TTL window.
-  const ok = value && (!Array.isArray(value.jobs) || value.jobs.length > 0) && value.status !== 'partial';
+  const ok = value && (!Array.isArray(value.jobs) || value.jobs.length > 0) && value.status !== 'partial' && !value.incompleteCount;
   if (ok) cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
   return value;
 }
@@ -966,28 +966,43 @@ async function fetchAquentMcp(terms) {
     const payload = aquentMcpValue(response.result);
     for (const item of aquentMcpRecords(payload)) {
       const id = aquentMcpField(item, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
-      if (id && !rawById.has(id)) rawById.set(id, item);
+      if (!id) continue;
+      const previous = rawById.get(id);
+      if (!previous || (!normalizeAquentMcpPosting(previous)?.description && normalizeAquentMcpPosting(item)?.description)) {
+        rawById.set(id, item);
+      }
     }
   }
+  // Preserve complete search hits even when a different posting expires.
+  // Reserve subrequests for initialization, search and the RSS fallback.
+  let remainingDetails = 36;
+  let incompleteCount = 0;
   for (const [id, summary] of rawById) {
-    let item = summary;
-    const summaryJob = normalizeAquentMcpPosting(summary);
-    if (!summaryJob?.description || !summaryJob?.url) {
-      if (/^\d+$/.test(id)) {
+    let job = normalizeAquentMcpPosting(summary);
+    if (!job?.description && /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && remainingDetails > 0) {
+      remainingDetails--;
+      try {
         const detailResponse = await aquentMcpRequest('tools/call', {
           name: 'jobs_get_details',
           arguments: { jobPostingId: Number(id) }
         }, sessionId, requestId++);
         sessionId = detailResponse.sessionId;
-        item = { ...summary, ...aquentMcpDetail(aquentMcpValue(detailResponse.result)) };
+        if (!detailResponse.result?.isError) {
+          const detail = aquentMcpDetail(aquentMcpValue(detailResponse.result));
+          const detailId = aquentMcpField(detail, ['jobPostingId', 'postingId', 'id', 'jobId', 'job_id']);
+          if (!detailId || detailId === id) job = normalizeAquentMcpPosting({ ...summary, ...detail });
+        }
+      } catch (error) {
+        // Do not keep requesting details after throttling or a timeout.
+        if (/HTTP 429|timeout|timed out/i.test(String(error))) remainingDetails = 0;
       }
     }
-    const job = normalizeAquentMcpPosting(item);
-    if (job && job.description && !byId.has(job.id)) byId.set(job.id, job);
+    if (job?.description) byId.set(job.id, job);
+    else incompleteCount++;
   }
   const jobs = [...byId.values()];
   if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records for the requested specialist terms.');
-  return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180) };
+  return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180), ...(incompleteCount ? { incompleteCount } : {}) };
 }
 
 async function fetchAquent(terms) {

@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-26T05:01:14.731Z",
+  "generatedAt": "2026-12-26T06:07:49.416Z",
   "minScore": 40,
   "sourceErrorCount": 1,
   "sourceErrors": [
-    "Remote Rocketship: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
+    "Aquent: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
   ],
-  "fetched": 729,
+  "fetched": 183,
   "eligible": 5,
   "unknownRemoteCandidates": 26,
   "unknownRemoteCount": 26,
@@ -58,7 +58,7 @@
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 23,
+      "count": 22,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -78,10 +78,11 @@
     },
     {
       "name": "Aquent",
-      "status": "ok",
-      "count": 545,
+      "status": "error",
+      "count": 0,
       "visibleCount": 0,
-      "unknownRemoteCount": 0
+      "unknownRemoteCount": 0,
+      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/aquent?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
     },
     {
       "name": "Teamed for Learning",
@@ -103,14 +104,6 @@
       "count": 0,
       "visibleCount": 0,
       "unknownRemoteCount": 0
-    },
-    {
-      "name": "Remote Rocketship",
-      "status": "error",
-      "count": 0,
-      "visibleCount": 0,
-      "unknownRemoteCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
     },
     {
       "name": "UX Jobs",
