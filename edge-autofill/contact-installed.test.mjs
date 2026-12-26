@@ -54,6 +54,14 @@ const context=await chromium.launchPersistentContext(join(work,'profile'),{
 try{
   // Load as an unpacked install, since command-line extensions can disappear on runtime.reload().
   const browserSession=await context.browser().newBrowserCDPSession();
+  // The user's existing unpacked installation requires Developer mode.
+  const manager=await context.newPage();
+  await manager.goto('chrome://extensions/');
+  const dev=manager.locator('extensions-toolbar #devMode');
+  await dev.waitFor({timeout:8000});
+  if(!(await dev.evaluate(el=>el.checked)))await dev.click();
+  await manager.waitForTimeout(500);
+  await manager.close();
   const installed=await browserSession.send('Extensions.loadUnpacked',{path:dir});
   console.log('Unpacked test installation',installed.id);
   const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:10000});
@@ -442,10 +450,13 @@ try{
   await hosted.waitForTimeout(1800);
   // Check a freshly injected content script, which reads runtime.getManifest()
   // from the active extension. A direct navigation to its private popup is blocked.
-  await hosted.reload();
-  await hosted.waitForTimeout(600);
-  console.log('Runtime after reload',await hosted.locator('html').getAttribute('data-jobpilot-contact-version'),context.serviceWorkers().map(w=>w.url()));
-  await hosted.waitForFunction(v=>document.documentElement.dataset.jobpilotContactVersion===v,published,{timeout:8000});
+  for(let n=0;n<6;n++){
+    await hosted.reload();
+    await hosted.waitForTimeout(900);
+    const active=await hosted.locator('html').getAttribute('data-jobpilot-contact-version');
+    console.log('Runtime after reload',active,await browserSession.send('Extensions.getExtensions').catch(()=>null));
+    if(active===published)break;
+  }
   assert.equal(await hosted.locator('html').getAttribute('data-jobpilot-contact-version'),published);
   console.log('Update opened the hosted installer, rejected an unchanged folder and activated the installed test release');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
