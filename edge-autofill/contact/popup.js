@@ -129,7 +129,7 @@
     });
     const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.report','jp.applied'].includes(type)?4500:1800);
     const local=chrome.storage?.local;
-    const cache=local?await local.get(['profile','imported','index','uploaded','labels']):{};
+    const cache=local?await local.get(['profile','imported','index','uploaded','labels']).catch(()=>({})):{};
     const tabs=await chrome.tabs.query({url:home+'*'});
     const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(async t=>{
       let meta=await send(t,'jp.desks');
@@ -152,6 +152,13 @@
       }catch{ /* Older Apply tabs do not have a target. */ }
       return {...meta,id:t.id,match,local:t.windowId===tab.windowId};
     }))).filter(Boolean).sort((a,b)=>Number(b.match)-Number(a.match)||Number(b.local)-Number(a.local));
+    // Profile selection never depends on which vacancy, if any, matched.
+    const liveProfiles=(await Promise.all(desks.map(d=>send(d,'jp.contacts').catch(()=>null))))
+      .filter(p=>p && (p.email || p.phone || p.name || p.firstName));
+    const live=liveProfiles.sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))[0];
+    const profile=live||cache.profile;
+    const data=profile||cache.imported||{};
+    if(live && local)await local.set({profile:live}).catch(()=>{});
     const matches=desks.filter((d,i)=>d.match && d.role && desks.findIndex(a=>a.match && a.role===d.role)===i);
     const clean=new URL(url.origin+url.pathname);
     for(const [k,v] of url.searchParams){
@@ -175,7 +182,7 @@
     };
     const session=chrome.storage?.session;
     const sessionKey='job:'+tab.id;
-    let found=await lookup();
+    let found=await lookup().catch(()=>[]);
     // Only reuse a recent link in the same tab and origin on a completion page.
     if(!found.length && !matches.length && session && /(?:^|[/_-])(?:thanks|thank[-_]?you|confirmation|application[-_]?(?:submitted|complete)|success)(?:[/_.-]|$)/i.test(url.pathname)){
       const last=(await session.get(sessionKey))[sessionKey];
@@ -183,7 +190,7 @@
     }
     const available=[...found,...desks.filter(d=>d.role && !found.some(f=>f.role===d.role))];
     let reportTo=found.length===1 ? found[0] : !found.length && matches.length===1 ? matches[0] : null;
-    const desk=reportTo?.source || (reportTo?.id?reportTo:null) || desks.find(d=>!d.role) || desks[0];
+
     const route=el('strong');
     const more=el('details');
     const heading=document.createElement('summary');
@@ -218,14 +225,10 @@
     filter.oninput=draw;draw();
     const keys=[...new Set(preview.result.fields.filter(x=>x.state==='available').map(x=>x.key))];
     const questions=preview.result.questions||[];
-    const live=desk ? await send(desk,'jp.contacts'):null;
-    const profile=live||cache.profile||{};
-    const data={...(!profile.email || !cache.imported?.email || cache.imported.email===profile.email?cache.imported:{}),...Object.fromEntries(Object.entries(profile).filter(([,v])=>v))};
-    if(live?.email && local)await local.set({profile:live}).catch(()=>{});
     const exact=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\s*\*$/,'').toLowerCase();
     const uploaded=cache.uploaded?.owner===(data.email||'')?cache.uploaded.answers:[];
     const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
-    const draft=questions.length?await getDraft(reportTo):{};
+    const draft=questions.length?await getDraft(reportTo).catch(()=>({})):{};
     const memoryKey='answers:'+JSON.stringify([data.email||'',url.origin,reportTo?.role||url.pathname]);
     const memory=local?(await local.get(memoryKey))[memoryKey]||[]:[];
     const saved=new Map([...uploaded,...memory,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
@@ -258,7 +261,20 @@
         input.value=value;input.placeholder='Enter an answer or leave blank';input.rows=value.length>80?4:2;
       }
       input.style.cssText=style;
-      wrap.append(input);details.append(wrap);questionInputs.push({q,input});
+      wrap.append(input);
+      if(!q.options.length && !input.value){
+        const shortcuts=document.createElement('div');
+        for(const k of ['name','firstName','lastName','email','phone']){
+          if(!data[k])continue;
+          const link=document.createElement('button');
+          link.type='button';link.textContent=label[k];
+          link.style.cssText='font-size:11px;padding:3px 6px;margin:0 3px 6px 0';
+          link.onclick=()=>{input.value=data[k];};
+          shortcuts.append(link);
+        }
+        wrap.append(shortcuts);
+      }
+      details.append(wrap);questionInputs.push({q,input});
     }
     const remember=document.createElement('input');
     remember.type='checkbox';
@@ -270,7 +286,7 @@
     const originalRole=reportTo?.role;
     const canFill=keys.length||questions.length;
     const listing=preview.result.listing;
-    info.textContent=canFill?(live?'JobPilot profile':data.email?'Saved profile':'Enter details here or use Upload')+' · '+url.hostname:
+    info.textContent=canFill?(live?'JobPilot profile':cache.profile?'Saved JobPilot profile':data.email?'Imported profile':'Enter details here or use Upload')+' · '+url.hostname:
       listing?'This listing has no application form. Click Apply Now on the page, then open JP on the form.':'No empty supported fields on this page.';
     const render=({fields,required})=>{
       let i=0;
@@ -296,7 +312,7 @@
         const entries=questionInputs.map(({q,input})=>[q.title,input.value.trim()]).filter(([,v])=>v);
         await local.set({[memoryKey]:[...new Map([...memory,...entries])]});
       }
-      if(!live && !cache.profile && local){
+      if(!profile && local){
         const contacts=Object.fromEntries(keys.filter(k=>k!=='username' && identity[k]).map(k=>[k,identity[k]]));
         if(Object.keys(contacts).length)await local.set({imported:{...cache.imported,...contacts}});
       }
