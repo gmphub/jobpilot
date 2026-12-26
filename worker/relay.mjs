@@ -975,11 +975,15 @@ async function fetchAquentMcp(terms) {
   }
   // Preserve complete search hits even when a different posting expires.
   // Reserve subrequests for initialization, search and the RSS fallback.
-  let remainingDetails = 36;
+  // A large set of unusable IDs must not exhaust the independent index.
+  // 2 session calls + 6 searches + 24 details + 12 index calls + 2 RSS.
+  let remainingDetails = 24;
+  let throttled = false;
+  let documentCalls = 0;
   let incompleteCount = 0;
   for (const [id, summary] of rawById) {
     let job = normalizeAquentMcpPosting(summary);
-    if (!job?.description && /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && remainingDetails > 0) {
+    if (!job?.description && /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && remainingDetails > 0 && !throttled) {
       remainingDetails--;
       try {
         const detailResponse = await aquentMcpRequest('tools/call', {
@@ -994,7 +998,7 @@ async function fetchAquentMcp(terms) {
         }
       } catch (error) {
         // Do not keep requesting details after throttling or a timeout.
-        if (/HTTP 429|timeout|timed out/i.test(String(error))) remainingDetails = 0;
+        if (/HTTP 429|timeout|timed out/i.test(String(error))) throttled = true;
       }
     }
     if (job?.description) byId.set(job.id, job);
@@ -1002,15 +1006,22 @@ async function fetchAquentMcp(terms) {
   }
   // Aquent exposes a separate document index. Its opaque IDs are valid only
   // with fetch, never with jobs_get_details. Require explicit remote evidence.
-  if (!byId.size && remainingDetails > 0) {
+  if (!byId.size && !throttled) {
     const seenDocuments = new Set();
-    let budget = Math.min(remainingDetails, 12);
+    let budget = 12;
     for (const keyword of queries) {
       if (budget < 2) break;
       budget--;
-      const search = await aquentMcpRequest('tools/call', {
-        name: 'search', arguments: { query: keyword + ' remote' }
-      }, sessionId, requestId++);
+      documentCalls++;
+      let search;
+      try {
+        search = await aquentMcpRequest('tools/call', {
+          name: 'search', arguments: { query: keyword + ' remote' }
+        }, sessionId, requestId++);
+      } catch (error) {
+        if (/HTTP 429|timeout|timed out/i.test(String(error))) break;
+        continue;
+      }
       sessionId = search.sessionId;
       if (search.result?.isError) continue;
       for (const hit of aquentMcpRecords(aquentMcpValue(search.result))) {
@@ -1018,6 +1029,7 @@ async function fetchAquentMcp(terms) {
         const id = aquentMcpField(hit, ['id']);
         if (!id || seenDocuments.has(id)) continue;
         seenDocuments.add(id);
+        documentCalls++;
         budget--;
         try {
           const doc = await aquentMcpRequest('tools/call', {
@@ -1044,7 +1056,7 @@ async function fetchAquentMcp(terms) {
     }
   }
   const jobs = [...byId.values()];
-  if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records (' + rawById.size + ' primary IDs, ' + incompleteCount + ' incomplete).');
+  if (!jobs.length) throw new Error('Aquent public MCP returned no complete remote job records (' + rawById.size + ' primary IDs, ' + incompleteCount + ' incomplete, ' + documentCalls + ' document calls).');
   return { source: 'Aquent', fetchedAt: new Date().toISOString(), jobs: jobs.slice(0, 180), ...(incompleteCount ? { incompleteCount } : {}) };
 }
 

@@ -5,6 +5,8 @@ const originalFetch = globalThis.fetch;
 const requests = [];
 let mixed = false;
 let documents = false;
+let crowded = false;
+let throttle = false;
 const fullPosting = {
   jobPostingId: 48124,
   title: 'Learning Experience Designer',
@@ -32,7 +34,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (body?.method === 'tools/call' && body.params?.name === 'jobs_search_postings') {
     return new Response(JSON.stringify({
       jsonrpc: '2.0', id: body.id,
-      result: { structuredContent: { jobs: documents ? [] : mixed ? [
+      result: { structuredContent: { jobs: crowded ? Array.from({ length: 41 }, (_, i) => ({ jobPostingId: 60000 + i })) : documents ? [] : mixed ? [
         { jobPostingId: 48125, title: 'Closed posting' },
         { jobPostingId: 48124, title: 'First summary' },
         fullPosting,
@@ -41,6 +43,8 @@ globalThis.fetch = async (url, init = {}) => {
     }), { status: 200, headers: { 'Content-Type': 'application/json', 'mcp-session-id': 'detail-test-session' } });
   }
   if (body?.method === 'tools/call' && body.params?.name === 'jobs_get_details') {
+    if (throttle) return new Response(null, { status: 429 });
+    if (crowded) return Response.json({ result: { isError: true } });
     if (body.params.arguments.jobPostingId === 48125) return new Response(null, { status: 404 });
     if (body.params.arguments.jobPostingId === 48126) {
       return Response.json({ result: { isError: true, content: [] } });
@@ -102,6 +106,20 @@ try {
   assert.equal(indexedJobs[0].remoteScope, 'region');
   assert.equal(requests.filter(r => r.body.params?.name === 'fetch').length, 5);
   assert.ok(!requests.some(r => r.body.params?.name === 'jobs_get_details'));
+  crowded = true;
+  requests.length = 0;
+  const crowdedResponse = await relay.fetch(new Request('https://relay.test/api/relay/aquent?terms=id,learning,ux,design,product,training'));
+  assert.equal(crowdedResponse.status, 200, '41 incomplete IDs must leave room for document recovery');
+  const recovered = await crowdedResponse.json();
+  assert.equal(recovered.incompleteCount, 41);
+  assert.deepEqual(recovered.jobs.map(job => job.externalId), ['it-role']);
+  assert.ok(requests.length <= 44, 'keep room for RSS under the worker subrequest limit');
+  throttle = true;
+  requests.length = 0;
+  const limited = await relay.fetch(new Request('https://relay.test/api/relay/aquent?terms=rate-limited'));
+  assert.equal(limited.status, 502);
+  assert.equal(requests.filter(r => r.body?.params?.name === 'jobs_get_details').length, 1);
+  assert.ok(!requests.some(r => r.body?.params?.name === 'search'));
   console.log('Aquent MCP detail retrieval regression passed.');
 } finally {
   globalThis.fetch = originalFetch;
