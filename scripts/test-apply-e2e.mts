@@ -341,6 +341,16 @@ try {
   await desk.locator('[data-tailored-approve]').click();
   await desk.locator('[data-tailored-approved="true"]').waitFor();
   await desk.screenshot({ path: join(artifactDir, 'jobpilot-application-review.png'), fullPage: true, animations: 'disabled' });
+  await desk.evaluate(id => window.dispatchEvent(new CustomEvent('jobpilot:field-report', {
+    cancelable:true, detail:JSON.stringify({role:id,host:'step2.test',required:0,fields:[{key:'email',state:'filled',value:'PRIVATE_VALUE'}]})
+  })),jobId);
+  await fieldPanel.getByText('Previous checks (1)').click();
+  assert.match(await fieldPanel.innerText(), /Phone · Filled/);
+  assert.match(await fieldPanel.innerText(), /Email · Filled/);
+  assert.doesNotMatch(await fieldPanel.innerText(), /PRIVATE_VALUE/);
+  await fieldPanel.getByRole('button',{name:'Clear checks'}).click();
+  await fieldPanel.getByText(/Keep this tab open/).waitFor();
+  assert.equal(await fieldPanel.locator('li').count(),0);
   const approvedSha = await desk.evaluate(
     (id) => (window as any).store.getState().applicationDrafts[id]?.tailoredApproval?.sha256,
     draftId
