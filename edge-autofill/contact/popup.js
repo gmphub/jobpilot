@@ -300,7 +300,8 @@ function composeLetter(person,job){
     filter.oninput=draw;draw();
     const keys=[...new Set(preview.result.fields.filter(x=>x.state==='available').map(x=>x.key))];
     const questions=preview.result.questions||[];
-    if(letterKey && !questions.some(q=>q.semantic==='coverLetter')){
+    const standalone=fileKey&&!letterKey&&!questions.some(q=>q.semantic==='coverLetter');
+    if((letterKey||standalone) && !questions.some(q=>q.semantic==='coverLetter')){
       questions.push({title:'Cover letter PDF',semantic:'coverLetter',token:'letter-file',options:[]});
     }
     const exact=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\s*\*$/,'').toLowerCase();
@@ -445,6 +446,15 @@ function composeLetter(person,job){
       }
       details.append(wrap);questionInputs.push({q,input});
     }
+    const declines=questionInputs.filter(({q})=>/\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/i.test(q.title))
+      .map(({q,input})=>[input,q.options.find(v=>/^i (don['’]t|do not) wish to answer$/i.test(v))]).filter(([,v])=>v);
+    if(declines.length){
+      const decline=document.createElement('button');
+      decline.type='button';
+      decline.textContent='Choose “I don’t wish to answer” for unanswered demographics';
+      decline.onclick=()=>{for(const [input,value] of declines)if(!input.value)input.value=value;};
+      details.prepend(decline);
+    }
     const remember=document.createElement('input');
     remember.type='checkbox';
     if(questionInputs.length){
@@ -549,7 +559,20 @@ function composeLetter(person,job){
     const button=action((fileKey||letterKey)?'Fill everything':canFill?'Fill in':'Send review report only',()=>fill());
     const extras=[];
     if(fileKey && documentResult)extras.push(action('Attach tailored CV only',()=>fill('cv')));
-    if(questionInputs.some(x=>x.q.semantic==='coverLetter'))extras.push(action(letterKey?'Attach cover letter only':'Fill cover letter only',()=>fill('letter')));
+    if(standalone)extras.push(action('Download cover letter PDF',async()=>{
+      const letter=questionInputs.find(x=>x.q.semantic==='coverLetter').input.value.trim();
+      if(!letter){result.textContent='Enter a cover letter first.';return;}
+      const response=await timed(chrome.runtime.sendMessage({type:'jp.connect',posting:{letter}}),14000);
+      const pdf=response?.documentResult?.pdf;
+      if(!pdf?.startsWith('JVBER')||!data.email||response.profile?.email!==data.email){
+        result.textContent='Letter PDF unavailable. Check your JobPilot connection.';return;
+      }
+      const save=el('a','Save cover letter');
+      save.download='Cover_Letter.pdf';save.href='data:application/pdf;base64,'+pdf;
+      save.click();
+      result.textContent='No dedicated letter upload found. The CV slot was left alone.';
+    }));
+    else if(questionInputs.some(x=>x.q.semantic==='coverLetter'))extras.push(action(letterKey?'Attach cover letter only':'Fill cover letter only',()=>fill('letter')));
     for(const b of extras){b.style.background='#edf4f1';b.style.color='#124d45';panel.insertBefore(b,details);}
     async function queue(dest,type,extra={}){
       if(!data.email || !local || (!cache.profile?.email && !documentResult))return false;

@@ -309,17 +309,24 @@ try{
     <label><input type="radio" name="work">Yes</label><label><input type="radio" name="work">No</label></fieldset>
     <div class="field"><label>Will you now, or in the future, require visa sponsorship for employment visa status (e.g. H-1B visa status)?</label>
     <button type="button" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true')">Yes</button><button type="button" aria-pressed="false">No</button></div>
+    <fieldset><legend>I identify my ethnicity as</legend>
+      <label><input type="checkbox">I prefer to self-describe</label><label><input type="checkbox">I don't wish to answer</label></fieldset>
+    <div class="field"><label>Are you open to relocating to NYC, San Francisco, or Seattle?</label>
+      <button type="button" aria-pressed="false">Yes, I am willing to relocate</button><button type="button" aria-pressed="false">No, I am not willing to relocate</button></div>
     <label>I understand and agree to additional references<input type="checkbox" required></label>
     <label>Cover letter<input type="file" accept=".pdf"></label><label>Other attachment<input type="file"></label><button>Submit</button></form></main>`);
   await employer.bringToFront();
   const personal=await openPopup();
   await personal.getByRole('button',{name:'Fill everything'}).waitFor({timeout:18000});
   assert.match(await personal.getByLabel('Cover letter draft').inputValue(),/Instructional Designer/);
+  assert.equal(await personal.getByLabel(/Are you open to relocating/).inputValue(),'');
+  assert.equal(await personal.getByLabel(/I identify my ethnicity/).inputValue(),'');
+  await personal.getByRole('button',{name:/unanswered demographics/}).click();
   await personal.getByRole('button',{name:'Fill everything'}).click();
   await personal.getByText('Download cover letter PDF').waitFor({timeout:18000});
   await employer.waitForFunction(()=>document.querySelector('input[type=file]').files.length===1,null,{timeout:4000});
   assert.deepEqual(await employer.locator('input').evaluateAll(nodes=>nodes.slice(0,5).map(e=>e.value)),['Alba Maria','https://alba-portfolio.invalid/work','https://other.invalid/','Testville, Italy','Previous Studio']);
-  assert.deepEqual(await employer.locator('input[type=radio],input[type=checkbox]').evaluateAll(nodes=>nodes.map(e=>e.checked)),[false,true,false]);
+  assert.deepEqual(await employer.locator('input[type=radio],input[type=checkbox]').evaluateAll(nodes=>nodes.map(e=>e.checked)),[false,true,false,true,false]);
   assert.equal(await employer.locator('[aria-pressed=true]').innerText(),'Yes');
   assert.equal(await employer.locator('input[type=file]').last().evaluate(e=>e.files.length),0);
   assert.match(await employer.locator('input[type=file]').first().evaluate(e=>e.files[0].name),/Cover_Letter.pdf$/);

@@ -187,12 +187,24 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
       const options=buttons.map(b=>b.innerText.trim()||b.getAttribute('aria-label')||'');
       if(buttons.length<2||options.some(v=>!v||/^(submit|apply|continue|next|save|cancel|back|upload|attach|remove|delete|add)\b/i.test(v)))continue;
       const semantic=semanticFor({type:'radio'},[normalize(title)],'','');
-      if(!semantic&&!buttons.every(b=>b.matches('[role=radio]'))&&!options.every(v=>/^(yes|no)$/i.test(v)))continue;
+      const choicePrompt=/\b(relocat\w*|familiar|first hear|hear about|worked at|worked for|gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(normalize(title));
+      if(!semantic&&!choicePrompt&&!buttons.every(b=>b.matches('[role=radio]'))&&!options.every(v=>/^(yes|no)$/i.test(v)))continue;
       const selected=b=>b.matches('[aria-pressed=true],[aria-checked=true],[data-state=checked],[data-selected=true]')||/(?:^|[_ -])selected(?:$|[_ -])/i.test(b.className);
       if(buttons.some(selected))continue;
       const token=JSON.stringify([title,'choices',questions.length,options]);
       questions.push({title,options,semantic,token,e:buttons[0],group:buttons,selected});
     }
+  }
+  // Some surveys use independent checkboxes. Only offer the explicit decline choice.
+  if(includeQuestions)for(const e of inputs){
+    if(e.type!=='checkbox'||e.disabled||!visible(e))continue;
+    const label=e.labels?.[0]?.innerText?.trim()||e.getAttribute('aria-label')||'';
+    if(!/^i (don t|do not) wish to answer$/.test(normalize(label)))continue;
+    const owner=e.closest('fieldset,[role=group],.field,[class*="fieldEntry"],[class*="formField"]');
+    const title=owner?.querySelector('legend,[class*=label i],label,h3,h4')?.innerText?.trim()||'';
+    if(!/\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(normalize(title)) || owner.querySelector('input:checked') || owner.querySelectorAll('input[type=checkbox]').length<2)continue;
+    const token=JSON.stringify([title,'decline',questions.length,label]);
+    questions.push({title,token,e,options:[label],group:[e],selected:()=>!!owner.querySelector('input:checked')});
   }
   const duplicates = (k,e) => candidates.filter(x=>x.key===k && x.e.form===e.form && !x.repeat).length>1;
   const records = [];
@@ -256,8 +268,8 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     if(e.type==='radio'){
       const chosen=group[options.findIndex(eq)];
       if(!chosen || options.filter(eq).length!==1 || group.some(r=>r.checked) || !visible(chosen))continue;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'checked').set.call(chosen,true);
-      q.target=chosen;q.verify=()=>chosen.checked;
+      chosen.click();q.target=chosen;q.verify=()=>chosen.checked;
+      continue;
     }else{
       if(!blank(e) || e.disabled || e.readOnly || (e.maxLength>0 && value.length>e.maxLength))continue;
       if(['metro','location','city'].includes(q.semantic) && e.matches('input[role=combobox],input[aria-autocomplete],input[aria-controls]')){
@@ -317,7 +329,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     return {key,state};
   });
   for(const q of questions){
-    const ok=q.target && q.target.isConnected && visible(q.target) && q.verify() && q.target.validity.valid &&
+    const ok=q.target && q.target.isConnected && visible(q.target) && q.verify() && q.target.validity?.valid!==false &&
       q.target.getAttribute('aria-invalid')!=='true' && location.href===expectedUrl;
     fields.push({key:q.semantic==='coverLetter'?'coverLetter':'question',state:ok?'filled':q.state});
   }
