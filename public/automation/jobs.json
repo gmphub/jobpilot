@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T02:57:24.971Z",
+  "generatedAt": "2026-12-26T05:01:14.731Z",
   "minScore": 40,
   "sourceErrorCount": 1,
   "sourceErrors": [
@@ -7,8 +7,8 @@
   ],
   "fetched": 729,
   "eligible": 5,
-  "unknownRemoteCandidates": 25,
-  "unknownRemoteCount": 25,
+  "unknownRemoteCandidates": 26,
+  "unknownRemoteCount": 26,
   "count": 5,
   "sources": [
     {
@@ -117,7 +117,7 @@
       "status": "ok",
       "count": 125,
       "visibleCount": 2,
-      "unknownRemoteCount": 25
+      "unknownRemoteCount": 26
     }
   ],
   "jobs": [
@@ -700,6 +700,30 @@
       "tags": [
         "remote"
       ],
+      "score": 60,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:rothenberger-gruppe:2947081",
+      "externalId": "rothenberger-gruppe:2947081",
+      "source": "UX Jobs",
+      "title": "Product Owner / UX Designer - APP",
+      "company": "Rothenberger Gruppe",
+      "location": "Kelkheim TEC",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-owner-ux-designer-app-rothenberger-gruppe-c032r9/",
+      "sourceUrl": "https://jobs.uxjobs.io/",
+      "postedAt": "2026-12-26T04:09:12.078Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
+      "tags": [],
       "score": 60,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
