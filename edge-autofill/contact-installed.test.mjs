@@ -53,11 +53,13 @@ const context=await chromium.launchPersistentContext(join(work,'profile'),{
 try{
   const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:10000});
   const popupUrl='chrome-extension://'+new URL(worker.url()).host+'/popup.html';
+  let published=manifest.version;
   await context.route('https://**/*',route=>{
     const url=new URL(route.request().url());
     if(url.search==='?extension-profile=1'||url.pathname==='/fixture.js')console.log('Profile fixture request',url.href);
     if(url.pathname==='/jobpilot/stalled')return route.fulfill({contentType:'text/html',body:'<p>Loading</p>'});
-    if(url.pathname==='/jobpilot/jobpilot-extension.json')return route.fulfill({json:{version:manifest.version,labels:[['skills','skills']]}});
+    if(url.pathname==='/jobpilot/jobpilot-extension.json')return route.fulfill({json:{version:published,labels:[['skills','skills']]}});
+    if(url.pathname==='/jobpilot/JobPilot-Autoload.html')return route.fulfill({contentType:'text/html',body:'<main>Installer</main>'});
     if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
       {contentType:'text/javascript',body:js}:
       {contentType:'text/html',body:'<main id="root"></main><section data-contact-target="https://agency.test/jobs/123"></section><script type="module" src="/fixture.js"></script>'});
@@ -417,5 +419,25 @@ try{
   assert.match(result[0],/Files verified/);
   assert.equal(result[1],await readFile(join(dir,'popup.js'),'utf8'));
   console.log('Autoload updater replaced an older package and verified the files in Chromium private storage');
+  // Simulate a published release and verify the installed manifest changes after activation.
+  published='1.99.0';
+  await employer.bringToFront();
+  const versionPopup=await openPopup();
+  const updateTab=context.waitForEvent('page',{timeout:8000});
+  await versionPopup.locator('#update').click();
+  const hosted=await updateTab;
+  await hosted.waitForURL('https://gmphub.github.io/jobpilot/JobPilot-Autoload.html?v='+published,{timeout:8000});
+  await hosted.waitForFunction(()=>document.documentElement.dataset.jobpilotContactVersion,null,{timeout:5000});
+  await hosted.evaluate(()=>window.dispatchEvent(new Event('jobpilot:files-verified')));
+  await hosted.waitForFunction(()=>document.documentElement.dataset.jobpilotActivation==='unverified',null,{timeout:5000});
+  assert.equal(await versionPopup.locator('#version').innerText(),'v'+manifest.version);
+  await writeFile(join(dir,'manifest.json'),JSON.stringify({...manifest,version:published}));
+  await hosted.evaluate(()=>window.dispatchEvent(new Event('jobpilot:files-verified')));
+  await hosted.waitForFunction(v=>document.documentElement.dataset.jobpilotActivation===v,published,{timeout:5000});
+  await hosted.waitForTimeout(1800);
+  const reopened=await context.newPage();
+  await reopened.goto(popupUrl);
+  await reopened.waitForFunction(v=>document.querySelector('#version')?.textContent==='v'+v,published,{timeout:8000});
+  console.log('Update opened the hosted installer, rejected an unchanged folder and activated the installed test release');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
 
