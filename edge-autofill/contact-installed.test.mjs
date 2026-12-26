@@ -20,6 +20,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
   name:'profile-check',resolveId(id){if(id==='fixture')return id;},
   load(id){if(id==='fixture')return `
     import React from 'react';
+    import { formIdentity } from './src/lib/formIdentity';
     import { ProfileConnection } from './src/components/ProfileConnection';
     import {createRoot} from 'react-dom/client';
     import {ExtensionReport,useContactProfile} from './src/components/ExtensionReport';
@@ -38,7 +39,8 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
       return React.createElement('main',{'data-contact-profile':'ready'},
         location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
     }
-    const read=async()=>{await new Promise(r=>setTimeout(r,450));return {...profile,email:'db@fixturelabs.org'};};
+    const read=async()=>{await new Promise(r=>setTimeout(r,450));const db={...profile,name:'Alba Maria Rossi',email:'db@fixturelabs.org',street:'Via Prova 8',postalCode:'00123',timezone:'Europe/Rome',languages:[{name:'Italian',level:'Native'},{name:'French',level:'Basic'}]};
+      return formIdentity(db,[{active:true,profile:{...db,location:'Testville (XX), Italy',portfolio:'https://folio.fixturelabs.org'}},{active:true,profile:{name:'Different Person',location:'Elsewhere'}}]);};
     createRoot(document.getElementById('root')).render(location.search==='?extension-profile=1'?
       React.createElement(ProfileConnection,{read}):React.createElement(Desk));`;}
 }],build:{write:false,rollupOptions:{input:'fixture',output:{codeSplitting:false}}}});
@@ -264,5 +266,24 @@ try{
   await fast.getByRole('button',{name:'Fill in',exact:true}).waitFor({timeout:2500});
   assert.equal(await fast.locator('label input').first().inputValue(),'db@fixturelabs.org');
   console.log('Cached profile remained available with a stalled JobPilot tab');
+  await fast.close();
+  await employer.goto('https://agency.test/another-form');
+  await employer.setContent(`<form onsubmit="document.body.dataset.submitted='1';return false">
+    <label>First Name *<input></label><label>Last Name *<input></label>
+    <fieldset><legend>Address *</legend><input placeholder="Address"><input placeholder="City"><input placeholder="State/Province"><input placeholder="Postal"></fieldset>
+    <label>Country<select><option value="-1">-- No answer --</option><option>Italy</option></select></label>
+    <label>Website, blog or portfolio: *<input type="url"></label>
+    <label>What languages do you speak fluently? *<input></label>
+    <label>Select the timezone you are in *<select><option value="-1">-- No answer --</option><option>London</option><option>Rome (CET)</option></select></label>
+    <label>Expected salary<input></label><label>Specific device<input></label>
+    <fieldset><legend>Employer</legend><input placeholder="Address"></fieldset><button>Submit</button></form>`);
+  await employer.bringToFront();
+  const grouped=await openPopup();
+  await grouped.getByRole('button',{name:'Fill in',exact:true}).click();
+  await grouped.getByText(/No report sent/).waitFor({timeout:5000});
+  assert.deepEqual(await employer.locator('input,select').evaluateAll(nodes=>nodes.map(e=>e.value)),
+    ['Alba Maria','Rossi','Via Prova 8','Testville','XX','00123','Italy','https://folio.fixturelabs.org/','Italian','Rome (CET)','','','']);
+  assert.equal(await employer.locator('body').getAttribute('data-submitted'),null);
+  console.log('Compound given name, matching CV, grouped address, portfolio, fluent languages and timezone verified without submission');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
 

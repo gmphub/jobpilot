@@ -8,6 +8,8 @@ function Ready({profile}:{profile:Profile}) {
     <h2>JobPilot profile connection</h2>
     <p>Database profile loaded. You can close this tab.</p>
     <p>Name {profile.name?.trim()?'available':'missing'} · Email {profile.email?.trim()?'available':'missing'} · Phone {profile.phone?.trim()?'available':'missing'}</p>
+    <p>{[profile.firstName,profile.lastName].filter(Boolean).join(' · ')} · {[profile.city,profile.province,profile.country].filter(Boolean).join(', ')}</p>
+    <p>Street {profile.street?.trim()?'available':'missing'} · Postal code {profile.postalCode?.trim()?'available':'missing'} · Portfolio {profile.portfolio?.trim()?'available':'missing'}</p>
   </main>;
 }
 

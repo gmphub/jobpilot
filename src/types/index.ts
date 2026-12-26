@@ -29,6 +29,14 @@ export interface Education {
 }
 
 export interface Profile {
+  firstName?: string;
+  lastName?: string;
+  street?: string;
+  addressLine2?: string;
+  city?: string;
+  province?: string;
+  postalCode?: string;
+  country?: string;
   name: string;
   headline: string;
   email: string;

@@ -1,0 +1,36 @@
+import type { CVAsset, Profile } from '../types';
+import { identityValueOrEmpty } from './identity';
+
+// Use only structured data from active CVs linked to the same person.
+// Competing answers stay blank. Never send CV files or extracted text to the extension.
+export function formIdentity(profile: Profile, cvs: CVAsset[] = []): Profile {
+  const clean = (s?: string) => s?.trim().replace(/\s+/g,' ') || '';
+  const norm = (s?: string) => clean(s).toLowerCase();
+  const email = identityValueOrEmpty('email',profile.email);
+  const name = identityValueOrEmpty('name',profile.name);
+  const matching = cvs.filter(cv => {
+    const p = cv.profile;
+    if (!cv.active || !p || (!name && !email)) return false;
+    if (email && p.email && norm(email)!==norm(p.email)) return false;
+    if (name && p.name && norm(name)!==norm(p.name)) return false;
+    return !!((email && p.email) || (name && p.name));
+  }).map(cv => cv.profile);
+  const result = {...profile};
+  for (const key of ['name','email','phone','location','portfolio','linkedin'] as const) {
+    const options = matching.map(p => identityValueOrEmpty(key,p[key])).filter(Boolean);
+    result[key] = identityValueOrEmpty(key,profile[key]) ||
+      (new Set(options.map(norm)).size===1 ? options[0] : '');
+  }
+  const parts = clean(result.name).split(' ');
+  const explicit = clean(profile.firstName) && clean(profile.lastName);
+  result.firstName = explicit ? clean(profile.firstName) : parts.length>1 ? parts.slice(0,-1).join(' ') : parts[0];
+  result.lastName = explicit ? clean(profile.lastName) : parts.length>1 ? parts[parts.length-1] : '';
+  if (explicit) result.name = result.firstName+' '+result.lastName;
+  const place = clean(result.location).match(/^([^,()0-9]+?)\s*\(([a-z]{2})\)\s*,\s*(Italy|Italia)$/i);
+  if (place) {
+    result.city ||= place[1].trim();
+    result.province ||= place[2].toUpperCase();
+    result.country ||= 'Italy';
+  }
+  return result;
+}

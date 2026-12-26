@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "JobPilot",
   "description": "Fill applications with saved profile details and answers. Save reports and mark jobs Applied in JobPilot.",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "host_permissions": [
     "https://gmphub.github.io/*"
   ],

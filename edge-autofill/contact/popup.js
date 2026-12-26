@@ -160,7 +160,8 @@
     const required=preview.result.fields.filter(x=>x.state==='available').map(x=>x.key==='username'?'email':x.key);
     let profile=live||cache.profile;
     let connection;
-    const needsProfile=required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
+    const outdated=profile && profile.identityVersion!==2 && (required.some(k=>k==='firstName'||k==='lastName') || preview.result.questions?.some(q=>q.semantic));
+    const needsProfile=outdated || required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
     if(needsProfile && chrome.runtime?.sendMessage){
       info.textContent='Reading your JobPilot database profile…';
       const progress=setTimeout(()=>{info.textContent='Waiting for the database. This check stops after 14 seconds.';},3500);
@@ -169,7 +170,13 @@
       info.dataset.connection=connection?.status||'unreachable';
       if(connection?.profile)profile=connection.profile;
     }
-    const data=profile||cache.imported||{};
+    const data={...(profile||cache.imported||{})};
+    if(profile && data.identityVersion!==2 && data.name){
+      const parts=data.name.trim().split(/\s+/);
+      if(parts.length>2 && data.firstName===parts[0] && data.lastName===parts.slice(1).join(' ')){
+        data.firstName=parts.slice(0,-1).join(' ');data.lastName=parts.at(-1);
+      }
+    }
     if(live && local && !connection?.profile)local.set({profile:live}).catch(()=>{});
     const matches=desks.filter((d,i)=>d.match && d.role && desks.findIndex(a=>a.match && a.role===d.role)===i);
     const clean=new URL(url.origin+url.pathname);
@@ -229,7 +236,7 @@
       for(const d of items.slice(0,5)){
         const b=document.createElement('button');
         b.type='button';b.textContent=d.label;
-        b.onclick=async()=>{if(reportTo?.role!==d.role && questionInputs.length){const next=await getDraft(d);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs)input.value=answers.get(exact(q.title))||'';}reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
+        b.onclick=async()=>{if(reportTo?.role!==d.role && questionInputs.length){const next=await getDraft(d);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs)input.value=(q.semantic && data[q.semantic])||answers.get(exact(q.title))||'';}reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
         options.append(b);
       }
       if(!items.length)options.textContent=query.length>=2?'No job found.':'Type at least two characters.';
@@ -264,11 +271,17 @@
       const wrap=document.createElement('label');
       wrap.textContent=q.title;
       const input=document.createElement(q.options.length?'select':'textarea');
-      const value=saved.get(title) || (simple==='cover letter'?draft.letter:data[aliases.get(simple)]) || '';
+      const value=(q.semantic && data[q.semantic]) || saved.get(title) || (simple==='cover letter'?draft.letter:data[aliases.get(simple)]) || '';
       if(q.options.length){
         input.add(new Option('Choose an answer',''));
         for(const opt of q.options)input.add(new Option(opt,opt));
-        input.value=q.options.find(opt=>exact(opt)===exact(value))||'';
+        const choice=q.options.find(opt=>exact(opt)===exact(value));
+        const alternatives=q.options.filter(opt=>{
+          if(q.semantic==='timezone' && value.includes('/'))return exact(opt).split(/[^a-z]+/).includes(exact(value.split('/').pop()));
+          if(q.semantic==='country' && /^(italy|italia)$/i.test(value))return /^(italy|italia|it)$/i.test(opt);
+          return false;
+        });
+        input.value=choice || (alternatives.length===1?alternatives[0]:'');
       }else{
         input.value=value;input.placeholder='Enter an answer or leave blank';input.rows=value.length>80?4:2;
       }
