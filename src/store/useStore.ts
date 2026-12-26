@@ -1,7 +1,8 @@
 import { applicationTargetUrl } from '../lib/selectedSubmission';
 import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, mergeApplicationBatches, mergeNewest, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { browserWorkspaceStorage } from '../lib/localWorkspace';
 import type { AppState, ApplicationAssetConfig, ApplicationDraft, ApplicationRule, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs } from '../lib/sources';
 import { isExcludedByFeedback, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
@@ -1089,6 +1090,7 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'gmp-jobpilot-v1',
+      storage: createJSONStorage(browserWorkspaceStorage),
       version: 8,
       migrate: (persisted) => {
         const migrated = migratePersistedState(persisted);

@@ -764,3 +764,32 @@ import { fitOrder } from '../src/lib/fitOrder.ts';
   const roles = ['Product Designer','Instructional Designer','Learning Experience Designer'].map((title,i)=>({title,score:{total:[90,50,80][i]}}));
   assert.deepEqual(roles.sort(fitOrder).map(r=>r.score.total),[80,50,90]);
 }
+
+
+import { workspaceStorage } from '../src/lib/localWorkspace';
+{
+  let saved = '{"version":8}';
+  let limit = 2048;
+  const warnings: boolean[] = [];
+  const memory = {
+    getItem: () => saved,
+    setItem: (_key: string, value: string) => {
+      if (value.length > limit) throw new DOMException('Full','QuotaExceededError');
+      saved = value;
+    }
+  } as unknown as Storage;
+  const storage = workspaceStorage(memory, v => warnings.push(v));
+  assert.equal(storage.getItem('test'), saved);
+  const large = JSON.stringify({state:{jobs:[{description:'Lavoro · experiência 📚'.repeat(5000)}],cvs:[{localDataUrl:'keep'}],notes:'keep'}});
+  storage.setItem('test',large);
+  assert.ok(saved.length < limit);
+  assert.equal(workspaceStorage(memory,()=>{}).getItem('test'),large);
+  limit = 1;
+  storage.setItem('test','new');
+  assert.equal(storage.getItem('test'),large);
+  assert.deepEqual(warnings,[true]);
+  limit = 2048;
+  storage.setItem('test',large);
+  assert.deepEqual(warnings,[true,false]);
+  console.log('Quota fallback and full local workspace recovery passed');
+}

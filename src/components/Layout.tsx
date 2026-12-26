@@ -1,3 +1,4 @@
+import { localSaveFailed } from '../lib/localWorkspace';
 import { useContactProfile } from './ExtensionReport';
 import { needsGmailReconnect } from '../lib/sourceHealth';
 import { useEmployerReceipts } from '../hooks/useEmployerReceipts';
@@ -99,6 +100,13 @@ export function Layout() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [batchAlerts, setBatchAlerts] = useState<string[]>([]);
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [storageFailed,setStorageFailed] = useState(localSaveFailed);
+  useEffect(() => {
+    const refresh = () => setStorageFailed(localSaveFailed());
+    window.addEventListener('jobpilot:local-save-status', refresh);
+    refresh();
+    return () => window.removeEventListener('jobpilot:local-save-status', refresh);
+  }, []);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [firebaseBusy, setFirebaseBusy] = useState(false);
   const [firebaseStatus, setFirebaseStatus] = useState<{ status: string; message?: string; at?: string }>({ status: 'signed-out' });
@@ -227,6 +235,7 @@ export function Layout() {
           LOCAL-FIRST · v1.1
           <br />
           {window.jobPilotSend && <strong style={{ display: 'block' }}>Submission runner connected</strong>}
+          {storageFailed && <p role="alert">Local save unavailable. Export a backup from Settings before closing this tab.</p>}
           {firebaseUser ? (firebaseStatus.status === 'error' ? firebaseStatus.message || 'Workspace sync failed.' : firebaseStatus.status === 'synced' ? 'Workspace synced.' : 'Signed in · see sync status above.') : 'Your workspace stays local until you sign in.'}
         </div>
       </aside>
