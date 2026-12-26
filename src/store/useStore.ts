@@ -12,7 +12,8 @@ import { reasonLabel } from '../lib/notRelevant';
 import type { BatchApproval, BatchExecutionItem, StoredApplicationBatch } from '../lib/batchApproval';
 import { isAutoDraftEvent, isEmptyCoverLetter, letterWinner, withAutoDraftAt, withLetterBookkeeping } from '../lib/autoDraft';
 
-const PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
+const LEGACY_PORTFOLIO_LINKS = 'professorparticular.info/LXD/index.html · fluencia.it/free-classes.html';
+const PORTFOLIO_LINKS = 'https://professorparticular.info/lxd · https://fluencia.it';
 
 const defaultProfile: Profile = {
   name: 'Your Name',
@@ -124,11 +125,10 @@ const defaultProfile: Profile = {
   updatedAt: '1970-01-01T00:00:00.000Z'
 };
 
-// Keep the portfolio links current across the master profile and every saved CV.
-// Behance is retired; the LXD portfolio and the free language classes are the live links.
+// Migrate only the previous defaults. Never overwrite an owner's ordered links during sync.
 function withPortfolioLinks(profile: Profile): Profile {
-  if (!profile) return profile;
-  if ((profile.portfolio ?? '').trim() === PORTFOLIO_LINKS) return profile;
+  const links = profile?.portfolio?.trim();
+  if (links !== LEGACY_PORTFOLIO_LINKS && !/^(?:https?:\/\/)?(?:www\.)?behance\.net\/[^\s]+$/i.test(links || '')) return profile;
   return { ...profile, portfolio: PORTFOLIO_LINKS };
 }
 

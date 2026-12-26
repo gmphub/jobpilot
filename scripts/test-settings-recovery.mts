@@ -82,6 +82,8 @@ try {
   // Exercise backup recovery only in this isolated, signed-out context.
   const nameField = (page: import('playwright').Page) => page.locator('.field').filter({ has: page.getByText('Name', { exact: true }) }).locator('input');
   const nameInput = nameField(page);
+  const portfolio = 'https://folio.invalid/work · https://second.invalid';
+  await page.getByLabel(/Portfolio URLs in order/).fill(portfolio);
   await nameInput.fill('Recovery fixture');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export backup' }).click();
@@ -120,6 +122,7 @@ try {
   await second.evaluate(data => { window.connect(); window.deliver(data); }, committed);
   await second.waitForFunction(() => document.querySelector('input')?.value === 'Recovery fixture');
   assert.equal(await nameField(second).inputValue(), 'Recovery fixture');
+  assert.equal(await second.getByLabel(/Portfolio URLs in order/).inputValue(), portfolio, 'sync must preserve edited links and order');
   await second.evaluate(data => {
     data.state.profile.name = 'Pending write';
     data.state.profile.updatedAt = '2099-01-01T00:00:00.000Z';
@@ -156,4 +159,3 @@ try {
   console.log('Backup retry, cross-context recovery, deletion and pending snapshot checks passed.');
 
 } finally { await browser.close(); }
-
