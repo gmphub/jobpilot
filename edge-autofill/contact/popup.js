@@ -16,7 +16,10 @@ function composeLetter(person,job){
     [/instructional design|learning experience|e-?learning|curricul|course|training|learning design/gi,'learning design','I would work with subject experts to identify one observable outcome, build an activity around it and test the activity with learners before developing the full course.']
   ].map(([pattern,focus,plan])=>({focus,plan,count:(body.match(pattern)||[]).length})).sort((a,b)=>b.count-a.count);
   const words=new Set(body.toLowerCase().match(/[a-z]{4,}/g)||[]);
-  const skills=String(person.skills||'').split(',').map(clean).filter(s=>s.length>2 && s.length<60 && body.toLowerCase().includes(s.toLowerCase())).slice(0,3);
+  const skills=[...new Set([person.skills,person.tools].filter(Boolean).join(',').split(','))].map(clean).filter(s=>s.length>2 && s.length<60 && body.toLowerCase().includes(s.toLowerCase())).slice(0,3);
+  const example=(person.examples||[]).map(clean).filter(s=>/^(?:designed|developed|implemented|created|built|taught|led|redesigned|conducted|produced|managed|delivered|tested|collaborated|worked|translated|structured|simplified|prototyped|improved)\b/i.test(s))
+    .map(s=>({s,score:[...new Set(s.toLowerCase().match(/[a-z]{5,}/g)||[])].filter(w=>words.has(w)&&!/^(?:their|where|there|which|through|about|while|these|other|using|across|within|working)$/.test(w)).length}))
+    .sort((a,b)=>b.score-a.score)[0];
   const evidence=clean(person.summary).split(/(?<=[.!?])\s+/).filter(s=>s.length>20 && s.length<=360)
     .map(s=>({s,score:(s.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>words.has(w)).length})).sort((a,b)=>b.score-a.score)[0]?.s;
   const focus=themes[0].count?themes[0].focus:skills[0];
@@ -25,7 +28,8 @@ function composeLetter(person,job){
   const company=clean(job.company);
   const at=company && company.length<90 && !/https?:|@|[<>]/i.test(company)?' at '+company:'';
   const intro='I am applying for '+role+at+'. I was particularly interested in your focus on '+focus+'.';
-  const background=evidence || (person.headline?'My professional focus is '+clean(person.headline)+'.':'');
+  const introFact=evidence?.replace(/^Educator and information designer who builds\b/i,'I am an educator and information designer who builds');
+  const background=example?.score?'I '+example.s[0].toLowerCase()+example.s.slice(1).replace(/([^.!?])$/,'$1.'):introFact || (person.headline?'My professional focus is '+clean(person.headline)+'.':'');
   const matched=skills.length?'I would draw on my experience with '+new Intl.ListFormat('en').format(skills)+' in this role.':'';
   const approach=themes[0].count?themes[0].plan:'I would welcome the chance to discuss how your team currently uses '+focus+' and where I could contribute.';
   const link=person.portfolio && /^https?:\/\/\S+$/i.test(person.portfolio)?'You can see examples of my work at '+person.portfolio:'';

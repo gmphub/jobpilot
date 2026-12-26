@@ -23,6 +23,8 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
         portfolio:portfolioForForm(resolved.portfolio),
         portfolio2:portfolioForForm(resolved.portfolio?.split('·')[1]),
         location:identityValueOrEmpty('location',resolved.location),
+        examples:profile.experiences?.flatMap(e=>e.bullets||[]).filter(s=>s.length<=330).slice(0,20),
+        tools:profile.tools?.join(', '),
         summary:profile.summary, headline:profile.headline, skills:profile.skills?.join(', '),
         degree:profile.education?.[0]?.degree, institution:profile.education?.[0]?.institution,
         identityVersion:2, name, firstName, lastName, street, addressLine2, city, province, postalCode, country, timezone,

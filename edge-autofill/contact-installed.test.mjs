@@ -31,7 +31,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     window.readJob=()=>leanJobsForSync(useStore.getState().jobs).find(j=>j.id==='role1');
     if(!window.readJob())useStore.setState({jobs:[{id:'role1',company:'Agency',title:'Learning Designer',url:'https://agency.test/jobs/123',status:'new',timeline:[],description:'Our onboarding team designs practical exercises so new hires can master their first tasks independently.',tags:[],notes:'',location:'Worldwide',source:'Fixture',fetchedAt:new Date().toISOString()}]});
     useStore.subscribe(()=>setTimeout(()=>window.dispatchEvent(new Event('jobpilot:firebase-synced')),20));
-    const profile={headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
+    const profile={experiences:[{bullets:['Designed onboarding exercises for a distributed team.']}],headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     if(location.pathname.endsWith('profile-only'))Object.assign(profile,{email:'updated@fixturelabs.org',phone:'+39 321 7654321'});
     function Desk(){
       useContactProfile(profile,'',true);
@@ -294,6 +294,7 @@ try{
     await editor.waitFor({timeout:6000});
     const text=await editor.inputValue();
     assert.match(text,expected);
+    if(text.includes('Learning Designer'))assert.match(text,/I designed onboarding exercises/);
     assert.match(await sheet.locator('body').innerText(),origin);
     assert.equal(await employer.locator('textarea').inputValue(),'');
     await editor.fill(text+' Edited.');
