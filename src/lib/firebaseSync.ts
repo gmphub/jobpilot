@@ -1,3 +1,4 @@
+import { standingAnswersOf } from './standingAnswers';
 import { formIdentity } from './formIdentity';
 import { decodeWorkspace, encodeWorkspace } from './workspaceCodec';
 import { canonicalize, mergeApplicationBatches, mergeApplicationDrafts, mergeNewest } from './workspaceData';
@@ -67,7 +68,7 @@ export async function readExtensionProfile(user: User) {
   if(!remote.profile)return undefined;
   const masters=(remote.cvs||[]).filter(cv=>cv.active!==false && cv.id!=='cv-master-default' && cv.extractedText)
     .map(({id,category,fileName,extractedText})=>({id,category,fileName,extractedText}));
-  return {...formIdentity(remote.profile,remote.cvs),masters};
+  return {...formIdentity(remote.profile,remote.cvs),masters,standing:standingAnswersOf(remote.settings||{})};
 }
 
 function notify(name: string, detail?: unknown) {

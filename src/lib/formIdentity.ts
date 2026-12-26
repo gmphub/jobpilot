@@ -25,6 +25,13 @@ export function formIdentity(profile: Profile, cvs: CVAsset[] = []): Profile {
   result.portfolio=result.portfolio.split('·').map(link=>link.trim()
     .replace(/^(?:https?:\/\/)?professorparticular\.info\/LXD\/index\.html$/i,'https://professorparticular.info/lxd')
     .replace(/^(?:https?:\/\/)?fluencia\.it\/free-classes\.html$/i,'https://fluencia.it')).join(' · ');
+  // Recover the ordered links when an older CV import saved only a bare site or the retired portfolio.
+  const evidence=cvs.filter(cv=>cv.active!==false && email && norm(cv.extractedText).includes(norm(email)) &&
+    norm(cv.extractedText).includes(norm(name))).map(cv=>norm(cv.extractedText)).join(' ');
+  if((!result.portfolio || /^(?:https?:\/\/)?(?:www\.)?(?:behance\.net\/\S+|professorparticular\.info(?:\/lxd)?\/?)$/i.test(result.portfolio)) &&
+    /\bprofessorparticular\.info\b/.test(evidence)&&/\bfluencia\.it\b/.test(evidence)){
+    result.portfolio='https://professorparticular.info/lxd · https://fluencia.it';
+  }
   if (!profile.languages?.length) {
     const lists = matching.map(p=>p.languages).filter(list=>list?.length);
     const signatures = lists.map(list=>JSON.stringify(list.map(l=>[norm(l.name),norm(l.level)]).sort()));

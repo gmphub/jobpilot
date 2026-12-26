@@ -50,21 +50,53 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
   for(const root of roots)for(const el of root.querySelectorAll('*'))if(el.shadowRoot)roots.push(el.shadowRoot);
   const inputs = roots.flatMap(root=>[...root.querySelectorAll('input,textarea,select')]).filter(e => visible(e) &&
     !['hidden','submit','button','reset','image'].includes(e.type));
-  const files=roots.flatMap(root=>[...root.querySelectorAll('input[type=file]')]).filter(e=>{
-    const names=[...(e.labels||[])].map(label=>label.innerText||label.textContent);
-    const label=normalize([...names,e.name,e.id,e.getAttribute('aria-label'),e.getAttribute('data-automation-id'),
+  const uploads={cv:[],letter:[]};
+  const cover=/\b(cover ?letter|covering letter|letter of motivation|motivation letter|lettera di presentazione|carta de apresentacao)\b/;
+  for(const e of roots.flatMap(root=>[...root.querySelectorAll('input[type=file]')])){
+    if(e.matches(':disabled,[aria-disabled=true]')||e.files?.length||e.closest('[inert]'))continue;
+    if(e.accept&&!e.accept.split(',').some(t=>['application/pdf','.pdf','*/*','application/*'].includes(t.trim().toLowerCase())))continue;
+    const shell=e.closest('fieldset,[role=group],.field,[class*="fieldEntry"],[class*="formField"]')||e.parentElement;
+    const solo=shell?.querySelectorAll('input[type=file]').length===1;
+    const nearby=solo?shell.querySelector('legend,label,h3,h4,[class*=label i]')?.innerText:'';
+    const trigger=solo&&[...shell.querySelectorAll('button,a,[role=button]')].find(t=>visible(t)&&/^(attach|upload|choose|select|browse)\b/.test(normalize(t.innerText)));
+    if(!visible(e)&&![...(e.labels||[])].some(visible)&&!trigger)continue;
+    const label=normalize([...[...(e.labels||[])].map(l=>l.innerText||l.textContent),e.name,e.id,e.getAttribute('aria-label'),e.getAttribute('data-automation-id'),nearby,trigger?.innerText,
       ...(e.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean).map(id=>e.getRootNode().getElementById(id)?.textContent)].join(' '));
-    if(e.matches(':disabled,[aria-disabled=true]')||e.closest('[inert],[hidden]')||e.files?.length)return false;
-    if(!visible(e)&&![...(e.labels||[])].some(visible)){
-      const triggers=[...(e.parentElement?.querySelectorAll('button,a,[role=button]')||[])];
-      if(!triggers.some(t=>visible(t)&&/^(?:attach|upload|choose|select)(?: a| your)? (?:resume|cv|curriculum vitae)$/.test(normalize(t.innerText))))return false;
-    }
-    return /\b(resume|cv|curriculum(?: vitae)?|lebenslauf)\b/.test(label) &&
-      !/\b(cover|letter|reference|photo|portfolio|transcript|certificate|passport|diploma|additional|optional document)\b/.test(label)&&
-      (!e.accept || e.accept.split(',').some(t=>['application/pdf','.pdf','*/*','application/*'].includes(t.trim().toLowerCase())));
-  });
-  const file=files.length===1?files[0]:null;
-  const fileKey=file?JSON.stringify([file.name,file.id,file.accept,file.getAttribute('aria-label'),file.labels?.[0]?.textContent]):'';
+    if(/\b(reference|photo|portfolio|transcript|certificate|passport|diploma)\b/.test(label))continue;
+    const resume=/\b(resume|cv|curriculum(?: vitae)?|lebenslauf)\b/.test(label);
+    if(cover.test(label)===resume)continue;
+    uploads[resume?'cv':'letter'].push({e,key:JSON.stringify([label,e.name,e.id,e.accept])});
+  }
+  const fileKey=uploads.cv.length===1?uploads.cv[0].key:'';
+  const letterKey=uploads.letter.length===1?uploads.letter[0].key:'';
+  const portfolios=new Map();
+  function semanticFor(e,hints,group,heading){
+    if(!['text','url','textarea','select-one','radio','search'].includes(e.type))return;
+    const raw=hints.join(' ');
+    const title=hints[0]||raw;
+    if(/\b(emergency|referee|reference|guardian|friend|spouse|supervisor)\b/.test(normalize(group+' '+heading+' '+raw)))return;
+    if(/\b(?:current or previous|current or last|current or most recent|previous|last|most recent) employer\b/.test(title))return 'previousEmployer';
+    if(/\b(?:authorized|authorised|eligible|permitted) to work\b/.test(title)&&/\b(united states|usa|u s a?|us)\b/.test(title)&&!/\b(without|not|sponsor|sponsorship)\b/.test(title))return 'workUS';
+    if(/\b(?:require|need)\b/.test(title)&&/\bsponsorship\b/.test(title)&&/\b(visa|employment|h 1b)\b/.test(title)&&!/\b(without|not|never)\b/.test(title))return 'sponsorship';
+    if(/\b(company|employer|school|business|manager|recruiter|university)\b/.test(normalize(group+' '+raw)))return;
+    if(/\b(preferred (?:first |given )?name|name you go by|chosen name)\b/.test(raw))return 'firstName';
+    if(/\b(nearest|closest) (?:metropolitan area|metro|city)\b/.test(raw))return 'metro';
+    if(/\b(current working location|current location|where are you (?:currently )?based|location of residence)\b/.test(raw))return 'location';
+    if(!['text','url','textarea'].includes(e.type))return;
+    if(/\b(linked ?in)\b/.test(raw)&&!/\b(portfolio|website|hear|source)\b/.test(raw))return 'linkedin';
+    if(/\b(password|passcode|describe|explain|why|experience with|upload|salary|github|twitter|social media|reference|years|how many|what did|which project)\b/.test(raw))return;
+    const link=/\b(portfolios?|portafolio|web ?site|sito web|site pessoal|work samples?|examples of (?:work|projects)|personal site|online collection)\b/;
+    if(!link.test(raw) && !(link.test(normalize(group))&&/\b(url|link)\b/.test(raw)))return;
+    if(/\b(?:two|both|multiple|all) (?:links|urls|websites|portfolios)|\bportfolio (?:links|urls)\b/.test(title)&&e.type==='textarea')return 'bothPortfolios';
+    const scope=e.form||e.getRootNode(),used=portfolios.get(scope)||new Set();
+    portfolios.set(scope,used);
+    const second=/\b(secondary|additional|another|second|2nd)\b|\b(?:portfolio|website|url|link) ?2\b/.test(raw);
+    const primary=/\b(primary|first|1st)\b|\b(?:portfolio|website|url|link) ?1\b/.test(raw);
+    const key=second?'portfolio2':primary||!used.has('portfolio')?'portfolio':'portfolio2';
+    if(used.has(key))return 'unusedLink';
+    used.add(key);
+    return key;
+  }
   const candidates = [];
   const review = [];
   const questions=[];
@@ -83,8 +115,14 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>labelText(e.getRootNode().getElementById(id))).join(' ').trim();
     const before=e.previousElementSibling;
     const adjacent=before?.matches('label:not([for]),span,strong,.label') && !before.querySelector('input,textarea,select') ? before.innerText : '';
-    const prompt = [...(e.labels || [])].map(labelText).join(' ').trim() || e.getAttribute('aria-label') || labelled || adjacent;
-    const hints = [prompt,e.name,e.id,e.placeholder,e.title,e.getAttribute('data-automation-id'),e.getAttribute('data-testid')].map(normalize);
+    let prompt = [...(e.labels || [])].map(labelText).join(' ').trim() || e.getAttribute('aria-label') || labelled || adjacent;
+    const owner=e.closest('fieldset,[role=group],[role=radiogroup],.field,[class*="fieldEntry"],[class*="formField"]');
+    const controlTitle=owner?.querySelector('legend,[class*=label i],label,h3,h4')?.innerText;
+    const radioTitle=e.closest('fieldset')?.querySelector('legend')?.innerText || e.closest('[role=radiogroup]')?.getAttribute('aria-label') || controlTitle;
+    if(e.type==='radio'&&radioTitle)prompt=radioTitle;
+    if(!prompt||/^(start typing|type here|select|search)$/.test(normalize(prompt)))prompt=controlTitle||prompt;
+    const help=(e.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).map(id=>e.getRootNode().getElementById(id)?.textContent).join(' ');
+    const hints = [prompt,e.name,e.id,e.placeholder,e.title,e.getAttribute('data-automation-id'),e.getAttribute('data-testid'),help,owner?.querySelector('small,[class*=description i]')?.innerText].map(normalize);
     const heading = e.closest('section,fieldset,[role=group]')?.querySelector('h2,h3,h4,[role=heading]')?.innerText;
     const context = normalize([group,heading,...hints].join(' '));
     const excluded=/\b(references?|referees?|emergency|manager|supervisor|employer|company|recruiter|relative|recommendation|school|business|organization|partner|guardian|referencias?|emergencia|empresa|azienda|referente|password|search|otp|security|recovery|verification|alternate|extension|fax|previous|middle|maiden|preferred|recommender|parent|spouse|other person|friend|bank|credit card|passport number|subscribe|newsletter|consent|signature|captcha|device type|phone type|phone prefix)\b/.test(context);
@@ -92,8 +130,9 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
       /^(?:telephone |phone |mobile )?(?:country code|dial code|area code|prefix|extension)$/.test(hints[0]) ||
       /\b(?:country code|dial code|area code|prefix)\b/.test(hints.slice(1,3).join(' ')) ||
       auto.startsWith('tel-') || e.form?.querySelector('input[autocomplete="one-time-code"]');
+    const known=semanticFor(e,hints,group,heading);
     let key;
-    if (!blocked && ['text','tel','email'].includes(e.type)) {
+    if (!known && !blocked && ['text','tel','email'].includes(e.type)) {
       const named=hints.map(meaning).filter(Boolean);
       const explicit=Object.hasOwn(lookup,auto)?lookup[auto]:undefined;
       const kind=e.type==='email'?'email':e.type==='tel'?'phone':undefined;
@@ -107,17 +146,16 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
       if(key==='firstName' && hints[0]==='nome' && !inputs.some(i=>/sobrenome|cognome|last.?name/i.test([i.name,i.id,i.labels?.[0]?.innerText].join(' '))))key='name';
     }
     if (includeQuestions && !key && !e.matches(':disabled,[readonly],[aria-disabled=true]') &&
-        ['text','email','tel','url','textarea','number','date','radio','select-one'].includes(e.type) &&
+        (['text','email','tel','url','textarea','number','date','radio','select-one'].includes(e.type)||(known&&e.type==='search')) &&
         !e.form?.querySelector('input[type=password],input[autocomplete="one-time-code"]') &&
         !/\b(password|passcode|otp|security|captcha|verification|consent|signature|agree|certify|search|subscribe|newsletter|reference|emergency|referee|fax|social security|ssn|passport|credit card|cvv)\b/.test(context)){
       const radio=e.type==='radio';
       const letter=['textarea','text'].includes(e.type) && hints.some(h=>/\b(?:cover ?(?:ing )?letter|motivation(?:al)? letter|letter of (?:interest|motivation)|lettera di presentazione|carta de apresentacao|carta de presentacion)\b/.test(h)) &&
         !/\b(?:url|link|file name|signature|upload only|references?|referee)\b/.test(context);
-      const semantic=letter?'coverLetter':blocked || radio || !['text','number','textarea','url','select-one'].includes(e.type) ? undefined :
+      const semantic=letter?'coverLetter':known?known:blocked || radio || !['text','number','textarea','url','select-one'].includes(e.type) ? undefined :
         (Object.hasOwn(addressTokens,auto)?addressTokens[auto]:undefined) ||
         [hints[3],...hints].map(h=>Object.keys(meanings).find(k=>meanings[k].test(h))).find(Boolean);
-      const title=(letter?'Cover letter':radio ? e.closest('fieldset')?.querySelector('legend')?.innerText ||
-        e.closest('[role=radiogroup]')?.getAttribute('aria-label') : (semantic && e.placeholder) || prompt || e.placeholder || e.name || semantic)?.trim().replace(/\s+/g,' ').replace(/\s*\*$/,'');
+      const title=(letter?'Cover letter':radio ? radioTitle : (known&&prompt) || (semantic && e.placeholder) || prompt || e.placeholder || e.name || semantic)?.trim().replace(/\s+/g,' ').replace(/\s*\*$/,'');
       if(title && title.length<=500 && !/^(?:yes|no|true|false)$/i.test(title) &&
          !/\b(agree|consent|certify|signature|password|captcha|verification)\b/i.test(title)){
         const group=radio ? inputs.filter(r=>r.type==='radio' && r.name===e.name && r.form===e.form && !r.disabled) : [e];
@@ -132,6 +170,41 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     }
     if (key) candidates.push({e,key,repeat:/\b(confirm|confirmation|re enter|repeat|again|retype|conferma|confirme)\b/.test(hints.join(' '))});
     else if (!e.matches(':disabled') && (e.required || e.getAttribute('aria-required')==='true')) review.push(e);
+  }
+  // Custom choice groups use accessible option names, never the submit action.
+  if(includeQuestions)for(const root of roots){
+    const groups=new Set();
+    for(const choice of root.querySelectorAll('button[type=button],[role=radio]')){
+      if(!visible(choice)||choice.matches(':disabled,[aria-disabled=true],input,a,button:not([type=button])'))continue;
+      const owner=choice.closest('[role=radiogroup],fieldset,.field,[class*="fieldEntry"],[class*="formField"],[role=group]');
+      if(!owner || groups.has(owner)||owner.querySelector('input[type=radio],input[type=password],input[type=checkbox],select'))continue;
+      groups.add(owner);
+      const text=owner.getAttribute('aria-label')||root.getElementById(owner.getAttribute('aria-labelledby')||'')?.innerText||
+        owner.querySelector('legend,label,[class*=label i],h3,h4')?.innerText;
+      const title=text?.trim().replace(/\s*\*$/,'');
+      if(!title || title.length>500 || /\b(consent|agree|references?|signature|certify|password|captcha|submit|apply)\b/.test(normalize(title)))continue;
+      const buttons=[...owner.querySelectorAll('button[type=button],[role=radio]')].filter(o=>visible(o)&&!o.matches(':disabled,[aria-disabled=true],input,a,button:not([type=button])'));
+      const options=buttons.map(b=>b.innerText.trim()||b.getAttribute('aria-label')||'');
+      if(buttons.length<2||options.some(v=>!v||/^(submit|apply|continue|next|save|cancel|back|upload|attach|remove|delete|add)\b/i.test(v)))continue;
+      const semantic=semanticFor({type:'radio'},[normalize(title)],'','');
+      const choicePrompt=/\b(relocat\w*|familiar|first hear|hear about|worked at|worked for|gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(normalize(title));
+      if(!semantic&&!choicePrompt&&!buttons.every(b=>b.matches('[role=radio]'))&&!options.every(v=>/^(yes|no)$/i.test(v)))continue;
+      const selected=b=>b.matches('[aria-pressed=true],[aria-checked=true],[data-state=checked],[data-selected=true]')||/(?:^|[_ -])selected(?:$|[_ -])/i.test(b.className);
+      if(buttons.some(selected))continue;
+      const token=JSON.stringify([title,'choices',questions.length,options]);
+      questions.push({title,options,semantic,token,e:buttons[0],group:buttons,selected});
+    }
+  }
+  // Some surveys use independent checkboxes. Only offer the explicit decline choice.
+  if(includeQuestions)for(const e of inputs){
+    if(e.type!=='checkbox'||e.disabled||!visible(e))continue;
+    const label=e.labels?.[0]?.innerText?.trim()||e.getAttribute('aria-label')||'';
+    if(!/^i (don t|do not) wish to answer$/.test(normalize(label)))continue;
+    const owner=e.closest('fieldset,[role=group],.field,[class*="fieldEntry"],[class*="formField"]');
+    const title=owner?.querySelector('legend,[class*=label i],label,h3,h4')?.innerText?.trim()||'';
+    if(!/\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(normalize(title)) || owner.querySelector('input:checked') || owner.querySelectorAll('input[type=checkbox]').length<2)continue;
+    const token=JSON.stringify([title,'decline',questions.length,label]);
+    questions.push({title,token,e,options:[label],group:[e],selected:()=>!!owner.querySelector('input:checked')});
   }
   const duplicates = (k,e) => candidates.filter(x=>x.key===k && x.e.form===e.form && !x.repeat).length>1;
   const records = [];
@@ -153,7 +226,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
   if(includeQuestions && !identity){
     // Only read public vacancy content for an empty letter field. Exclude form values.
     let posting;
-    if(file || questions.some(q=>q.semantic==='coverLetter')){
+    if(fileKey || letterKey || questions.some(q=>q.semantic==='coverLetter')){
       const listings=[];
       for(const script of [...document.querySelectorAll('script[type="application/ld+json"]')].slice(0,20)){
         if(script.textContent.length>500000)continue;
@@ -176,7 +249,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
         posting={title:document.querySelector('h1')?.innerText?.trim().slice(0,140),description:copy.textContent.replace(/\s+/g,' ').trim().slice(0,15000)};
       }
     }
-    return {posting,fileKey,fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
+    return {posting,fileKey,letterKey,fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
       listing:[...document.querySelectorAll('a,button')].some(b=>visible(b) && /^apply now$/i.test(b.innerText.trim())),
       questions:questions.map(({title,options,token,semantic})=>({title,options,token,semantic}))};
   }
@@ -186,13 +259,40 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     q.state=q.existing?'existing':!value?'missing':'review';
     if(q.existing || !value || !visible(e) || !e.isConnected || location.href!==expectedUrl)continue;
     const eq=t=>t.trim().toLowerCase()===value.toLowerCase();
+    if(q.selected){
+      const chosen=group[options.findIndex(eq)];
+      if(!chosen||options.filter(eq).length!==1||group.some(q.selected)||!visible(chosen))continue;
+      chosen.click();q.target=chosen;q.verify=()=>q.selected(chosen);
+      continue;
+    }
     if(e.type==='radio'){
       const chosen=group[options.findIndex(eq)];
       if(!chosen || options.filter(eq).length!==1 || group.some(r=>r.checked) || !visible(chosen))continue;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'checked').set.call(chosen,true);
-      q.target=chosen;q.verify=()=>chosen.checked;
+      chosen.click();q.target=chosen;q.verify=()=>chosen.checked;
+      continue;
     }else{
       if(!blank(e) || e.disabled || e.readOnly || (e.maxLength>0 && value.length>e.maxLength))continue;
+      if(['metro','location','city'].includes(q.semantic) && e.matches('input[role=combobox],input[aria-autocomplete],input[aria-controls]')){
+        const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+        e.focus();set.call(e,value);
+        e.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
+        for(let tries=0;tries<16;tries++){
+          await new Promise(resolve=>setTimeout(resolve,100));
+          if(!e.isConnected||location.href!==expectedUrl)break;
+          const root=e.getRootNode();
+          const list=root.getElementById(e.getAttribute('aria-controls')||e.getAttribute('aria-owns')||'');
+          const boxes=[...root.querySelectorAll('[role=listbox]')].filter(visible);
+          const box=list||(boxes.length===1?boxes[0]:null);
+          const matches=[...(box?.querySelectorAll('[role=option]')||[])].filter(o=>visible(o)&&!o.matches('[aria-disabled=true],:disabled')&&
+            (eq(o.innerText)|| (normalize(o.innerText.split(',')[0])===normalize(value)&&/\b(italy|italia|it)\b/.test(normalize(o.innerText)))));
+          if(matches.length!==1)continue;
+          if(matches[0].closest('button:not([type=button]),a[href]'))break;
+          matches[0].click();
+          q.target=e;q.verify=()=>e.getAttribute('aria-expanded')!=='true'&&normalize(e.value).includes(normalize(value));
+          break;
+        }
+        continue;
+      }
       const option=e.type==='select-one' ? [...e.options].filter(o=>o.value && !o.disabled && eq(o.text)) : null;
       if(option && option.length!==1)continue;
       const v=option?option[0].value:value;
@@ -201,17 +301,25 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     }
     for(const type of ['input','change'])q.target.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
   }
-  let pdf;
-  if(identity?.cv && file && fileKey===identity.cv.key && !file.files.length && file.isConnected &&
-      location.href===expectedUrl && !file.disabled && identity.cv.pdf.startsWith('JVBER')){
-    try{
-      const bytes=Uint8Array.from(atob(identity.cv.pdf),c=>c.charCodeAt(0));
-      pdf=new File([bytes],identity.cv.filename,{type:'application/pdf'});
-      const transfer=new DataTransfer();
-      transfer.items.add(pdf);
-      file.files=transfer.files;
-      for(const type of ['input','change'])file.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
-    }catch{pdf=null;}
+  const attached=[];
+  for(const key of ['cv','letter']){
+    const doc=identity?.[key];
+    if(!doc)continue;
+    const entry=uploads[key].length===1?uploads[key][0]:null;
+    const file=entry?.e;
+    let pdf;
+    if(file && entry.key===doc.key && !file.files.length && file.isConnected &&
+      location.href===expectedUrl && !file.disabled && doc.pdf.startsWith('JVBER')){
+      try{
+        const bytes=Uint8Array.from(atob(doc.pdf),c=>c.charCodeAt(0));
+        pdf=new File([bytes],doc.filename,{type:'application/pdf'});
+        const transfer=new DataTransfer();
+        transfer.items.add(pdf);
+        file.files=transfer.files;
+        for(const type of ['input','change'])file.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
+      }catch{pdf=null;}
+    }
+    attached.push({file,pdf,key});
   }
   if (identity) await new Promise(resolve=>setTimeout(resolve,identity.email ? 850 : 300));
   const fields=records.map(({e,key,state,value})=>{
@@ -221,14 +329,14 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     return {key,state};
   });
   for(const q of questions){
-    const ok=q.target && q.target.isConnected && visible(q.target) && q.verify() && q.target.validity.valid &&
+    const ok=q.target && q.target.isConnected && visible(q.target) && q.verify() && q.target.validity?.valid!==false &&
       q.target.getAttribute('aria-invalid')!=='true' && location.href===expectedUrl;
     fields.push({key:q.semantic==='coverLetter'?'coverLetter':'question',state:ok?'filled':q.state});
   }
-  if(identity?.cv){
-    const attached=pdf && file.isConnected && file.files?.[0]?.name===pdf.name && file.files[0].size===pdf.size &&
+  for(const {file,pdf,key} of attached){
+    const ok=pdf && file.isConnected && file.files?.[0]?.name===pdf.name && file.files[0].size===pdf.size &&
       file.validity.valid && file.getAttribute('aria-invalid')!=='true' && location.href===expectedUrl;
-    fields.push({key:'cv',state:attached?'filled':'review'});
+    fields.push({key:key==='cv'?'cv':'coverLetterFile',state:ok?'filled':'review'});
   }
   const groups=new Set();
   const required = review.filter(e=>{

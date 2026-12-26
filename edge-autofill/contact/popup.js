@@ -43,7 +43,7 @@ function composeLetter(person,job){
   const el=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;panel.append(node);return node;};
   el('strong','JobPilot').style.cssText='font-size:19px;background:#ffda28;padding:4px 10px;border-radius:6px';
   const info=el('p','Checking the active form…');
-  const label={cv:'Tailored CV',coverLetter:'Cover letter',username:'Username',firstName:'First name',lastName:'Last name',name:'Full name',phone:'Phone',email:'Email'};
+  const label={coverLetterFile:'Cover letter PDF',portfolio:'Portfolio 1',portfolio2:'Portfolio 2',cv:'Tailored CV',coverLetter:'Cover letter',username:'Username',firstName:'First name',lastName:'Last name',name:'Full name',phone:'Phone',email:'Email'};
   const state={available:'Ready',existing:'Already entered',filled:'Filled',review:'Check manually',ambiguous:'Multiple matches',missing:'Missing in profile'};
   try {
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
@@ -167,7 +167,7 @@ function composeLetter(person,job){
     });
     const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.report','jp.applied'].includes(type)?4500:type==='jp.desks'?200:450);
     const local=chrome.storage?.local;
-    const cache=local?await timed(local.get(['profile','imported','index','uploaded','labels']),400)||{}:{};
+    const cache=local?await timed(local.get(['profile','imported','index','uploaded','labels','applicationPreferences']),400)||{}:{};
     const hasCache=!!(cache.profile?.email || cache.imported?.email);
     const tabs=await timed(chrome.tabs.query({url:home+'*'}),400)||[];
     const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(t=>timed((async()=>{
@@ -198,10 +198,14 @@ function composeLetter(person,job){
     const required=preview.result.fields.filter(x=>x.state==='available').map(x=>x.key==='username'?'email':x.key);
     const page=preview.result.posting;
     const fileKey=preview.result.fileKey;
+    const letterKey=preview.result.letterKey;
+    const extraFields=preview.result.questions?.some(q=>['portfolio','portfolio2','bothPortfolios','metro','previousEmployer','workUS','sponsorship','firstName'].includes(q.semantic));
     let profile=live||cache.profile;
     let connection;
     const outdated=profile && profile.identityVersion!==2 && (required.some(k=>k==='firstName'||k==='lastName') || preview.result.questions?.some(q=>q.semantic));
-    const needsProfile=outdated || required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
+    const refreshAnswers=extraFields && (!profile || profile.answerVersion!==3 ||
+      preview.result.questions.some(q=>['portfolio','portfolio2','previousEmployer'].includes(q.semantic)&&!profile[q.semantic]));
+    const needsProfile=(refreshAnswers && !cache.imported?.portfolio) || (letterKey&&!profile) || outdated || required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
     if(needsProfile && chrome.runtime?.sendMessage){
       info.textContent='Reading your JobPilot database profile…';
       const progress=setTimeout(()=>{info.textContent='Waiting for the database. This check stops after 14 seconds.';},3500);
@@ -250,7 +254,7 @@ function composeLetter(person,job){
     const available=[...found,...desks.filter(d=>d.role && !found.some(f=>f.role===d.role))];
     let reportTo=found.length===1 ? found[0] : !found.length && matches.length===1 ? matches[0] : null;
 
-    if(!reportTo && !found.length && !matches.length && fileKey && page?.title && page.description?.length>=60 &&
+    if(!reportTo && !found.length && !matches.length && (fileKey||letterKey) && page?.title && page.description?.length>=60 &&
        !/^(?:apply|application|careers?|jobs?)\b/i.test(page.title) && clean.pathname.length>1){
       const imported={title:page.title,company:page.company||url.hostname,url:clean.href};
       const role='page-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean.href+' '+page.title)))).slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -296,6 +300,10 @@ function composeLetter(person,job){
     filter.oninput=draw;draw();
     const keys=[...new Set(preview.result.fields.filter(x=>x.state==='available').map(x=>x.key))];
     const questions=preview.result.questions||[];
+    const standalone=fileKey&&!letterKey&&!questions.some(q=>q.semantic==='coverLetter');
+    if((letterKey||standalone) && !questions.some(q=>q.semantic==='coverLetter')){
+      questions.push({title:'Cover letter PDF',semantic:'coverLetter',token:'letter-file',options:[]});
+    }
     const exact=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\s*\*$/,'').toLowerCase();
     const uploaded=cache.uploaded?.owner===(data.email||'')?cache.uploaded.answers:[];
     const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
@@ -351,6 +359,23 @@ function composeLetter(person,job){
       cvBox.replaceChildren(view,download,choice);
     };
     await buildCv(reportTo,draft);
+    for(const key of ['portfolio','portfolio2']){
+      if(!data[key])continue;
+      try{
+        const url=new URL(/^https?:\/\//i.test(data[key])?data[key]:'https://'+data[key]);
+        data[key]=url.hostname.includes('.')&&!url.username&&!url.password?url.href:'';
+      }catch{data[key]='';}
+    }
+    data.bothPortfolios=[data.portfolio,data.portfolio2].filter(Boolean).join('\n');
+    if(extraFields && data.bothPortfolios){
+      const links=el('details');
+      const heading=document.createElement('summary');
+      heading.textContent='Portfolio links in use';
+      links.append(heading);
+      for(const [i,v] of [data.portfolio,data.portfolio2].entries())if(v){
+        const line=document.createElement('div');line.textContent=(i+1)+' · '+v;links.append(line);
+      }
+    }
     const letterFor=(dest,source)=>{
       const savedLetter=source.letter?.trim();
       if(savedLetter)return {text:savedLetter,origin:'Saved JobPilot letter'};
@@ -364,6 +389,26 @@ function composeLetter(person,job){
     const memory=local?(await timed(local.get(memoryKey),300))?.[memoryKey]||[]:[];
     const saved=new Map([...uploaded,...memory,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
     const aliases=new Map([...(cache.labels||[]),['linkedin','linkedin'],['linkedin profile url','linkedin'],['portfolio','portfolio'],['website','portfolio'],['location','location'],['tell us about yourself','summary'],['professional summary','summary'],['skills','skills'],['degree','degree'],['university','institution'],['headline','headline']]);
+    // Personal builds may seed an owner-scoped preference record. Public builds have none.
+    const bundledPreferences=null;
+    const prefs=bundledPreferences||cache.applicationPreferences;
+    const owner=!!data.email && prefs?.owner===data.email;
+    if(local && owner && bundledPreferences && JSON.stringify(cache.applicationPreferences)!==JSON.stringify(prefs)){
+      await local.set({applicationPreferences:prefs});
+    }
+    function standingChoice(title,options){
+      if(!owner||!options.length)return '';
+      let match;
+      if(prefs.declineDemographics && /\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(title)){
+        match=/^i (don['’]t|do not) wish to answer$/i;
+      }else if(prefs.remoteOnly && /^are you (?:open|willing) to relocat(?:e|ing)\b/.test(title)){
+        match=/^no(?:, i am not willing to relocate)?$/i;
+      }else if(prefs.source && title===exact(prefs.source.question)){
+        return options.find(v=>exact(v)===exact(prefs.source.answer))||'';
+      }
+      const found=match?options.filter(v=>match.test(v)):[];
+      return found.length===1?found[0]:'';
+    }
     const questionInputs=[];
     const inputs=new Map();
     const details=el('div');
@@ -384,7 +429,7 @@ function composeLetter(person,job){
       wrap.textContent=q.title;
       const input=document.createElement(q.options.length?'select':'textarea');
       const letter=q.semantic==='coverLetter'?letterFor(reportTo,draft):null;
-      const value=letter?letter.text:(q.semantic && data[q.semantic]) || saved.get(title) || data[aliases.get(simple)] || '';
+      const value=letter?letter.text:q.semantic==='unusedLink'?'':standingChoice(title,q.options) || (q.semantic && data[q.semantic]) || saved.get(title) || data[aliases.get(simple)] || '';
       if(letter){
         const note=document.createElement('small');
         note.style.cssText='display:block;color:#126254';
@@ -407,9 +452,9 @@ function composeLetter(person,job){
       }
       input.style.cssText=style;
       wrap.append(input);
-      if(!q.options.length && !input.value){
+      if(!q.options.length && !input.value && !q.semantic && /name|email|telephone|phone|website|portfolio|link/i.test(q.title)){
         const shortcuts=document.createElement('div');
-        for(const k of ['name','firstName','lastName','email','phone']){
+        for(const k of ['name','firstName','lastName','email','phone','portfolio','portfolio2']){
           if(!data[k])continue;
           const link=document.createElement('button');
           link.type='button';link.textContent=label[k];
@@ -420,6 +465,15 @@ function composeLetter(person,job){
         wrap.append(shortcuts);
       }
       details.append(wrap);questionInputs.push({q,input});
+    }
+    const declines=questionInputs.filter(({q})=>/\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/i.test(q.title))
+      .map(({q,input})=>[input,q.options.find(v=>/^i (don['’]t|do not) wish to answer$/i.test(v))]).filter(([,v])=>v);
+    if(declines.length){
+      const decline=document.createElement('button');
+      decline.type='button';
+      decline.textContent='Choose “I don’t wish to answer” for unanswered demographics';
+      decline.onclick=()=>{for(const [input,value] of declines)if(!input.value)input.value=value;};
+      details.prepend(decline);
     }
     const remember=document.createElement('input');
     remember.type='checkbox';
@@ -487,9 +541,31 @@ function composeLetter(person,job){
         const contacts=Object.fromEntries(keys.filter(k=>k!=='username' && identity[k]).map(k=>[k,identity[k]]));
         if(Object.keys(contacts).length)await local.set({imported:{...cache.imported,...contacts}});
       }
+      if(letterKey && mode!=='cv'){
+        const text=questionInputs.find(x=>x.q.semantic==='coverLetter')?.input.value.trim();
+        if(text){
+          building=true;
+          result.textContent='Preparing the cover letter PDF…';
+          const response=await timed(chrome.runtime.sendMessage({type:'jp.connect',posting:{letter:text}}),14000);
+          building=false;
+          const pdf=response?.documentResult?.pdf;
+          if(!pdf?.startsWith('JVBER')||!data.email||response.profile?.email!==data.email){
+            result.textContent='Letter PDF unavailable. Check your JobPilot connection. Nothing was attached.';return;
+          }
+          const [active]=await chrome.tabs.query({currentWindow:true,active:true});
+          const fresh=(await scan(null,preview.documentId)).result;
+          if(active?.id!==tab.id||active.url!==tab.url||fresh.letterKey!==letterKey||JSON.stringify(fresh.posting)!==JSON.stringify(page)){
+            result.textContent='The page changed. Reopen JobPilot.';return;
+          }
+          const filename=(data.name||'Applicant').replace(/[^\p{L}\d]+/gu,'_')+'_Cover_Letter.pdf';
+          identity.letter={key:letterKey,pdf,filename};
+          const save=el('a','Download cover letter PDF');
+          save.download=filename;save.href='data:application/pdf;base64,'+pdf;
+        }
+      }
       const report=(await scan(identity,preview.documentId)).result;
       const copy=identity.cv?documentResult.copy:undefined;
-      const letter=report.fields.some(f=>f.key==='coverLetter'&&f.state==='filled')?questionInputs.find(x=>x.q.semantic==='coverLetter')?.input.value:undefined;
+      const letter=report.fields.some(f=>['coverLetter','coverLetterFile'].includes(f.key)&&f.state==='filled')?questionInputs.find(x=>x.q.semantic==='coverLetter')?.input.value:undefined;
       if(copy||letter)report.documents={copy,letter};
       if(data.email && identity.email===data.email && report.fields.some(f=>f.key==='email' && f.state==='filled')){
         report.profileEmailVerified=true;
@@ -500,10 +576,23 @@ function composeLetter(person,job){
       if(!dest){pending=report;result.textContent='Checked '+url.hostname+'. No report sent. '+(more.hidden?'No linked job available.':'Select a job above to save this check.');return;}
       await saveReport(dest,report);
     };
-    const button=action(fileKey?'Fill everything':canFill?'Fill in':'Send review report only',()=>fill());
+    const button=action((fileKey||letterKey)?'Fill everything':canFill?'Fill in':'Send review report only',()=>fill());
     const extras=[];
     if(fileKey && documentResult)extras.push(action('Attach tailored CV only',()=>fill('cv')));
-    if(questionInputs.some(x=>x.q.semantic==='coverLetter'))extras.push(action('Fill cover letter only',()=>fill('letter')));
+    if(standalone)extras.push(action('Download cover letter PDF',async()=>{
+      const letter=questionInputs.find(x=>x.q.semantic==='coverLetter').input.value.trim();
+      if(!letter){result.textContent='Enter a cover letter first.';return;}
+      const response=await timed(chrome.runtime.sendMessage({type:'jp.connect',posting:{letter}}),14000);
+      const pdf=response?.documentResult?.pdf;
+      if(!pdf?.startsWith('JVBER')||!data.email||response.profile?.email!==data.email){
+        result.textContent='Letter PDF unavailable. Check your JobPilot connection.';return;
+      }
+      const save=el('a','Save cover letter');
+      save.download='Cover_Letter.pdf';save.href='data:application/pdf;base64,'+pdf;
+      save.click();
+      result.textContent='No dedicated letter upload found. The CV slot was left alone.';
+    }));
+    else if(questionInputs.some(x=>x.q.semantic==='coverLetter'))extras.push(action(letterKey?'Attach cover letter only':'Fill cover letter only',()=>fill('letter')));
     for(const b of extras){b.style.background='#edf4f1';b.style.color='#124d45';panel.insertBefore(b,details);}
     async function queue(dest,type,extra={}){
       if(!data.email || !local || (!cache.profile?.email && !documentResult))return false;

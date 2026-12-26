@@ -1,3 +1,4 @@
+import { standingAnswersOf } from '../lib/standingAnswers';
 import { renderCv } from '../lib/extensionPdf';
 import { formIdentity } from '../lib/formIdentity';
 import { useStore } from '../store/useStore';
@@ -5,12 +6,13 @@ import { useEffect, useState } from 'react';
 import { identityValueOrEmpty, portfolioForForm } from '../lib/identity';
 import type { Job, Profile } from '../types';
 
-export const labels = { cv:'Tailored CV', coverLetter:'Cover letter', question:'Question', username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
+export const labels = { coverLetterFile:'Cover letter PDF', cv:'Tailored CV', coverLetter:'Cover letter', question:'Question', username:'Username', name:'Full name', firstName:'First name', lastName:'Last name', email:'Email', phone:'Phone' };
 export const states = { filled:'Filled', existing:'Already entered', review:'Check manually', missing:'Missing in profile', ambiguous:'Multiple matches' };
 type Field = { key: keyof typeof labels; state: keyof typeof states };
 type Report = { profileEmailVerified: boolean; fields: Field[]; required: number; host: string; at: string };
 
 export function useContactProfile(profile: Profile, role: string, enabled: boolean, fromServer = false) {
+  const settings = useStore(state=>state.settings);
   const cvs = useStore(state=>state.cvs);
   useEffect(() => {
     if (!enabled) return;
@@ -18,7 +20,13 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
       if (!(event instanceof CustomEvent) || event.detail !== role || (!fromServer && !window.__jobPilotWorkspaceHydrated)) return;
       const resolved = fromServer ? formIdentity(profile) : formIdentity(profile,cvs);
       const {name,firstName,lastName,street,addressLine2,city,province,postalCode,country,timezone} = resolved;
+      const standing=fromServer?(profile as Profile & {standing?:ReturnType<typeof standingAnswersOf>}).standing:standingAnswersOf(settings);
+      const previousEmployer=resolved.experiences?.find(e=>e.organisation?.trim() && /\d{4}\s*[-–—]\s*\d{4}/.test(e.period))?.organisation;
       const values = {
+        answerVersion:3, previousEmployer,
+        metro:city?.trim().toLowerCase()==='sennori' && province==='SS'?'Sassari':city,
+        workUS:standing?.workAuthorisation==='yes'?'Yes':standing?.workAuthorisation==='no'?'No':undefined,
+        sponsorship:standing?standing.sponsorshipRequired?'Yes':'No':undefined,
         updatedAt:profile.updatedAt,
         linkedin:identityValueOrEmpty('linkedin',resolved.linkedin),
         portfolio:portfolioForForm(resolved.portfolio),
@@ -37,7 +45,7 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
     window.addEventListener('jobpilot:contact-request',contacts);
     if (!role) window.dispatchEvent(new Event('jobpilot:profile-ready'));
     return () => window.removeEventListener('jobpilot:contact-request',contacts);
-  },[profile,role,enabled,fromServer,cvs]);
+  },[profile,role,enabled,fromServer,cvs,settings]);
 }
 
 export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
