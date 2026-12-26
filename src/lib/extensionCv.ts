@@ -39,9 +39,12 @@ export function tailor(profile:CvProfile, posting:Posting):CvCopy {
   const summary=section('PROFESSIONAL PROFILE','PROFESSIONAL EXPERIENCE');
   const experience=section('PROFESSIONAL EXPERIENCE','EDUCATION');
   const education=clean(text.split('CORE SKILLS')[0].split('EDUCATION').at(-1));
-  const skills=section('CORE SKILLS','DIGITAL TOOLS');
-  const tools=section('DIGITAL TOOLS','LANGUAGES');
-  const languages=section('LANGUAGES','CERTIFICATION');
+  // Reintroduce item boundaries lost by single-line PDF extraction. Keep the original words.
+  const skills=section('CORE SKILLS','DIGITAL TOOLS')
+    .split(/ (?=Learning Experience Design|Assessment Design|Educational Content Development|Learning Material Design|Digital Learning|Learning Technologies|Information Architecture|Learner-Centred Design|AI-Assisted Learning Workflows|Learner Journey and Onboarding|Information Design and Architecture|Curriculum and Content Structuring|Usability and Accessibility|User-Centred Approach|Multilingual Communication|Teaching Material Development|Information Structuring and Simplification|Individual and Group Instruction|Online Teaching|Corporate Language Training|Academic Teaching|Personalised Learning|Intercultural Communication|Pronunciation and Practical Communication|Information Organisation and Simplification)/)
+    .sort(rank).join('  ·  ');
+  const tools=section('DIGITAL TOOLS','LANGUAGES').split(/ (?=Adobe |Figma|Storyline|AI tools )/).sort(rank).join(' · ');
+  const languages=section('LANGUAGES','CERTIFICATION').replace(/ (?!Native|Fluent)(?=[A-Z][a-z]+ [—–-] )/g,' · ');
   const certificate=section('CERTIFICATION','AREAS OF INTEREST');
   if(!summary || !experience || !education || !heading || heading.length>190)throw Error('Check the master CV section headings in JobPilot.');
   const rows:CvRow[]=[['name',profile.name],['title',heading],
@@ -58,13 +61,15 @@ export function tailor(profile:CvProfile, posting:Posting):CvCopy {
   groups.push(group);
   for(const chunk of chunks){
     const boundary=chunk.match(/^(.*?[.!?])\s+([A-Z][A-Z ,&/.'’–—-]{5,}\s+(?:19\d\d|20\d\d|PRESENT)\b.*)$/);
-    const fact=clean(boundary?.[1]||chunk);
+    const fact=clean(boundary?.[1]||chunk).replace(/ Selected projects on (?:Behance|(?:https?:\/\/)?professorparticular\.info\/LXD\/index\.html)\.?$/i,'');
     if(fact)group.facts.push(fact);
     if(boundary){group={role:clean(boundary[2]),facts:[]};groups.push(group);}
   }
   if(groups.length<2 || groups.some(g=>!g.facts.length||g.role.length>200||g.facts.some(f=>f.length>550)))throw Error('Could not verify the roles and dates in the selected master.');
   rows.push(['heading','Professional experience']);
-  for(const g of groups.sort((a,b)=>rank(a.role+' '+a.facts.join(' '),b.role+' '+b.facts.join(' ')))){
+  const relevance=(g:typeof group)=>score(g.role+' '+g.facts.join(' '))+2*score(g.role)+
+    (/product design|ux|ui design/.test(title)&&/ux|graphic|information design/i.test(g.role)?12:0);
+  for(const g of groups.sort((a,b)=>relevance(b)-relevance(a))){
     rows.push(['role',g.role]);
     for(const fact of g.facts.sort(rank).slice(0,3))rows.push(['bullet',fact]);
   }

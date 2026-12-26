@@ -323,7 +323,7 @@ try{
   const pdf=(await pack.getByText('Download PDF').getAttribute('href')).split(',')[1];
   assert.ok(pdf.startsWith('JVBER'));
   assert.equal(await employer.locator('input[type=file]').first().evaluate(e=>e.files.length),0);
-  assert.match(await pack.getByLabel('Cover letter draft').inputValue(),/assessment/);
+  assert.match(await pack.getByLabel('Cover letter draft').inputValue(),/I built practice scenarios and assessments/);
   await pack.getByRole('button',{name:'Fill everything'}).click();
   await pack.getByText(/Report received/).waitFor({timeout:7000});
   assert.equal(await employer.locator('input[type=file]').first().evaluate(async e=>btoa(String.fromCharCode(...new Uint8Array(await e.files[0].arrayBuffer())))),pdf);

@@ -17,7 +17,7 @@ function composeLetter(person,job){
   ].map(([pattern,focus,plan])=>({focus,plan,count:(body.match(pattern)||[]).length})).sort((a,b)=>b.count-a.count);
   const words=new Set(body.toLowerCase().match(/[a-z]{4,}/g)||[]);
   const skills=[...new Set([person.skills,person.tools].filter(Boolean).join(',').split(','))].map(clean).filter(s=>s.length>2 && s.length<60 && body.toLowerCase().includes(s.toLowerCase())).slice(0,3);
-  const example=(person.examples||[]).map(clean).filter(s=>/^(?:designed|developed|implemented|created|built|taught|led|redesigned|conducted|produced|managed|delivered|tested|collaborated|worked|translated|structured|simplified|prototyped|improved)\b/i.test(s))
+  const example=(person.examples||[]).map(clean).filter(s=>/^(?:applied|organised|organized|provided|designed|developed|implemented|created|built|taught|led|redesigned|conducted|produced|managed|delivered|tested|collaborated|worked|translated|structured|simplified|prototyped|improved)\b/i.test(s))
     .map(s=>({s,score:[...new Set(s.toLowerCase().match(/[a-z]{5,}/g)||[])].filter(w=>words.has(w)&&!/^(?:their|where|there|which|through|about|while|these|other|using|across|within|working)$/.test(w)).length}))
     .sort((a,b)=>b.score-a.score)[0];
   const evidence=clean(person.summary).split(/(?<=[.!?])\s+/).filter(s=>s.length>20 && s.length<=360)
@@ -282,7 +282,7 @@ function composeLetter(person,job){
       for(const d of items.slice(0,5)){
         const b=document.createElement('button');
         b.type='button';b.textContent=d.label;
-        b.onclick=async()=>{if(reportTo?.role!==d.role && (questionInputs.length||fileKey)){const next=await getDraft(d);await buildCv(d,next);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs){
+        b.onclick=async()=>{if(building)return;if(reportTo?.role!==d.role && (questionInputs.length||fileKey)){const next=await getDraft(d);await buildCv(d,next);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs){
             if(q.semantic==='coverLetter'){
               const letter=letterFor(d,next);
               input.value=letter.text;
@@ -310,6 +310,7 @@ function composeLetter(person,job){
     const initialJob=reportTo;
     const cvBox=el('div');
     let documentResult;
+    let building=false;
     const buildCv=async(dest,source)=>{
       if(!fileKey)return;
       documentResult=null;
@@ -318,11 +319,13 @@ function composeLetter(person,job){
         cvBox.textContent='CV needs a job description on this page or in JobPilot.';return;
       }
       cvBox.textContent='Preparing a tailored PDF from JobPilot…';
+      building=true;
       const response=await timed(chrome.runtime.sendMessage({type:'jp.connect',posting}),14000);
+      building=false;
       if(!response?.profile?.email || (data.email && response.profile.email!==data.email)){
         cvBox.textContent='CV unavailable. Check your JobPilot account.';return;
       }
-      if(!data.email)Object.assign(data,response.profile);
+      Object.assign(data,response.profile);
       const doc=response.documentResult;
       if(!doc?.copy || !doc.pdf?.startsWith('JVBER')){
         cvBox.textContent=doc?.error||'CV unavailable. Refresh JobPilot and reopen JP.';return;
@@ -353,7 +356,8 @@ function composeLetter(person,job){
       if(savedLetter)return {text:savedLetter,origin:'Saved JobPilot letter'};
       const savedJob=source.posting||dest?.posting;
       const posting=postingFor(dest,source);
-      const text=posting?composeLetter(data,posting):'';
+      const facts=documentResult?.copy.rows.filter(([kind])=>kind==='bullet').map(([,value])=>value);
+      const text=posting?composeLetter(facts?.length?{...data,examples:facts}:data,posting):'';
       return {text,origin:text?(posting===savedJob?'Draft from JobPilot description':'Draft from this page'):'No suitable description or profile evidence found'};
     };
     const memoryKey='answers:'+JSON.stringify([data.email||'',url.origin,reportTo?.role||url.pathname]);
@@ -453,6 +457,7 @@ function composeLetter(person,job){
     render(preview.result);
     const result=el('p');
     const fill=async(mode='all')=>{
+      if(building)return;
       const dest=reportTo;
       const current=await chrome.tabs.query({currentWindow:true,active:true});
       if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
