@@ -29,9 +29,9 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     import { leanJobsForSync } from './src/lib/backup';
     window.__jobPilotWorkspaceHydrated=true;
     window.readJob=()=>leanJobsForSync(useStore.getState().jobs).find(j=>j.id==='role1');
-    if(!window.readJob())useStore.setState({jobs:[{id:'role1',company:'Agency',title:'Learning Designer',url:'https://agency.test/jobs/123',status:'new',timeline:[],description:'',tags:[],notes:'',location:'Worldwide',source:'Fixture',fetchedAt:new Date().toISOString()}]});
+    if(!window.readJob())useStore.setState({jobs:[{id:'role1',company:'Agency',title:'Learning Designer',url:'https://agency.test/jobs/123',status:'new',timeline:[],description:'Our onboarding team designs practical exercises so new hires can master their first tasks independently.',tags:[],notes:'',location:'Worldwide',source:'Fixture',fetchedAt:new Date().toISOString()}]});
     useStore.subscribe(()=>setTimeout(()=>window.dispatchEvent(new Event('jobpilot:firebase-synced')),20));
-    const profile={summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
+    const profile={headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     if(location.pathname.endsWith('profile-only'))Object.assign(profile,{email:'updated@fixturelabs.org',phone:'+39 321 7654321'});
     function Desk(){
       useContactProfile(profile,'',true);
@@ -285,5 +285,51 @@ try{
     ['Alba Maria','Rossi','Via Prova 8','Testville','XX','00123','Italy','https://alba-portfolio.invalid/work','https://other.invalid/','Italian','Rome (CET)','','','']);
   assert.equal(await employer.locator('body').getAttribute('data-submitted'),null);
   console.log('Compound given name, matching CV, grouped address, portfolio, fluent languages and timezone verified without submission');
+  await grouped.close();
+  const letterCheck=async(html,expected,origin)=>{
+    await employer.setContent(html);
+    await employer.bringToFront();
+    const sheet=await openPopup();
+    const editor=sheet.getByLabel('Cover letter draft');
+    await editor.waitFor({timeout:6000});
+    const text=await editor.inputValue();
+    assert.match(text,expected);
+    assert.match(await sheet.locator('body').innerText(),origin);
+    assert.equal(await employer.locator('textarea').inputValue(),'');
+    await editor.fill(text+' Edited.');
+    await sheet.getByRole('button',{name:'Fill in',exact:true}).click();
+    await employer.waitForFunction(()=>document.querySelector('textarea').value.endsWith('Edited.'));
+    assert.equal(await employer.locator('textarea').inputValue(),text+' Edited.');
+    await sheet.close();
+  };
+  await letterCheck('<main><h1>Product Designer</h1><article>Conduct user interviews and usability tests. Prototype user journeys and test the design with customers.</article><form><label>Paste your cover letter here<textarea></textarea></label></form></main>',/user research/,/Draft from this page/);
+  const liveDesk=await context.newPage();
+  await liveDesk.goto('https://gmphub.github.io/jobpilot/feed');
+  await liveDesk.locator('[data-contact-profile]').waitFor();
+  await employer.goto('https://agency.test/jobs/123/apply');
+  await letterCheck('<form><textarea name="coverLetter"></textarea></form>',/onboarding/,/Draft from JobPilot description/);
+  await liveDesk.close();
+  console.log('Cover letter verified on unlinked vacancy and matched description, with editable preview and no submission');
+  await import('../scripts/make-autoload.mjs');
+  const installer=await context.newPage();
+  const html=await readFile('dist/JobPilot-Autoload.html','utf8');
+  await installer.goto('https://agency.test/update');
+  await installer.setContent(html);
+  const result=await installer.evaluate(async()=>{
+    const root=await navigator.storage.getDirectory();
+    window.showDirectoryPicker=async()=>root;
+    for(const k of Object.keys(files)){
+      const handle=await root.getFileHandle(k,{create:true});
+      const stream=await handle.createWritable();
+      await stream.write(k==='manifest.json'?JSON.stringify({...JSON.parse(atob(files[k])),version:'1.9.0'}):'old');
+      await stream.close();
+    }
+    await button.onclick();
+    const actual=await (await root.getFileHandle('popup.js')).getFile();
+    return [statusLine.textContent,await actual.text()];
+  });
+  assert.match(result[0],/Files verified/);
+  assert.equal(result[1],await readFile(join(dir,'popup.js'),'utf8'));
+  console.log('Autoload updater replaced an older package and verified the files in Chromium private storage');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
 

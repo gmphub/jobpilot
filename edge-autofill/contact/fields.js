@@ -96,10 +96,12 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
         !e.form?.querySelector('input[type=password],input[autocomplete="one-time-code"]') &&
         !/\b(password|passcode|otp|security|captcha|verification|consent|signature|agree|certify|search|subscribe|newsletter|reference|emergency|referee|fax|social security|ssn|passport|credit card|cvv)\b/.test(context)){
       const radio=e.type==='radio';
-      const semantic=blocked || radio || !['text','number','textarea','url','select-one'].includes(e.type) ? undefined :
+      const letter=['textarea','text'].includes(e.type) && hints.some(h=>/\b(?:cover ?(?:ing )?letter|motivation(?:al)? letter|letter of (?:interest|motivation)|lettera di presentazione|carta de apresentacao|carta de presentacion)\b/.test(h)) &&
+        !/\b(?:url|link|file name|signature|upload only|references?|referee)\b/.test(context);
+      const semantic=letter?'coverLetter':blocked || radio || !['text','number','textarea','url','select-one'].includes(e.type) ? undefined :
         (Object.hasOwn(addressTokens,auto)?addressTokens[auto]:undefined) ||
         [hints[3],...hints].map(h=>Object.keys(meanings).find(k=>meanings[k].test(h))).find(Boolean);
-      const title=(radio ? e.closest('fieldset')?.querySelector('legend')?.innerText ||
+      const title=(letter?'Cover letter':radio ? e.closest('fieldset')?.querySelector('legend')?.innerText ||
         e.closest('[role=radiogroup]')?.getAttribute('aria-label') : (semantic && e.placeholder) || prompt || e.placeholder || e.name || semantic)?.trim().replace(/\s+/g,' ').replace(/\s*\*$/,'');
       if(title && title.length<=500 && !/^(?:yes|no|true|false)$/i.test(title) &&
          !/\b(agree|consent|certify|signature|password|captcha|verification)\b/i.test(title)){
@@ -134,7 +136,32 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     records.push({e,key,state,value});
   }
   if(includeQuestions && !identity){
-    return {fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
+    // Only read public vacancy content for an empty letter field. Exclude form values.
+    let posting;
+    if(questions.some(q=>q.semantic==='coverLetter')){
+      const listings=[];
+      for(const script of [...document.querySelectorAll('script[type="application/ld+json"]')].slice(0,20)){
+        if(script.textContent.length>500000)continue;
+        try{
+          const obj=JSON.parse(script.textContent);
+          for(const j of [obj].flat().flatMap(v=>v?.['@graph']||v)){
+            if([j?.['@type']].flat().includes('JobPosting') && typeof j.description==='string')listings.push(j);
+          }
+        }catch{}
+      }
+      if(listings.length===1){
+        const j=listings[0];
+        posting={title:String(j.title||'').slice(0,140),company:String(j.hiringOrganization?.name||'').slice(0,100),
+          description:j.description.slice(0,18000).replace(/<[^>]*>/g,' ')};
+      }else if(!listings.length){
+        const source=[...document.querySelectorAll('[itemprop="description"],[class*="job-description" i],[id*="job-description" i],article,main,[role=main]')].filter(visible);
+        const area=source.find(e=>e.matches('[itemprop="description"],[class*="job-description" i],[id*="job-description" i]'))||source.find(e=>e.matches('article'))||source[0]||document.body;
+        const copy=area.cloneNode(true);
+        for(const n of copy.querySelectorAll('form,button,nav,footer,aside,label,script,style,noscript,input,textarea,select,[contenteditable],[hidden],[aria-hidden=true]'))n.remove();
+        posting={title:document.querySelector('h1')?.innerText?.trim().slice(0,140),description:copy.textContent.replace(/\s+/g,' ').trim().slice(0,15000)};
+      }
+    }
+    return {posting,fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
       listing:[...document.querySelectorAll('a,button')].some(b=>visible(b) && /^apply now$/i.test(b.innerText.trim())),
       questions:questions.map(({title,options,token,semantic})=>({title,options,token,semantic}))};
   }

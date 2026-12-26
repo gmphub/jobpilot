@@ -1,3 +1,37 @@
+// Compose in the popup. Employer page text selects topics, never applicant facts.
+function composeLetter(person,job){
+  const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+  const body=clean(job.description);
+  const title=clean(job.title);
+  if(body.length<60 || !person.name)return '';
+  const themes=[
+    [/user research|usability|user journeys?|user interviews?/gi,'user research','I would start by watching people work through a key task, then use what I learn to prototype a simpler path and test it with them.'],
+    [/design systems?|component librar|typography|visual design/gi,'visual consistency','I would compare the screens people use most, identify where similar actions look different and test a small set of reusable components with the team.'],
+    [/prototyp|wirefram|product design|interface design|figma/gi,'product design','I would work with product and engineering to prototype the most uncertain part of a user journey before committing to a full build.'],
+    [/onboarding|new hires?/gi,'onboarding','I would start with a task a new colleague needs to perform independently, build a short guided exercise and check whether they can repeat it without help.'],
+    [/assessments?|scenario|simulation/gi,'practice and assessment','I would turn a difficult decision into a realistic scenario, then use the choices learners make to see where feedback needs to be clearer.'],
+    [/accessibilit|wcag|inclusive design/gi,'accessibility','I would test the first prototype with keyboard navigation and a screen reader, while changes to the structure are still easy to make.'],
+    [/artificial intelligence|\bAI\b|machine learning/gi,'the use of AI','I would compare a small AI-assisted workflow with the existing process and examine both the quality of the results and where human review is essential.'],
+    [/teach(?:ing)?|classroom|lesson plans?/gi,'teaching','I would build a lesson around a question students find difficult, give them a chance to explain their reasoning and adjust the next activity in response.'],
+    [/instructional design|learning experience|e-?learning|curricul|course|training|learning design/gi,'learning design','I would work with subject experts to identify one observable outcome, build an activity around it and test the activity with learners before developing the full course.']
+  ].map(([pattern,focus,plan])=>({focus,plan,count:(body.match(pattern)||[]).length})).sort((a,b)=>b.count-a.count);
+  const words=new Set(body.toLowerCase().match(/[a-z]{4,}/g)||[]);
+  const skills=String(person.skills||'').split(',').map(clean).filter(s=>s.length>2 && s.length<60 && body.toLowerCase().includes(s.toLowerCase())).slice(0,3);
+  const evidence=clean(person.summary).split(/(?<=[.!?])\s+/).filter(s=>s.length>20 && s.length<=360)
+    .map(s=>({s,score:(s.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>words.has(w)).length})).sort((a,b)=>b.score-a.score)[0]?.s;
+  const focus=themes[0].count?themes[0].focus:skills[0];
+  if(!focus || (!evidence && !skills.length && !person.headline))return '';
+  const role=title && title.length<110 && !/https?:|@|[<>]|^apply\b/i.test(title)?'the '+title+' position':'this position';
+  const company=clean(job.company);
+  const at=company && company.length<90 && !/https?:|@|[<>]/i.test(company)?' at '+company:'';
+  const intro='I am applying for '+role+at+'. I was particularly interested in your focus on '+focus+'.';
+  const background=evidence || (person.headline?'My professional focus is '+clean(person.headline)+'.':'');
+  const matched=skills.length?'I would draw on my experience with '+new Intl.ListFormat('en').format(skills)+' in this role.':'';
+  const approach=themes[0].count?themes[0].plan:'I would welcome the chance to discuss how your team currently uses '+focus+' and where I could contribute.';
+  const link=person.portfolio && /^https?:\/\/\S+$/i.test(person.portfolio)?'You can see examples of my work at '+person.portfolio:'';
+  return ['Dear Hiring Team,',intro,[background,matched].filter(Boolean).join(' '),approach,link,'Thank you for considering my application.','Kind regards,\n'+person.name].filter(Boolean).join('\n\n');
+}
+
 (async () => {
   const panel=document.createElement('section');
   panel.style.cssText='font:13px/1.5 system-ui;color:#183338;background:#fff;border:1px solid #d5dfda;border-radius:12px;padding:14px;margin:0 0 12px;min-width:260px';
@@ -236,7 +270,13 @@
       for(const d of items.slice(0,5)){
         const b=document.createElement('button');
         b.type='button';b.textContent=d.label;
-        b.onclick=async()=>{if(reportTo?.role!==d.role && questionInputs.length){const next=await getDraft(d);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs)input.value=(q.semantic && data[q.semantic])||answers.get(exact(q.title))||'';}reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
+        b.onclick=async()=>{if(reportTo?.role!==d.role && questionInputs.length){const next=await getDraft(d);const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs){
+            if(q.semantic==='coverLetter'){
+              const letter=letterFor(d,next);
+              input.value=letter.text;
+              input.parentElement.querySelector('small').textContent=letter.origin+' · Review before filling';
+            }else input.value=(q.semantic && data[q.semantic])||answers.get(exact(q.title))||'';
+          }}reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
         options.append(b);
       }
       if(!items.length)options.textContent=query.length>=2?'No job found.':'Type at least two characters.';
@@ -248,6 +288,14 @@
     const uploaded=cache.uploaded?.owner===(data.email||'')?cache.uploaded.answers:[];
     const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
     const draft=questions.length?await getDraft(reportTo).catch(()=>({})):{};
+    const letterFor=(dest,source)=>{
+      const savedLetter=source.letter?.trim();
+      if(savedLetter)return {text:savedLetter,origin:'Saved JobPilot letter'};
+      const savedJob=source.posting||dest?.posting;
+      const posting=savedJob?.description?.trim().length>=60?savedJob:preview.result.posting;
+      const text=posting?composeLetter(data,posting):'';
+      return {text,origin:text?(posting===savedJob?'Draft from JobPilot description':'Draft from this page'):'No suitable description or profile evidence found'};
+    };
     const memoryKey='answers:'+JSON.stringify([data.email||'',url.origin,reportTo?.role||url.pathname]);
     const memory=local?(await timed(local.get(memoryKey),300))?.[memoryKey]||[]:[];
     const saved=new Map([...uploaded,...memory,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
@@ -271,7 +319,15 @@
       const wrap=document.createElement('label');
       wrap.textContent=q.title;
       const input=document.createElement(q.options.length?'select':'textarea');
-      const value=(q.semantic && data[q.semantic]) || saved.get(title) || (simple==='cover letter'?draft.letter:data[aliases.get(simple)]) || '';
+      const letter=q.semantic==='coverLetter'?letterFor(reportTo,draft):null;
+      const value=letter?letter.text:(q.semantic && data[q.semantic]) || saved.get(title) || data[aliases.get(simple)] || '';
+      if(letter){
+        const note=document.createElement('small');
+        note.style.cssText='display:block;color:#126254';
+        note.textContent=letter.origin+' · Review before filling';
+        wrap.append(note);
+        input.setAttribute('aria-label','Cover letter draft');
+      }
       if(q.options.length){
         input.add(new Option('Choose an answer',''));
         for(const opt of q.options)input.add(new Option(opt,opt));
@@ -283,7 +339,7 @@
         });
         input.value=choice || (alternatives.length===1?alternatives[0]:'');
       }else{
-        input.value=value;input.placeholder='Enter an answer or leave blank';input.rows=value.length>80?4:2;
+        input.value=value;input.placeholder='Enter an answer or leave blank';input.rows=letter?8:value.length>80?4:2;
       }
       input.style.cssText=style;
       wrap.append(input);
@@ -348,7 +404,7 @@
         return;
       }
       if(local && remember.checked && originalRole===dest?.role){
-        const entries=questionInputs.map(({q,input})=>[q.title,input.value.trim()]).filter(([,v])=>v);
+        const entries=questionInputs.filter(({q})=>q.semantic!=='coverLetter').map(({q,input})=>[q.title,input.value.trim()]).filter(([,v])=>v);
         await local.set({[memoryKey]:[...new Map([...memory,...entries])]});
       }
       if(!profile && local){
