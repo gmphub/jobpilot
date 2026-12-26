@@ -21,6 +21,10 @@ export function formIdentity(profile: Profile, cvs: CVAsset[] = []): Profile {
     result[key] = identityValueOrEmpty(key,profile[key]) ||
       (new Set(options.map(norm)).size===1 ? options[0] : '');
   }
+  // The read-only connection bypasses the normal store migration.
+  result.portfolio=result.portfolio.split('·').map(link=>link.trim()
+    .replace(/^(?:https?:\/\/)?professorparticular\.info\/LXD\/index\.html$/i,'https://professorparticular.info/lxd')
+    .replace(/^(?:https?:\/\/)?fluencia\.it\/free-classes\.html$/i,'https://fluencia.it')).join(' · ');
   if (!profile.languages?.length) {
     const lists = matching.map(p=>p.languages).filter(list=>list?.length);
     const signatures = lists.map(list=>JSON.stringify(list.map(l=>[norm(l.name),norm(l.level)]).sort()));

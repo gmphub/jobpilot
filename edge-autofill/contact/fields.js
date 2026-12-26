@@ -55,7 +55,10 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     const label=normalize([...names,e.name,e.id,e.getAttribute('aria-label'),e.getAttribute('data-automation-id'),
       ...(e.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean).map(id=>e.getRootNode().getElementById(id)?.textContent)].join(' '));
     if(e.matches(':disabled,[aria-disabled=true]')||e.closest('[inert],[hidden]')||e.files?.length)return false;
-    if(!visible(e)&&![...(e.labels||[])].some(visible))return false;
+    if(!visible(e)&&![...(e.labels||[])].some(visible)){
+      const triggers=[...(e.parentElement?.querySelectorAll('button,a,[role=button]')||[])];
+      if(!triggers.some(t=>visible(t)&&/^(?:attach|upload|choose|select)(?: a| your)? (?:resume|cv|curriculum vitae)$/.test(normalize(t.innerText))))return false;
+    }
     return /\b(resume|cv|curriculum(?: vitae)?|lebenslauf)\b/.test(label) &&
       !/\b(cover|letter|reference|photo|portfolio|transcript|certificate|passport|diploma|additional|optional document)\b/.test(label)&&
       (!e.accept || e.accept.split(',').some(t=>['application/pdf','.pdf','*/*','application/*'].includes(t.trim().toLowerCase())));
