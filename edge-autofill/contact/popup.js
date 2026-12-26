@@ -132,7 +132,13 @@
     const cache=local?await local.get(['profile','imported','index','uploaded','labels']):{};
     const tabs=await chrome.tabs.query({url:home+'*'});
     const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(async t=>{
-      const meta=await send(t,'jp.desks');
+      let meta=await send(t,'jp.desks');
+      if(!meta && t.url?.startsWith(home)){
+        try{
+          await chrome.scripting.executeScript({target:{tabId:t.id},files:['desk.js']});
+          meta=await send(t,'jp.desks');
+        }catch{}
+      }
       if(!meta?.label)return null;
       let match=false;
       try{
@@ -214,13 +220,15 @@
     const questions=preview.result.questions||[];
     const live=desk ? await send(desk,'jp.contacts'):null;
     const profile=live||cache.profile||{};
-    const data={...(!profile.email || !cache.imported?.email || cache.imported.email===profile.email?cache.imported:{}),...profile};
+    const data={...(!profile.email || !cache.imported?.email || cache.imported.email===profile.email?cache.imported:{}),...Object.fromEntries(Object.entries(profile).filter(([,v])=>v))};
     if(live?.email && local)await local.set({profile:live}).catch(()=>{});
     const exact=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\s*\*$/,'').toLowerCase();
     const uploaded=cache.uploaded?.owner===(data.email||'')?cache.uploaded.answers:[];
     const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
     const draft=questions.length?await getDraft(reportTo):{};
-    const saved=new Map([...uploaded,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
+    const memoryKey='answers:'+JSON.stringify([data.email||'',url.origin,reportTo?.role||url.pathname]);
+    const memory=local?(await local.get(memoryKey))[memoryKey]||[]:[];
+    const saved=new Map([...uploaded,...memory,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
     const aliases=new Map([...(cache.labels||[]),['linkedin','linkedin'],['linkedin profile url','linkedin'],['portfolio','portfolio'],['website','portfolio'],['location','location'],['tell us about yourself','summary'],['professional summary','summary'],['skills','skills'],['degree','degree'],['university','institution'],['headline','headline']]);
     const questionInputs=[];
     const inputs=new Map();
@@ -252,6 +260,14 @@
       input.style.cssText=style;
       wrap.append(input);details.append(wrap);questionInputs.push({q,input});
     }
+    const remember=document.createElement('input');
+    remember.type='checkbox';
+    if(questionInputs.length){
+      const choice=document.createElement('label');
+      choice.append(remember,' Remember these answers for this application on this browser');
+      details.append(choice);
+    }
+    const originalRole=reportTo?.role;
     const canFill=keys.length||questions.length;
     const listing=preview.result.listing;
     info.textContent=canFill?(live?'JobPilot profile':data.email?'Saved profile':'Enter details here or use Upload')+' · '+url.hostname:
@@ -276,6 +292,10 @@
       const identity=Object.fromEntries(keys.map(k=>[k,inputs.get(k).value.trim()]));
       if(keys.includes('username')&&!identity.username)identity.username=data.email||'';
       identity.questions=questionInputs.map(({q,input})=>({token:q.token,answer:input.value.trim()}));
+      if(local && remember.checked && originalRole===dest?.role){
+        const entries=questionInputs.map(({q,input})=>[q.title,input.value.trim()]).filter(([,v])=>v);
+        await local.set({[memoryKey]:[...new Map([...memory,...entries])]});
+      }
       if(!live && !cache.profile && local){
         const contacts=Object.fromEntries(keys.filter(k=>k!=='username' && identity[k]).map(k=>[k,identity[k]]));
         if(Object.keys(contacts).length)await local.set({imported:{...cache.imported,...contacts}});

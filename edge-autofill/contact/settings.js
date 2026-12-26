@@ -25,9 +25,11 @@
       }else if(profile.firstName)profile.name=[profile.firstName,profile.lastName].filter(Boolean).join(' ');
       const answers=Object.entries(raw.answers||{}).filter(([k,v])=>k && typeof v==='string').slice(0,500);
       if(!Object.keys(profile).length && !answers.length)throw Error();
-      const saved=await local.get(['profile','imported']);
+      const saved=await local.get(['profile','imported','uploaded']);
       const owner=profile.email || saved.profile?.email || saved.imported?.email || '';
-      await local.set({imported:{...profile,email:owner},uploaded:{owner,answers}});
+      const previous=saved.imported?.email===owner?saved.imported:{};
+      const known=saved.uploaded?.owner===owner?saved.uploaded.answers:[];
+      await local.set({imported:{...previous,...profile,email:owner},uploaded:{owner,answers:[...new Map([...known,...answers])]}});
       location.reload();
     }catch{message('Choose a JobPilot profile or answers JSON file.');}
   };

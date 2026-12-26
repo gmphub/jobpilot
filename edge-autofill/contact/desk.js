@@ -1,5 +1,7 @@
 (() => {
   if (top !== self || location.origin!=='https://gmphub.github.io') return;
+  if(globalThis.jobPilotDeskConnected)return;
+  globalThis.jobPilotDeskConnected=true;
   document.documentElement.dataset.jobpilotContactVersion=chrome.runtime.getManifest?.().version || '';
   window.dispatchEvent(new Event('jobpilot:contact-connected'));
   // Cache only the contact profile and job links, never passwords, CV files or field answers.

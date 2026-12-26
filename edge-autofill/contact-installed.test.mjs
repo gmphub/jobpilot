@@ -48,6 +48,7 @@ try{
   const popupUrl='chrome-extension://'+new URL(worker.url()).host+'/popup.html';
   await context.route('https://**/*',route=>{
     const url=new URL(route.request().url());
+    if(url.pathname==='/jobpilot/jobpilot-extension.json')return route.fulfill({json:{version:manifest.version,labels:[['skills','skills']]}});
     if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
       {contentType:'text/javascript',body:js}:
       {contentType:'text/html',body:'<main id="root"></main><section data-contact-target="https://agency.test/jobs/123"></section><script type="module" src="/fixture.js"></script>'});
@@ -172,5 +173,24 @@ try{
   await again.waitForFunction(()=>window.readJob?.().timeline.filter(e=>e.id.startsWith('fill-')).length===5,null,{timeout:8000});
   assert.ok(!JSON.stringify(await again.evaluate(()=>window.readJob().timeline)).includes('I design courses.'));
   console.log('Closed JobPilot test passed: no feed, cached email, text, dropdown, radio and report replay');
+  await again.close();
+  await employer.goto('https://agency.test/jobs/123/apply');
+  await employer.setContent('<form><label>What is your preferred schedule?<textarea></textarea></label><button>Submit</button></form>');
+  await employer.bringToFront();
+  const upload=await openPopup();
+  await upload.locator('#file').setInputFiles({name:'answers.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({answers:{'What is your preferred schedule?':'Weekdays'}}))});
+  await upload.waitForFunction(()=>document.querySelector('textarea')?.value==='Weekdays',null,{timeout:8000});
+  await upload.getByRole('button',{name:'Fill in',exact:true}).click();
+  await upload.getByText(/Report queued/).waitFor({timeout:5000});
+  assert.equal(await employer.locator('textarea').inputValue(),'Weekdays');
+  await upload.locator('#update').click();
+  await upload.getByText(/Field mappings refreshed/).waitFor({timeout:5000});
+  await upload.close();
+  await employer.setContent('<a href="/application">Apply Now</a>');
+  const listing=await openPopup();
+  await listing.getByText(/This listing has no application form/).waitFor({timeout:5000});
+  assert.equal(await listing.getByText('Open JobPilot feed').count(),0);
+  assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
+  console.log('Uploaded answers, update and Apply Now listing passed without opening a feed');
 }finally{await context.close();await rm(work,{recursive:true,force:true});}
 
