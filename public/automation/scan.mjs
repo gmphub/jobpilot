@@ -162,6 +162,13 @@ const NON_EUROPE_COUNTRY_LOCATION = new RegExp(`\\b(${NON_EUROPE_COUNTRIES.join(
 // A bare "US" location is a country lock, but the abbreviation must not match
 // city names ("Columbus") or "US time zones".
 const US_ABBREVIATION_LOCATION = /(^|[\s,(-])u\.?s\.?(?!\s+time)($|[\s,)-])/i;
+// Older saved Aquent and Teamed records name Italy in a disclaimer.
+function hiringEvidence(value) {
+  if (!value || value === 'No explicit remote statement found.') return '';
+  if (/no explicit remote geography|does not (?:confirm|establish)[^.]*\bremote\b|remote status is not confirmed/i.test(value)) return '';
+  return value.replace(/does not state whether Italy is eligible/gi, 'does not list eligible countries');
+}
+
 const hasNonEuropeLocation = (location) => {
   const value = normalize(location);
   return NON_EUROPE_COUNTRY_LOCATION.test(value) || US_ABBREVIATION_LOCATION.test(value);
@@ -424,7 +431,7 @@ export function isItalyEligibleRemote(job) {
   if (italyExclusionEvidence(job.title, job.location, job.description, job.remoteEvidence)) return false;
   const scope = job.remoteScope ?? detectScope(job.description ?? '', job.location ?? '').scope;
   if (scope === 'onsite' || scope === 'country') return false;
-  const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : (job.remoteEvidence ?? '');
+  const evidence = hiringEvidence(job.remoteEvidence);
   const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
   if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
   if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
@@ -1013,7 +1020,7 @@ export function isUnknownRemoteCandidate(job) {
   if (italyExclusionEvidence(job?.title, job?.location, job?.description, job?.remoteEvidence)) return false;
   const scope = job?.remoteScope ?? detectScope(job?.description ?? '', job?.location ?? '').scope;
   if (scope !== 'unknown' || isItalyEligibleRemote({ ...job, remoteScope: scope })) return false;
-  const evidence = job?.remoteEvidence === 'No explicit remote statement found.' ? '' : (job?.remoteEvidence ?? '');
+  const evidence = hiringEvidence(job?.remoteEvidence);
   const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\n'));
   if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
   const geographicEvidence = normalize([job?.title, job?.location, evidence].filter(Boolean).join('\n'));

@@ -666,6 +666,39 @@ for (const name of scheduledAdapterNames.filter((value) => value !== 'Curated ve
 assert.ok(!SOURCE_DIRECTORY.some((entry) => entry.name === 'Remote.co' && entry.access === 'automatic'),
   'Remote.co is not advertised as automatic until an adapter exists');
 
+for (const source of ['Aquent', 'Teamed listing']) {
+  const ambiguous = {
+    title: 'UX Researcher', location: 'US - California (North) - San Francisco',
+    description: 'Remote research for customers worldwide.', remoteScope: 'unknown' as const,
+    remoteEvidence: source + ' says remote but does not state whether Italy is eligible: US - California.'
+  };
+  assert.equal(isItalyEligibleRemote(ambiguous), false, 'a disclaimer cannot grant Italy eligibility');
+  assert.equal(isScheduledItalyEligibleRemote(ambiguous), false);
+  assert.equal(isScheduledUnknownRemoteCandidate(ambiguous), false, 'US location stays out of the uncertain queue');
+  const generic = { ...ambiguous, location: 'Remote', remoteEvidence: source + ' says remote but does not state whether Italy is eligible: Remote.' };
+  assert.equal(isItalyEligibleRemote(generic), false);
+  assert.equal(isScheduledItalyEligibleRemote(generic), false);
+  assert.equal(isScheduledUnknownRemoteCandidate(generic), true);
+  const explicit = { ...generic, location: 'Remote - Italy' };
+  assert.equal(isItalyEligibleRemote(explicit), true);
+  assert.equal(isScheduledItalyEligibleRemote(explicit), true);
+}
+
+for (const remoteEvidence of [
+  'UX Jobs does not confirm this role as fully remote.',
+  'Aquent lists Italy but does not confirm that the role is remote.',
+  'Teamed listing does not establish remote eligibility.',
+  'No explicit remote geography found on the listing.'
+]) {
+  const unconfirmed = { title: 'Learning Designer', location: 'Italy', description: 'Design new courses.', remoteScope: 'unknown' as const, remoteEvidence };
+  assert.equal(isItalyEligibleRemote(unconfirmed), false);
+  assert.equal(isScheduledItalyEligibleRemote(unconfirmed), false);
+  assert.equal(isScheduledUnknownRemoteCandidate(unconfirmed), false);
+  const supported = { ...unconfirmed, description: 'Fully remote position designing courses.', location: 'Remote - Italy' };
+  assert.equal(isItalyEligibleRemote(supported), true);
+  assert.equal(isScheduledItalyEligibleRemote(supported), true);
+}
+
 const olderSnapshot = { source: 'pages' as const, data: { generatedAt: '2026-12-25T18:00:00Z', jobs: [] } };
 const newerSnapshot = { source: 'scheduled-feed-branch' as const, data: { generatedAt: '2026-12-25T20:00:00Z', jobs: [] } };
 assert.equal(selectNewestScheduledSnapshot([olderSnapshot, newerSnapshot]).source, 'scheduled-feed-branch',

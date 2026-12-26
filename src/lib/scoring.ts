@@ -165,6 +165,13 @@ const NON_EUROPE_COUNTRY_LOCATION = new RegExp(`\\b(${NON_EUROPE_COUNTRIES.join(
 // A bare "US" location is a country lock, but the abbreviation must not match
 // city names ("Columbus") or words containing the letters.
 const US_ABBREVIATION_LOCATION = /(^|[\s,(-])u\.?s\.?(?!\s+time)($|[\s,)-])/i;
+// Older saved Aquent and Teamed records name Italy in a disclaimer.
+function hiringEvidence(value?: string) {
+  if (!value || value === 'No explicit remote statement found.') return '';
+  if (/no explicit remote geography|does not (?:confirm|establish)[^.]*\bremote\b|remote status is not confirmed/i.test(value)) return '';
+  return value.replace(/does not state whether Italy is eligible/gi, 'does not list eligible countries');
+}
+
 const hasNonEuropeLocation = (location: string): boolean => {
   const value = normalize(location);
   return NON_EUROPE_COUNTRY_LOCATION.test(value) || US_ABBREVIATION_LOCATION.test(value);
@@ -195,7 +202,7 @@ export function italyRemoteEligibility(
   // The title counts as evidence: "Learning Designer (Remote - USA)" is a US-only posting even when
   // the location field just says Remote.
   // A detector's negative result must never supply its own positive keyword.
-  const evidence = job.remoteEvidence === 'No explicit remote statement found.' ? '' : job.remoteEvidence;
+  const evidence = hiringEvidence(job.remoteEvidence);
   const text = normalize(`${job.title ?? ''}\n${job.location}\n${job.description}\n${evidence}`);
   if (hasPositiveOnsiteEvidence(text)) return { eligible: false, reason: 'onsite' };
   const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);

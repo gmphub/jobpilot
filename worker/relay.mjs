@@ -637,7 +637,7 @@ function teamedScope(location, description, workMode = 'unknown') {
   const explicitWorldwide = /(?:remote|work)\s+(?:from\s+)?anywhere(?:\s+in\s+the\s+world)?|open\s+to\s+(?:candidates|applicants)\s+worldwide|worldwide\s+(?:remote|candidates|applicants)|remote\s+globally|global\s+remote|location\s+independent/i.test(place + ' ' + String(description || ''));
   if (explicitWorldwide) return ['worldwide', 'Teamed description explicitly confirms worldwide remote eligibility.'];
   if (/europe|european union|\bemea\b|\beu\b/.test(description)) return ['region', 'Teamed description explicitly indicates European/EMEA eligibility.'];
-  if (/remote/.test(text)) return ['unknown', 'Teamed listing says remote but does not state whether Italy is eligible: ' + location + '.'];
+  if (/remote/.test(text)) return ['unknown', 'Teamed listing says remote but does not list eligible countries: ' + location + '.'];
   return ['unknown', 'Teamed listing does not establish remote eligibility.'];
 }
 
@@ -777,7 +777,7 @@ function fetchAquentScope(location, description, workplace = '', country = '') {
   if (/europe|emea|european union/.test(place) && remoteSignal) {
     return ['region', 'Aquent description indicates European/EMEA remote eligibility.'];
   }
-  if (remoteSignal) return ['unknown', 'Aquent says remote but does not state whether Italy is eligible: ' + location + '.'];
+  if (remoteSignal) return ['unknown', 'Aquent says remote but does not list eligible countries: ' + location + '.'];
   return ['unknown', 'Aquent feed location needs eligibility review: ' + (location || 'not stated') + '.'];
 }
 
