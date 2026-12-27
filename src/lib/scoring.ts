@@ -209,9 +209,12 @@ export function italyRemoteEligibility(
   const hiringList=/\b(?:remote|must (?:currently )?(?:live|reside|be based|be located) in)\s+(?:(?:in|from|within|the|across|anywhere|or|and|united states|canada|usa|us|uk|united kingdom|france|germany|spain|europe|emea)\s+)*(italy|italia|europe|emea|eu|european union)\b/i;
   const mixed=hiringList.test(normalize(locationText).replace(/[,/]+/g,' '));
   const restriction=/\bmust (?:currently )?(?:live|reside|be based|be located) in (?:the )?(?:united states|usa|us|canada|uk|united kingdom)\b/i.exec(locationText);
-  if(restriction && !mixed)return {eligible:false,reason:countryLimitReason(restriction[0].toLowerCase())};
+  const alsoEurope=/^[\s,/]+(?:(?:or|and|canada|uk|usa|germany|france)[\s,/]+)*(?:italy|italia|europe|eu|emea)\b/i;
+  const hardLimit=restriction && !alsoEurope.test(locationText.slice(restriction.index+restriction[0].length));
   const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);
-  if (countryLimit && !(mixed && /^remote\b/i.test(countryLimit[0]))) return { eligible: false, reason: countryLimitReason(countryLimit[0]) };
+  const limited=countryLimit && !alsoEurope.test(text.slice(countryLimit.index+countryLimit[0].length));
+  if(hardLimit)return {eligible:false,reason:countryLimitReason(restriction[0].toLowerCase())};
+  if(limited)return {eligible:false,reason:countryLimitReason(countryLimit[0])};
 
   if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
   if (WORLDWIDE_HINT.test(text)) return { eligible: true, reason: 'ok: worldwide' };

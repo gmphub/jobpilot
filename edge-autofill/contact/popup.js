@@ -241,7 +241,7 @@ function composeLetter(person,job){
     const refreshAnswers=extraFields && (!profile || profile.answerVersion!==4 ||
       preview.result.questions.some(q=>['portfolio','portfolio2','previousEmployer'].includes(q.semantic)&&!profile[q.semantic]));
     const needsProfile=(refreshAnswers && (!!profile||!cache.imported?.email)) || (letterKey&&!profile) || outdated || required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
-    if(needsProfile && chrome.runtime?.sendMessage){
+    if((needsProfile||(!profile && /^(?:www\.)?(edtech\.com|edtechjobs\.io)$/.test(url.hostname))) && chrome.runtime?.sendMessage){
       info.textContent='Reading your JobPilot database profile…';
       const progress=setTimeout(()=>{info.textContent='Waiting for the database. This check stops after 14 seconds.';},3500);
       connection=await timed(chrome.runtime.sendMessage({type:'jp.connect'}),14000);
@@ -350,9 +350,16 @@ function composeLetter(person,job){
         b.onclick=async()=>{if(building)return;if(reportTo?.role!==d.role && (questionInputs.length||fileKey)){const next=await getDraft(d);await buildCv(d,next);applyPreferences();const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs){
             if(q.semantic==='coverLetter'){
               const letter=letterFor(d,next);
+              approvals.get(q)?.parentElement?.remove();
+              approvals.delete(q);
+              if(letter.changed)requireReview(q,'Use this letter despite the changed description');
               input.value=letter.text;
               input.parentElement.querySelector('small').textContent=letter.origin+' · Review before filling';
-            }else input.value=standingChoice(exact(q.title),q.options)||(q.semantic && data[q.semantic])||answers.get(exact(q.title))||'';
+            }else{
+              approvals.get(q)?.parentElement?.remove();
+              approvals.delete(q);
+              input.value=standingChoice(exact(q.title),q.options)||(q.semantic && data[q.semantic])||(!sensitive(q)&&answers.get(exact(q.title)))||'';
+            }
           }}inferred=false;confirmJob.parentElement?.remove();reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
         options.append(b);
       }
@@ -360,7 +367,7 @@ function composeLetter(person,job){
     };
     filter.oninput=draw;draw();
     const keys=[...new Set(preview.result.fields.filter(x=>x.state==='available').map(x=>x.key))];
-    const questions=preview.result.questions||[];
+    const questions=[...(preview.result.questions||[])];
     const standalone=fileKey&&!letterKey&&!questions.some(q=>q.semantic==='coverLetter');
     if((letterKey||standalone) && !questions.some(q=>q.semantic==='coverLetter')){
       questions.push({title:'Cover letter PDF',semantic:'coverLetter',token:'letter-file',options:[]});
@@ -463,6 +470,9 @@ function composeLetter(person,job){
     const prefs={...(data.email&&seed?.owner===data.email?seed:{}),...data.formPreferences};
     function applyPreferences(){
       if(owner && !data.confirmedEmployer && prefs.previousEmployer)data.previousEmployer=prefs.previousEmployer;
+      if(owner && prefs.portfolio && prefs.portfolio2){
+        data.portfolio=prefs.portfolio;data.portfolio2=prefs.portfolio2;
+      }
       if(owner && prefs.firstName && prefs.lastName && !data.verifiedName && exact(data.name)===exact(prefs.firstName+' '+prefs.lastName)){
         data.firstName=prefs.firstName;data.lastName=prefs.lastName;
       }
@@ -541,7 +551,7 @@ function composeLetter(person,job){
       wrap.textContent=q.title;
       const input=document.createElement(q.options.length?'select':'textarea');
       const letter=q.semantic==='coverLetter'?letterFor(reportTo,draft):null;
-      let value=letter?letter.text:q.semantic==='unusedLink'?'':standingChoice(title,q.options) || (!sensitive(q)&&saved.get(title)) || (q.semantic && data[q.semantic]) || (!sensitive(q)&&data[aliases.get(simple)]) || '';
+      let value=letter?letter.text:q.semantic==='unusedLink'?'':standingChoice(title,q.options) || (q.semantic && data[q.semantic]) || (!sensitive(q)&&saved.get(title)) || (!sensitive(q)&&data[aliases.get(simple)]) || '';
       if(!value && !letter){
         value=generalDraft(q,postingFor(reportTo,draft));
         if(value){

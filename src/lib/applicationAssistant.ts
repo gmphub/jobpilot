@@ -465,6 +465,8 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
         limited ? 'blocker' : open && !resolvedByOwner ? 'needs-user-input' : 'pass',
         standing?.locationEligibility === 'blocker'
           ? 'Your saved location setting blocks application preparation. Update Standing answers in Settings to change it.'
+          : limited && job.remoteScope!=='country' && job.remoteScope!=='onsite'
+          ? 'Review the work location before applying. The posting indicates '+geo.reason+'.'
           : job.remoteScope === 'worldwide'
           ? 'Worldwide remote scope is compatible with the current search.'
           : resolvedByOwner

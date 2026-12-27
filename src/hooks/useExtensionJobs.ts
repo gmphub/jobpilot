@@ -42,6 +42,10 @@ export function useExtensionJobs(enabled: boolean) {
           if(!p.verifiedName && typeof v.firstName==='string' && typeof v.lastName==='string' && (v.firstName+' '+v.lastName).trim().toLowerCase()===p.name.trim().toLowerCase()){
             patch.firstName=v.firstName;patch.lastName=v.lastName;patch.verifiedName=true;
           }
+          if(typeof v.portfolio==='string' && typeof v.portfolio2==='string' &&
+             [v.portfolio,v.portfolio2].every(raw=>/^https:\/\/[^\s]+$/.test(raw)&&raw.length<300) &&
+             (!p.portfolio||p.portfolio.split('·').every(link=>/^(https?:\/\/)?(www\.)?(professorparticular\.info|fluencia\.it)(\/.*)?$/i.test(link.trim()))) &&
+             p.portfolio!==v.portfolio+' · '+v.portfolio2)patch.portfolio=v.portfolio+' · '+v.portfolio2;
           if(!p.formPreferences){
             const source=typeof v.source?.question==='string' && typeof v.source?.answer==='string'?{question:v.source.question.slice(0,200),answer:v.source.answer.slice(0,120)}:undefined;
             patch.formPreferences={remoteOnly:v.remoteOnly===true,declineDemographics:v.declineDemographics===true,...(source?{source}:{})};
