@@ -303,6 +303,7 @@ export interface Job {
   applyUrl?: string;
   url: string;
   description: string;
+  capturedDescriptionAt?: string;
   tags: string[];
   active?: boolean;
   salary?: string;

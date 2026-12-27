@@ -102,6 +102,10 @@ export function Pipeline() {
                       </Link>
                       <div className="kanban-card-meta">
                         {job.score ? `Fit ${job.score.total}` : 'Not scored'}
+                        {(() => {
+                          const date=job.timeline?.filter(t=>t.id.endsWith('-applied')||/^Application sent/.test(t.label)).map(t=>t.date).sort().at(-1) || (job.status==='applied'?job.applicationUpdatedAt:undefined);
+                          return date && Number.isFinite(Date.parse(date)) ? <div>Applied <time dateTime={date}>{new Date(date).toLocaleString('en-GB')}</time></div> : null;
+                        })()}
                         {job.followUpAt ? ` · follow up ${new Date(job.followUpAt).toLocaleDateString('en-GB')}` : ''}
                       </div>
                     </article>

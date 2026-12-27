@@ -65,10 +65,36 @@ if(location.origin==='https://gmphub.github.io'&&sessionStorage.getItem('jp-upda
   sessionStorage.removeItem('jp-update');
   setTimeout(()=>{statusLine.textContent=document.documentElement.dataset.jobpilotContactVersion==='VERSION_NUMBER'?'Active version verified · vVERSION_NUMBER':'Files updated. Click Reload in the popup and verify vVERSION_NUMBER.';},1200);
 }
+let remembered;
+async function directory(value){
+  const db=await new Promise((resolve,reject)=>{
+    const req=indexedDB.open('jobpilot-updater',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('folders');
+    req.onerror=()=>reject(req.error);req.onsuccess=()=>resolve(req.result);
+  });
+  try{return await new Promise((resolve,reject)=>{
+    const tx=db.transaction('folders',value?'readwrite':'readonly');
+    const store=tx.objectStore('folders');
+    const req=value?store.put(value,'extension'):store.get('extension');
+    tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);
+  });}finally{db.close();}
+}
+if(location.origin==='https://gmphub.github.io')directory().then(dir=>{
+  if(!dir||button.disabled)return;
+  remembered=dir;button.textContent='Update saved folder · '+dir.name;
+  const choose=document.createElement('button');choose.textContent='Use another folder';choose.style.marginTop='8px';
+  choose.onclick=()=>{if(!button.disabled){remembered=null;choose.remove();button.textContent='Choose folder and update';button.click();}};
+  button.after(choose);
+}).catch(()=>{});
 button.onclick=async()=>{
   if(!window.showDirectoryPicker){statusLine.textContent='Open this file in desktop Edge or Chrome.';return;}
   button.disabled=true;
-  try{await update(await showDirectoryPicker({mode:'readwrite'}));}
+  try{
+    if(remembered && await remembered.requestPermission({mode:'readwrite'})!=='granted')throw Error('Folder access was declined. Choose another folder or allow access to update.');
+    const dir=remembered||await showDirectoryPicker({mode:'readwrite'});
+    await update(dir);
+    if(location.origin==='https://gmphub.github.io')await directory(dir).catch(()=>{});
+  }
   catch(e){statusLine.textContent=e.name==='AbortError'?'Cancelled.':e.name==='NotFoundError'?'Choose the unpacked JobPilot folder containing manifest.json and all extension files.':e.message;}
   finally{button.disabled=false;}
 };

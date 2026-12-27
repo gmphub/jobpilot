@@ -17,7 +17,7 @@ export function sources(profile:CvProfile){
 
 // Job text only changes ordering. Never copy a vacancy's requirements into applicant facts.
 export function tailor(profile:CvProfile, posting:Posting):CvCopy {
-  if(clean(posting.description).length<60)throw Error('A longer job description is needed.');
+  if(/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(posting.description)||clean(posting.description).length<60)throw Error('A longer job description is needed.');
   const title=fold(posting.title), body=fold(posting.description);
   const target=/teacher|language trainer|english instructor|italian instructor|tutor/.test(title)?'teacher':
     /instructional|curriculum|elearning|e-learning/.test(title)?'instructional-design':
