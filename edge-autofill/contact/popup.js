@@ -241,7 +241,8 @@ function composeLetter(person,job){
     let connection;
     const outdated=profile && profile.identityVersion!==2 && (required.some(k=>k==='firstName'||k==='lastName') || preview.result.questions?.some(q=>q.semantic));
     const refreshAnswers=extraFields && (!profile || profile.answerVersion!==5 ||
-      preview.result.questions.some(q=>['portfolio','portfolio2','previousEmployer'].includes(q.semantic)&&!profile[q.semantic]));
+      preview.result.questions.some(q=>['portfolio','portfolio2','previousEmployer'].includes(q.semantic)&&!profile[q.semantic]&&
+        !(q.semantic==='previousEmployer' && profile.email && cache.applicationPreferences?.owner===profile.email && cache.applicationPreferences.previousEmployer)));
     const needsProfile=expired || (refreshAnswers && (!!profile||!cache.imported?.email)) || (letterKey&&!profile) || outdated || required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
     if((needsProfile||(!profile && /^(?:www\.)?(edtech\.com|edtechjobs\.io)$/.test(url.hostname))) && chrome.runtime?.sendMessage){
       info.textContent='Reading your JobPilot database profile…';
@@ -249,7 +250,12 @@ function composeLetter(person,job){
       connection=await timed(chrome.runtime.sendMessage({type:'jp.connect'}),14000);
       clearTimeout(progress);
       info.dataset.connection=connection?.status||'unreachable';
-      if(connection?.profile)profile=connection.profile;
+      if(connection?.profile){
+        if(live?.email && live.email!==connection.profile.email){
+          info.textContent='The active account changed. Reopen JobPilot before filling.';return;
+        }
+        profile=connection.profile;
+      }
     }
     if((expired&&!profile)||connection?.status==='signed-out'||connection?.status==='missing'){
       await local?.remove(['profile','index']);info.textContent='No signed-in JobPilot profile found. Reconnect before filling.';action('Connect JobPilot',()=>open(home+'?extension-profile=1'));return;
