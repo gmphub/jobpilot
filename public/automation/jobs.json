@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-27T07:08:05.945Z",
+  "generatedAt": "2026-12-27T14:29:48.505Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 215,
+  "fetched": 216,
   "eligible": 5,
   "unknownRemoteCandidates": 19,
   "unknownRemoteCount": 19,
@@ -91,7 +91,7 @@
     {
       "name": "LXD Guild",
       "status": "ok",
-      "count": 3,
+      "count": 4,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -666,7 +666,7 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
+      "score": 59,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
