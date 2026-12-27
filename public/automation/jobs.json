@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T05:57:53.137Z",
+  "generatedAt": "2026-12-27T07:08:05.945Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
@@ -56,7 +56,7 @@
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 22,
+      "count": 21,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -105,7 +105,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 124,
+      "count": 125,
       "visibleCount": 2,
       "unknownRemoteCount": 19
     }
