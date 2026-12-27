@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { build } from 'vite';
 
@@ -11,6 +12,8 @@ const entry = `
   function Receipts() { useEmployerReceipts(); return null; }
   import { CoverLetter } from './src/pages/CoverLetter';
   import { Dashboard } from './src/pages/Dashboard';
+  import { scheduledJobsFromSnapshot } from './src/lib/sources';
+  import { availableJobs, scoreJob } from './src/lib/scoring';
   import { Feed } from './src/pages/Feed';
 
   window.__jobPilotFirebaseStatus = 'connecting';
@@ -66,6 +69,16 @@ const entry = `
     settings: { ...useStore.getState().settings, includeUnknownRemote: true, scanOnOpen: false }
   });
 
+  if (window.snapshotInput) {
+    const {snapshot,includeUnknownRemote}=window.snapshotInput;
+    const fresh=scheduledJobsFromSnapshot(snapshot).map(job=>({
+      ...job,score:scoreJob(job, defaultProfile, {remoteOnly:defaultProfile.remoteOnly})
+    }));
+    const settings={...useStore.getState().settings,includeUnknownRemote,minScore:40};
+    useStore.setState({jobs:fresh,settings,lastScan:undefined});
+    window.expectedCount=availableJobs(fresh,defaultProfile,[],{includeUnknownRemote,minScore:40}).length;
+    window.__jobPilotWorkspaceHydrated=true;
+  }
   const root = document.createElement('div');
   document.body.appendChild(root);
   createRoot(root).render(h(MemoryRouter, { initialEntries: [window.location.hash ? '/cover-letter?document=cv' + window.location.hash : '/'] },
@@ -196,6 +209,35 @@ try {
   assert.equal(await picker.inputValue(),'','unmatched posting must not select the first job');
   assert.equal(await page.getByRole('button',{name:'Download tailored CV'}).count(),0);
   assert.deepEqual(errors, [], 'Dashboard and Feed render without browser errors');
+
+  // Exercise the same rendered components with the actual scheduled feed, independently of the synthetic cases above.
+  const snapshot=JSON.parse(await readFile('public/automation/jobs.json','utf8'));
+  assert.equal(snapshot.jobs.length,snapshot.count);
+  assert.equal(snapshot.unknownRemoteJobs.length,snapshot.unknownRemoteCount);
+  for(const includeUnknownRemote of [false,true]){
+    const live=await browser.newPage();
+    live.on('pageerror',error=>errors.push(error.message));
+    await live.addInitScript(input=>{Object.assign(window,{snapshotInput:input});},{snapshot,includeUnknownRemote});
+    await live.route('**/*',route=>{
+      const url=route.request().url();
+      if(url==='http://localhost/')return route.fulfill({contentType:'text/html',body:'<body><script type="module" src="/test.js"></script></body>'});
+      if(url==='http://localhost/test.js')return route.fulfill({contentType:'application/javascript',body:bundle.code});
+      return route.abort();
+    });
+    await live.goto('http://localhost/');
+    const count=await live.evaluate(()=>Reflect.get(window,'expectedCount'));
+    assert.equal(typeof count,'number');
+    const stat=live.locator('.stat').filter({hasText:'Relevant roles'}).locator('.stat-value');
+    await stat.waitFor({timeout:10000});
+    assert.equal(await stat.textContent(),String(count));
+    await live.getByRole('link',{name:/Open job feed/}).click();
+    await live.getByText(count+' matching role'+(count===1?'':'s')+' (minimum relevance 40%)',{exact:true}).waitFor({timeout:10000});
+    const rows=await live.locator('.job-row').count();
+    assert.equal(rows,count);
+    assert.deepEqual(errors,[]);
+    console.log('Scheduled snapshot parity',snapshot.generatedAt,'includeUnknownRemote',includeUnknownRemote,'dashboard',count,'feed',rows);
+    await live.close();
+  }
 
   console.log('Dashboard/Feed parity passed: 4 profile-matching roles are shown without inflating the count with unrelated collected listings; sales excluded; hydration does not flash stale counts.');
 } finally {
