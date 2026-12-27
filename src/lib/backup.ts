@@ -9,7 +9,7 @@ export { BACKUP_PAYLOAD_VERSION };
  * letters, contacts and timeline are user data, so they travel whole in the synced
  * copy (minus the re-fetchable description and the derived score).
  */
-const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'interview', 'offer']);
+const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'interview', 'offer', 'rejected']);
 
 /**
  * What another device needs to filter and display a job that is not
@@ -19,7 +19,7 @@ const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'i
  */
 const FEED_JOB_FIELDS = [
   'id', 'title', 'company', 'source', 'sourceUrl', 'url', 'status', 'fetchedAt', 'userStateUpdatedAt',
-  'active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
+  'opportunityChannel','remoteEvidence','applicationUrl','applicationUpdatedAt','active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
   'externalId', 'applicationDraftId', 'selectedCvId'
 ] as const;
 
@@ -82,7 +82,7 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
         if (record[field] !== undefined) compact[field] = record[field];
       }
       // A letter or activity can predate pipeline entry. Keep both on cold reload.
-      if (job.status === 'new') {
+      if (job.status === 'new' || job.status === 'dismissed') {
         if (typeof record.coverLetter === 'string') compact.coverLetter = record.coverLetter;
         if (record.coverLetterTone !== undefined) compact.coverLetterTone = record.coverLetterTone;
         if (Array.isArray(record.timeline) && record.timeline.length) compact.timeline = record.timeline;

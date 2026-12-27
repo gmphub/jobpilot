@@ -28,11 +28,28 @@ export function useExtensionJobs(enabled: boolean) {
         const m = JSON.parse(event.detail);
         const store = useStore.getState();
         const respond = (data: object) => window.dispatchEvent(new CustomEvent('jobpilot:extension-answer',{detail:JSON.stringify(data)}));
+        if(m.owner && m.owner!==store.profile.email)return;
         const roles = store.jobs.filter(j=>j.opportunityChannel!=='freelance');
         const posting=(job:typeof roles[number])=>({title:job.title,company:job.company,description:(job.description||'').slice(0,12000)});
-        const appliedAt=(j:typeof roles[number])=>j.timeline?.find(t=>t.id.endsWith('-applied'))?.date;
+        const appliedAt=(j:typeof roles[number])=>j.timeline?.filter(t=>t.id.endsWith('-applied')||/^Application sent/.test(t.label)).map(t=>t.date).sort().at(-1) || j.applicationUpdatedAt;
+        if(m.type==='jp.preferences'){
+          const p=store.profile;
+          if(!p.email || m.owner!==p.email || !m.prefs || typeof m.prefs!=='object')return;
+          const v=m.prefs;
+          const patch:Partial<typeof p>={};
+          if(!p.previousEmployer && typeof v.previousEmployer==='string' && v.previousEmployer.trim())patch.previousEmployer=v.previousEmployer.trim().slice(0,120);
+          if(!p.verifiedName && typeof v.firstName==='string' && typeof v.lastName==='string' && (v.firstName+' '+v.lastName).trim().toLowerCase()===p.name.trim().toLowerCase()){
+            patch.firstName=v.firstName;patch.lastName=v.lastName;patch.verifiedName=true;
+          }
+          if(!p.formPreferences){
+            const source=typeof v.source?.question==='string' && typeof v.source?.answer==='string'?{question:v.source.question.slice(0,200),answer:v.source.answer.slice(0,120)}:undefined;
+            patch.formPreferences={remoteOnly:v.remoteOnly===true,declineDemographics:v.declineDemographics===true,...(source?{source}:{})};
+          }
+          if(Object.keys(patch).length)store.updateProfile(patch);
+          respond({migrated:true});return;
+        }
         if(m.type==='jp.index'){
-          respond({jobs:roles.map((j,i)=>({posting:i<500?{...posting(j),description:(j.description||'').slice(0,2400)}:undefined,role:j.id,label:j.company+' · '+j.title,status:j.status,appliedAt:appliedAt(j),urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
+          respond({jobs:roles.map((j,i)=>({posting:i<500?{...posting(j),description:(j.description||'').slice(0,2400)}:undefined,role:j.id,label:j.company+' · '+j.title,status:j.status,selectedCvId:j.selectedCvId,appliedAt:appliedAt(j),urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
           return;
         }
         if (m.type==='jp.lookup') {
@@ -40,7 +57,7 @@ export function useExtensionJobs(enabled: boolean) {
           const query = String(m.query || '').trim().toLowerCase();
           const found = roles.filter(j=>m.previous ? j.id===m.previous : query ? query.length>=2 && (j.company+' '+j.title).toLowerCase().includes(query)
             : [j.url,j.applyUrl,j.applicationUrl].some(link=>matches(link,url)));
-          respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status,appliedAt:appliedAt(j)}))});
+          respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status,selectedCvId:j.selectedCvId,appliedAt:appliedAt(j)}))});
           return;
         }
         let job = roles.find(j=>j.id===m.role);
@@ -63,7 +80,7 @@ export function useExtensionJobs(enabled: boolean) {
             ...(draft?.answers || []).filter(a=>!a.sensitive && (a.approved || (!a.requiresApproval && a.source==='user-entered'))).map(a=>[a.label,a.value]),
             ...(draft?.formAnswers || []).map(a=>[a.question,a.answer])
           ];
-          respond({answers,posting:posting(job),letter:draft?.coverLetter || job.coverLetter || ''});
+          respond({answers,selectedCvId:job.selectedCvId||draft?.cvAssetId,posting:posting(job),letter:draft?.coverLetter || job.coverLetter || ''});
           return;
         }
         if (m.type==='jp.applied') {
@@ -71,16 +88,17 @@ export function useExtensionJobs(enabled: boolean) {
           const at=typeof m.at==='string' && Date.parse(m.at)<=Date.now() && Date.parse(m.at)>0 ? new Date(m.at).toISOString() : undefined;
           if (job.status!=='applied') store.markJobApplied(job.id,{at,applicationUrl:job.applicationUrl || job.applyUrl || job.url});
           const marked=useStore.getState().jobs.find(j=>j.id===job.id && j.status==='applied');
-          respond({received:!!marked,appliedAt:marked&&appliedAt(marked)});
+          respond({received:!!marked,appliedAt:marked&&appliedAt(marked),receipt:marked?.timeline?.filter(t=>t.id.endsWith('-applied')||/^Application sent/.test(t.label)).at(-1)?.id});
         } else if (m.type==='jp.report') {
           if (!/^[a-z0-9.-]{1,253}$/i.test(m.host) || !Number.isSafeInteger(m.required) || m.required<0 ||
-              !Array.isArray(m.fields) || m.fields.length>100) return;
-          const results = m.fields.map(({key,state}:{key:keyof typeof labels;state:keyof typeof states})=>{
+              !Array.isArray(m.fields) || m.fields.length>500) return;
+          const categories=['address','portfolio','language','location','work','employer','identity','other'];
+          const results = m.fields.map(({key,state,category}:{key:keyof typeof labels;state:keyof typeof states;category?:string})=>{
             if (typeof key!=='string' || typeof state!=='string' || !Object.hasOwn(labels,key) || !Object.hasOwn(states,state)) throw Error();
-            return labels[key]+' · '+states[state];
+            return labels[key]+(key==='question' && category && categories.includes(category)?' ('+category+')':'')+' · '+states[state];
           });
           const id='fill-'+(typeof m.eventId==='string' && /^[a-f0-9-]{36}$/.test(m.eventId)?m.eventId:crypto.randomUUID());
-          if(job.timeline?.some(item=>item.id===id)){ respond({received:true}); return; }
+          if(job.timeline?.some(item=>item.id===id)){ respond({received:true,receipt:id}); return; }
           const copy=m.documents?.copy;
           const letter=typeof m.documents?.letter==='string'?m.documents.letter.slice(0,10000):'';
           const valid=copy && typeof copy.filename==='string' && /^[\p{L}\d_-]+\.pdf$/u.test(copy.filename) &&
@@ -91,7 +109,7 @@ export function useExtensionJobs(enabled: boolean) {
             label:'Form check · '+m.host+' · '+(results.join(', ') || 'No contact fields')+' · Other required controls: '+m.required};
           store.updateJob(job.id,{timeline:[...(job.timeline || []),entry]});
           window.dispatchEvent(new CustomEvent('jobpilot:field-report',{detail:event.detail,cancelable:true}));
-          respond({received:true});
+          respond({received:true,receipt:id,documentsSaved:!!detail&&detail.length<30000});
         }
       } catch { /* Ignore incomplete extension messages. */ }
     };

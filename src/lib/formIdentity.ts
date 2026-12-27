@@ -10,7 +10,7 @@ export function formIdentity(profile: Profile, cvs: CVAsset[] = []): Profile {
   const name = identityValueOrEmpty('name',profile.name);
   const matching = cvs.filter(cv => {
     const p = cv.profile;
-    if (!cv.active || !p || (!name && !email)) return false;
+    if (cv.active===false || !p || (!name && !email)) return false;
     if (email && p.email && norm(email)!==norm(p.email)) return false;
     if (name && p.name && norm(name)!==norm(p.name)) return false;
     return !!((email && p.email) || (name && p.name));
@@ -37,10 +37,19 @@ export function formIdentity(profile: Profile, cvs: CVAsset[] = []): Profile {
     const signatures = lists.map(list=>JSON.stringify(list.map(l=>[norm(l.name),norm(l.level)]).sort()));
     if (new Set(signatures).size===1) result.languages = lists[0];
   }
+  for(const key of ['street','addressLine2','city','province','postalCode','country'] as const){
+    const choices=matching.map(p=>clean(p[key])).filter(Boolean);
+    if(!clean(result[key]) && new Set(choices.map(norm)).size===1)result[key]=choices[0];
+  }
+  const names=matching.filter(p=>clean(p.firstName)&&clean(p.lastName)&&norm(p.firstName+' '+p.lastName)===norm(result.name));
+  const split=names.length && new Set(names.map(p=>norm(p.firstName))).size===1?names[0]:undefined;
   const parts = clean(result.name).split(' ');
   const explicit = clean(profile.firstName) && clean(profile.lastName);
   result.firstName = explicit ? clean(profile.firstName) : parts.length>1 ? parts.slice(0,-1).join(' ') : parts[0];
   result.lastName = explicit ? clean(profile.lastName) : parts.length>1 ? parts[parts.length-1] : '';
+  if(split && !profile.verifiedName){
+    result.firstName=clean(split.firstName);result.lastName=clean(split.lastName);
+  }
   if (explicit) result.name = result.firstName+' '+result.lastName;
   const place = clean(result.location).match(/^([^,()0-9]+?)\s*\(([a-z]{2})\)\s*,\s*(Italy|Italia)$/i);
   if (place) {

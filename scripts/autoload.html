@@ -27,19 +27,25 @@ async function update(dir){
   if(manifest.version.localeCompare('VERSION_NUMBER',undefined,{numeric:true})>0)throw Error('A newer version is already installed.');
   const backup=[];
   for(const name of Object.keys(files)){
-    const handle=await dir.getFileHandle(name);
-    backup.push({name,handle,before:await read(handle)});
+    try{
+      const handle=await dir.getFileHandle(name);
+      backup.push({name,handle,before:await read(handle)});
+    }catch(error){
+      if(error.name!=='NotFoundError')throw error;
+      backup.push({name});
+    }
   }
   const touched=[];
   try{
     for(const entry of backup){
       statusLine.textContent='Updating '+entry.name+'…';
+      entry.handle ||= await dir.getFileHandle(entry.name,{create:true});
       touched.push(entry);
       await write(entry.handle,Uint8Array.from(atob(files[entry.name]),c=>c.charCodeAt(0)));
     }
   }catch(e){
     let restored=true;
-    for(const {handle,before} of touched.reverse())try{await write(handle,before);}catch{restored=false;}
+    for(const {handle,before,name} of touched.reverse())try{if(before)await write(handle,before);else await dir.removeEntry(name);}catch{restored=false;}
     throw Error(restored?'Update stopped. Original files restored.':'Could not finish. Use the ZIP to restore the extension files.');
   }
   statusLine.textContent='Files verified. Open JobPilot and click Reload to activate vVERSION_NUMBER.';
@@ -47,10 +53,17 @@ async function update(dir){
     window.dispatchEvent(new Event('jobpilot:files-verified'));
     setTimeout(()=>{
       const state=document.documentElement.dataset.jobpilotActivation;
-      if(state==='VERSION_NUMBER')statusLine.textContent='Files verified. Reload requested. Reopen the JobPilot popup and check for vVERSION_NUMBER.';
+      if(state==='VERSION_NUMBER'){
+        sessionStorage.setItem('jp-update','VERSION_NUMBER');
+        location.reload();
+      }
       if(state==='unverified' && document.documentElement.dataset.jobpilotContactVersion!=='VERSION_NUMBER')statusLine.textContent='Files verified. Check that you chose the folder Edge loaded, then click Reload in the popup.';
     },1100);
   }
+}
+if(location.origin==='https://gmphub.github.io'&&sessionStorage.getItem('jp-update')==='VERSION_NUMBER'){
+  sessionStorage.removeItem('jp-update');
+  setTimeout(()=>{statusLine.textContent=document.documentElement.dataset.jobpilotContactVersion==='VERSION_NUMBER'?'Active version verified · vVERSION_NUMBER':'Files updated. Click Reload in the popup and verify vVERSION_NUMBER.';},1200);
 }
 button.onclick=async()=>{
   if(!window.showDirectoryPicker){statusLine.textContent='Open this file in desktop Edge or Chrome.';return;}

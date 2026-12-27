@@ -68,7 +68,7 @@ export async function readExtensionProfile(user: User) {
   if(!remote.profile)return undefined;
   const masters=(remote.cvs||[]).filter(cv=>cv.active!==false && cv.id!=='cv-master-default' && cv.extractedText)
     .map(({id,category,fileName,extractedText})=>({id,category,fileName,extractedText}));
-  return {...formIdentity(remote.profile,remote.cvs),masters,standing:standingAnswersOf(remote.settings||{})};
+  return {...formIdentity(remote.profile,remote.cvs),masters,attachTailoredCv:remote.settings?.attachTailoredCv!==false,standing:standingAnswersOf(remote.settings||{})};
 }
 
 function notify(name: string, detail?: unknown) {
@@ -208,18 +208,26 @@ export function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> |
   };
 }
 
+function committedJobs(user:User,jobs:Partial<AppState>['jobs']){
+  if(firebaseAuth.currentUser?.uid!==user.uid)return;
+  const receipts=(jobs||[]).flatMap(job=>(job.timeline||[]).map(t=>[job.id,t.id,job.status]));
+  notify('jobpilot:committed',JSON.stringify({owner:useStore.getState().profile.email,receipts}));
+}
+
 async function saveWorkspace(user: User): Promise<void> {
   const local = buildBackupPayload({ sync: true });
-  await runTransaction(firebaseDb, async (transaction) => {
+  const committed=await runTransaction(firebaseDb, async (transaction) => {
     const snapshot = await transaction.get(workspaceRef(user));
     const remote = snapshot.exists() ? validateRemoteState(await decodeWorkspace(snapshot.data())) : undefined;
     if (snapshot.exists() && !remote) throw new Error('Firebase workspace has an unsupported or malformed version');
     const merged = mergeSyncPayload(local, remote);
     const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? [], (merged.irrelevantFeedback ?? []).map((item) => item.jobId)) };
-    if (remote && comparableWorkspace(lean) === comparableWorkspace(remote)) return;
+    if (remote && comparableWorkspace(lean) === comparableWorkspace(remote)) return lean.jobs;
     const encoded = await encodeWorkspace(lean);
     transaction.set(workspaceRef(user), { ...encoded, updatedAt: new Date().toISOString() });
+    return lean.jobs;
   });
+  committedJobs(user,committed);
 }
 
 function queueSave(user: User, delay = SAVE_DEBOUNCE_MS) {
@@ -299,6 +307,7 @@ function startWorkspaceSync(user: User) {
       return;
     }
     markWorkspaceHydrated();
+    if(!snapshot.metadata.fromCache)committedJobs(user,remote.jobs);
     const before = comparableWorkspace();
     suppressSave = true;
     try {

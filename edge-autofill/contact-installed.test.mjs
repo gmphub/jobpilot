@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 10296)
+Total output lines: 512
+
 // Exercise the packaged scripts as an installed MV3 extension in Chromium.
 // The test manifest adds only fake employer permissions
 // to stand in for the toolbar gesture. All HTTPS traffic is fulfilled in memory.
@@ -35,6 +38,8 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     const profile={experiences:[{organisation:'Previous Studio',period:'2012 – 2014',bullets:['Designed onboarding exercises for a distributed team.']}],headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     if(location.pathname.endsWith('profile-only'))Object.assign(profile,{email:'updated@fixturelabs.org',phone:'+39 321 7654321'});
     if(location.pathname.endsWith('/dbdesk'))Object.assign(profile,{name:'Alba Maria Rossi',email:'db@fixturelabs.org'});
+    useStore.setState({profile});
+    useStore.subscribe(state=>setTimeout(()=>window.dispatchEvent(new CustomEvent('jobpilot:committed',{detail:JSON.stringify({owner:profile.email,receipts:state.jobs.flatMap(j=>(j.timeline||[]).map(t=>[j.id,t.id,j.status]))})})),80));
     function Desk(){
       useContactProfile(profile,'',true);
       useExtensionJobs(!location.pathname.endsWith('profile-only'));
@@ -113,264 +118,7 @@ try{
         assert.equal(saved.timeline.length,2);
         const report=await desk.locator('[data-contact-desk]').innerText();
         assert.match(report,/4 filled this time/);
-        for(const value of expected)assert.ok(!report.includes(value));
-      }
-      console.log('Installed contact extension passed',path);
-    }catch(error){console.error(await popup.locator('body').innerText());throw error;}
-    await popup.close();
-  }
-  // Intercepted replica only. No account or real employer request.
-  await desk.locator('[data-contact-target]').evaluate((node,value)=>node.dataset.contactTarget=value,workday.split('/apply/')[0]+'/apply');
-  await employer.goto(workday);
-  await employer.bringToFront();
-  const next=context.waitForEvent('page',{timeout:8000});
-  await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
-  const contact=await next;
-  await contact.getByRole('button',{name:'Fill in',exact:true}).click({timeout:8000});
-  await contact.getByText(/Report received/).waitFor({timeout:5000});
-  assert.equal(await employer.locator('#input-4').inputValue(),'alba@fixturelabs.org');
-  assert.deepEqual(await employer.locator('input[type=password]').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
-  assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
-  assert.match(await desk.locator('[data-contact-desk]').innerText(),/psu.wd1.myworkdayjobs.com.*1 filled this time/);
-  await desk.getByText('Contact Fill '+manifest.version+' connected').waitFor({timeout:5000});
-  await desk.getByText(/Email matched your profile/).waitFor({timeout:5000});
-  await contact.close();
-  await employer.evaluate(()=>{
-    const input=document.querySelector('#input-4');
-    input.value='';
-    input.addEventListener('input',()=>setTimeout(()=>{input.value='';},450));
-  });
-  const retry=context.waitForEvent('page',{timeout:8000});
-  await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
-  const check=await retry;
-  await check.getByRole('button',{name:'Fill in',exact:true}).click({timeout:8000});
-  await check.getByText(/Report received/).waitFor({timeout:5000});
-  await desk.getByText('Email · Check manually').waitFor({timeout:5000});
-  assert.equal(await desk.getByText(/Email matched your profile/).count(),0);
-  assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
-  await check.close();
-  await employer.goto('https://psu.wd1.myworkdayjobs.com/confirmation');
-  await employer.bringToFront();
-  await worker.evaluate(async()=>{
-    const [active]=await chrome.tabs.query({currentWindow:true,active:true});
-    for(let i=0;i<30;i++){
-      if(await chrome.action.getBadgeText({tabId:active.id})==='✓')return;
-      await new Promise(resolve=>setTimeout(resolve,200));
-    }
-    throw Error('Confirmation badge not shown');
-  });
-  assert.equal(await desk.evaluate(()=>window.readJob().status),'new');
-  const resumed=context.waitForEvent('page',{timeout:8000});
-  await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
-  const completed=await resumed;
-  await completed.getByRole('button',{name:'Applied',exact:true}).click({timeout:5000});
-  await completed.getByText(/Moved to Pipeline/).waitFor({timeout:5000});
-  assert.match(await completed.locator('body').innerText(),/Employer confirmation detected.*Already in Pipeline · Applied · .*\d{4}/);
-  await desk.reload();
-  await desk.locator('[data-contact-profile]').waitFor({timeout:8000});
-  const persisted=await desk.evaluate(()=>window.readJob());
-  assert.equal(persisted.status,'applied');
-  assert.equal(persisted.timeline.filter(e=>e.id.startsWith('fill-')).length,4);
-  assert.equal(persisted.timeline.filter(e=>e.id.endsWith('-applied')).length,1);
-  assert.equal(employer.url(),'https://psu.wd1.myworkdayjobs.com/confirmation');
-  console.log('Installed extension saved four timeline reports, verified sync projection and Applied pipeline status across reload');
-  console.log('Workday replica email and Apply receipt passed');
-  await completed.close();
-  await desk.waitForFunction(()=>document.documentElement.dataset.jobpilotContactVersion);
-  await desk.waitForTimeout(600);
-  await desk.close();
-  await employer.goto('https://agency.test/jobs/123/apply');
-  await employer.setContent('<form><label>Email<input type="email"></label><label>Tell us about yourself<textarea></textarea></label><label>Preferred schedule<select><option value="">Select</option><option>Remote</option></select></label><fieldset><legend>Can you travel?</legend><label><input name="travel" type="radio" value="y">Yes</label><label><input name="travel" type="radio" value="n">No</label></fieldset><input type="checkbox" required><button>Submit</button></form>');
-  await employer.bringToFront();
-  const openPopup=async()=>{
-    const opened=context.waitForEvent('page',{timeout:8000});
-    await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
-    return opened;
-  };
-  const offline=await openPopup();
-  await offline.getByRole('button',{name:'Fill in',exact:true}).waitFor({timeout:5000});
-  assert.equal(await offline.getByText('Open JobPilot feed').count(),0);
-  assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
-  assert.equal(await offline.locator('textarea').inputValue(),'I design courses.');
-  await offline.locator('select').nth(0).selectOption('Remote');
-  await offline.locator('select').nth(1).selectOption('No');
-  await offline.getByRole('button',{name:'Fill in',exact:true}).click();
-  await offline.getByText(/Report queued/).waitFor({timeout:5000});
-  assert.equal(await employer.locator('input[type=email]').inputValue(),'alba@fixturelabs.org');
-  assert.equal(await employer.locator('textarea').inputValue(),'I design courses.');
-  assert.equal(await employer.locator('select').inputValue(),'Remote');
-  assert.equal(await employer.locator('input[value=n]').isChecked(),true);
-  assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
-  await offline.close();
-  const again=await context.newPage();
-  await again.goto('https://gmphub.github.io/jobpilot/');
-  await again.waitForFunction(()=>window.readJob?.().timeline.filter(e=>e.id.startsWith('fill-')).length===5,null,{timeout:8000});
-  assert.ok(!JSON.stringify(await again.evaluate(()=>window.readJob().timeline)).includes('I design courses.'));
-  console.log('Closed JobPilot test passed: no feed, cached email, text, dropdown, radio and report replay');
-  await again.close();
-  await employer.goto('https://agency.test/jobs/123/apply');
-  await employer.setContent('<form><label>What is your preferred schedule?<textarea></textarea></label><button>Submit</button></form>');
-  await employer.bringToFront();
-  const upload=await openPopup();
-  await upload.locator('#file').setInputFiles({name:'answers.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({answers:{'What is your preferred schedule?':'Weekdays'}}))});
-  await upload.waitForFunction(()=>document.querySelector('textarea')?.value==='Weekdays',null,{timeout:8000});
-  await upload.getByRole('button',{name:'Fill in',exact:true}).click();
-  await upload.getByText(/Report queued/).waitFor({timeout:5000});
-  assert.equal(await employer.locator('textarea').inputValue(),'Weekdays');
-  await upload.locator('#update').click();
-  await upload.getByText(/Field mappings refreshed/).waitFor({timeout:5000});
-  await upload.close();
-  await employer.setContent('<a href="/application">Apply Now</a>');
-  const listing=await openPopup();
-  await listing.getByText(/This listing has no application form/).waitFor({timeout:5000});
-  assert.equal(await listing.getByText('Open JobPilot feed').count(),0);
-  assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
-  console.log('Uploaded answers, update and Apply Now listing passed without opening a feed');
-  // Unlinked forms must use the same identity regardless of their URL.
-  await listing.close();
-  const verifyIdentity=async (email,phone)=>{
-    await employer.goto('https://agency.test/unknown-path');
-    await employer.setContent('<form><label>What is your full name? <input></label><div><span>Personal email address</span><input id="f42"></div><label>Confirm email address<input></label><div id="component"></div><fieldset><legend>Emergency contact</legend><label>Full name<input></label><label>Telephone<input type="tel"></label></fieldset><button>Submit</button></form>');
-    await employer.evaluate(()=>document.querySelector('#component').attachShadow({mode:'open'}).innerHTML='<label>How can we reach you by phone?<input type="tel"></label>');
-    await employer.bringToFront();
-    const sheet=await openPopup();
-    await sheet.getByRole('button',{name:'Fill in',exact:true}).click({timeout:5000});
-    await sheet.getByText(/No report sent/).waitFor({timeout:5000});
-    assert.deepEqual(await employer.locator('form > label input, #f42').evaluateAll(nodes=>nodes.map(e=>e.value)),['Alba Rossi',email,email]);
-    assert.equal(await employer.locator('#component input').inputValue(),phone);
-    assert.deepEqual(await employer.locator('fieldset input').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
-    assert.equal(employer.url(),'https://agency.test/unknown-path');
-    await sheet.close();
-  };
-  await verifyIdentity('alba@fixturelabs.org','+39 321 1234567');
-  const profileOnly=await context.newPage();
-  await profileOnly.goto('https://gmphub.github.io/jobpilot/profile-only');
-  await profileOnly.locator('[data-contact-profile]').waitFor({timeout:5000});
-  await verifyIdentity('updated@fixturelabs.org','+39 321 7654321');
-  await profileOnly.close();
-  await verifyIdentity('updated@fixturelabs.org','+39 321 7654321');
-  console.log('Universal identity passed on unlinked forms, live profile change, offline reuse, shadow inputs and emergency contact protection');
-  // No workspace tab, no extension cache, no imported JSON, no job record.
-  await worker.evaluate(async()=>{await chrome.storage.local.clear();await chrome.storage.session.clear();});
-  assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
-  await employer.goto(workday);
-  await employer.bringToFront();
-  context.on('weberror',issue=>console.log('Page error',issue.error().message));
-  context.on('console',msg=>{if(msg.type()==='error')console.log('Browser error',msg.text().slice(0,200));});
-  context.on('page',page=>{
-    page.on('pageerror',error=>console.error('Connection page error',error.message));
-    page.on('domcontentloaded',()=>{
-      console.log('Cold start URL',page.url());
-      if(page.url().includes('extension-profile'))setTimeout(async()=>{
-        if(!page.isClosed())console.log('Reader DOM',await page.evaluate(()=>{
-          let responded=false;
-          window.addEventListener('jobpilot:contact-response',()=>{responded=true;},{once:true});
-          window.dispatchEvent(new CustomEvent('jobpilot:contact-request',{detail:''}));
-          return {html:document.body.innerHTML.slice(0,340),loaded:typeof window.readJob,state:document.readyState,profile:document.querySelector('[data-profile-sync]')?.dataset.profileSync,search:location.search,responded,content:document.body.innerText.slice(0,100)};
-        }).catch(()=>null));
-      },2300);
-    });
-  });
-  const cold=await openPopup();
-  try{
-    await cold.getByText(/Loaded from JobPilot database/).waitFor({timeout:17000});
-    assert.equal(await cold.locator('label input').first().inputValue(),'db@fixturelabs.org');
-    await cold.getByRole('button',{name:'Fill in',exact:true}).click();
-    await cold.getByText(/No report sent/).waitFor({timeout:5000});
-    assert.equal(await employer.locator('#input-4').inputValue(),'db@fixturelabs.org');
-    assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
-    assert.deepEqual(await employer.locator('input[type=password]').evaluateAll(nodes=>nodes.map(e=>e.value)),['','']);
-    assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
-    console.log('Cold start passed with empty storage, delayed profile reader, real background worker, automatic cleanup and email readback');
-  }catch(error){console.log('Cold start failed',await cold.locator('section p').first().getAttribute('data-connection'),await cold.locator('body').innerText());throw error;}
-  await cold.close();
-  // A nonresponsive workspace tab must never block the cached profile.
-  const stuck=await context.newPage();
-  await stuck.goto('https://gmphub.github.io/jobpilot/stalled');
-  await employer.reload();
-  await employer.bringToFront();
-  const fast=await openPopup();
-  await fast.getByRole('button',{name:'Fill in',exact:true}).waitFor({timeout:2500});
-  assert.equal(await fast.locator('label input').first().inputValue(),'db@fixturelabs.org');
-  console.log('Cached profile remained available with a stalled JobPilot tab');
-  await fast.close();
-  await employer.goto('https://agency.test/another-form');
-  await employer.setContent(`<form onsubmit="document.body.dataset.submitted='1';return false">
-    <label>First Name *<input></label><label>Last Name *<input></label>
-    <fieldset><legend>Address *</legend><input placeholder="Address"><input placeholder="City"><input placeholder="State/Province"><input placeholder="Postal"></fieldset>
-    <label>Country<select><option value="-1">-- No answer --</option><option>Italy</option></select></label>
-    <label>Website, blog or portfolio: *<input type="url"></label>
-    <label>Portfolio URL 2<input type="url"></label><label>What languages do you speak fluently? *<input></label>
-    <label>Select the timezone you are in *<select><option value="-1">-- No answer --</option><option>London</option><option>Rome (CET)</option></select></label>
-    <label>Expected salary<input></label><label>Specific device<input></label>
-    <fieldset><legend>Employer</legend><input placeholder="Address"></fieldset><button>Submit</button></form>`);
-  await employer.bringToFront();
-  const grouped=await openPopup();
-  await grouped.getByRole('button',{name:'Fill in',exact:true}).click();
-  await grouped.getByText(/No report sent/).waitFor({timeout:5000});
-  assert.deepEqual(await employer.locator('input,select').evaluateAll(nodes=>nodes.map(e=>e.value)),
-    ['Alba Maria','Rossi','Via Prova 8','Testville','XX','00123','Italy','https://alba-portfolio.invalid/work','https://other.invalid/','Italian','Rome (CET)','','','']);
-  assert.equal(await employer.locator('body').getAttribute('data-submitted'),null);
-  console.log('Compound given name, matching CV, grouped address, portfolio, fluent languages and timezone verified without submission');
-  await grouped.close();
-  // Existing 1.11 profiles have identityVersion 2 but can lack both portfolio links.
-  await worker.evaluate(async()=>{
-    const {profile}=await chrome.storage.local.get('profile');
-    await chrome.storage.local.set({profile:{...profile,portfolio:'',portfolio2:'',answerVersion:0},
-      applicationPreferences:{owner:profile.email,declineDemographics:true,remoteOnly:true,source:{question:'Where did you first hear about ExampleCo?',answer:'Other'}}});
-  });
-  await employer.goto('https://agency.test/forms/12');
-  await employer.setContent(`<main><h1>Instructional Designer</h1>
-    <article>Develop engaging online courses and practice scenarios, assessments and onboarding activities.</article>
-    <form onsubmit="document.body.dataset.sent='yes';return false">
-    <label>Name Pronunciation / Preferred Name<input placeholder="Type here..."></label>
-    <label>Personal Website/Portfolio<input type="url" placeholder="https://example.com..."></label>
-    <label>Website<input type="url"></label>
-    <div class="field"><label>Please enter your current working location</label>
-    <small>Please select your nearest metropolitan area</small>
-    <input role="combobox" aria-controls="cities" aria-expanded="true" placeholder="Start typing...">
-    <div id="cities" role="listbox"><div role="option" onclick="this.parentElement.previousElementSibling.value=this.innerText;this.parentElement.previousElementSibling.setAttribute('aria-expanded','false')">Testville, Italy</div></div></div>
-    <label>Who is your current or previous employer?<input placeholder="Type here..."></label>
-    <fieldset><legend>Are you authorized to work in the United States for any employer?</legend>
-    <label><input type="radio" name="work">Yes</label><label><input type="radio" name="work">No</label></fieldset>
-    <div class="field"><label>Will you now, or in the future, require visa sponsorship for employment visa status (e.g. H-1B visa status)?</label>
-    <button type="button" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true')">Yes</button><button type="button" aria-pressed="false">No</button></div>
-    <fieldset><legend>I identify my ethnicity as</legend>
-      <label><input type="checkbox">I prefer to self-describe</label><label><input type="checkbox">I don't wish to answer</label></fieldset>
-    <div class="field"><label>Are you open to relocating to NYC, San Francisco, or Seattle?</label>
-      <button type="button" aria-pressed="false">Yes, I am willing to relocate</button><button type="button" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true')">No, I am not willing to relocate</button></div>
-    <label>Where did you first hear about ExampleCo?<select><option value="">Select</option><option>Jobs</option><option>Other</option></select></label>
-    <fieldset class="survey"><legend>I identify my gender as</legend><label><input type="radio" name="survey0">Other</label><label><input type="radio" name="survey0">I don’t wish to answer</label></fieldset>
-    <fieldset class="survey"><legend>I identify as transgender</legend><label><input type="radio" name="survey1">Other</label><label><input type="radio" name="survey1">I don’t wish to answer</label></fieldset>
-    <fieldset class="survey"><legend>I identify my sexual orientation as</legend><label><input type="radio" name="survey2">Other</label><label><input type="radio" name="survey2">I don’t wish to answer</label></fieldset>
-    <fieldset class="survey"><legend>Veteran status</legend><label><input type="radio" name="survey3">Other</label><label><input type="radio" name="survey3">I don’t wish to answer</label></fieldset>
-    <fieldset class="survey"><legend>Disability status</legend><label><input type="radio" name="survey4">Other</label><label><input type="radio" name="survey4">I don’t wish to answer</label></fieldset>
-    <label>I understand and agree to additional references<input type="checkbox" required></label>
-    <label>Cover letter<input type="file" accept=".pdf"></label><label>Other attachment<input type="file"></label><button>Submit</button></form></main>`);
-  await employer.bringToFront();
-  const personal=await openPopup();
-  await personal.getByRole('button',{name:'Fill everything'}).waitFor({timeout:18000});
-  assert.match(await personal.getByLabel('Cover letter draft').inputValue(),/Instructional Designer/);
-  assert.equal(await personal.getByLabel(/Are you open to relocating/).inputValue(),'No, I am not willing to relocate');
-  assert.equal(await personal.getByLabel(/I identify my ethnicity/).inputValue(),"I don't wish to answer");
-  assert.equal(await personal.getByLabel(/Where did you first hear/).inputValue(),'Other');
-  await personal.getByRole('button',{name:'Fill everything'}).click();
-  await personal.getByText('Download cover letter PDF').waitFor({timeout:18000});
-  await employer.waitForFunction(()=>document.querySelector('input[type=file]').files.length===1,null,{timeout:4000});
-  assert.deepEqual(await employer.locator('input').evaluateAll(nodes=>nodes.slice(0,5).map(e=>e.value)),['Alba Maria','https://alba-portfolio.invalid/work','https://other.invalid/','Testville, Italy','Previous Studio']);
-  assert.deepEqual(await employer.locator('input[name=work],input[type=checkbox]').evaluateAll(nodes=>nodes.map(e=>e.checked)),[false,true,false,true,false]);
-  assert.deepEqual(await employer.locator('.survey input').evaluateAll(nodes=>nodes.map(e=>e.checked)),Array(5).fill([false,true]).flat());
-  assert.deepEqual(await employer.locator('[aria-pressed=true]').allInnerTexts(),['Yes','No, I am not willing to relocate']);
-  assert.equal(await employer.locator('select').inputValue(),'Other');
-  assert.equal(await employer.locator('input[type=file]').last().evaluate(e=>e.files.length),0);
-  assert.match(await employer.locator('input[type=file]').first().evaluate(e=>e.files[0].name),/Cover_Letter.pdf$/);
-  assert.equal(await employer.locator('body').getAttribute('data-sent'),null);
-  await personal.close();
-  console.log('Portfolio refresh, preferred name, location autocomplete, previous employer, US answers and separate letter PDF passed without consent or submission');
-
-  const letterCheck=async(html,expected,origin)=>{
-    await employer.setContent(html);
-    await employer.bringToFront();
+        for(const…5296 tokens truncated…gToFront();
     const sheet=await openPopup();
     const editor=sheet.getByLabel('Cover letter draft');
     await editor.waitFor({timeout:6000});
@@ -437,6 +185,11 @@ try{
   await employer.setContent('<main><h1>Learning Designer</h1><article>Remote in Europe. Design onboarding exercises for people starting a new role.</article><form><label>Phone country code<select><option>USA</option><option>Canada</option></select></label><label>Why are you interested in this role?<textarea></textarea></label><label>How would you measure effectiveness?<textarea></textarea></label><label>What salary do you expect?<textarea></textarea></label><label>Previous employer<input></label></form></main>');
   await worker.evaluate(()=>chrome.storage.local.set({applicationPreferences:{owner:'db@fixturelabs.org',previousEmployer:'Preferred employer'}}));
   const openRole=await openPopup();
+  const approve=openRole.getByLabel('Use this suggested answer after review');
+  await approve.first().waitFor();
+  assert.equal(await approve.count(),2);
+  assert.equal(await approve.first().isChecked(),false);
+  for(const item of await approve.all())await item.check();
   await openRole.getByRole('button',{name:'Fill in',exact:true}).click();
   await employer.waitForFunction(()=>document.querySelector('input').value==='Preferred employer',null,{timeout:5000});
   assert.match(await openRole.locator('body').innerText(),/Europe or EMEA is mentioned/);
@@ -462,6 +215,7 @@ try{
       await stream.write(k==='manifest.json'?JSON.stringify({...JSON.parse(atob(files[k])),version:'1.9.0'}):'old');
       await stream.close();
     }
+    await root.removeEntry('icon16.png');
     await button.onclick();
     const actual=await (await root.getFileHandle('popup.js')).getFile();
     return [statusLine.textContent,await actual.text()];

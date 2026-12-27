@@ -39,7 +39,7 @@ async function connect(posting){
       if(!profile?.email && !profile?.phone && !profile?.name)return {status:'missing'};
       const saved=await chrome.storage.local.get('profile');
       if(saved.profile?.email!==profile.email)await chrome.storage.local.remove('index');
-      await chrome.storage.local.set({profile});
+      await chrome.storage.local.set({profile:{...profile,cachedAt:Date.now()}});
       return {status:'ready',profile,documentResult:result.documentResult};
     }
     return {status:'timeout-'+stage};
