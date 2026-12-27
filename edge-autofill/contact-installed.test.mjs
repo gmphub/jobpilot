@@ -12,7 +12,7 @@ const dir=join(work,'extension');
 await cp(new URL('./contact/',import.meta.url),dir,{recursive:true});
 const manifest=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8'));
 assert.deepEqual(manifest.host_permissions,['https://gmphub.github.io/*']);
-manifest.host_permissions.push('https://agency.test/*','https://psu.wd1.myworkdayjobs.com/*');
+manifest.host_permissions.push('https://www.edtech.com/*','https://agency.test/*','https://psu.wd1.myworkdayjobs.com/*');
 const workday='https://psu.wd1.myworkdayjobs.com/en-US/PSU_Academic/job/Penn-State-University-Park/Assistant-Professor-of-Learning--Design--and-Technology--AI-and-Learning-Technologies-_REQ_0000084684/apply/autofillWithResume?source=HigherEdJobs';
 assert.equal(manifest.background.service_worker,'connect.js');
 await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
