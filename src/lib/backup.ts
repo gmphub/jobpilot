@@ -19,7 +19,7 @@ const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'i
  */
 const FEED_JOB_FIELDS = [
   'id', 'title', 'company', 'source', 'sourceUrl', 'url', 'status', 'fetchedAt', 'userStateUpdatedAt',
-  'opportunityChannel','remoteEvidence','applicationUrl','applicationUpdatedAt','active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
+  'opportunityChannel','applicationUrl','applicationUpdatedAt','active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
   'externalId', 'applicationDraftId', 'selectedCvId'
 ] as const;
 
@@ -82,14 +82,14 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
         if (record[field] !== undefined) compact[field] = record[field];
       }
       // A letter or activity can predate pipeline entry. Keep both on cold reload.
-      if (job.status === 'new' || job.status === 'dismissed') {
+      if (job.status === 'new') {
         if (typeof record.coverLetter === 'string') compact.coverLetter = record.coverLetter;
         if (record.coverLetterTone !== undefined) compact.coverLetterTone = record.coverLetterTone;
         if (Array.isArray(record.timeline) && record.timeline.length) compact.timeline = record.timeline;
       }
       return compact as T;
     }
-    const pruned = { ...job, description: '' } as Record<string, unknown>;
+    const pruned = { ...job, description: ['EdTech.com','EdTechJobs.io'].includes(String((job as Record<string,unknown>).source)) ? job.description : '' } as Record<string, unknown>;
     delete pruned.score;
     return pruned as T;
   });

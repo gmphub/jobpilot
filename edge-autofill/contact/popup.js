@@ -670,6 +670,10 @@ function composeLetter(person,job){
         locationCheck(check);geo.dataset.reason=check.eligibility;geo.scrollIntoView();
         result.textContent='Filling paused. Review the location restriction above.';return;
       }
+      const tokens=scanResult=>JSON.stringify((scanResult.questions||[]).map(q=>q.token));
+      if(tokens(check)!==tokens(preview.result)){
+        result.textContent='Questions changed. Reopen JobPilot to review the current fields.';return;
+      }
       const dest=reportTo;
       const current=await chrome.tabs.query({currentWindow:true,active:true});
       if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
@@ -774,7 +778,10 @@ function composeLetter(person,job){
       }
       const payload={...(local&&data.email?{owner:data.email,eventId:crypto.randomUUID()}:{}),imported:dest.imported,...report,host:url.hostname};
       const ack=await send(dest,'jp.report',payload);
-      if(!ack?.synced && payload.eventId && (!ack?.received||ack.receipt))await queue(dest,'jp.report',payload);
+      if(!ack?.synced && payload.eventId && (!ack?.received||ack.receipt)){
+        const queued=await queue(dest,'jp.report',payload);
+        if(queued&&!ack?.received){result.textContent='Report queued. Awaiting JobPilot sync.';return;}
+      }
       if(report.documents && ack?.documentsSaved===false)el('strong','Document history exceeded its limit. Save the PDF separately.');
       result.textContent=ack?.received?'Report received by JobPilot Apply. '+(ack.stored?(ack.synced?'Database synced. ':'Database sync pending. '):'Tab only. Refresh JobPilot to enable saving. ')+(report.profileEmailVerified?'Email matched your profile. ':'')+'Review the form before submitting.':'Review the form. JobPilot did not confirm delivery.';
     }
@@ -785,7 +792,7 @@ function composeLetter(person,job){
       if(current?.id!==tab.id || current.url!==tab.url)throw Error();
       if(inferred&&!confirmJob.checked){note.textContent='Confirm the vacancy above before recording Applied.';return;}
       const latest=session?(await session.get(sessionKey))[sessionKey]:null;
-      const linked=latest?.role===dest.role && latest?.owner===data.email && latest.origin===url.origin;
+      const linked=latest?.role===dest.role && latest?.owner===data.email && latest.origin===url.origin && !latest.closed && Date.now()-latest.at<7200000;
       const at=linked&&preview.result.receipt&&latest.receiptAt||new Date().toISOString();
       async function finish(){
         if(linked)await session.set({[sessionKey]:{...latest,closed:true}});
