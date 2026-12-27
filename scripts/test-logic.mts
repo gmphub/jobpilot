@@ -131,6 +131,18 @@ for (const item of ELIGIBILITY_CASES) {
   assert.equal(verdict.reason, item.reason, `${item.name}: the reason must explain the verdict`);
   assert.equal(isItalyEligibleRemote(item.job), item.eligible, `${item.name}: the thin wrapper must keep the predicate verdict`);
 }
+for(const [description,expected] of [
+  ['Remote anywhere in the European Union.',true],
+  ['Remote US, Canada, Europe and Italy.',true],
+  ['Remote in Italy.',true],
+  ['Remote in Europe except Italy.',false],
+  ['Remote worldwide. Candidates must be based in the U.S.',false],
+  ['Remote in Europe. Must be located in Canada.',false]
+] as const){
+  const job=eligibilityJob('unknown','Remote',description);
+  assert.equal(isItalyEligibleRemote(job),expected,description);
+  assert.equal(isScheduledItalyEligibleRemote(job),expected,'Scheduled scan · '+description);
+}
 for (const job of STARTER_JOBS) {
   assert.equal(isItalyEligibleRemote(job), italyRemoteEligibility(job).eligible, `${job.id}: wrapper and explainable decision must agree`);
 }

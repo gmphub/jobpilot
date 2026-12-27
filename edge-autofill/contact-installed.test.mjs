@@ -12,7 +12,7 @@ const dir=join(work,'extension');
 await cp(new URL('./contact/',import.meta.url),dir,{recursive:true});
 const manifest=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8'));
 assert.deepEqual(manifest.host_permissions,['https://gmphub.github.io/*']);
-manifest.host_permissions.push('https://agency.test/*','https://psu.wd1.myworkdayjobs.com/*');
+manifest.host_permissions.push('https://www.edtech.com/*','https://agency.test/*','https://psu.wd1.myworkdayjobs.com/*');
 const workday='https://psu.wd1.myworkdayjobs.com/en-US/PSU_Academic/job/Penn-State-University-Park/Assistant-Professor-of-Learning--Design--and-Technology--AI-and-Learning-Technologies-_REQ_0000084684/apply/autofillWithResume?source=HigherEdJobs';
 assert.equal(manifest.background.service_worker,'connect.js');
 await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
@@ -35,6 +35,9 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     const profile={experiences:[{organisation:'Previous Studio',period:'2012 – 2014',bullets:['Designed onboarding exercises for a distributed team.']}],headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     if(location.pathname.endsWith('profile-only'))Object.assign(profile,{email:'updated@fixturelabs.org',phone:'+39 321 7654321'});
     if(location.pathname.endsWith('/dbdesk'))Object.assign(profile,{name:'Alba Maria Rossi',email:'db@fixturelabs.org'});
+    useStore.setState({profile:{...useStore.getState().profile,...profile}});
+    window.edtechJobs=()=>useStore.getState().jobs.filter(j=>j.source==="EdTech.com");
+    useStore.subscribe(state=>setTimeout(()=>window.dispatchEvent(new CustomEvent('jobpilot:committed',{detail:JSON.stringify({owner:profile.email,receipts:state.jobs.flatMap(j=>(j.timeline||[]).map(t=>[j.id,t.id,j.status]))})})),80));
     function Desk(){
       useContactProfile(profile,'',true);
       useExtensionJobs(!location.pathname.endsWith('profile-only'));
@@ -79,6 +82,7 @@ try{
     if(url.pathname==='/confirmation')return route.fulfill({contentType:'text/html',body:'<h1>Thank you for applying!</h1>'});
     if(url.href===workday)return route.fulfill({contentType:'text/html',body:
       '<form><label for="input-4">Email Address*</label><input id="input-4" type="text" autocomplete="email" data-automation-id="email"><input type=password autocomplete=new-password required><input type=password autocomplete=new-password required><input type=checkbox required><button>Create Account</button></form>'});
+    if(url.hostname==='www.edtech.com')return route.fulfill({contentType:'text/html',body:'<title>Learning Designer</title><h1>Learning Designer</h1>'});
     if(url.hostname==='agency.test')return route.fulfill({contentType:'text/html',body:
       '<form><label>First name<input></label><label>Last name<input></label><label>Email<input type="email"></label><label>Phone<input type="tel"></label><input type="checkbox" required></form>'});
     return route.abort();
@@ -164,6 +168,10 @@ try{
   await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
   const completed=await resumed;
   await completed.getByRole('button',{name:'Applied',exact:true}).click({timeout:5000});
+  await completed.getByText(/Confirm the vacancy/).waitFor({timeout:4000});
+  assert.equal(await desk.evaluate(()=>window.readJob().status),'new');
+  await completed.locator('#confirmJob').check();
+  await completed.getByRole('button',{name:'Applied',exact:true}).click();
   await completed.getByText(/Moved to Pipeline/).waitFor({timeout:5000});
   assert.match(await completed.locator('body').innerText(),/Employer confirmation detected.*Already in Pipeline · Applied · .*\d{4}/);
   await desk.reload();
@@ -437,6 +445,11 @@ try{
   await employer.setContent('<main><h1>Learning Designer</h1><article>Remote in Europe. Design onboarding exercises for people starting a new role.</article><form><label>Phone country code<select><option>USA</option><option>Canada</option></select></label><label>Why are you interested in this role?<textarea></textarea></label><label>How would you measure effectiveness?<textarea></textarea></label><label>What salary do you expect?<textarea></textarea></label><label>Previous employer<input></label></form></main>');
   await worker.evaluate(()=>chrome.storage.local.set({applicationPreferences:{owner:'db@fixturelabs.org',previousEmployer:'Preferred employer'}}));
   const openRole=await openPopup();
+  const approve=openRole.getByLabel('Use this suggested answer after review');
+  await approve.first().waitFor();
+  assert.equal(await approve.count(),2);
+  assert.equal(await approve.first().isChecked(),false);
+  for(const item of await approve.all())await item.check();
   await openRole.getByRole('button',{name:'Fill in',exact:true}).click();
   await employer.waitForFunction(()=>document.querySelector('input').value==='Preferred employer',null,{timeout:5000});
   assert.match(await openRole.locator('body').innerText(),/Europe or EMEA is mentioned/);
@@ -445,6 +458,16 @@ try{
   assert.match(responses[1],/compare/);
   assert.equal(responses[2],'');
   await openRole.close();
+  await employer.goto('https://www.edtech.com/jobs/learning-designer-123?utm_source=fixture');
+  await employer.bringToFront();
+  const ed=await openPopup();
+  await ed.getByLabel('Employer name').fill('Learning Studio');
+  await ed.getByRole('button',{name:'Save to JobPilot'}).click();
+  await ed.getByText(/Pipeline · Saved/).first().waitFor({timeout:6000});
+  await ed.getByRole('button',{name:'Save to JobPilot'}).click();
+  await ed.getByText(/Existing stage preserved/).waitFor({timeout:6000});
+  assert.deepEqual(await liveDesk.evaluate(()=>window.edtechJobs().map(j=>[j.status,j.url])),[['saved','https://www.edtech.com/jobs/learning-designer-123']]);
+  await ed.close();
   console.log('Confirmed application time after reopening, country restriction before fill, phone-code exclusion, preferred employer and bounded general answers');
   await liveDesk.close();
   console.log('Cover letter verified on unlinked vacancy and matched description, with editable preview and no submission');
@@ -462,6 +485,7 @@ try{
       await stream.write(k==='manifest.json'?JSON.stringify({...JSON.parse(atob(files[k])),version:'1.9.0'}):'old');
       await stream.close();
     }
+    await root.removeEntry('icon16.png');
     await button.onclick();
     const actual=await (await root.getFileHandle('popup.js')).getFile();
     return [statusLine.textContent,await actual.text()];

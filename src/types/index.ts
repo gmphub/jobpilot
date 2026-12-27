@@ -29,6 +29,10 @@ export interface Education {
 }
 
 export interface Profile {
+  previousEmployer?: string;
+  verifiedName?: boolean;
+  formPreferences?: {remoteOnly?:boolean;declineDemographics?:boolean;source?:{question:string;answer:string}};
+  countryAnswers?: Record<string,{authorisation?:'Yes'|'No';sponsorship?:'Yes'|'No'}>;
   firstName?: string;
   lastName?: string;
   street?: string;

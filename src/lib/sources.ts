@@ -526,14 +526,14 @@ async function fetchArbeitnow(): Promise<Job[]> {
 
 interface RemoteOkJob {
   id: string | number; slug?: string; position?: string; company?: string; company_logo?: string;
-  description?: string; tags?: string[]; location?: string; date?: string; url?: string;
+  description?: string; tags?: string[]; location?: string; date?: string; url?: string; apply_url?: string;
 }
 
 async function fetchRemoteOk(): Promise<Job[]> {
   const data = await getJson<(RemoteOkJob | { legal: string })[]>('https://remoteok.com/api');
   return data.flatMap((item) => {
     if (!('position' in item) || !item.position || !item.company || !item.description) return [];
-    const url = item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`;
+    const url = item.apply_url || item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`;
     const scope = detectRemoteScope(item.description, item.location ?? 'Remote');
     return [makeJob({ id: `remoteok:${item.id}`, source: 'Remote OK', externalId: String(item.id), title: item.position,
       company: item.company, companyLogo: item.company_logo, location: item.location || 'Remote', remoteScope: scope.scope,

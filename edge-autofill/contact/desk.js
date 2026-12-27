@@ -14,6 +14,12 @@
   }
   // Cache only the contact profile and job links, never passwords, CV files or field answers.
   const connection=location.href==='https://gmphub.github.io/jobpilot/?extension-profile=1';
+  let confirmed;
+  window.addEventListener('jobpilot:committed',e=>{try{confirmed=JSON.parse(e.detail);}catch{confirmed=null;}});
+  function committed(role,answer,owner){
+    return !!(answer.receipt && owner && confirmed?.owner===owner &&
+      confirmed.receipts?.some(([id,event,status])=>id===role && event===answer.receipt && (!answer.appliedAt||status==='applied')));
+  }
   if(!connection && chrome.storage?.local){
     const local=chrome.storage.local;
     const ask=(type,detail,response)=>{
@@ -35,7 +41,9 @@
         // A missing job list or a full job index cannot block profile refresh.
         const old=(await local.get('profile')).profile;
         if(old?.email!==profile.email)await local.remove('index');
-        await local.set({profile});
+        await local.set({profile:{...profile,cachedAt:Date.now()}});
+        const prefs=(await local.get('applicationPreferences')).applicationPreferences;
+        if(prefs?.owner && prefs.owner===profile.email)job({type:'jp.preferences',owner:profile.email,prefs});
         if(!profile.email)return;
         const index=job({type:'jp.index'})?.jobs;
         if(!index)return;
@@ -43,11 +51,22 @@
         const data=await local.get(null);
         for(const [key,item] of Object.entries(data)){
           if(!key.startsWith('out:') || item.owner!==profile.email || (!item.message.imported && !index.some(j=>j.role===item.message.role)))continue;
-          const ack=job(item.message);
-          if(ack?.received){
-            const done=()=>local.remove(key);
-            window.addEventListener('jobpilot:firebase-synced',done,{once:true});
-            setTimeout(()=>window.removeEventListener('jobpilot:firebase-synced',done),60000);
+          const ack=job({...item.message,owner:item.owner});
+          const pending='pendingApplied:'+JSON.stringify([item.owner,item.message.role]);
+          if(ack?.duplicate){await local.remove(key);continue;}
+          if(ack?.locked){
+            await local.set({['failed:'+key]:{owner:item.owner,role:item.message.role,error:'Pipeline stage changed. Review in JobPilot.'}});
+            await local.remove([pending,key]);continue;
+          }
+          if(ack?.received && ack.receipt){
+            const done=()=>{
+              if(!committed(item.message.role,ack,item.owner))return;
+              window.removeEventListener('jobpilot:committed',done);
+              local.remove(item.message.type==='jp.applied'?[key,pending]:[key]);
+            };
+            window.addEventListener('jobpilot:committed',done);
+            done();
+            setTimeout(()=>window.removeEventListener('jobpilot:committed',done),60000);
           }
         }
       }finally{running=false;}
@@ -72,7 +91,7 @@
       reply({role,label:role?desk.dataset.roleLabel:'JobPilot profile',target:role?target:undefined});
       return false;
     }
-    if (['jp.lookup','jp.answers','jp.applied','jp.report'].includes(message.type)) {
+    if (['jp.save','jp.preferences','jp.lookup','jp.answers','jp.applied','jp.report'].includes(message.type)) {
       let answer;
       const read=e=>{answer=JSON.parse(e.detail);};
       window.addEventListener('jobpilot:extension-answer',read,{once:true});
@@ -82,12 +101,12 @@
         if(!answer.received || message.type==='jp.lookup'){reply(answer);return false;}
         const finish=synced=>{
           clearTimeout(timer);
-          window.removeEventListener('jobpilot:firebase-synced',saved);
+          window.removeEventListener('jobpilot:committed',saved);
           reply({...answer,stored:true,synced});
         };
-        const saved=()=>finish(true);
-        const timer=setTimeout(()=>finish(false),2500);
-        window.addEventListener('jobpilot:firebase-synced',saved);
+        const saved=()=>{if(committed(message.role,answer,message.owner))finish(true);};
+        const timer=setTimeout(()=>finish(false),1500);
+        window.addEventListener('jobpilot:committed',saved);saved();
         return true;
       }
       if(message.type!=='jp.report')return false;

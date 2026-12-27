@@ -95,7 +95,7 @@ export function Dashboard() {
         <div className="stat">
           <div className="stat-value">{workspaceReady ? pipeline.length : '—'}</div>
           <div className="stat-label">In pipeline</div>
-          <div className="stat-note">{employmentJobs.filter((job) => job.status === 'applied').length} applications sent</div>
+          <div className="stat-note">{employmentJobs.filter((job) => job.status === 'applied').length} currently awaiting a response · {employmentJobs.filter(j=>j.timeline?.some(e=>e.id.endsWith('-applied') || /^Application sent/.test(e.label))).length} with application history</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? interviews.length : '—'}</div>

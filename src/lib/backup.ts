@@ -9,7 +9,7 @@ export { BACKUP_PAYLOAD_VERSION };
  * letters, contacts and timeline are user data, so they travel whole in the synced
  * copy (minus the re-fetchable description and the derived score).
  */
-const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'interview', 'offer']);
+const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'interview', 'offer', 'rejected']);
 
 /**
  * What another device needs to filter and display a job that is not
@@ -19,7 +19,7 @@ const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'i
  */
 const FEED_JOB_FIELDS = [
   'id', 'title', 'company', 'source', 'sourceUrl', 'url', 'status', 'fetchedAt', 'userStateUpdatedAt',
-  'active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
+  'opportunityChannel','applicationUrl','applicationUpdatedAt','active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
   'externalId', 'applicationDraftId', 'selectedCvId'
 ] as const;
 
@@ -89,7 +89,7 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
       }
       return compact as T;
     }
-    const pruned = { ...job, description: '' } as Record<string, unknown>;
+    const pruned = { ...job, description: ['EdTech.com','EdTechJobs.io'].includes(String((job as Record<string,unknown>).source)) ? job.description : '' } as Record<string, unknown>;
     delete pruned.score;
     return pruned as T;
   });

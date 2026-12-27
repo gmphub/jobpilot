@@ -427,19 +427,31 @@ function italyExclusionEvidence(...parts) {
   const sentence = original.slice(start, end < 0 ? undefined : end + 1).replace(/\s+/g, ' ').trim().slice(0, 240);
   return sentence || 'The posting excludes Italy.';
 }
+function countryEvidence(job,text) {
+  const locationText=[job.title,job.location,job.description].join(' ').replace(/\bU\.S\.(?:A\.)?/gi,'United States');
+  const hiringList=/\b(?:remote|must (?:currently )?(?:live|reside|be based|be located) in)\s+(?:(?:in|from|within|the|across|anywhere|or|and|united states|canada|usa|us|uk|united kingdom|france|germany|spain|europe|emea)\s+)*(italy|italia|europe|emea|eu|european union)\b/i;
+  const mixed=hiringList.test(normalize(locationText).replace(/[,/]+/g,' '));
+  const restriction=/\bmust (?:currently )?(?:live|reside|be based|be located) in (?:the )?(?:united states|usa|us|canada|uk|united kingdom)\b/i.exec(locationText);
+  const alsoEurope=/^[\s,/]+(?:(?:or|and|canada|uk|usa|germany|france)[\s,/]+)*(?:italy|italia|europe|eu|emea)\b/i;
+  const hardLimit=restriction && !alsoEurope.test(locationText.slice(restriction.index+restriction[0].length));
+  const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);
+  const limited=countryLimit && !alsoEurope.test(text.slice(countryLimit.index+countryLimit[0].length));
+  return {mixed,blocked:hardLimit||limited};
+}
 export function isItalyEligibleRemote(job) {
   if (italyExclusionEvidence(job.title, job.location, job.description, job.remoteEvidence)) return false;
   const scope = job.remoteScope ?? detectScope(job.description ?? '', job.location ?? '').scope;
   if (scope === 'onsite' || scope === 'country') return false;
   const evidence = hiringEvidence(job.remoteEvidence);
   const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
-  if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
+  const {mixed,blocked}=countryEvidence(job,text);
+  if (hasPositiveOnsiteEvidence(text) || blocked) return false;
   if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
 
   // Mirror the app's stricter Italy gate: generic remote does not establish
   // cross-border hiring eligibility. Unknown-scope jobs need explicit Europe/EMEA.
   const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\n'));
-  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
+  const explicitEuropeRemote = (mixed && REMOTE_HINT.test(text)) || EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
     (EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || scope === 'region')) ||
     (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
 
@@ -935,7 +947,7 @@ async function remoteok() {
     const description = strip(item.description);
     const scope = detectScope(description, item.location);
     return [{ id: `remoteok:${item.id}`, source: 'Remote OK', sourceUrl: 'https://remoteok.com/', title: item.position, company: item.company,
-      location: item.location || 'Remote', url: item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`,
+      location: item.location || 'Remote', url: item.apply_url || item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`,
       postedAt: item.date, tags: item.tags ?? [], description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
   });
 }
@@ -1022,9 +1034,10 @@ export function isUnknownRemoteCandidate(job) {
   if (scope !== 'unknown' || isItalyEligibleRemote({ ...job, remoteScope: scope })) return false;
   const evidence = hiringEvidence(job?.remoteEvidence);
   const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\n'));
-  if (hasPositiveOnsiteEvidence(text) || APPLICANT_COUNTRY_RESTRICTION.test(text)) return false;
+  const {mixed,blocked}=countryEvidence(job,text);
+  if (hasPositiveOnsiteEvidence(text) || blocked) return false;
   const geographicEvidence = normalize([job?.title, job?.location, evidence].filter(Boolean).join('\n'));
-  const explicitEuropeRemote = EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
+  const explicitEuropeRemote = (mixed && REMOTE_HINT.test(text)) || EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
     (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence)) ||
     (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
   if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job?.location ?? '')) return false;

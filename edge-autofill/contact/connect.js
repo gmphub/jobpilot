@@ -39,7 +39,7 @@ async function connect(posting){
       if(!profile?.email && !profile?.phone && !profile?.name)return {status:'missing'};
       const saved=await chrome.storage.local.get('profile');
       if(saved.profile?.email!==profile.email)await chrome.storage.local.remove('index');
-      await chrome.storage.local.set({profile});
+      await chrome.storage.local.set({profile:{...profile,cachedAt:Date.now()}});
       return {status:'ready',profile,documentResult:result.documentResult};
     }
     return {status:'timeout-'+stage};
@@ -85,7 +85,7 @@ function observeReceipt(origin,until){
     timer=0;
     const receipt=[...document.querySelectorAll('h1,h2,[role=status],[role=alert],main p')].some(e=>
       e.getClientRects().length&&!e.closest('[hidden],[aria-hidden=true]')&&getComputedStyle(e).visibility!=='hidden'&&
-      /^(?:thank you for applying|thanks for applying|thank you for your application|(?:we have|we ve) received your application|your application (?:was |has been )?(?:successfully )?(?:submitted|received)|application submitted successfully)\b/i.test(e.innerText.trim().replace(/[^a-z]+/gi,' ')));
+      /^(?:grazie per (?:la tua |la sua |aver inviato la )?candidatura|candidatura (?:inviata|ricevuta|enviada|recebida)|obrigad[oa] (?:por se candidatar|pela sua candidatura)|thank you for applying|thanks for applying|thank you for your application|(?:we have|we ve) received your application|your application (?:was |has been )?(?:successfully )?(?:submitted|received)|application submitted successfully)\b/i.test(e.innerText.trim().replace(/[^a-z]+/gi,' ')));
     if(!receipt)return;
     stop();
     if(chrome.runtime?.id)chrome.runtime.sendMessage({type:'jp.receipt'}).catch(()=>{});

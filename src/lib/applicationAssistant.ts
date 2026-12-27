@@ -1,3 +1,4 @@
+import { italyRemoteEligibility as checkItaly } from './scoring';
 import type {
   StandingAnswers,
   ApplicationAnswer,
@@ -447,11 +448,12 @@ export function findDuplicateApplication(job: Job, existingJobs: Job[] = []): Jo
   });
 }
 
-function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], duplicate?: Job, standing?: StandingAnswers): ApplicationCheck[] {
+function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], duplicate?: Job, standing?: StandingAnswers, countries?: Profile["countryAnswers"]): ApplicationCheck[] {
   const required = new Set(requiredChecks);
   const checks: ApplicationCheck[] = [];
   if (required.has('location')) {
-    const limited = job.remoteScope === 'country' || job.remoteScope === 'onsite' || standing?.locationEligibility === 'blocker';
+    const geo=checkItaly(job);
+    const limited = (!geo.eligible && (geo.reason==='excludes Italy'||geo.reason==='onsite'||geo.reason.startsWith('country-limited'))) || job.remoteScope === 'country' || job.remoteScope === 'onsite' || standing?.locationEligibility === 'blocker';
     const open = job.remoteScope === 'region' || job.remoteScope === 'unknown';
     const resolvedByOwner = open && standing?.locationEligibility === 'pass';
     const evidence = plainEvidence(job.remoteEvidence)
@@ -463,6 +465,8 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
         limited ? 'blocker' : open && !resolvedByOwner ? 'needs-user-input' : 'pass',
         standing?.locationEligibility === 'blocker'
           ? 'Your saved location setting blocks application preparation. Update Standing answers in Settings to change it.'
+          : limited && job.remoteScope!=='country' && job.remoteScope!=='onsite'
+          ? 'Review the work location before applying. The posting indicates '+geo.reason+'.'
           : job.remoteScope === 'worldwide'
           ? 'Worldwide remote scope is compatible with the current search.'
           : resolvedByOwner
@@ -477,8 +481,18 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
     checks.push(check('salary', 'Salary signal', job.salary || proceed ? 'pass' : 'needs-user-input', job.salary ?? (proceed ? 'No salary is stated; your standing answer is to proceed. The employer form still asks for expectations and you review it before Submit.' : 'No salary is stated; confirm whether to proceed.')));
   }
   if (required.has('workAuthorization')) {
+    const legalText = (job.description || '').replace(/\bU\.S\./gi,'USA');
+    const requests=[...legalText.matchAll(/\b(?:right|permission|authori[sz](?:ed|ation)|eligible) to work in (?:the )?([a-z]+(?: kingdom| states| union)?)/gi)].map(m=>m[1].toLowerCase()).filter(x=>!['us','usa','united states'].includes(x));
+    if(requests.length){
+      const codes:Record<string,string>={italy:'IT',germany:'DE',france:'FR',spain:'ES',uk:'GB','united kingdom':'GB',canada:'CA'};
+      const saved=new Set(requests).size===1?countries?.[codes[requests[0]]]:undefined;
+      const complete=saved?.authorisation && saved.sponsorship;
+      checks.push(check('workAuthorization','Work authorisation',complete?'pass':'needs-user-input',complete?
+        requests[0]+' — authorised '+saved.authorisation+', sponsorship '+saved.sponsorship+'.':'Verify work permission for the requested country. US answers do not apply.'));
+    }else{
     const answered = !!standing && standing.workAuthorisation !== 'ask';
-    checks.push(check('workAuthorization', 'Work authorisation', answered ? 'pass' : 'needs-user-input', answered ? authorisationDetail(standing) : 'User confirmation is required; JobPilot never infers authorisation from location.'));
+    checks.push(check('workAuthorization', 'US work authorisation', answered ? 'pass' : 'needs-user-input', answered ? authorisationDetail(standing) : 'User confirmation is required; JobPilot never infers authorisation from location.'));
+    }
   }
   if (required.has('availability')) {
     const available = standing?.availability !== 'ask';
@@ -585,7 +599,7 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
   const ats = detectATS(employerApplicationTargetUrl(job));
   const selectedRule = effectiveRules.find((rule) => rule.id === decision.matchedRuleId);
   const duplicate = findDuplicateApplication(job, existingJobs);
-  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, standing);
+  const checks = checksForJob(job, selectedRule?.requiredChecks ?? ['location', 'workAuthorization', 'duplicateApplication'], duplicate, standing, profile.countryAnswers);
   const blockers = [...(selected.cv ? [] : ['No CV selected']), ...checks.filter((item) => item.required && item.status === 'blocker').map((item) => item.detail)];
   const warnings = [...decision.warnings, selected.warning, ats === 'generic' ? 'ATS could not be identified; browser preparation will be conservative.' : undefined].filter(Boolean) as string[];
   const applicationProfile = profileForApplication(selected.cv?.profile, profile);

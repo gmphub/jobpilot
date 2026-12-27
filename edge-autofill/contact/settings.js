@@ -6,7 +6,10 @@
   const version=chrome.runtime.getManifest().version;
   $('version').textContent='v'+version;
   const message=text=>$('notice').textContent=text;
-  $('clear').onclick=async()=>{await local.clear();await chrome.storage.session.clear();location.reload();};
+  $('clear').onclick=async()=>{const pending=Object.keys(await local.get(null)).filter(k=>k.startsWith('out:'));
+    if(pending.length){message(pending.length+' pending updates. Open JobPilot to sync before clearing.');return;}
+    if(!confirm('Clear this browser’s profile, preferences and remembered answers?'))return;
+    await local.clear();await chrome.storage.session.clear();location.reload();};
   $('upload').onclick=()=>$('file').click();
   $('file').onchange=async()=>{
     try{
@@ -33,6 +36,7 @@
       if(!Object.keys(profile).length && !answers.length)throw Error();
       const saved=await local.get(['profile','imported','uploaded']);
       const owner=profile.email || saved.profile?.email || saved.imported?.email || '';
+      if(saved.profile?.email && owner!==saved.profile.email){message('This file belongs to another profile. No data imported.');return;}
       const previous=saved.imported?.email===owner?saved.imported:{};
       const known=saved.uploaded?.owner===owner?saved.uploaded.answers:[];
       await local.set({imported:{...previous,...profile,email:owner},uploaded:{owner,answers:[...new Map([...known,...answers])]}});

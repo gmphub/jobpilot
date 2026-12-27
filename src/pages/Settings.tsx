@@ -95,7 +95,7 @@ export function Settings() {
                 <input className="input" value={profile.timezone} onChange={(event) => updateProfile({ timezone: event.target.value })} />
               </div>
               {([
-                ['firstName','First name'], ['lastName','Last name'], ['street','Street address'],
+                ['previousEmployer','Current or previous employer'], ['firstName','First name'], ['lastName','Last name'], ['street','Street address'],
                 ['addressLine2','Address line 2'], ['city','City'], ['province','State or province'],
                 ['postalCode','Postal code'], ['country','Country'], ['portfolio','Portfolio URLs in order (separate with ·)'], ['linkedin','LinkedIn URL']
               ] as const).map(([key,label]) => (
@@ -106,7 +106,7 @@ export function Settings() {
                     const first = key==='firstName' ? value : profile.firstName;
                     const last = key==='lastName' ? value : profile.lastName;
                     updateProfile({[key]:value, ...((key==='firstName'||key==='lastName') && first?.trim() && last?.trim()
-                      ? {name:first.trim()+' '+last.trim()} : {})});
+                      ? {name:first.trim()+' '+last.trim(),verifiedName:true} : {})});
                   }} />
                 </div>
               ))}
@@ -221,15 +221,27 @@ export function Settings() {
               <span><strong>Send a tailored, ATS-safe CV</strong><br /><span className="hint">For direct employer forms, attach a one-column PDF tailored to the job (built from your master CV) instead of the stored original. CVs that are not confirmed to match their own structured content always send their real PDF.</span></span>
               <input type="checkbox" checked={settings.attachTailoredCv !== false} onChange={(event) => updateSettings({ attachTailoredCv: event.target.checked })} />
             </label>
-            <div id="standing" className="mt-16">
+              <div className="mt-16">
+                <strong>Extension preferences</strong>
+                <label className="row-between small mt-8">Decline demographic questions when the form offers that choice
+                  <input type="checkbox" checked={!!profile.formPreferences?.declineDemographics} onChange={e=>updateProfile({formPreferences:{...profile.formPreferences,declineDemographics:e.target.checked}})}/>
+                </label>
+                {(['IT','GB','DE','FR','ES','CA'] as const).map(country=><div key={country} className="mt-8">{(['authorisation','sponsorship'] as const).map(field=>
+                  <label key={field} className="row-between small">{country} · {field==='authorisation'?'Authorized to work':'Requires sponsorship'}
+                    <select className="select" value={profile.countryAnswers?.[country]?.[field]||''} onChange={e=>updateProfile({countryAnswers:{...profile.countryAnswers,[country]:{...profile.countryAnswers?.[country],[field]:e.target.value||undefined}}})}>
+                      <option value="">Review</option><option>Yes</option><option>No</option>
+                    </select>
+                  </label>)}</div>)}
+              </div>
+            <div id="standing"  className="mt-16">
               <strong>Standing answers</strong>
-              <p className="hint mt-8">Decided once, applied to every application. The Apply page never asks these again. JobPilot still never invents an answer for you.</p>
+              <p className="hint mt-8">Country-specific answers apply only to the named country. Leave an answer blank to review it on the form.</p>
               <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
                 <span>Remote-scoped postings are eligible<br /><span className="hint">Country-limited and on-site jobs are always blocked.</span></span>
                 <input type="checkbox" checked={standing.locationEligibility === 'pass'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, locationEligibility: event.target.checked ? 'pass' : 'ask' } })} />
               </label>
               <label className="row-between small mt-8">
-                <span>Authorised to work in the employer&apos;s country</span>
+                <span>US work authorization</span>
                 <select className="select" value={standing.workAuthorisation} onChange={(event) => updateSettings({ standingAnswers: { ...standing, workAuthorisation: event.target.value as 'yes' | 'no' | 'ask' } })}>
                   <option value="no">No</option>
                   <option value="yes">Yes</option>
@@ -237,7 +249,7 @@ export function Settings() {
                 </select>
               </label>
               <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
-                <span>I need visa sponsorship</span>
+                <span>I need US visa sponsorship</span>
                 <input type="checkbox" checked={standing.sponsorshipRequired} onChange={(event) => updateSettings({ standingAnswers: { ...standing, sponsorshipRequired: event.target.checked } })} />
               </label>
               <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>

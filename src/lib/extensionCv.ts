@@ -1,7 +1,7 @@
 import type { CVAsset, Profile } from '../types';
 
-export type CvProfile = Profile & { masters?: Pick<CVAsset,'id'|'category'|'fileName'|'extractedText'>[] };
-export type Posting = { title?: string; description: string; company?: string };
+export type CvProfile = Profile & { attachTailoredCv?:boolean; masters?: Pick<CVAsset,'id'|'category'|'fileName'|'extractedText'>[] };
+export type Posting = { selectedCvId?:string; title?: string; description: string; company?: string };
 export type CvRow = [kind:'name'|'title'|'contact'|'heading'|'role'|'body'|'bullet', text:string];
 export type CvCopy = { source:string; filename:string; rows:CvRow[] };
 const clean=(s='')=>s.replace(/<PARSED TEXT FOR PAGE:[^>]*>/gi,' ').replace(/\s+/g,' ').trim();
@@ -27,8 +27,11 @@ export function tailor(profile:CvProfile, posting:Posting):CvCopy {
   const keywords=tokens(body), priority=tokens(title);
   const score=(s:string)=>[...tokens(s)].reduce((n,w)=>n+(/^(with|that|from|into|their|your|will|they|this|have|through|using|work|team|what|other|about|including|more)$/.test(w)?0:priority.has(w)?4:keywords.has(w)?1:0),0);
   const rank=(a:string,b:string)=>score(b)-score(a);
-  const choices=sources(profile).map(cv=>{
-    const text=clean(cv.extractedText);
+  if(profile.attachTailoredCv===false)throw Error('Tailoring is off. Attach your original CV using the employer file chooser.');
+  const available=sources(profile).filter(cv=>!posting.selectedCvId||cv.id===posting.selectedCvId);
+  if(posting.selectedCvId&&!available.length)throw Error('Selected CV unavailable. Attach the approved original manually.');
+  const choices=available.map(cv=>{
+    const text=clean((cv.extractedText||'').replace(/^[ \t]*(contact|professional profile|professional experience|education|core skills|digital tools|languages|certification|areas of interest)[ \t]*:?[ \t]*$/gim,(_,h:string)=>h.toUpperCase()));
     const heading=text.split(/\bCONTACT\b/i)[0].slice(clean(profile.name).length).trim();
     const category=/instructional design/i.test(heading.split(/[·|]/)[0])?'instructional-design':/teacher/i.test(heading)?'teacher':/learning experience/i.test(heading)?'lxd':cv.category;
     return {cv,text,heading,weight:(category===target?1000:0)+score(text)};
@@ -65,7 +68,7 @@ export function tailor(profile:CvProfile, posting:Posting):CvCopy {
     if(fact)group.facts.push(fact);
     if(boundary){group={role:clean(boundary[2]),facts:[]};groups.push(group);}
   }
-  if(groups.length<2 || groups.some(g=>!g.facts.length||g.role.length>200||g.facts.some(f=>f.length>550)))throw Error('Could not verify the roles and dates in the selected master.');
+  if(groups.length<1 || !/\b(?:19|20)\d\d\b/.test(groups[0].role) || groups.some(g=>!g.facts.length||g.role.length>200||g.facts.some(f=>f.length>550)))throw Error('Could not verify the roles and dates in the selected master.');
   rows.push(['heading','Professional experience']);
   const relevance=(g:typeof group)=>score(g.role+' '+g.facts.join(' '))+2*score(g.role)+
     (/product design|ux|ui design/.test(title)&&/ux|graphic|information design/i.test(g.role)?12:0);

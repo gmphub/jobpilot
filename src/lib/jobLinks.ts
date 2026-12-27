@@ -2,7 +2,7 @@ import { employerApplicationTargetUrl } from './verifiedEmployerLinks';
 import type { Job } from '../types';
 
 export function feedDestination(job: Job): string | undefined {
-  if (job.source === 'Remote OK') return undefined;
+  // The host check below excludes gated listings but allows a direct employer URL.
   return safeListingUrl(employerApplicationTargetUrl(job)) ?? safeListingUrl(job.url);
 }
 

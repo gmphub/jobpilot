@@ -533,7 +533,7 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     jobsUrl: 'https://remoteok.com/',
     access: 'automatic',
     automatedIn: ["app","scheduled"],
-    description: 'Automatic public remote-job feed. Broad listings are filtered by JobPilot for target roles and Italy/Europe eligibility.'
+    description: 'Collected automatically. Only records with a direct employer link can appear in the feed. Remote OK landing pages are excluded.'
   },
   {
     name: 'We Work Remotely',

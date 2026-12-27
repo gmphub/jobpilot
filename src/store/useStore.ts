@@ -594,7 +594,7 @@ export const useStore = create<Store>()(
         })),
 
       setJobStatus: (id, status) =>
-        set((state) => ({
+        status==='applied'?get().markJobApplied(id):set((state) => ({
           jobs: state.jobs.map((job) => {
             if (job.id !== id) return job;
             const label =
@@ -602,9 +602,7 @@ export const useStore = create<Store>()(
                 ? 'Saved to pipeline'
                 : status === 'tailoring'
                   ? 'Started tailoring'
-                  : status === 'applied'
-                    ? 'Application sent'
-                    : status === 'interview'
+                  : status === 'interview'
                       ? 'Interview stage'
                       : status === 'offer'
                         ? 'Offer received'
@@ -667,7 +665,7 @@ export const useStore = create<Store>()(
             if (job.id !== id) return job;
             if (job.status === 'interview' || job.status === 'offer') return job;
             const at = options?.at ?? new Date().toISOString();
-            const followUpAt = job.followUpAt ?? new Date(new Date(at).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString();
+            const followUpAt = (job.status==='applied'?job.followUpAt:undefined) ?? new Date(new Date(at).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString();
             const applicationUrl = options?.applicationUrl ?? job.applicationUrl ?? job.url;
             const alreadyApplied = job.status === 'applied';
             const applicationChanged = options?.applicationUrl !== undefined && options.applicationUrl !== job.applicationUrl;
