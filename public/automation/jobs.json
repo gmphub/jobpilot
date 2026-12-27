@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-27T19:41:48.727Z",
+  "generatedAt": "2026-12-27T23:47:37.920Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 215,
+  "fetched": 214,
   "eligible": 5,
   "unknownRemoteCandidates": 19,
   "unknownRemoteCount": 19,
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 9,
+      "count": 8,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -334,7 +334,7 @@
       "tags": [
         "remote"
       ],
-      "score": 66,
+      "score": 65,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer",
@@ -363,7 +363,7 @@
       "tags": [
         "remote"
       ],
-      "score": 65,
+      "score": 64,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
