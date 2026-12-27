@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 7398)
-Total output lines: 577
-
 export type SourceAccess = 'automatic' | 'public-link' | 'login-required' | 'not-a-job-source';
 
 export interface SourceDirectoryEntry {
@@ -216,7 +213,191 @@ export const SOURCE_DIRECTORY: SourceDirectoryEntry[] = [
     rootUrl: 'https://remotearmy.io/',
     jobsUrl: 'https://remotearmy.io/jobs',
     access: 'public-link',
-    description: 'Remote board with public listings; many roles are…2398 tokens truncated…earning developers, LMS architects and learning consultants. Confirm Italy-based consultant onboarding and project matching; no public vacancy feed confirmed.'
+    description: 'Remote board with public listings; many roles are country or timezone restricted.'
+  },
+  {
+    name: 'Mondosol / SmartRecruiters',
+    rootUrl: 'https://careers.smartrecruiters.com/Mondosol',
+    jobsUrl: 'https://careers.smartrecruiters.com/Mondosol',
+    access: 'public-link',
+    description: 'Public company careers board; application-status pages require OTP login.'
+  },
+  {
+    name: 'Find Your Career',
+    rootUrl: 'https://findyourcareer.io/',
+    jobsUrl: 'https://findyourcareer.io/jobs',
+    access: 'public-link',
+    description: 'Aggregated job search; remote results can still have location restrictions.'
+  },
+  {
+    name: 'Foundever',
+    rootUrl: 'https://jobs.foundever.com/',
+    jobsUrl: 'https://jobs.foundever.com/go/Work-from-Home-Global/9234100/50/',
+    access: 'automatic',
+    automatedIn: ["app"],
+    description: 'Work-from-Home Global page and RSS feed; direct PWA fetch is blocked by the site CORS policy, so use the browser link.'
+  },
+  {
+    name: 'Adzuna',
+    rootUrl: 'https://www.adzuna.com/',
+    jobsUrl: 'https://www.adzuna.com/',
+    access: 'automatic',
+    automatedIn: ["app"],
+    description: 'Optional personal-search API. Needs your own app_id/app_key, stored only in this browser and sent to the JobPilot relay in a POST body; refreshes are rate limited. Jobs by Adzuna, and the original Adzuna redirect link is preserved. US/UK/Canada results are country-limited unless the posting is explicitly worldwide, Europe or Italy eligible.'
+  },
+  {
+    name: 'Landing.jobs',
+    rootUrl: 'https://landing.jobs/',
+    jobsUrl: 'https://landing.jobs/jobs/remote',
+    access: 'public-link',
+    description: 'Remote European tech board; not worldwide-only.'
+  },
+  {
+    name: 'Remotify Europe',
+    rootUrl: 'https://remotifyeurope.com/',
+    jobsUrl: 'https://remotifyeurope.com/remote-jobs',
+    access: 'public-link',
+    description: 'Remote European/timezone-focused board; individual eligibility varies.'
+  },
+  {
+    name: 'JobBoard.io',
+    rootUrl: 'https://jobboard.io/',
+    jobsUrl: 'https://jobboard.io/',
+    access: 'not-a-job-source',
+    description: 'Job-board software, not a job listing directory.'
+  },
+  {
+    name: 'Free-LLM GitHub',
+    rootUrl: 'https://github.com/nejib1/Free-LLM',
+    jobsUrl: 'https://github.com/nejib1/Free-LLM',
+    access: 'not-a-job-source',
+    description: 'LLM/model catalogue, not a jobs source; kept visible so the supplied link is accounted for.'
+  },
+  {
+    name: 'Generation',
+    rootUrl: 'https://www.generation.org/',
+    jobsUrl: 'https://generation.bamboohr.com/careers',
+    access: 'public-link',
+    description: 'Employer watchlist — global workforce training and curriculum design. A Europe-eligible Global Curriculum Designer vacancy was identified in the supplied research; verify that it remains open and confirm the eligible payroll countries on the employer posting before applying. BambooHR public careers page; no authorized automated feed confirmed.'
+  },
+  {
+    name: 'SGS',
+    rootUrl: 'https://www.sgs.com/',
+    jobsUrl: 'https://jobs.smartrecruiters.com/SGS/',
+    access: 'public-link',
+    description: 'Employer watchlist — global digital learning, instructional design, accessibility and learning content. Research identified an international remote Global Digital Learning Experience Designer vacancy; confirm Italy employment eligibility directly. SmartRecruiters public employer listings; no automated collection enabled.'
+  },
+  {
+    name: 'Alcon',
+    rootUrl: 'https://www.alcon.com/',
+    jobsUrl: 'https://alcon.wd5.myworkdayjobs.com/careers_alcon',
+    access: 'public-link',
+    description: 'Employer watchlist — international commercial learning design and capability development. Senior Manager Learning Design was listed as Remote–Europe/England; Italy payroll eligibility is unconfirmed. Workday public careers search; manual monitoring only.'
+  },
+  {
+    name: 'Viseven',
+    rootUrl: 'https://www.viseven.com/',
+    jobsUrl: 'https://jobs.lever.co/viseven',
+    access: 'public-link',
+    description: 'Employer watchlist — Learning Experience Designer, instructional design, eLearning, video and customer education. Known Madrid and Warsaw postings are country-specific and do not establish Italy eligibility. Lever public job board; investigate individual location restrictions before applying.'
+  },
+  {
+    name: 'Moodle',
+    rootUrl: 'https://moodle.com/',
+    jobsUrl: 'https://moodle.com/jobs/',
+    access: 'public-link',
+    description: 'Employer watchlist — LMS and education technology; monitor learning design, product education and instructional content roles. Public careers page; no direct vacancy feed confirmed.'
+  },
+  {
+    name: 'Docebo',
+    rootUrl: 'https://www.docebo.com/',
+    jobsUrl: 'https://www.docebo.com/company/careers/',
+    access: 'public-link',
+    description: 'Employer watchlist — corporate learning platform; monitor customer education, learning content, instructional design and enablement design. Public careers page; check country eligibility per role.'
+  },
+  {
+    name: 'LearnUpon',
+    rootUrl: 'https://www.learnupon.com/',
+    jobsUrl: 'https://www.learnupon.com/careers/',
+    access: 'public-link',
+    description: 'Employer watchlist — learning management platform; monitor learning design, customer education and digital learning roles. Public careers page; no direct vacancy feed confirmed.'
+  },
+  {
+    name: 'Multiverse',
+    rootUrl: 'https://www.multiverse.io/',
+    jobsUrl: 'https://www.multiverse.io/en-US/careers',
+    access: 'public-link',
+    description: 'Employer watchlist — workforce education and apprenticeship programmes; monitor curriculum, learning design and digital education roles. Public careers page; country eligibility varies.'
+  },
+  {
+    name: 'Sana',
+    rootUrl: 'https://sanalabs.com/',
+    jobsUrl: 'https://sanalabs.com/careers',
+    access: 'public-link',
+    description: 'Employer watchlist — AI-powered learning and knowledge platform; monitor learning experience, content design and customer education. Public careers page; verify Italy eligibility per vacancy.'
+  },
+  {
+    name: 'EF Education First',
+    rootUrl: 'https://www.ef.com/',
+    jobsUrl: 'https://careers.ef.com/',
+    access: 'public-link',
+    description: 'Employer watchlist — international education and digital learning; monitor curriculum, instructional design and learning content roles. Public careers page; country eligibility varies.'
+  },
+  {
+    name: 'Pearson',
+    rootUrl: 'https://www.pearson.com/',
+    jobsUrl: 'https://pearson.jobs/',
+    access: 'public-link',
+    description: 'Employer watchlist — digital education, curriculum, assessment and learning products. Monitor instructional design and learning experience roles; verify remote country eligibility.'
+  },
+  {
+    name: 'Coursera',
+    rootUrl: 'https://www.coursera.org/',
+    jobsUrl: 'https://careers.coursera.com/',
+    access: 'public-link',
+    description: 'Employer watchlist — online education and learning products; monitor course design, learning experience and content development. Public careers page; verify Italy eligibility.'
+  },
+  {
+    name: 'Kahoot!',
+    rootUrl: 'https://kahoot.com/',
+    jobsUrl: 'https://kahoot.com/careers/',
+    access: 'public-link',
+    description: 'Employer watchlist — educational technology and learning experiences; monitor learning content, curriculum and instructional design roles. Public careers page; verify remote location restrictions.'
+  },
+  {
+    name: 'GitLab',
+    rootUrl: 'https://about.gitlab.com/',
+    jobsUrl: 'https://about.gitlab.com/jobs/',
+    access: 'public-link',
+    description: 'Employer watchlist — distributed employer with enablement and customer education functions. Search narrowly for learning experience, instructional design and learning content roles; exclude sales enablement and support. Check the published eligible-country list for every role.'
+  },
+  {
+    name: 'YPAI',
+    rootUrl: 'https://freelancer.ypai.ai/',
+    jobsUrl: 'https://freelancer.ypai.ai/jobs/openings/learning-assessment-designer-ai-training-europe',
+    access: 'public-link',
+    description: 'Specialist freelance AI-training opportunity source. Research identified a Learning and Assessment Designer project explicitly listing Italy as eligible. Project-based pay is not guaranteed work or guaranteed income; verify vacancy status, country eligibility and terms on the live posting. Individual public opportunity link only; no automated feed confirmed.'
+  },
+  {
+    name: 'Malt',
+    rootUrl: 'https://www.malt.com/',
+    jobsUrl: 'https://www.malt.com/all-freelances',
+    access: 'public-link',
+    description: 'European freelance marketplace for Instructional Design, eLearning development, LXD, digital-learning strategy and LMS consulting. Specialist project search is manual; official API/partner access requires verification. Keep projects in the separate freelance/contract channel.'
+  },
+  {
+    name: 'Upwork',
+    rootUrl: 'https://www.upwork.com/',
+    jobsUrl: 'https://www.upwork.com/freelance-jobs/instructional-design/',
+    access: 'login-required',
+    description: 'Worldwide freelance projects for Instructional Design, Storyline/Rise, eLearning, curriculum, LMS and SCORM. API access is restricted; use manual discovery or an authorized integration. Do not scrape logged-in pages.'
+  },
+  {
+    name: 'Learnexus',
+    rootUrl: 'https://www.learnexus.com/',
+    jobsUrl: 'https://www.learnexus.com/experts',
+    access: 'public-link',
+    description: 'Specialist L&D consultant network for instructional designers, eLearning developers, LMS architects and learning consultants. Confirm Italy-based consultant onboarding and project matching; no public vacancy feed confirmed.'
   },
   {
     name: 'Contra',

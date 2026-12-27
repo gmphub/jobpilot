@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 6849)
-Total output lines: 475
-
 import { AUTO_DRAFT_DEFAULT_MIN_SCORE } from '../lib/autoDraft';
 import { standingAnswersOf } from '../lib/standingAnswers';
 import { useRef, useState } from 'react';
@@ -190,7 +187,85 @@ export function Settings() {
               }}>Clear</button>
               <span className="hint">{adzunaConfigured ? 'Configured — stored in this browser only' : 'Not configured'}</span>
             </div>
-            <p className="hint">Stored only in this browser: never synced, backed up or logged. Jobs by <a …1849 tokens truncated…ted mb-16">
+            <p className="hint">Stored only in this browser: never synced, backed up or logged. Jobs by <a href={ADZUNA_ATTRIBUTION_URL} target="_blank" rel="noreferrer">Adzuna</a>. Free personal-search tier; enable the Adzuna source above once configured.</p>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span><strong>Automatic scanning</strong><br /><span className="hint">Scan on launch and every 30 minutes while open</span></span>
+              <input type="checkbox" checked={settings.scanOnOpen} onChange={(event) => updateSettings({ scanOnOpen: event.target.checked })} />
+            </label>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span><strong>Browser notifications</strong><br /><span className="hint">Notify when a scan finds new eligible roles; scanning itself runs every hour via the scheduled Action and on demand here.</span></span>
+              <input type="checkbox" checked={settings.notifyOnNewJobs} onChange={(event) => {
+                const enabled = event.target.checked;
+                if (enabled && typeof Notification !== 'undefined') {
+                  if (Notification.permission === 'denied') {
+                    toast('Notifications are blocked for this site — enable them in the browser’s site settings');
+                    return;
+                  }
+                  if (Notification.permission === 'default') {
+                    Notification.requestPermission().then((permission) => {
+                      updateSettings({ notifyOnNewJobs: permission === 'granted' });
+                      if (permission === 'granted') toast('Notifications enabled');
+                      else toast('Notifications were not allowed');
+                    });
+                    return;
+                  }
+                }
+                updateSettings({ notifyOnNewJobs: enabled });
+              }} />
+            </label>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span><strong>Auto-draft cover letters</strong><br /><span className="hint">After each scan, write a first-draft letter for strong matches (score {settings.autoDraftMinScore ?? AUTO_DRAFT_DEFAULT_MIN_SCORE}+) that have a real job description. Never overwrites a letter you wrote and never submits anything; review before use.</span></span>
+              <input type="checkbox" checked={settings.autoDraftLetters !== false} onChange={(event) => updateSettings({ autoDraftLetters: event.target.checked })} />
+            </label>
+            <label className="row-between small mt-16" style={{ cursor: 'pointer' }}>
+              <span><strong>Send a tailored, ATS-safe CV</strong><br /><span className="hint">For direct employer forms, attach a one-column PDF tailored to the job (built from your master CV) instead of the stored original. CVs that are not confirmed to match their own structured content always send their real PDF.</span></span>
+              <input type="checkbox" checked={settings.attachTailoredCv !== false} onChange={(event) => updateSettings({ attachTailoredCv: event.target.checked })} />
+            </label>
+              <div className="mt-16">
+                <strong>Extension preferences</strong>
+                <label className="row-between small mt-8">Decline demographic questions when the form offers that choice
+                  <input type="checkbox" checked={!!profile.formPreferences?.declineDemographics} onChange={e=>updateProfile({formPreferences:{...profile.formPreferences,declineDemographics:e.target.checked}})}/>
+                </label>
+                {(['IT','GB','DE','FR','ES','CA'] as const).map(country=><div key={country} className="mt-8">{(['authorisation','sponsorship'] as const).map(field=>
+                  <label key={field} className="row-between small">{country} · {field==='authorisation'?'Authorized to work':'Requires sponsorship'}
+                    <select className="select" value={profile.countryAnswers?.[country]?.[field]||''} onChange={e=>updateProfile({countryAnswers:{...profile.countryAnswers,[country]:{...profile.countryAnswers?.[country],[field]:e.target.value||undefined}}})}>
+                      <option value="">Review</option><option>Yes</option><option>No</option>
+                    </select>
+                  </label>)}</div>)}
+              </div>
+            <div id="standing"  className="mt-16">
+              <strong>Standing answers</strong>
+              <p className="hint mt-8">Country-specific answers apply only to the named country. Leave an answer blank to review it on the form.</p>
+              <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
+                <span>Remote-scoped postings are eligible<br /><span className="hint">Country-limited and on-site jobs are always blocked.</span></span>
+                <input type="checkbox" checked={standing.locationEligibility === 'pass'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, locationEligibility: event.target.checked ? 'pass' : 'ask' } })} />
+              </label>
+              <label className="row-between small mt-8">
+                <span>US work authorization</span>
+                <select className="select" value={standing.workAuthorisation} onChange={(event) => updateSettings({ standingAnswers: { ...standing, workAuthorisation: event.target.value as 'yes' | 'no' | 'ask' } })}>
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                  <option value="ask">Ask me each time</option>
+                </select>
+              </label>
+              <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
+                <span>I need US visa sponsorship</span>
+                <input type="checkbox" checked={standing.sponsorshipRequired} onChange={(event) => updateSettings({ standingAnswers: { ...standing, sponsorshipRequired: event.target.checked } })} />
+              </label>
+              <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
+                <span>Apply even when no salary is stated<br /><span className="hint">The employer form still asks about expectations and you review it before Submit.</span></span>
+                <input type="checkbox" checked={standing.salaryNotStated === 'proceed'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, salaryNotStated: event.target.checked ? 'proceed' : 'ask' } })} />
+              </label>
+              <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
+                <span>Available to start immediately<br /><span className="hint">Answers the availability/notice-period check and the form question with full availability.</span></span>
+                <input type="checkbox" checked={standing.availability !== 'ask'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, availability: event.target.checked ? 'immediate' : 'ask' } })} />
+              </label>
+            </div>
+            <p className="hint mt-16">The feed refreshes every hour via GitHub Actions; the scheduled digest lands by email when SMTP is configured in the workflow.</p>
+            <ScheduledFeedHealth report={lastScan} />
+            <div className="card card-pad mt-16">
+              <div className="mono mb-16">LinkedIn job alerts (Gmail)</div>
+              <p className="small muted mb-16">
                 The hourly Action also imports your LinkedIn job-alert emails from a Gmail mailbox into this feed,
                 read-only (<code>gmail.readonly</code>) and without opening LinkedIn. It needs the{' '}
                 <code>GMAIL_CLIENT_ID</code>, <code>GMAIL_CLIENT_SECRET</code> and <code>GMAIL_REFRESH_TOKEN</code>{' '}

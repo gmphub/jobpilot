@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 9606)
-Total output lines: 419
-
 // Serialized by chrome.scripting. Keep helpers inside this isolated function.
 async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false) {
   if (location.protocol !== 'https:' || location.href !== expectedUrl || self !== top ||
@@ -95,7 +92,209 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     if(!['text','url','textarea'].includes(e.type))return;
     if(/\b(linked ?in)\b/.test(raw)&&!/\b(portfolio|website|hear|source)\b/.test(raw))return 'linkedin';
     if(/\b(password|passcode|describe|explain|why|experience with|upload|salary|github|twitter|social media|reference|years|how many|what did|which project)\b/.test(raw))return;
-  …4606 tokens truncated…nNames.some(x=>allowed.test(x));
+    const link=/\b(portfolios?|portafolio|web ?site|sito web|site pessoal|work samples?|examples of (?:work|projects)|personal site|online collection)\b/;
+    if(!link.test(raw) && !(link.test(normalize(group))&&/\b(url|link)\b/.test(raw)))return;
+    if(/\b(?:two|both|multiple|all) (?:links|urls|websites|portfolios)|\bportfolio (?:links|urls)\b/.test(title)&&e.type==='textarea')return 'bothPortfolios';
+    const scope=e.form||e.getRootNode(),used=portfolios.get(scope)||new Set();
+    portfolios.set(scope,used);
+    const second=/\b(secondary|additional|another|second|2nd)\b|\b(?:portfolio|website|url|link) ?2\b/.test(raw);
+    const primary=/\b(primary|first|1st)\b|\b(?:portfolio|website|url|link) ?1\b/.test(raw);
+    const key=second?'portfolio2':primary||!used.has('portfolio')?'portfolio':'portfolio2';
+    if(used.has(key))return 'unusedLink';
+    used.add(key);
+    return key;
+  }
+  const candidates = [];
+  const review = [];
+  const questions=[];
+  for (const e of inputs) {
+    // Never read a password or one-time code, including for the outstanding count.
+    const auto = e.autocomplete.split(' ').pop();
+    if (e.type==='password' || ['current-password','new-password','one-time-code'].includes(auto)) continue;
+    const group = [e.closest('fieldset')?.querySelector('legend')?.innerText,
+      e.closest('[role=group]')?.getAttribute('aria-label'),e.closest('form')?.getAttribute('aria-label')].join(' ');
+    const labelText=node=>{
+      if(!node?.querySelector('select,textarea'))return node?.innerText || node?.textContent || '';
+      const copy=node.cloneNode(true);
+      for(const field of copy.querySelectorAll('select,textarea'))field.remove();
+      return copy.textContent;
+    };
+    const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>labelText(e.getRootNode().getElementById(id))).join(' ').trim();
+    const before=e.previousElementSibling;
+    const adjacent=before?.matches('label:not([for]),span,strong,.label') && !before.querySelector('input,textarea,select') ? before.innerText : '';
+    let prompt = [...(e.labels || [])].map(labelText).join(' ').trim() || e.getAttribute('aria-label') || labelled || adjacent;
+    const owner=e.closest('fieldset,[role=group],[role=radiogroup],.field,[class*="fieldEntry"],[class*="formField"]');
+    const controlTitle=owner?.querySelector('legend,[class*=label i],label,h3,h4')?.innerText;
+    const radioTitle=e.closest('fieldset')?.querySelector('legend')?.innerText || e.closest('[role=radiogroup]')?.getAttribute('aria-label') || controlTitle;
+    if(e.type==='radio'&&radioTitle)prompt=radioTitle;
+    if(!prompt||/^(start typing|type here|select|search)$/.test(normalize(prompt)))prompt=controlTitle||prompt;
+    const help=(e.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).map(id=>e.getRootNode().getElementById(id)?.textContent).join(' ');
+    const hints = [prompt,e.name,e.id,e.placeholder,e.title,e.getAttribute('data-automation-id'),e.getAttribute('data-testid'),help,owner?.querySelector('small,[class*=description i]')?.innerText].map(normalize);
+    const heading = e.closest('section,fieldset,[role=group]')?.querySelector('h2,h3,h4,[role=heading]')?.innerText;
+    const context = normalize([group,heading,...hints].join(' '));
+    const excluded=/\b(references?|referees?|emergency|manager|supervisor|employer|company|recruiter|relative|recommendation|school|business|organization|partner|guardian|referencias?|emergencia|empresa|azienda|referente|password|search|otp|security|recovery|verification|alternate|extension|fax|previous|middle|maiden|preferred|recommender|parent|spouse|other person|friend|bank|credit card|passport number|subscribe|newsletter|consent|signature|captcha|device type|phone type|phone prefix)\b/.test(context);
+    const blocked=excluded || e.matches(':disabled,[readonly],[aria-disabled=true]') ||
+      /^(?:telephone |phone |mobile )?(?:country code|dial code|area code|prefix|extension)$/.test(hints[0]) ||
+      /\b(?:country code|dial code|area code|prefix)\b/.test(hints.slice(1,3).join(' ')) ||
+      auto.startsWith('tel-') || e.form?.querySelector('input[autocomplete="one-time-code"]');
+    const known=semanticFor(e,hints,group,heading);
+    let key;
+    if (!known && !blocked && ['text','tel','email'].includes(e.type)) {
+      const named=hints.map(meaning).filter(Boolean);
+      const explicit=Object.hasOwn(lookup,auto)?lookup[auto]:undefined;
+      const kind=e.type==='email'?'email':e.type==='tel'?'phone':undefined;
+      key=named[0] || explicit || kind;
+      if ((key==='username' && (kind==='email'||explicit==='email')) || (explicit==='username' && kind==='email'))key='email';
+      if (kind && kind!==key || explicit && explicit!==key && !(explicit==='username' && key==='email'))key=undefined;
+      const login=/\b(log ?in|sign ?in)\b/.test(normalize(group));
+      const passwordForm=e.form?.querySelector('input[type=password]');
+      if(login && !['email','username'].includes(key))key=undefined;
+      if(passwordForm && !named.length && (!explicit || !['email','username'].includes(key)))key=undefined;
+      if(key==='firstName' && hints[0]==='nome' && !inputs.some(i=>/sobrenome|cognome|last.?name/i.test([i.name,i.id,i.labels?.[0]?.innerText].join(' '))))key='name';
+    }
+    if (includeQuestions && !key && !e.matches(':disabled,[readonly],[aria-disabled=true]') &&
+        (['text','email','tel','url','textarea','number','date','radio','select-one'].includes(e.type)||(known&&e.type==='search')) &&
+        !e.form?.querySelector('input[type=password],input[autocomplete="one-time-code"]') &&
+        !/\b(password|passcode|otp|security|captcha|verification|consent|signature|agree|certify|search|subscribe|newsletter|reference|emergency|referee|fax|social security|ssn|passport|credit card|cvv)\b/.test(context)){
+      const radio=e.type==='radio';
+      const letter=['textarea','text'].includes(e.type) && hints.some(h=>/\b(?:cover ?(?:ing )?letter|motivation(?:al)? letter|letter of (?:interest|motivation)|lettera di presentazione|carta de apresentacao|carta de presentacion)\b/.test(h)) &&
+        !/\b(?:url|link|file name|signature|upload only|references?|referee)\b/.test(context);
+      const semantic=letter?'coverLetter':known?known:blocked || radio || !['text','number','textarea','url','select-one'].includes(e.type) ? undefined :
+        (Object.hasOwn(addressTokens,auto)?addressTokens[auto]:undefined) ||
+        [hints[3],...hints].map(h=>Object.keys(meanings).find(k=>meanings[k].test(h))).find(Boolean);
+      const title=(letter?'Cover letter':radio ? radioTitle : (known&&prompt) || (semantic && e.placeholder) || prompt || e.placeholder || e.name || semantic)?.trim().replace(/\s+/g,' ').replace(/\s*\*$/,'');
+      if(title && title.length<=500 && !/^(?:yes|no|true|false)$/i.test(title) &&
+         !/\b(agree|consent|certify|signature|password|captcha|verification)\b/i.test(title)){
+        const group=radio ? inputs.filter(r=>r.type==='radio' && r.name===e.name && r.form===e.form && !r.disabled) : [e];
+        if(!radio || (e.name && group[0]===e)){
+          const options=radio ? group.map(r=>r.labels?.[0]?.innerText?.trim() || r.getAttribute('aria-label') || r.value) :
+            e.type==='select-one' ? [...e.options].filter(o=>!o.disabled && o.value).map(o=>o.text.trim()) : [];
+          const token=JSON.stringify([title,e.type,questions.length,options]);
+          const existing=radio ? group.some(r=>r.checked) : !blank(e);
+          if(!existing || identity?.questions?.some(q=>q.token===token))questions.push({e,group,semantic,title,options,token,existing});
+        }
+      }
+    }
+    if (key) candidates.push({e,key,repeat:/\b(confirm|confirmation|re enter|repeat|again|retype|conferma|confirme)\b/.test(hints.join(' '))});
+    else if (!e.matches(':disabled') && (e.required || e.getAttribute('aria-required')==='true')) review.push(e);
+  }
+  // Custom choice groups use accessible option names, never the submit action.
+  if(includeQuestions)for(const root of roots){
+    const groups=new Set();
+    for(const choice of root.querySelectorAll('button[type=button],[role=radio]')){
+      if(!visible(choice)||choice.matches(':disabled,[aria-disabled=true],input,a,button:not([type=button])'))continue;
+      const owner=choice.closest('[role=radiogroup],fieldset,.field,[class*="fieldEntry"],[class*="formField"],[role=group]');
+      if(!owner || groups.has(owner)||owner.querySelector('input[type=radio],input[type=password],input[type=checkbox],select'))continue;
+      groups.add(owner);
+      const text=owner.getAttribute('aria-label')||root.getElementById(owner.getAttribute('aria-labelledby')||'')?.innerText||
+        owner.querySelector('legend,label,[class*=label i],h3,h4')?.innerText;
+      const title=text?.trim().replace(/\s*\*$/,'');
+      if(!title || title.length>500 || /\b(consent|agree|references?|signature|certify|password|captcha|submit|apply)\b/.test(normalize(title)))continue;
+      const buttons=[...owner.querySelectorAll('button[type=button],[role=radio]')].filter(o=>visible(o)&&!o.matches(':disabled,[aria-disabled=true],input,a,button:not([type=button])'));
+      const options=buttons.map(b=>b.innerText.trim()||b.getAttribute('aria-label')||'');
+      if(buttons.length<2||options.some(v=>!v||/^(submit|apply|continue|next|save|cancel|back|upload|attach|remove|delete|add)\b/i.test(v)))continue;
+      const semantic=semanticFor({type:'radio'},[normalize(title)],'','');
+      const choicePrompt=/\b(relocat\w*|familiar|first hear|hear about|worked at|worked for|gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(normalize(title));
+      if(!semantic&&!/\b(where are you from|country of residence|current location)\b/.test(normalize(title))&&!choicePrompt&&!buttons.every(b=>b.matches('[role=radio]'))&&!options.every(v=>/^(yes|no)$/i.test(v)))continue;
+      const selected=b=>b.matches('[aria-pressed=true],[aria-checked=true],[data-state=checked],[data-selected=true]')||/(?:^|[_ -])selected(?:$|[_ -])/i.test(b.className);
+      if(buttons.some(selected))continue;
+      const token=JSON.stringify([title,'choices',questions.length,options]);
+      questions.push({title,options,semantic,token,e:buttons[0],group:buttons,selected});
+    }
+  }
+  // Some surveys use independent checkboxes. Only offer the explicit decline choice.
+  if(includeQuestions)for(const e of inputs){
+    if(e.type!=='checkbox'||e.disabled||!visible(e))continue;
+    const label=e.labels?.[0]?.innerText?.trim()||e.getAttribute('aria-label')||'';
+    if(!/^i (don t|do not) wish to answer$/.test(normalize(label)))continue;
+    const owner=e.closest('fieldset,[role=group],.field,[class*="fieldEntry"],[class*="formField"]');
+    const title=owner?.querySelector('legend,[class*=label i],label,h3,h4')?.innerText?.trim()||'';
+    if(!/\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(normalize(title)) || owner.querySelector('input:checked') || owner.querySelectorAll('input[type=checkbox]').length<2)continue;
+    const token=JSON.stringify([title,'decline',questions.length,label]);
+    questions.push({title,token,e,options:[label],group:[e],selected:()=>!!owner.querySelector('input:checked')});
+  }
+  const duplicates = (k,e) => candidates.filter(x=>x.key===k && x.e.form===e.form && !x.repeat).length>1;
+  const records = [];
+  for (const {e,key,repeat} of candidates) {
+    const value=key==='username' ? (identity?.username || identity?.email) : identity?.[key];
+    let state = e.value.trim() ? 'existing' : duplicates(key,e) ? 'ambiguous' : !identity ? 'available'
+      : !value ? 'missing' : e.maxLength>0 && value.length>e.maxLength ? 'review' : 'filled';
+    if (state==='filled' && repeat && candidates.some(x=>x.key===key && x.e.form===e.form && !x.repeat && x.e.value.trim() && x.e.value.trim()!==value))state='review';
+    if (state==='filled') {
+      if (!e.isConnected || !visible(e) || e.matches(':disabled,[readonly]') || location.href!==expectedUrl) state='review';
+      else {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);
+        e.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
+        e.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+    }
+    records.push({e,key,state,value});
+  }
+  if(includeQuestions && !identity){
+    // Inspect vacancy text and offered locations, never the entered answers.
+    let posting;
+    let regions=[];
+    {
+      const listings=[];
+      for(const script of [...document.querySelectorAll('script[type="application/ld+json"]')].slice(0,20)){
+        if(script.textContent.length>500000)continue;
+        try{
+          const obj=JSON.parse(script.textContent);
+          for(const j of [obj].flat().flatMap(v=>v?.['@graph']||v)){
+            if([j?.['@type']].flat().includes('JobPosting') && typeof j.description==='string')listings.push(j);
+          }
+        }catch{}
+      }
+      if(listings.length===1){
+        const j=listings[0];
+        regions=[j.applicantLocationRequirements].flat().map(x=>typeof x==='string'?x:x?.name).filter(x=>typeof x==='string');
+        posting={title:String(j.title||'').slice(0,140),company:String(j.hiringOrganization?.name||'').slice(0,100),
+          description:j.description.slice(0,18000).replace(/<[^>]*>/g,' ')};
+      }else if(!listings.length){
+        const source=[...document.querySelectorAll('[itemprop="description"],[class*="job-description" i],[id*="job-description" i],article,main,[role=main]')].filter(visible);
+        const area=source.find(e=>e.matches('[itemprop="description"],[class*="job-description" i],[id*="job-description" i]'))||source.find(e=>e.matches('article'))||source[0]||document.body;
+        const copy=area.cloneNode(true);
+        for(const n of copy.querySelectorAll('form,button,nav,footer,aside,label,script,style,noscript,input,textarea,select,[contenteditable],[hidden],[aria-hidden=true]'))n.remove();
+        posting={title:document.querySelector('h1')?.innerText?.trim().slice(0,140),description:copy.textContent.replace(/\s+/g,' ').trim().slice(0,15000)};
+      }
+    }
+    const locationPrompt=t=>/\b(where are you from|where (?:do you live|are you (?:currently )?(?:located|based))|current (?:working )?location|current country|country (?:of )?(?:residence|you live in)|country are you (?:currently )?(?:based|located|living) in|location of residence|country region)\b/.test(t)||/^(country|location|residence|work location|select country)$/.test(t);
+    const scopes=[];
+    function checkOptions(title,values){
+      const prompt=normalize(title);
+      if(!locationPrompt(prompt)||/\b(phone|dial|code|citizenship|nationality|sponsorship|authorization|birth|relocate|office|school|employer|passport)\b/.test(prompt))return;
+      const opts=values.map(normalize).filter(x=>x&&!/^(select|choose|please select|select an option|choose an option|start typing|select country|select a country|no answer)$/.test(x));
+      if(!opts.length)return;
+      if(opts.some(x=>/^(?:italy|italia|it|ita|europe|eu|emea|european union|italy it|it italy)$/.test(x))){scopes.push('listed');return;}
+      if(opts.some(x=>/\b(?:other|elsewhere|more|anywhere|worldwide|outside|international|global|rest of|not listed|prefer|none)\b/.test(x)))return;
+      const countries=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
+      const valid=new Set(['us','usa','u s','u s a','united states of america','united states','canada','mexico','uk','united kingdom','germany','france','spain','australia','india','north america','ireland','brazil','netherlands','portugal','switzerland','austria','poland']);
+      if(countries)for(const id of ['US','CA','GB','MX','DE','FR','ES','BR','AR','AU','NZ','SE','FI','DK','CH','IE','NO','NL','BE','IN','PL','PT','AT','CZ','RO','CN','JP','ZA','IL','UA','SG','KR','PH','PK','AE','GR','HU','CL','CO','TR','PE','LU','BG','HR','EE','LV','LT']){
+        valid.add(id.toLowerCase());valid.add(normalize(countries.of(id)));
+      }
+      if(opts.every(x=>valid.has(x)||valid.has(x.replace(/ (?:us|usa|ca|1)$/,''))))scopes.push('limited');
+    }
+    for(const e of inputs.filter(e=>e.tagName==='SELECT'&&!e.disabled&&visible(e))){
+      const wrap=e.closest('[role=group],fieldset,.field,[class*="fieldEntry"],[class*="formField"]');
+      const title=[...(e.labels||[])].map(l=>{const c=l.cloneNode(true);c.querySelectorAll('select').forEach(n=>n.remove());return c.textContent;}).join(' ')||e.getAttribute('aria-label')||
+        (e.getAttribute('aria-labelledby')||'').split(' ').map(id=>e.getRootNode().getElementById(id)?.innerText).join(' ').trim()||
+        wrap?.querySelector('legend,label,[class*=label i]')?.innerText||e.name||e.id;
+      checkOptions(title,[...e.options].filter(o=>!o.disabled&&o.value).map(o=>o.text));
+    }
+    for(const root of roots)for(const box of root.querySelectorAll('[role=listbox],[role=combobox]')){
+      if(!visible(box)||box.hasAttribute('aria-busy')&&box.getAttribute('aria-busy')==='true')continue;
+      const title=box.getAttribute('aria-label')||[...(box.labels||[])].map(l=>l.innerText).join(' ')||
+        (box.getAttribute('aria-labelledby')||'').split(' ').map(id=>root.getElementById(id)?.innerText).join(' ').trim()||
+        box.closest('fieldset,.field,[class*="fieldEntry"]')?.querySelector('label,legend')?.innerText;
+      const list=root.getElementById(box.getAttribute('aria-controls')||'')||box;
+      const items=[...list.querySelectorAll('[role=option]')].filter(o=>visible(o)&&o.getAttribute('aria-disabled')!=='true');
+      if(!box.matches('input:not([readonly])')&&items.length>=2&&items.every(o=>!o.hasAttribute('aria-setsize')||Number(o.getAttribute('aria-setsize'))===items.length))checkOptions(title,items.map(o=>o.innerText));
+    }
+    for(const q of questions)if(q.options.length)checkOptions(q.title,q.options);
+    const content=normalize([posting?.title,posting?.description,...[...document.querySelectorAll('[itemprop=jobLocation],header [class*=location i],main [class*=jobLocation i]')].filter(visible).map(e=>e.innerText)].join(' ')).replace(/\bu s(?: a)?\b/g,'us');
+    const regionNames=regions.map(x=>normalize(x).replace(/\bu s(?: a)?\b/g,'us'));
+    const allowed=/\b(italy|italia|europe|european union|emea|worldwide|global|eu|it|ita|eea)\b/;
+    const limited=regionNames.length>0&&!regionNames.some(x=>allowed.test(x));
     const exclusion=/\b(?:except|excludes?|excluding|outside of|not (?:available|hiring) in|cannot (?:hire|employ) (?:in|from)|unable to hire (?:in|from)) (?:candidates (?:in|from) )?(italy|italia|europe|eu|emea)\b|\bitaly (?:is )?(?:excluded|not eligible)\b/.test(content);
     const onsite=/\b(?:on site (?:role|position|only|in|required)|onsite (?:role|position|only|in|required)|hybrid (?:role|position|in|only)|in office only|not remote|no remote work|must commute)\b/.test(content);
     const geography=content.replace(/\b(?:us|usa|u s a?)\b/g,'united states');

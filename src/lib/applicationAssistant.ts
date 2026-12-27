@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 8722)
-Total output lines: 609
-
 import { italyRemoteEligibility as checkItaly } from './scoring';
 import type {
   StandingAnswers,
@@ -202,7 +199,262 @@ function detectATSFromDOMInternal(dom: Document): { platform: ATSPlatform; confi
   }
 
   // LinkedIn detection
-  if (dom.querySelector('[data-tracking-control-name="j…3722 tokens truncated…eScope === 'region' || job.remoteScope === 'unknown';
+  if (dom.querySelector('[data-tracking-control-name="job-details-topcard"]') ||
+      dom.querySelector('[data-control-name="jobdetails_topcard"]') ||
+      dom.body.innerHTML.includes('linkedin.com/jobs') ||
+      window.location.hostname.includes('linkedin.com')) {
+    return { platform: 'linkedin', confidence: 0.95, signals: ['linkedin-dom'] };
+  }
+
+  // Workday detection
+  if (dom.querySelector('[data-automation-id="jobPosting"]') ||
+      dom.body.innerHTML.includes('myworkdayjobs.com') ||
+      window.location.hostname.includes('workday.com')) {
+    return { platform: 'generic', confidence: 0.8, signals: ['workday-dom'] };
+  }
+
+  // iCIMS detection
+  if (dom.querySelector('[data-i18n="job_description"]') ||
+      dom.body.innerHTML.includes('icims.com') ||
+      window.location.hostname.includes('icims.com')) {
+    return { platform: 'generic', confidence: 0.8, signals: ['icims-dom'] };
+  }
+
+  // Taleo detection
+  if (dom.body.innerHTML.includes('taleo.net') ||
+      window.location.hostname.includes('taleo.net')) {
+    return { platform: 'generic', confidence: 0.8, signals: ['taleo-dom'] };
+  }
+
+  // SuccessFactors detection
+  if (dom.body.innerHTML.includes('successfactors.com') ||
+      window.location.hostname.includes('successfactors.com')) {
+    return { platform: 'generic', confidence: 0.8, signals: ['successfactors-dom'] };
+  }
+
+  // Fallback to URL-based detection
+  return { platform: 'generic', confidence: 0.3, signals: ['url-fallback'] };
+}
+
+export function atsLabel(ats: ATSPlatform): string {
+  return ats === 'generic' ? 'Generic form' : ats[0].toUpperCase() + ats.slice(1);
+}
+
+export interface PageAtsEvidence {
+  url: string;
+  /** Response HTML (or the relevant iframe/form/script markup) rendered by the destination page. */
+  html?: string;
+}
+
+/**
+ * Detect an ATS from the page actually rendered, for branded or custom career domains whose URL
+ * alone says nothing. Only embedded resources are inspected (`iframe[src]`, `form[action]`,
+ * `script[src]`): ordinary links or the word "greenhouse" in prose never decide the ATS.
+ *
+ * The URL's own canonical detection wins. When embedded signals name more than one vendor the
+ * result stays generic instead of guessing.
+ */
+export function detectATSFromPage(page: PageAtsEvidence): ATSPlatform {
+  const direct = detectATS(page.url);
+  if (direct !== 'generic') return direct;
+  const html = page.html ?? '';
+  if (!html) return 'generic';
+  const found = new Set<ATSPlatform>();
+  const embed = /<(?:iframe|form|script)\b[^>]*\b(?:src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+  let match: RegExpExecArray | null;
+  while ((match = embed.exec(html))) {
+    const raw = (match[1] ?? match[2] ?? match[3] ?? '').trim();
+    if (!raw || /^(?:about:|data:|javascript:)/i.test(raw)) continue;
+    let host = '';
+    try {
+      host = new URL(raw, page.url).hostname.toLowerCase();
+    } catch {
+      continue;
+    }
+    if (/^(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io$|^boards-api\.greenhouse\.io$/.test(host)) found.add('greenhouse');
+    else if (/^jobs(?:\.eu)?\.lever\.co$/.test(host)) found.add('lever');
+    else if (/^jobs\.ashbyhq\.com$/.test(host)) found.add('ashby');
+    else if (/^(?:apply|jobs)\.workable\.com$|\.workable\.com$/.test(host)) found.add('workable');
+    else if (/^(?:jobs|careers)\.smartrecruiters\.com$/.test(host)) found.add('smartrecruiters');
+  }
+  return found.size === 1 ? [...found][0] : 'generic';
+}
+
+/** Only real PDF assets with a reachable byte source can be selected for an application. */
+export function isUploadablePdfAsset(cv: CVAsset | undefined): cv is CVAsset {
+  if (!cv?.active || cv.id === 'cv-master-default') return false;
+  const fileName = (cv.fileName ?? cv.label ?? '').trim();
+  const isPdf = /\.pdf$/i.test(fileName) || (cv.mimeType ?? '').toLowerCase() === 'application/pdf';
+  if (!isPdf) return false;
+  const localPdf = /^data:application\/pdf(?:;|,)/i.test(cv.localDataUrl ?? '');
+  const cloudPdf = Boolean(cv.storageUrl);
+  const folderPdf = cv.source === 'folder' && /\.pdf$/i.test(fileName);
+  return localPdf || cloudPdf || folderPdf;
+}
+
+export function selectCV(job: Job, cvs: CVAsset[], preferredId?: string): { cv?: CVAsset; reason: string; warning?: string } {
+  const choice = chooseCvCategory(job);
+  const category = choice.category;
+  const active = cvs.filter(isUploadablePdfAsset);
+  const ruleCv = preferredId ? active.find((cv) => cv.id === preferredId) : undefined;
+  // A matched rule is honoured when it agrees with the posting analysis, or when that analysis is unsure.
+  // When the posting clearly points to another CV, the evidence wins over a broad keyword rule.
+  const preferredByRule = ruleCv && (ruleCv.category === category || choice.confidence !== 'high') ? ruleCv : undefined;
+  const overruled = ruleCv && !preferredByRule ? ruleCv : undefined;
+  const preferred = preferredByRule
+    ?? active.find((cv) => cv.defaultForCategories.includes(category) && cv.category === category)
+    ?? active.find((cv) => cv.defaultForCategories.includes(category))
+    ?? active.find((cv) => cv.category === category)
+    ?? masterCvAsset(active)
+    ?? active[0];
+  if (!preferred) return { reason: 'No active CV has been uploaded.', warning: 'Upload a CV before preparing an application.' };
+  const warnings: string[] = [];
+  if (preferred.category !== category && category !== 'lxd') warnings.push(`No ${category.replace('-', ' ')} CV is uploaded; sending ${preferred.label} instead.`);
+  if (overruled) warnings.push(`The posting clearly points to ${category.replace('-', ' ')}, so that CV was chosen over ${overruled.label}.`);
+  return {
+    cv: preferred,
+    reason: preferredByRule && preferredByRule.category !== category
+      ? `Selected by the ${preferredId} application rule (posting signals are mixed).`
+      : choice.reason,
+    warning: warnings.length ? warnings.join(' ') : undefined
+  };
+}
+
+function containsAny(haystack: string, terms?: string[]) {
+  return !terms?.length || terms.some((term) => haystack.includes(normalize(term)));
+}
+function containsAll(haystack: string, terms?: string[]) {
+  return !terms?.length || terms.every((term) => haystack.includes(normalize(term)));
+}
+
+function matchesRule(job: Job, rule: ApplicationRule): { matched: boolean; reasons: string[]; score: number } {
+  const title = normalize(job.title);
+  const text = normalize(`${job.title} ${job.description} ${job.tags.join(' ')}`);
+  const match: ApplicationRuleMatch = rule.match;
+  const titleAny = containsAny(title, match.titleAny);
+  const titleAll = containsAll(title, match.titleAll);
+  const titleNone = !(match.titleNone ?? []).some((term) => title.includes(normalize(term)));
+  const keywordAny = containsAny(text, match.keywordAny);
+  const keywordAll = containsAll(text, match.keywordAll);
+  const source = !match.sourceAny?.length || match.sourceAny.some((item) => normalize(item) === normalize(job.source));
+  const remote = !match.remoteScopeAny?.length || match.remoteScopeAny.includes(job.remoteScope);
+  const seniority = !match.seniorityAny?.length || match.seniorityAny.includes(seniorityCategory(job.title));
+  const matched = titleAny && titleAll && titleNone && keywordAny && keywordAll && source && remote && seniority;
+  const reasons: string[] = [];
+  if (match.titleAny?.length && titleAny) reasons.push(`Title contains ${match.titleAny.find((term) => title.includes(normalize(term))) ?? 'a configured target'}`);
+  if (match.keywordAny?.length && keywordAny) reasons.push('Description contains a configured skill signal');
+  if (match.sourceAny?.length && source) reasons.push(`Source is ${job.source}`);
+  if (match.remoteScopeAny?.length && remote) reasons.push(`Remote scope is ${job.remoteScope}`);
+  const criteria = [match.titleAny, match.titleAll, match.titleNone, match.keywordAny, match.keywordAll, match.sourceAny, match.remoteScopeAny, match.seniorityAny].filter((item) => item?.length).length || 1;
+  const satisfied = [titleAny, titleAll, titleNone, keywordAny, keywordAll, source, remote, seniority].filter(Boolean).length;
+  return { matched, reasons, score: satisfied / (criteria + (8 - criteria)) };
+}
+
+export function evaluateApplicationRules(job: Job, rules: ApplicationRule[] = DEFAULT_APPLICATION_RULES): ApplicationDecision {
+  const ordered = rules.filter((rule) => rule.enabled).sort((a, b) => b.priority - a.priority);
+  for (const rule of ordered) {
+    const result = matchesRule(job, rule);
+    if (result.matched) {
+      return { selectedCvId: rule.cvId, selectedCoverLetterId: rule.coverLetterId, matchedRuleId: rule.id, ruleScore: result.score, fallback: false, reasons: result.reasons.length ? result.reasons : [`Matched rule ${rule.id}`], warnings: [] };
+    }
+  }
+  return { selectedCoverLetterId: 'cl-general', ruleScore: 0, fallback: true, reasons: ['No enabled rule fully matched this job.'], warnings: ['Fallback selection — verify the documents and required checks.'] };
+}
+
+/**
+ * Workspace identity is canonical. CV extraction contributes professional content,
+ * but incomplete extracted identity fields must never erase the user's saved profile.
+ */
+export function profileForApplication(cvProfile: Profile | undefined, workspaceProfile: Profile): Profile {
+  const identity = (field: IdentityField, workspace: string | undefined, cv: string | undefined) =>
+    identityValueOrEmpty(field, workspace) || identityValueOrEmpty(field, cv);
+  const list = <T>(cv: T[] | undefined, workspace: T[] | undefined) => cv?.length ? cv : (workspace ?? []);
+  const base = cvProfile ? { ...cvProfile, ...workspaceProfile } : { ...workspaceProfile };
+  return {
+    ...base,
+    name: identity('name', workspaceProfile.name, cvProfile?.name),
+    email: identity('email', workspaceProfile.email, cvProfile?.email),
+    phone: identity('phone', workspaceProfile.phone, cvProfile?.phone),
+    location: identity('location', workspaceProfile.location, cvProfile?.location),
+    linkedin: identity('linkedin', workspaceProfile.linkedin, cvProfile?.linkedin),
+    portfolio: identity('portfolio', workspaceProfile.portfolio, cvProfile?.portfolio),
+    timezone: workspaceProfile.timezone?.trim() || cvProfile?.timezone || '',
+    summary: cvProfile?.summary?.trim() || workspaceProfile.summary,
+    skills: list(cvProfile?.skills, workspaceProfile.skills),
+    tools: list(cvProfile?.tools, workspaceProfile.tools),
+    languages: list(cvProfile?.languages, workspaceProfile.languages),
+    experiences: list(cvProfile?.experiences, workspaceProfile.experiences),
+    education: list(cvProfile?.education, workspaceProfile.education),
+    certifications: list(cvProfile?.certifications, workspaceProfile.certifications)
+  };
+}
+
+function profileAnswers(profile: Profile): ApplicationAnswer[] {
+  const values = {
+    name: identityValueOrEmpty('name', profile.name),
+    email: identityValueOrEmpty('email', profile.email),
+    phone: identityValueOrEmpty('phone', profile.phone),
+    location: identityValueOrEmpty('location', profile.location),
+    linkedin: identityValueOrEmpty('linkedin', profile.linkedin),
+    portfolio: portfolioForForm(profile.portfolio)
+  };
+  const linkedin = values.linkedin ? (values.linkedin.startsWith('http') ? values.linkedin : 'https://' + values.linkedin) : '';
+  const portfolio = values.portfolio;
+  const confidence = (field: IdentityField, value: string): ApplicationAnswer['confidence'] =>
+    value && !isSyntheticIdentityValue(field, value) ? 'high' : 'low';
+  return [
+    { id: 'name', label: 'Full name', value: values.name, source: 'profile', confidence: confidence('name', values.name), sensitive: false, requiresApproval: true, approved: false },
+    { id: 'email', label: 'Email', value: values.email, source: 'profile', confidence: confidence('email', values.email), sensitive: true, requiresApproval: true, approved: false },
+    { id: 'phone', label: 'Phone', value: values.phone, source: 'profile', confidence: confidence('phone', values.phone), sensitive: true, requiresApproval: true, approved: false },
+    { id: 'location', label: 'Current location', value: values.location, source: 'profile', confidence: confidence('location', values.location), sensitive: true, requiresApproval: true, approved: false },
+    { id: 'linkedin', label: 'LinkedIn', value: linkedin, source: 'profile', confidence: confidence('linkedin', values.linkedin), sensitive: false, requiresApproval: true, approved: false },
+    { id: 'portfolio', label: 'Portfolio / Website', value: portfolio, source: 'profile', confidence: confidence('portfolio', values.portfolio), sensitive: false, requiresApproval: true, approved: false }
+  ];
+}
+function check(key: ApplicationCheck['key'], label: string, status: ApplicationCheck['status'], detail: string, required = true): ApplicationCheck {
+  return { key, label, status, detail, required };
+}
+
+function canonicalUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = '';
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (/^(utm_|fbclid$|gclid$|source$|ref$)/i.test(key)) parsed.searchParams.delete(key);
+    }
+    return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/$/, '')}${parsed.search}`.toLowerCase();
+  } catch {
+    return normalize(url).replace(/\/$/, '');
+  }
+}
+
+function hasApplicationHistory(job: Job): boolean {
+  return ['applied', 'interview', 'offer'].includes(job.status)
+    || Boolean(job.applicationUrl)
+    || job.timeline.some((event) => /application|applied|submitted|interview|offer/i.test(`${event.label} ${event.detail ?? ''}`));
+}
+
+export function findDuplicateApplication(job: Job, existingJobs: Job[] = []): Job | undefined {
+  const targetUrl = canonicalUrl(job.url);
+  const targetExternalId = normalize(job.externalId ?? '');
+  const targetCompany = normalize(job.company);
+  const targetTitle = normalize(job.title);
+  return existingJobs.find((candidate) => {
+    if (candidate.id === job.id || !hasApplicationHistory(candidate)) return false;
+    const sameExternalId = Boolean(targetExternalId && normalize(candidate.externalId ?? '') === targetExternalId);
+    const sameUrl = Boolean(targetUrl && canonicalUrl(candidate.url) === targetUrl);
+    const sameCompanyAndTitle = normalize(candidate.company) === targetCompany && normalize(candidate.title) === targetTitle;
+    return sameExternalId || sameUrl || sameCompanyAndTitle;
+  });
+}
+
+function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], duplicate?: Job, standing?: StandingAnswers): ApplicationCheck[] {
+  const required = new Set(requiredChecks);
+  const checks: ApplicationCheck[] = [];
+  if (required.has('location')) {
+    const geo=checkItaly(job);
+    const limited = (!geo.eligible && (geo.reason==='excludes Italy'||geo.reason==='onsite'||geo.reason.startsWith('country-limited'))) || job.remoteScope === 'country' || job.remoteScope === 'onsite' || standing?.locationEligibility === 'blocker';
+    const open = job.remoteScope === 'region' || job.remoteScope === 'unknown';
     const resolvedByOwner = open && standing?.locationEligibility === 'pass';
     const evidence = plainEvidence(job.remoteEvidence)
       || 'The posting does not state its eligible locations in readable text; open the original posting to check.';

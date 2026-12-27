@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 13467)
-Total output lines: 806
-
 // Compose in the popup. Employer page text selects topics, never applicant facts.
 function composeLetter(person,job){
   const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
@@ -125,7 +122,537 @@ function composeLetter(person,job){
         info.textContent='Already on the employer form? Click Contact Fill there to use your profile directly. '+next;
         const search=el('input');
         search.type='search';
-        search.placeholder='Search role or compan…8467 tokens truncated…upload field changed. Reopen JobPilot.';return;
+        search.placeholder='Search role or company';
+        search.setAttribute('aria-label',search.placeholder);
+        search.style.cssText='width:100%;padding:8px;box-sizing:border-box';
+        const list=el('div');
+        const draw=()=>{
+          list.replaceChildren();
+          const q=search.value.toLowerCase().trim().split(/\s+/);
+          const matches=rows.filter(r=>q.every(word=>r.label.toLowerCase().includes(word)));
+          const focus=matches.find(r=>r.active);
+          const shown=search.value.trim()?matches.slice(0,5):focus?[focus]:matches.slice(0,3);
+          for(const row of shown){
+            const b=action('Prepare and open · '+row.label+' · '+external(row.target).hostname,async()=>{
+              if(!(await inspect(row))?.prepared)throw Error();
+              await open(external(row.target).href);
+            });
+            list.append(b);
+          }
+          if(!matches.length)list.textContent='No visible job matches this search.';
+          else if(matches.length>shown.length)list.append(document.createTextNode('Search to find other jobs on this page.'));
+        };
+        search.oninput=draw;
+        draw();
+      }else{
+        info.textContent='Sign in to JobPilot and choose Prepare application for your role. Keep Apply open and click Contact Fill on the employer tab.';
+
+        action('Check again',()=>location.reload());
+      }
+      return;
+    }
+    const scan=async(identity,documentId)=>{
+      const [result]=await chrome.scripting.executeScript({
+        target:documentId?{tabId:tab.id,documentIds:[documentId]}:{tabId:tab.id},
+        func:jobPilotContactScan,args:[identity,tab.url,true]
+      });
+      if(!result?.result?.fields || !result.documentId) throw Error();
+      return result;
+    };
+    const preview=await scan(null);
+    const geo=el('div');
+    geo.style.cssText='padding:9px;border-radius:8px;margin-bottom:8px;background:#edf4f1;';
+    const gate=document.createElement('input');
+    gate.type='checkbox';
+    function locationCheck(scan){
+      geo.replaceChildren();geo.dataset.reason=scan.eligibility;
+      geo.style.background=scan.restrictedLocation?'#fff0c7':'#edf4f1';
+      const text=document.createElement('strong');
+      text.textContent=(scan.restrictedLocation?'Likely ineligible · ':'Italy · ')+(scan.eligibility||'Unconfirmed');
+      geo.append(text);
+      if(scan.restrictedLocation){
+        const label=document.createElement('label');
+        label.style.display='block';gate.checked=false;
+        label.append(gate,' I reviewed the location restriction. Allow filling.');
+        geo.append(label);
+      }
+    }
+    locationCheck(preview.result);
+    if(preview.result.frameCount){
+      el('small','Embedded content detected. Fields inside frames cannot be filled from this page.');
+      if(preview.result.frame){
+        const frame=new URL(preview.result.frame);
+        if(!frame.username&&!frame.password)action('Open frame on '+frame.hostname,()=>open(frame.href));
+      }
+    }
+    if(preview.result.uploadReview)el('small','Unrecognized upload field. Check the file type and attach manually.');
+
+    const note=el('div');
+    note.style.cssText='font-weight:600;margin:8px 0;color:#15564b';
+    note.setAttribute('role','status');
+    info.textContent='Reading saved details…';
+    const timed=(promise,ms)=>new Promise(resolve=>{
+      const timer=setTimeout(()=>resolve(null),ms);
+      promise.then(result=>{clearTimeout(timer);resolve(result);},()=>{clearTimeout(timer);resolve(null);});
+    });
+    const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.report','jp.applied'].includes(type)?4500:type==='jp.desks'?200:450);
+    const local=chrome.storage?.local;
+    const cache=local?await timed(local.get(['profile','imported','index','uploaded','labels','applicationPreferences']),400)||{}:{};
+    const hasCache=!!(cache.profile?.email || cache.imported?.email);
+    const tabs=await timed(chrome.tabs.query({url:home+'*'}),400)||[];
+    const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(t=>timed((async()=>{
+      let meta=await send(t,'jp.desks');
+      if(!meta && t.url?.startsWith(home)){
+        try{
+          await timed(chrome.scripting.executeScript({target:{tabId:t.id},files:['desk.js']}),350);
+          meta=await send(t,'jp.desks');
+        }catch{}
+      }
+      if(!meta?.label)return null;
+      let match=false;
+      try{
+        const target=new URL(meta.target);
+        const path=target.pathname.replace(/\/$/,'');
+        const workdayJob=u=>u.pathname.match(/^(.*?\/job\/.+_REQ_[0-9]+)(?:\/apply(?:\/.*)?)?\/?$/i)?.[1];
+        if(url.hostname.endsWith('.myworkdayjobs.com') && workdayJob(target)){
+          match=target.origin===url.origin && workdayJob(target)===workdayJob(url);
+        }else match=target.origin===url.origin && !!path && (url.pathname===path || url.pathname.startsWith(path+'/')) &&
+          (!target.search || target.search===url.search);
+      }catch{ /* Older Apply tabs do not have a target. */ }
+      return {...meta,id:t.id,match,local:t.windowId===tab.windowId};
+    })(),hasCache?260:850)))).filter(Boolean).sort((a,b)=>Number(b.match)-Number(a.match)||Number(b.local)-Number(a.local));
+    // Profile selection never depends on which vacancy, if any, matched.
+    const liveProfiles=(await Promise.all(desks.map(d=>send(d,'jp.contacts').catch(()=>null))))
+      .filter(p=>p && (p.email || p.phone || p.name || p.firstName));
+    if(new Set(liveProfiles.map(x=>x.email?.toLowerCase()).filter(Boolean)).size>1){
+      info.textContent='Multiple JobPilot identities are open. Close the other account before filling.';return;
+    }
+    const live=liveProfiles.sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))[0];
+    const required=preview.result.fields.filter(x=>x.state==='available').map(x=>x.key==='username'?'email':x.key);
+    const page=preview.result.posting;
+    const fileKey=preview.result.fileKey;
+    const letterKey=preview.result.letterKey;
+    const extraFields=preview.result.questions?.some(q=>['portfolio','portfolio2','bothPortfolios','metro','previousEmployer','workUS','sponsorship','firstName'].includes(q.semantic));
+    let profile=live||cache.profile;
+    let connection;
+    const outdated=profile && profile.identityVersion!==2 && (required.some(k=>k==='firstName'||k==='lastName') || preview.result.questions?.some(q=>q.semantic));
+    const refreshAnswers=extraFields && (!profile || profile.answerVersion!==4 ||
+      preview.result.questions.some(q=>['portfolio','portfolio2','previousEmployer'].includes(q.semantic)&&!profile[q.semantic]));
+    const needsProfile=(refreshAnswers && (!!profile||!cache.imported?.email)) || (letterKey&&!profile) || outdated || required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
+    if(needsProfile && chrome.runtime?.sendMessage){
+      info.textContent='Reading your JobPilot database profile…';
+      const progress=setTimeout(()=>{info.textContent='Waiting for the database. This check stops after 14 seconds.';},3500);
+      connection=await timed(chrome.runtime.sendMessage({type:'jp.connect'}),14000);
+      clearTimeout(progress);
+      info.dataset.connection=connection?.status||'unreachable';
+      if(connection?.profile)profile=connection.profile;
+    }
+    if(connection?.status==='signed-out'||connection?.status==='missing'){
+      await local?.remove(['profile','index']);info.textContent='No signed-in JobPilot profile found. Reconnect before filling.';action('Connect JobPilot',()=>open(home+'?extension-profile=1'));return;
+    }
+    const data={...(profile||cache.imported||{})};
+    const fromImport=[];
+    if(data.email && data.email===cache.imported?.email){
+      for(const [key,value] of Object.entries(cache.imported))if(value && (!profile||!data[key])){data[key]=value;fromImport.push(key);}
+    }
+    if(fromImport.length)el('small','Imported fields · '+fromImport.join(', '));
+    if(!live && profile && !connection?.profile)el('small','Cached profile · '+(profile.cachedAt?new Date(profile.cachedAt).toLocaleString():'last refresh unknown')+'. Review before filling.');
+    if(connection && !connection.profile)el('small','Refresh failed. Check saved values.');
+
+    if(profile && data.identityVersion!==2 && data.name){
+      const parts=data.name.trim().split(/\s+/);
+      if(parts.length>2 && data.firstName===parts[0] && data.lastName===parts.slice(1).join(' ')){
+        data.firstName=parts.slice(0,-1).join(' ');data.lastName=parts.at(-1);
+      }
+    }
+    if(live && local && !connection?.profile)local.set({profile:{...live,cachedAt:Date.now()}}).catch(()=>{});
+    const matches=desks.filter((d,i)=>d.match && d.role && desks.findIndex(a=>a.match && a.role===d.role)===i);
+    const clean=new URL(url.origin+url.pathname);
+    for(const [k,v] of url.searchParams){
+      if(/^(id|job|jobid|job_id|jobcode|gh_jid|jobseqno|requisitionid|postingid|vacancyid|jk)$/i.test(k))clean.searchParams.append(k,v);
+    }
+    const lookup=async(query='',previous='')=>{
+      if(!desks.length && cache.profile?.email){
+        return (cache.index||[]).filter(job=>previous?job.role===previous:query?job.label.toLowerCase().includes(query):
+          job.urls.some(raw=>{try{
+            const link=new URL(raw);
+            const key=u=>u.pathname.replace(/\/apply(?:\/.*)?$/i,'').replace(/\/$/,'');
+            if(link.origin!==url.origin || !key(link) || key(link)!==key(url))return false;
+            const ids=u=>JSON.stringify([...u.searchParams].filter(([k])=>/^(id|job|jobid|job_id|jobcode|gh_jid|jobseqno|requisitionid|postingid|vacancyid|jk)$/i.test(k)).map(([k,v])=>[k.toLowerCase(),v]).sort());
+            if(ids(link)==='[]'&&/^\/(?:jobs?|careers?|apply|login|application|register)$/i.test(key(link)))return false;
+            return ids(link)===ids(url) || (link.hostname.endsWith('.myworkdayjobs.com') && /_REQ_\d+$/.test(key(link)));
+          }catch{return false;}})).slice(0,5);
+      }
+      const results=await Promise.all(desks.map(async d=>{
+        const found=await send(d,'jp.lookup',{url:clean.href,query,previous});
+        return (found?.jobs||[]).map(job=>({...d,...job,bridge:true,source:d}));
+      }));
+      return results.flat().filter((d,i,all)=>all.findIndex(j=>j.role===d.role)===i);
+    };
+    const session=chrome.storage?.session;
+    const sessionKey='job:'+tab.id;
+    let inferred=false;
+    let found=await lookup().catch(()=>[]);
+    // Only reuse a recent link in the same tab and origin on a completion page.
+    if(!found.length && !matches.length && session && (preview.result.receipt || /(?:^|[/_-])(?:thanks|thank[-_]?you|confirmation|application[-_]?(?:submitted|complete)|success)(?:[/_.-]|$)/i.test(url.pathname))){
+      const last=(await timed(session.get(sessionKey),300))?.[sessionKey];
+      if(last?.origin===url.origin && last.owner===profile?.email && Date.now()-last.at<7200000){
+        inferred=true;
+        found=await lookup('',last.role);
+        if(!found.length && last.imported && last.owner===profile?.email)found=[{role:last.role,imported:last.imported,label:last.label,id:desks[0]?.id}];
+      }
+    }
+    const available=[...found,...desks.filter(d=>d.role && !found.some(f=>f.role===d.role))];
+    let reportTo=found.length===1 ? found[0] : !found.length && matches.length===1 ? matches[0] : null;
+
+    if(!reportTo && !found.length && !matches.length && (fileKey||letterKey||preview.result.questions?.length||required.length) && page?.title && page.description?.length>=60 &&
+       !/^(?:apply|application|careers?|jobs?)\b/i.test(page.title) && clean.pathname.length>1){
+      const imported={title:page.title,company:page.company||url.hostname,url:clean.href};
+      const role='page-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean.href+' '+page.title)))).slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('');
+      reportTo={id:desks[0]?.id,role,imported,label:imported.company+' · '+imported.title};
+    }
+    const pendingKey=role=>'pendingApplied:'+JSON.stringify([data.email,role]);
+    if(reportTo && local && data.email){
+      const key=pendingKey(reportTo.role);
+      const record=(await local.get(key))[key];
+      if(record && reportTo.status!=='applied')reportTo.queuedAt=record;
+      else if(record && reportTo.status==='applied')await local.remove(key);
+    }
+    const route=el('strong');
+    const confirmJob=document.createElement('input');
+    if(inferred && reportTo){
+      const label=el('label');confirmJob.type='checkbox';confirmJob.id='confirmJob';
+      label.style.display='block';label.append(confirmJob,' I confirm this is the job I submitted.');
+    }
+    const more=el('details');
+    const heading=document.createElement('summary');
+    more.append(heading);
+    const filter=document.createElement('input');
+    filter.type='search';
+    filter.placeholder='Job title or company';
+    const options=document.createElement('div');
+    more.append(filter,options);
+    let pending;
+    const describe=()=>{
+      route.textContent=reportTo?reportTo.label:'';
+      more.hidden=!desks.length && !cache.index?.length;
+      heading.textContent=reportTo?'Change job':'Find job for reporting and Applied';
+    };
+    describe();
+    let sequence=0;
+    const draw=async()=>{
+      const id=++sequence;
+      const query=filter.value.trim().toLowerCase();
+      const items=query.length>=2?await lookup(query):available;
+      if(id!==sequence)return;
+      options.replaceChildren();
+      for(const d of items.slice(0,5)){
+        const b=document.createElement('button');
+        b.type='button';b.textContent=d.label;
+        b.onclick=async()=>{if(building)return;if(reportTo?.role!==d.role && (questionInputs.length||fileKey)){const next=await getDraft(d);await buildCv(d,next);applyPreferences();const answers=new Map((next.answers||[]).map(([k,v])=>[exact(k),v]));for(const {q,input} of questionInputs){
+            if(q.semantic==='coverLetter'){
+              const letter=letterFor(d,next);
+              input.value=letter.text;
+              input.parentElement.querySelector('small').textContent=letter.origin+' · Review before filling';
+            }else input.value=standingChoice(exact(q.title),q.options)||(q.semantic && data[q.semantic])||answers.get(exact(q.title))||'';
+          }}inferred=false;confirmJob.parentElement?.remove();reportTo=d;describe();more.open=false;if(button.isConnected)button.hidden=false;showApplied();if(pending)saveReport(d,pending);};
+        options.append(b);
+      }
+      if(!items.length)options.textContent=query.length>=2?'No job found.':'Type at least two characters.';
+    };
+    filter.oninput=draw;draw();
+    const keys=[...new Set(preview.result.fields.filter(x=>x.state==='available').map(x=>x.key))];
+    const questions=preview.result.questions||[];
+    const standalone=fileKey&&!letterKey&&!questions.some(q=>q.semantic==='coverLetter');
+    if((letterKey||standalone) && !questions.some(q=>q.semantic==='coverLetter')){
+      questions.push({title:'Cover letter PDF',semantic:'coverLetter',token:'letter-file',options:[]});
+    }
+    const exact=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\s*\*$/,'').toLowerCase();
+    const uploaded=cache.uploaded?.owner===(data.email||'')?cache.uploaded.answers:[];
+    const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
+    const draft=(questions.length||fileKey)?await getDraft(reportTo).catch(()=>({})):{};
+    const postingFor=(dest,source)=>{
+      const saved=source.posting||dest?.posting;
+      if(page?.description?.trim().length>=60 && (!dest || dest===initialJob)){
+        return {...page,title:page.title||saved?.title,company:page.company||saved?.company};
+      }
+      return saved;
+    };
+    const initialJob=reportTo;
+    const cvBox=el('div');
+    let documentResult;
+    let building=false;
+    const buildCv=async(dest,source)=>{
+      if(!fileKey)return;
+      documentResult=null;
+      if(data.attachTailoredCv===false){cvBox.textContent='Tailoring is off. Attach your original CV using the employer file chooser.';return;}
+      const posting=postingFor(dest,source);
+      if(!posting?.description || posting.description.trim().length<60){
+        cvBox.textContent='CV needs a job description on this page or in JobPilot.';return;
+      }
+      cvBox.textContent='Preparing a tailored PDF from JobPilot…';
+      building=true;
+      const response=await timed(chrome.runtime.sendMessage({type:'jp.connect',posting:{...posting,selectedCvId:source.selectedCvId||dest?.selectedCvId}}),14000);
+      building=false;
+      if(!response?.profile?.email || (data.email && response.profile.email!==data.email)){
+        cvBox.textContent='CV unavailable. Check your JobPilot account.';return;
+      }
+      Object.assign(data,response.profile);
+      if(data.formPreferences?.remoteOnly===true)data.remoteOnly=true;
+      const doc=response.documentResult;
+      if(!doc?.copy || !doc.pdf?.startsWith('JVBER')){
+        cvBox.textContent=doc?.error||'CV unavailable. Refresh JobPilot and reopen JP.';return;
+      }
+      documentResult=doc;
+      const summary=document.createElement('summary');
+      summary.textContent='Tailored CV · '+doc.copy.source;
+      const view=document.createElement('details');
+      view.append(summary);
+      const prose=document.createElement('div');
+      prose.style.cssText='max-height:210px;overflow:auto;white-space:pre-wrap';
+      prose.textContent=doc.copy.rows.map(row=>row[1]).join('\n\n');
+      view.append(prose);
+      const download=document.createElement('a');
+      download.download=doc.copy.filename;
+      download.href='data:application/pdf;base64,'+doc.pdf;
+      download.textContent='Download PDF';
+      const choice=document.createElement('label');
+      const attach=document.createElement('input');
+      attach.type='checkbox';attach.checked=true;attach.id='attachCv';
+      choice.append(attach,' Attach this CV when filling');
+      choice.style.display='block';
+      cvBox.replaceChildren(view,download,choice);
+    };
+    await buildCv(reportTo,draft);
+    for(const key of ['portfolio','portfolio2']){
+      if(!data[key])continue;
+      try{
+        const url=new URL(/^https?:\/\//i.test(data[key])?data[key]:'https://'+data[key]);
+        data[key]=url.hostname.includes('.')&&!url.username&&!url.password?url.href:'';
+      }catch{data[key]='';}
+    }
+    data.bothPortfolios=[data.portfolio,data.portfolio2].filter(Boolean).join('\n');
+    if(extraFields && data.bothPortfolios){
+      const links=el('details');
+      const heading=document.createElement('summary');
+      heading.textContent='Portfolio links in use';
+      links.append(heading);
+      for(const [i,v] of [data.portfolio,data.portfolio2].entries())if(v){
+        const line=document.createElement('div');line.textContent=(i+1)+' · '+v;links.append(line);
+      }
+    }
+    const letterFor=(dest,source)=>{
+      const savedLetter=source.letter?.trim();
+      if(savedLetter){
+        const saved=source.posting||dest?.posting;
+        const changed=page?.description?.trim().length>=60 && exact(page.description)!==exact(saved?.description);
+        return {text:savedLetter,origin:changed?'Saved letter · page differs from saved posting':'Saved JobPilot letter',changed};
+      }
+      const savedJob=source.posting||dest?.posting;
+      const posting=postingFor(dest,source);
+      const facts=documentResult?.copy.rows.filter(([kind])=>kind==='bullet').map(([,value])=>value);
+      const text=posting?composeLetter(facts?.length?{...data,examples:facts}:data,posting):'';
+      return {text,origin:text?(posting===savedJob?'Draft from JobPilot description':'Draft from this page'):'No suitable description or profile evidence found'};
+    };
+    const memoryKey='answers:'+JSON.stringify([data.email||'',url.origin,reportTo?.role||clean.href]);
+    const memory=local?(await timed(local.get(memoryKey),300))?.[memoryKey]||[]:[];
+    const saved=new Map([...uploaded,...memory,...(draft.answers||[])].map(([q,a])=>[exact(q),a]));
+    const aliases=new Map([...(cache.labels||[]),['linkedin','linkedin'],['linkedin profile url','linkedin'],['portfolio','portfolio'],['website','portfolio'],['location','location'],['tell us about yourself','summary'],['professional summary','summary'],['skills','skills'],['degree','degree'],['university','institution'],['headline','headline']]);
+    // Personal builds may seed an owner-scoped preference record. Public builds have none.
+    const bundledPreferences=null;
+    const seed=bundledPreferences||cache.applicationPreferences;
+    const owner=!!data.email && (seed?.owner===data.email||!!data.formPreferences);
+    const prefs={...(data.email&&seed?.owner===data.email?seed:{}),...data.formPreferences};
+    function applyPreferences(){
+      if(owner && !data.formPreferences && prefs.previousEmployer)data.previousEmployer=prefs.previousEmployer;
+      if(owner && prefs.firstName && prefs.lastName && !data.verifiedName && exact(data.name)===exact(prefs.firstName+' '+prefs.lastName)){
+        data.firstName=prefs.firstName;data.lastName=prefs.lastName;
+      }
+      for(const country of ['IT','DE','FR','GB','ES','CA']){
+        for(const field of ['authorisation','sponsorship']){
+          const value=data.countryAnswers?.[country]?.[field];
+          if(['Yes','No'].includes(value))data[field+country]=value;
+        }
+      }
+    }
+    applyPreferences();
+    if(local && seed?.owner && seed.owner===data.email){
+      if(bundledPreferences)await local.set({applicationPreferences:seed});
+      if(desks.length && (!data.formPreferences||!data.previousEmployer))await send(desks[0],'jp.preferences',{owner:data.email,prefs:seed});
+    }
+    function generalDraft(q,posting){
+      if(q.options.length||q.semantic||!q.token.includes('"textarea"')||!posting?.description)return '';
+      const prompt=q.title.toLowerCase();
+      if(/\b(?:salary|pay|years|citizen|visa|sponsor|work auth|status|health|disability|gender|age|religion|criminal|reference|agree|certify|location|relocat\w*|availability|example|past|previous|when did|tell us about a time|have you|experience|achieved|accomplish\w*|metrics|salary|confidential)\b/.test(prompt))return '';
+      const body=posting.description.toLowerCase();
+      const topic=[
+        [/onboarding|new hires?/,'helping new team members handle their first tasks independently','a task new hires often need help with'],
+        [/accessibility|accessible/,'making learning materials accessible','a task where learners encounter an accessibility barrier'],
+        [/instructional design|learning|curriculum|course|training/,'turning complex information into practical learning activities','a decision learners need to make on the job'],
+        [/user research|user experience|product design|usability/,'making a product easier to use','a task people struggle to complete']
+      ].find(([re])=>re.test(body));
+      if(/^(?:how (?:would|do) you|what (?:is|would be) your approach)/.test(prompt)){
+        if(/conflict|incident|dispute|breach|emergency|incident|challenge you faced/.test(prompt))return '';
+        if(/collaborat|stakeholder|subject matter expert|feedback|remote team/.test(prompt))return 'I would agree on the outcome with the team, share an early draft and ask reviewers to flag anything inaccurate or unclear. I would record what changed and check the revised version with the people who will use it.';
+        if(/measur|evaluat|effectiveness|assess impact/.test(prompt))return 'I would define what people should be able to do, observe how they perform the task today and compare that with a similar task after the change. I would use recurring errors to decide what to revise.';
+        if(topic&&/(?:design|develop|creat|approach).*(?:training|course|workshop|lesson|prototype|onboarding|curriculum|learning|user research)|first 90 days|first three months/.test(prompt))return 'I would start with '+topic[2]+'. I would observe the task, build a small prototype and test it with a few people before expanding it. Their questions and mistakes would guide my revisions.';
+      }
+      if(topic && /^(?:why (?:do you want|would you like|are you interested|are you applying)|what (?:interests|attracts|excites|motivates) you)/.test(prompt)){
+        const fact=(data.examples||[]).find(t=>typeof t==='string'&&t.length<200&&/^(designed|developed|created|taught|built|produced|coordinated|delivered|applied) /i.test(t)&&/learn|design|training|teaching|onboarding|courses|usability/i.test(t));
+        return 'What interests me about this role is the opportunity to work on '+topic[1]+'. '+(fact?'I '+fact[0].toLowerCase()+fact.slice(1).replace(/[. ]+$/,'')+'. ':'')+'I would start by finding out where people get stuck and testing whether a small change helps them complete the task independently.';
+      }
+      return '';
+    }
+    function standingChoice(title,options){
+      if(!owner||!options.length)return '';
+      let match;
+      if(prefs.declineDemographics && /\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/.test(title)){
+        match=/^i (don['’]t|do not) wish to answer$/i;
+      }else if(prefs.remoteOnly && /^are you (?:open|willing) to relocat(?:e|ing)\b/.test(title)){
+        match=/^no(?:, i am not willing to relocate)?$/i;
+      }else if(prefs.source && title===exact(prefs.source.question)){
+        return options.find(v=>exact(v)===exact(prefs.source.answer))||'';
+      }
+      const found=match?options.filter(v=>match.test(v)):[];
+      return found.length===1?found[0]:'';
+    }
+    const sensitive=q=>/sponsor|workUS|manualWork|authorisation/.test(q.semantic||'')||/visa|sponsor|work authori|authorized|authorised|gender|orientation|disability|veteran|ethnicity|race|salary|religion|citizenship|conviction|medical|transgender/i.test(q.title);
+    const approvals=new Map();
+    function requireReview(q,text){
+      const label=document.createElement('label'),check=document.createElement('input');
+      check.type='checkbox';label.append(check,' '+text);label.style.display='block';
+      details.append(label);approvals.set(q,check);
+    }
+    const questionInputs=[];
+    const inputs=new Map();
+    const details=el('div');
+    const style='display:block;width:100%;padding:7px;box-sizing:border-box;margin:3px 0 8px;border:1px solid #91aaa4;border-radius:6px';
+    for(const key of keys){
+      const wrap=document.createElement('label');
+      wrap.textContent=label[key]+(key==='username'?' · defaults to email':'');
+      const input=document.createElement('input');
+      input.value=data[key==='username'?'email':key] || '';
+      input.autocomplete='off';
+      input.placeholder=key==='username'?'Use profile email':'Enter once or upload a profile';
+      input.style.cssText=style;
+      wrap.append(input);details.append(wrap);inputs.set(key,input);
+    }
+    for(const q of questions){
+      const title=exact(q.title),simple=title.replace(/[?:.]$/,'');
+      const wrap=document.createElement('label');
+      wrap.textContent=q.title;
+      const input=document.createElement(q.options.length?'select':'textarea');
+      const letter=q.semantic==='coverLetter'?letterFor(reportTo,draft):null;
+      let value=letter?letter.text:q.semantic==='unusedLink'?'':standingChoice(title,q.options) || (!sensitive(q)&&saved.get(title)) || (q.semantic && data[q.semantic]) || (!sensitive(q)&&data[aliases.get(simple)]) || '';
+      if(!value && !letter){
+        value=generalDraft(q,postingFor(reportTo,draft));
+        if(value){
+          requireReview(q,'Use this suggested answer after review');
+        }
+      }
+      if(letter){
+        if(letter.changed)requireReview(q,'Use this letter despite the changed description');
+        const note=document.createElement('small');
+        note.style.cssText='display:block;color:#126254';
+        note.textContent=letter.origin+' · Review before filling';
+        wrap.append(note);
+        input.setAttribute('aria-label','Cover letter draft');
+      }
+      if(q.options.length){
+        input.add(new Option('Choose an answer',''));
+        for(const opt of q.options)input.add(new Option(opt,opt));
+        const choice=q.options.find(opt=>exact(opt)===exact(value));
+        const alternatives=q.options.filter(opt=>{
+          if(q.semantic==='timezone' && value.includes('/'))return exact(opt).split(/[^a-z]+/).includes(exact(value.split('/').pop()));
+          if(q.semantic==='country' && /^(italy|italia)$/i.test(value))return /^(italy|italia|it)$/i.test(opt);
+          return false;
+        });
+        input.value=choice || (alternatives.length===1?alternatives[0]:'');
+      }else{
+        input.value=value;input.placeholder='Enter an answer or leave blank';input.rows=letter?8:value.length>80?4:2;
+      }
+      input.style.cssText=style;
+      wrap.append(input);
+      if(!q.options.length && !input.value && !q.semantic && /name|email|telephone|phone|website|portfolio|link/i.test(q.title)){
+        const shortcuts=document.createElement('div');
+        for(const k of ['name','firstName','lastName','email','phone','portfolio','portfolio2']){
+          if(!data[k])continue;
+          const link=document.createElement('button');
+          link.type='button';link.textContent=label[k];
+          link.style.cssText='font-size:11px;padding:3px 6px;margin:0 3px 6px 0';
+          link.onclick=()=>{input.value=data[k];};
+          shortcuts.append(link);
+        }
+        wrap.append(shortcuts);
+      }
+      details.append(wrap);questionInputs.push({q,input});
+    }
+    const declines=questionInputs.filter(({q})=>/\b(gender|transgender|sexual orientation|ethnicity|veteran status|disability status)\b/i.test(q.title))
+      .map(({q,input})=>[input,q.options.find(v=>/^i (don['’]t|do not) wish to answer$/i.test(v))]).filter(([,v])=>v);
+    if(declines.length){
+      const decline=document.createElement('button');
+      decline.type='button';
+      decline.textContent='Choose “I don’t wish to answer” for unanswered demographics';
+      decline.onclick=()=>{for(const [input,value] of declines)if(!input.value)input.value=value;};
+      details.prepend(decline);
+    }
+    const remember=document.createElement('input');
+    remember.type='checkbox';
+    if(questionInputs.length){
+      const choice=document.createElement('label');
+      choice.append(remember,' Remember these answers for this application on this browser');
+      details.append(choice);
+    }
+    const originalRole=reportTo?.role;
+    const canFill=keys.length||questions.length||fileKey;
+    const listing=preview.result.listing;
+    info.textContent=canFill?(live?'JobPilot profile':cache.profile?'Saved JobPilot profile':data.email?'Imported profile':'Enter details here or use Upload')+' · '+url.hostname:
+      listing?'This listing has no application form. Click Apply Now on the page, then open JP on the form.':'No empty supported fields on this page.';
+    if(connection?.profile)info.textContent='Loaded from JobPilot database · '+url.hostname;
+    const missing=required.filter(key=>!data[key]);
+    if(missing.length){
+      const reason=connection?.status==='signed-out'?'Sign in to JobPilot in this browser to access your profile.':
+        connection?.status==='missing' || connection?.profile?'Your database profile is missing '+missing.map(k=>label[k]).join(', ')+'.':
+        'Could not load '+missing.map(k=>label[k]).join(', ')+'. Check JobPilot sign-in and connectivity.';
+      info.textContent=reason;
+      action('Connect JobPilot',()=>open(home+'?extension-profile=1'));
+      action('Retry profile',()=>location.reload());
+    }
+    const render=({fields,required})=>{
+      let i=0;
+      for(const field of fields){
+        if(field.state==='available')continue;
+        const line=document.createElement('div');
+        const title=['question','coverLetter'].includes(field.key)?questions[i++]?.title:label[field.key];
+        line.textContent=(title||'Question')+' · '+(field.key==='question' && field.state==='missing'?'Needs answer':state[field.state]);
+        details.append(line);
+      }
+      if(required)details.append(document.createTextNode(required+' required controls need review.'));
+    };
+    render(preview.result);
+    const result=el('p');
+    const fill=async(mode='all')=>{
+      if(building)return;
+      const check=(await scan(null,preview.documentId)).result;
+      if(check.restrictedLocation && (!gate.checked||!geo.contains(gate)||check.eligibility!==geo.dataset.reason)){
+        locationCheck(check);geo.dataset.reason=check.eligibility;geo.scrollIntoView();
+        result.textContent='Filling paused. Review the location restriction above.';return;
+      }
+      const dest=reportTo;
+      const current=await chrome.tabs.query({currentWindow:true,active:true});
+      if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
+      const identity=Object.fromEntries(keys.map(k=>[k,inputs.get(k).value.trim()]));
+      if(keys.includes('username')&&!identity.username)identity.username=data.email||'';
+      const approved=q=>!approvals.has(q)||approvals.get(q).checked;
+      identity.questions=questionInputs.map(({q,input})=>({token:q.token,answer:approved(q)?input.value.trim():''}));
+      if(mode!=='all'){
+        for(const k of keys)delete identity[k];
+        identity.questions=identity.questions.filter((q,i)=>mode==='letter' && questionInputs[i].q.semantic==='coverLetter');
+      }
+      if(mode!=='letter' && documentResult && (mode==='cv'||document.getElementById('attachCv')?.checked)){
+        const fresh=(await scan(null,preview.documentId)).result;
+        if(fresh.fileKey!==fileKey || JSON.stringify(fresh.posting)!==JSON.stringify(page)){
+          result.textContent='The listing or upload field changed. Reopen JobPilot.';return;
         }
         identity.cv={key:fileKey,pdf:documentResult.pdf,filename:documentResult.copy.filename};
       }
