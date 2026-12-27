@@ -44,10 +44,12 @@ jobs:
   scan:
     name: Scan job sources
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -187,6 +189,8 @@ jobs:
           GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
         run: |
           cp data/jobs.json /tmp/jobs.json.new
+          : "${GH_TOKEN:?SCHEDULED_FEED_TOKEN is required to trigger protected PR checks}"
+          gh auth setup-git --hostname github.com
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
@@ -208,7 +212,8 @@ jobs:
             exit 0
           fi
           git commit -m "chore(data): scheduled feed snapshot $(date -u +'%Y-%m-%dT%H:%MZ')"
-          git push --force origin automation/scheduled-feed
+          git fetch origin "+refs/heads/*:refs/remotes/origin/*" --prune
+          git push --force-with-lease origin automation/scheduled-feed
           PR_URL=$(gh pr list --head automation/scheduled-feed --state open --json url --jq '.[0].url')
           if [ -z "$PR_URL" ]; then
             PR_URL=$(gh pr create --base main --head automation/scheduled-feed \
@@ -223,10 +228,10 @@ jobs:
             gh pr merge "$PR_URL" --squash --delete-branch
           fi
           merged_at=""
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 120); do
             merged_at=$(gh pr view "$PR_URL" --json mergedAt --jq '.mergedAt // empty')
             if [ -n "$merged_at" ]; then break; fi
-            echo "Waiting for required checks and snapshot merge ($attempt/60)."
+            echo "Waiting for required checks and snapshot merge ($attempt/120)."
             sleep 10
           done
           if [ -z "$merged_at" ]; then
