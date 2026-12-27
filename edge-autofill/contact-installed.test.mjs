@@ -76,7 +76,7 @@ try{
     if(url.hostname==='gmphub.github.io')return route.fulfill(url.pathname==='/fixture.js'?
       {contentType:'text/javascript',body:js}:
       {contentType:'text/html',body:'<main id="root"></main><section data-contact-target="https://agency.test/jobs/123"></section><script type="module" src="/fixture.js"></script>'});
-    if(url.pathname==='/confirmation')return route.fulfill({contentType:'text/html',body:'<p>Confirmation fixture</p>'});
+    if(url.pathname==='/confirmation')return route.fulfill({contentType:'text/html',body:'<h1>Thank you for applying!</h1>'});
     if(url.href===workday)return route.fulfill({contentType:'text/html',body:
       '<form><label for="input-4">Email Address*</label><input id="input-4" type="text" autocomplete="email" data-automation-id="email"><input type=password autocomplete=new-password required><input type=password autocomplete=new-password required><input type=checkbox required><button>Create Account</button></form>'});
     if(url.hostname==='agency.test')return route.fulfill({contentType:'text/html',body:
@@ -150,8 +150,16 @@ try{
   assert.equal(await employer.locator('input[type=checkbox]').isChecked(),false);
   await check.close();
   await employer.goto('https://psu.wd1.myworkdayjobs.com/confirmation');
-  await employer.setContent('<h1>Thank you for applying!</h1>');
   await employer.bringToFront();
+  await worker.evaluate(async()=>{
+    const [active]=await chrome.tabs.query({currentWindow:true,active:true});
+    for(let i=0;i<30;i++){
+      if(await chrome.action.getBadgeText({tabId:active.id})==='✓')return;
+      await new Promise(resolve=>setTimeout(resolve,200));
+    }
+    throw Error('Confirmation badge not shown');
+  });
+  assert.equal(await desk.evaluate(()=>window.readJob().status),'new');
   const resumed=context.waitForEvent('page',{timeout:8000});
   await worker.evaluate(async url=>{await chrome.tabs.create({url,active:false});},popupUrl);
   const completed=await resumed;

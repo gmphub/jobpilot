@@ -671,6 +671,7 @@ function composeLetter(person,job){
       pending=null;
       more.remove();
       if(session)await session.set({[sessionKey]:{role:dest.role,origin:url.origin,at:Date.now(),imported:dest.imported,label:dest.label,owner:data.email}}).catch(()=>{});
+      if(session && chrome.runtime?.sendMessage)chrome.runtime.sendMessage({type:'jp.watch',tabId:tab.id}).catch(()=>{});
       result.textContent='Saving field report…';
       if(!dest.id){
         result.textContent=await queue(dest,'jp.report',{...report,host:url.hostname})?'Report queued. It will sync when JobPilot reconnects.':'Report not saved.';
@@ -684,11 +685,21 @@ function composeLetter(person,job){
       if(!dest)return;
       const [current]=await chrome.tabs.query({currentWindow:true,active:true});
       if(current?.id!==tab.id || current.url!==tab.url)throw Error();
-      const at=new Date().toISOString();
+      const latest=session?(await session.get(sessionKey))[sessionKey]:null;
+      const linked=latest?.role===dest.role && latest?.owner===data.email && latest.origin===url.origin;
+      const at=linked&&latest.receiptAt||new Date().toISOString();
+      async function finish(){
+        if(linked)await session.set({[sessionKey]:{...latest,closed:true}});
+        if(chrome.action){
+          await chrome.action.setBadgeText({tabId:tab.id,text:''});
+          await chrome.action.setTitle({tabId:tab.id,title:'JobPilot'});
+        }
+      }
       note.textContent='Recording Applied…';
       if(!dest.id){
         if(await queue(dest,'jp.applied',{at})){
           dest.queuedAt=at;
+          await finish();
           await local.set({[pendingKey(dest.role)]:at});
           showApplied();
           result.textContent='Applied queued for Pipeline. It will sync when JobPilot reconnects.';
@@ -701,6 +712,7 @@ function composeLetter(person,job){
         dest.status='applied';
         dest.appliedAt=ack.appliedAt||at;
         dest.synced=ack.synced;
+        await finish();
         result.textContent='Moved to Pipeline · Applied. '+(ack.synced?'Database synced.':'Database sync pending.');
         showApplied();
       }else note.textContent=ack?.locked?'Current pipeline status protected.':'No confirmation. Refresh JobPilot and check Pipeline.';

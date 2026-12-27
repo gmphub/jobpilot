@@ -72,3 +72,53 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   }).catch(()=>reply({}));
   return true;
 });
+
+// Only monitor a tab linked by Fill. A receipt is a prompt to review, never a pipeline edit.
+function observeReceipt(origin,until){
+  if(location.origin!==origin||Date.now()>=until||window.top!==window)return;
+  globalThis.jobPilotReceiptStop?.();
+  let timer;
+  const observer=new MutationObserver(()=>{if(!timer)timer=setTimeout(check,300);});
+  const end=setTimeout(stop,until-Date.now());
+  function stop(){observer.disconnect();clearTimeout(timer);clearTimeout(end);}
+  function check(){
+    timer=0;
+    const receipt=[...document.querySelectorAll('h1,h2,[role=status],[role=alert],main p')].some(e=>
+      e.getClientRects().length&&!e.closest('[hidden],[aria-hidden=true]')&&getComputedStyle(e).visibility!=='hidden'&&
+      /^(?:thank you for applying|thanks for applying|thank you for your application|(?:we have|we ve) received your application|your application (?:was |has been )?(?:successfully )?(?:submitted|received)|application submitted successfully)\b/i.test(e.innerText.trim().replace(/[^a-z]+/gi,' ')));
+    if(!receipt)return;
+    stop();
+    if(chrome.runtime?.id)chrome.runtime.sendMessage({type:'jp.receipt'}).catch(()=>{});
+  }
+  globalThis.jobPilotReceiptStop=stop;
+  observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  check();
+}
+async function watchLinkedTab(id){
+  const key='job:'+id;
+  const job=(await chrome.storage.session.get(key))[key];
+  if(!job||job.closed||Date.now()-job.at>=7200000)return;
+  await chrome.scripting.executeScript({target:{tabId:id},func:observeReceipt,args:[job.origin,job.at+7200000]});
+}
+chrome.tabs.onUpdated.addListener((id,change)=>{
+  if(change.status==='complete')watchLinkedTab(id).catch(()=>{});
+});
+chrome.tabs.onRemoved.addListener(id=>chrome.storage.session.remove('job:'+id).catch(()=>{}));
+chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(sender.id!==chrome.runtime.id)return false;
+  if(message.type==='jp.watch'&&sender.url===chrome.runtime.getURL('popup.html')){
+    watchLinkedTab(message.tabId).then(()=>reply(true),()=>reply(false));return true;
+  }
+  if(message.type!=='jp.receipt'||sender.frameId!==0||!sender.tab?.id)return false;
+  const tabId=sender.tab.id,key='job:'+tabId;
+  (async()=>{
+    const job=(await chrome.storage.session.get(key))[key];
+    if(!job||job.closed||Date.now()-job.at>=7200000||new URL(sender.url).origin!==job.origin)return;
+    job.receiptAt ||= new Date().toISOString();
+    await chrome.storage.session.set({[key]:job});
+    await chrome.action.setBadgeBackgroundColor({tabId,color:'#126254'});
+    await chrome.action.setBadgeText({tabId,text:'✓'});
+    await chrome.action.setTitle({tabId,title:'Employer confirmation seen. Open JobPilot to record Applied.'});
+  })().then(()=>reply(true),()=>reply(false));
+  return true;
+});
