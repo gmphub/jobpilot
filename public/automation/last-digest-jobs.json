@@ -1,14 +1,12 @@
 {
-  "generatedAt": "2026-12-26T02:57:24.971Z",
+  "generatedAt": "2026-12-27T00:12:37.007Z",
   "minScore": 40,
-  "sourceErrorCount": 1,
-  "sourceErrors": [
-    "Remote Rocketship: HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
-  ],
-  "fetched": 729,
+  "sourceErrorCount": 0,
+  "sourceErrors": [],
+  "fetched": 214,
   "eligible": 5,
-  "unknownRemoteCandidates": 25,
-  "unknownRemoteCount": 25,
+  "unknownRemoteCandidates": 19,
+  "unknownRemoteCount": 19,
   "count": 5,
   "sources": [
     {
@@ -37,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 11,
+      "count": 7,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -58,7 +56,7 @@
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 23,
+      "count": 22,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -79,7 +77,7 @@
     {
       "name": "Aquent",
       "status": "ok",
-      "count": 545,
+      "count": 36,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -105,19 +103,11 @@
       "unknownRemoteCount": 0
     },
     {
-      "name": "Remote Rocketship",
-      "status": "error",
-      "count": 0,
-      "visibleCount": 0,
-      "unknownRemoteCount": 0,
-      "message": "HTTP 502 for https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/remote-rocketship?terms=instructional%20designer%2Clearning%20experience%20designer%2Clearning%20designer%2Cux%20designer%2Cproduct%20designer"
-    },
-    {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 125,
+      "count": 124,
       "visibleCount": 2,
-      "unknownRemoteCount": 25
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -192,7 +182,7 @@
         "eLearning Industry",
         "Learning Designer"
       ],
-      "score": 76,
+      "score": 75,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Instructional design",
@@ -216,7 +206,9 @@
       "company": "Cloudbeds",
       "location": "LATAM,  Canada,  Europe,  USA",
       "url": "https://jobicy.com/jobs/171415-manager-training-and-enablement-3",
+      "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/3aef1a38-221.png",
       "postedAt": "2026-12-25T05:17:19+00:00",
+      "employmentType": "Full-Time",
       "tags": [
         "Education & E-learning",
         "Full-Time"
@@ -295,34 +287,6 @@
     }
   ],
   "unknownRemoteJobs": [
-    {
-      "id": "UXJobs:pasiona:2942275",
-      "externalId": "pasiona:2942275",
-      "source": "UX Jobs",
-      "title": "UX/UI Designer",
-      "company": "Pasiona",
-      "companyLogo": "https://jobs.uxjobs.io/logos/pasiona.png",
-      "location": "Barcelona · Spain",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-ui-designer-pasiona-0qn309/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-24T04:10:12.394Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "tags": [
-        "Spain"
-      ],
-      "score": 69,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
     {
       "id": "UXJobs:dou:383333",
       "externalId": "dou:383333",
@@ -482,8 +446,8 @@
       "tags": [
         "remote"
       ],
-      "score": 65,
-      "verdict": "Good fit — tailor before applying",
+      "score": 64,
+      "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
       ],
@@ -566,7 +530,62 @@
       "tags": [
         "remote"
       ],
-      "score": 64,
+      "score": 62,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:nichecom:6300754004",
+      "externalId": "nichecom:6300754004",
+      "source": "UX Jobs",
+      "title": "Sr. Director, Product Design",
+      "company": "Niche",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=niche.com&sz=128",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/sr-director-product-design-niche-e4a17m/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-18T17:32:56.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$203k–$253k",
+      "tags": [
+        "remote"
+      ],
+      "score": 62,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "design"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:jobs.khoslaventures.com:104095723",
+      "externalId": "jobs.khoslaventures.com:104095723",
+      "source": "UX Jobs",
+      "title": "Senior Content Designer, Member Experience",
+      "company": "SplitPay",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/splitpay.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-content-designer-member-experience-splitpay-t9gaid/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-26T19:12:32.044Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
@@ -674,7 +693,7 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
+      "score": 59,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
@@ -700,169 +719,7 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:peter-park:2947070",
-      "externalId": "peter-park:2947070",
-      "source": "UX Jobs",
-      "title": "(Senior) UI/UX Designer",
-      "company": "Peter Park",
-      "companyLogo": "https://www.google.com/s2/favicons?domain=peter-park.de&sz=128",
-      "location": "München · Germany",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-ui-ux-designer-peter-park-kgi1mv/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-25T04:08:52.744Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "tags": [
-        "Germany"
-      ],
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:careers.ey.com/ey:1461117533",
-      "externalId": "careers.ey.com/ey:1461117533",
-      "source": "UX Jobs",
-      "title": "Senior Consultant - UX/UI Designer - EY Studio+ - Industries",
-      "company": "EY",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/ey.com.png",
-      "location": "Diegem, BE · Belgium",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-consultant-ux-ui-designer-ey-studio-industries-ey-9n6oi2/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-25T00:00:00.000Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "tags": [
-        "Belgium"
-      ],
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:intercom:8509526",
-      "externalId": "intercom:8509526",
-      "source": "UX Jobs",
-      "title": "Staff Product Designer, Web Foundations",
-      "company": "Fin",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/intercom.com.png",
-      "location": "Berlin, Germany; Dublin, Ireland; London, England · Germany",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/staff-product-designer-web-foundations-fin-agw7mb/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-24T14:49:14.000Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "tags": [
-        "Germany"
-      ],
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:ckm-group:2941604",
-      "externalId": "ckm-group:2941604",
-      "source": "UX Jobs",
-      "title": "Product Designer (UX/UI)",
-      "company": "CKM Group",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/ckmgroup.de.png",
-      "location": "Berlin · Germany",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-ux-ui-ckm-group-hu1uwu/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-24T04:10:12.394Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "tags": [
-        "Germany"
-      ],
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:careers.ey.com/ey:1460803533",
-      "externalId": "careers.ey.com/ey:1460803533",
-      "source": "UX Jobs",
-      "title": "Product / UX Designer Senior | IA & nouvelles expériences FH",
-      "company": "EY",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/ey.com.png",
-      "location": "Paris La Défense, FR · France",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-ux-designer-senior-ia-nouvelles-experiences-fh-ey-ssl6wb/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-24T00:00:00.000Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "tags": [
-        "France"
-      ],
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:StrerSECoKGaAStrerGruppe:744000168817274",
-      "externalId": "StrerSECoKGaAStrerGruppe:744000168817274",
-      "source": "UX Jobs",
-      "title": "Senior UX Designer",
-      "company": "Ströer",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/stroeer.de.png",
-      "location": "München, DE · Germany",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-ux-designer-stroer-ivxcez/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-23T22:42:59.248Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "tags": [
-        "Germany"
-      ],
-      "score": 60,
+      "score": 59,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
@@ -942,37 +799,10 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Stretch — verify the details first",
       "matchedKeywords": [
         "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:career.knightecgroup.com:8e980608-8961-46be-a42e-0f53c03296fa",
-      "externalId": "career.knightecgroup.com:8e980608-8961-46be-a42e-0f53c03296fa",
-      "source": "UX Jobs",
-      "title": "Senior UX/UI-designer med fokus på UI och visuell design",
-      "company": "Knightec Group Sweden",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/knightecgroup.com.png",
-      "location": "Göteborg, SE · Sweden",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-ux-ui-designer-med-fokus-pa-ui-och-visuell-design-knightec-group-sweden-tihh87/",
-      "sourceUrl": "https://jobs.uxjobs.io/",
-      "postedAt": "2026-12-24T03:30:00.011Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs does not confirm this role as fully remote.",
-      "tags": [
-        "Sweden"
-      ],
-      "score": 48,
-      "verdict": "Low priority for your search",
-      "matchedKeywords": [
-        "design"
       ],
       "missingKeywords": [
         "UX / usability"
