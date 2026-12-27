@@ -30,8 +30,9 @@ export function useExtensionJobs(enabled: boolean) {
         const respond = (data: object) => window.dispatchEvent(new CustomEvent('jobpilot:extension-answer',{detail:JSON.stringify(data)}));
         const roles = store.jobs.filter(j=>j.opportunityChannel!=='freelance');
         const posting=(job:typeof roles[number])=>({title:job.title,company:job.company,description:(job.description||'').slice(0,12000)});
+        const appliedAt=(j:typeof roles[number])=>j.timeline?.find(t=>t.id.endsWith('-applied'))?.date;
         if(m.type==='jp.index'){
-          respond({jobs:roles.map((j,i)=>({posting:i<500?{...posting(j),description:(j.description||'').slice(0,2400)}:undefined,role:j.id,label:j.company+' · '+j.title,status:j.status,urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
+          respond({jobs:roles.map((j,i)=>({posting:i<500?{...posting(j),description:(j.description||'').slice(0,2400)}:undefined,role:j.id,label:j.company+' · '+j.title,status:j.status,appliedAt:appliedAt(j),urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
           return;
         }
         if (m.type==='jp.lookup') {
@@ -39,7 +40,7 @@ export function useExtensionJobs(enabled: boolean) {
           const query = String(m.query || '').trim().toLowerCase();
           const found = roles.filter(j=>m.previous ? j.id===m.previous : query ? query.length>=2 && (j.company+' '+j.title).toLowerCase().includes(query)
             : [j.url,j.applyUrl,j.applicationUrl].some(link=>matches(link,url)));
-          respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status}))});
+          respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status,appliedAt:appliedAt(j)}))});
           return;
         }
         let job = roles.find(j=>j.id===m.role);
@@ -67,8 +68,10 @@ export function useExtensionJobs(enabled: boolean) {
         }
         if (m.type==='jp.applied') {
           if (!['new','saved','tailoring','applied'].includes(job.status)) { respond({locked:true}); return; }
-          if (job.status!=='applied') store.markJobApplied(job.id,{applicationUrl:job.applicationUrl || job.applyUrl || job.url});
-          respond({received:useStore.getState().jobs.some(j=>j.id===job.id && j.status==='applied')});
+          const at=typeof m.at==='string' && Date.parse(m.at)<=Date.now() && Date.parse(m.at)>0 ? new Date(m.at).toISOString() : undefined;
+          if (job.status!=='applied') store.markJobApplied(job.id,{at,applicationUrl:job.applicationUrl || job.applyUrl || job.url});
+          const marked=useStore.getState().jobs.find(j=>j.id===job.id && j.status==='applied');
+          respond({received:!!marked,appliedAt:marked&&appliedAt(marked)});
         } else if (m.type==='jp.report') {
           if (!/^[a-z0-9.-]{1,253}$/i.test(m.host) || !Number.isSafeInteger(m.required) || m.required<0 ||
               !Array.isArray(m.fields) || m.fields.length>100) return;
