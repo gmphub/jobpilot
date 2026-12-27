@@ -160,6 +160,27 @@ function composeLetter(person,job){
       return result;
     };
     const preview=await scan(null);
+    const geo=el('div');
+    geo.style.cssText='padding:9px;border-radius:8px;margin-bottom:8px;background:#edf4f1;';
+    const gate=document.createElement('input');
+    gate.type='checkbox';
+    function locationCheck(scan){
+      geo.replaceChildren();geo.dataset.reason=scan.eligibility;
+      geo.style.background=scan.restrictedLocation?'#fff0c7':'#edf4f1';
+      const text=document.createElement('strong');
+      text.textContent=(scan.restrictedLocation?'Likely ineligible · ':'Italy · ')+(scan.eligibility||'Unconfirmed');
+      geo.append(text);
+      if(scan.restrictedLocation){
+        const label=document.createElement('label');
+        label.style.display='block';gate.checked=false;
+        label.append(gate,' I reviewed the location restriction. Allow filling.');
+        geo.append(label);
+      }
+    }
+    locationCheck(preview.result);
+    const note=el('div');
+    note.style.cssText='font-weight:600;margin:8px 0;color:#15564b';
+    note.setAttribute('role','status');
     info.textContent='Reading saved details…';
     const timed=(promise,ms)=>new Promise(resolve=>{
       const timer=setTimeout(()=>resolve(null),ms);
@@ -247,18 +268,28 @@ function composeLetter(person,job){
     const sessionKey='job:'+tab.id;
     let found=await lookup().catch(()=>[]);
     // Only reuse a recent link in the same tab and origin on a completion page.
-    if(!found.length && !matches.length && session && /(?:^|[/_-])(?:thanks|thank[-_]?you|confirmation|application[-_]?(?:submitted|complete)|success)(?:[/_.-]|$)/i.test(url.pathname)){
+    if(!found.length && !matches.length && session && (preview.result.receipt || /(?:^|[/_-])(?:thanks|thank[-_]?you|confirmation|application[-_]?(?:submitted|complete)|success)(?:[/_.-]|$)/i.test(url.pathname))){
       const last=(await timed(session.get(sessionKey),300))?.[sessionKey];
-      if(last?.origin===url.origin && Date.now()-last.at<7200000)found=await lookup('',last.role);
+      if(last?.origin===url.origin && Date.now()-last.at<7200000){
+        found=await lookup('',last.role);
+        if(!found.length && last.imported && last.owner===profile?.email)found=[{role:last.role,imported:last.imported,label:last.label,id:desks[0]?.id}];
+      }
     }
     const available=[...found,...desks.filter(d=>d.role && !found.some(f=>f.role===d.role))];
     let reportTo=found.length===1 ? found[0] : !found.length && matches.length===1 ? matches[0] : null;
 
-    if(!reportTo && !found.length && !matches.length && (fileKey||letterKey) && page?.title && page.description?.length>=60 &&
+    if(!reportTo && !found.length && !matches.length && (fileKey||letterKey||preview.result.questions?.length||required.length) && page?.title && page.description?.length>=60 &&
        !/^(?:apply|application|careers?|jobs?)\b/i.test(page.title) && clean.pathname.length>1){
       const imported={title:page.title,company:page.company||url.hostname,url:clean.href};
       const role='page-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean.href+' '+page.title)))).slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('');
       reportTo={id:desks[0]?.id,role,imported,label:imported.company+' · '+imported.title};
+    }
+    const pendingKey=role=>'pendingApplied:'+JSON.stringify([data.email,role]);
+    if(reportTo && local && data.email){
+      const key=pendingKey(reportTo.role);
+      const record=(await local.get(key))[key];
+      if(record && reportTo.status!=='applied')reportTo.queuedAt=record;
+      else if(record && reportTo.status==='applied')await local.remove(key);
     }
     const route=el('strong');
     const more=el('details');
@@ -396,6 +427,31 @@ function composeLetter(person,job){
     if(local && owner && bundledPreferences && JSON.stringify(cache.applicationPreferences)!==JSON.stringify(prefs)){
       await local.set({applicationPreferences:prefs});
     }
+    if(owner&&prefs.previousEmployer)data.previousEmployer=prefs.previousEmployer;
+    // Use the owner's chosen employer for the paired, verified portfolio profile.
+    if(!prefs?.previousEmployer && data.portfolio==='https://professorparticular.info/lxd' && /^https:\/\/fluencia\.it\/?$/.test(data.portfolio2||''))data.previousEmployer='Fluencia';
+    function generalDraft(q,posting){
+      if(q.options.length||q.semantic||!q.token.includes('"textarea"')||!posting?.description)return '';
+      const prompt=q.title.toLowerCase();
+      if(/\b(?:salary|pay|years|citizen|visa|sponsor|work auth|status|health|disability|gender|age|religion|criminal|reference|agree|certify|location|relocat\w*|availability|example|past|previous|when did|tell us about a time|have you|experience|achieved|accomplish\w*|metrics|salary|confidential)\b/.test(prompt))return '';
+      const body=posting.description.toLowerCase();
+      const topic=[
+        [/onboarding|new hires?/,'helping new team members handle their first tasks independently','a task new hires often need help with'],
+        [/accessibility|accessible/,'making learning materials accessible','a task where learners encounter an accessibility barrier'],
+        [/instructional design|learning|curriculum|course|training/,'turning complex information into practical learning activities','a decision learners need to make on the job'],
+        [/user research|user experience|product design|usability/,'making a product easier to use','a task people struggle to complete']
+      ].find(([re])=>re.test(body));
+      if(/^(?:how (?:would|do) you|what (?:is|would be) your approach)/.test(prompt)){
+        if(/collaborat|stakeholder|subject matter expert|feedback|remote team/.test(prompt))return 'I would agree on the outcome with the team, share an early draft and ask reviewers to flag anything inaccurate or unclear. I would record what changed and check the revised version with the people who will use it.';
+        if(/measur|evaluat|effectiveness|assess impact/.test(prompt))return 'I would define what people should be able to do, observe how they perform the task today and compare that with a similar task after the change. I would use recurring errors to decide what to revise.';
+        if(topic&&/design|develop|creat|approach|first 90 days|first three months/.test(prompt))return 'I would start with '+topic[2]+'. I would observe the task, build a small prototype and test it with a few people before expanding it. Their questions and mistakes would guide my revisions.';
+      }
+      if(topic && /^(?:why (?:do you want|would you like|are you interested|are you applying)|what (?:interests|attracts|excites|motivates) you)/.test(prompt)){
+        const fact=(data.examples||[]).find(t=>typeof t==='string'&&t.length<200&&/^(designed|developed|created|taught|built|produced|coordinated|delivered|applied) /i.test(t)&&/learn|design|training|teaching|onboarding|courses|usability/i.test(t));
+        return 'What interests me about this role is the opportunity to work on '+topic[1]+'. '+(fact?'I '+fact[0].toLowerCase()+fact.slice(1).replace(/[. ]+$/,'')+'. ':'')+'I would start by finding out where people get stuck and testing whether a small change helps them complete the task independently.';
+      }
+      return '';
+    }
     function standingChoice(title,options){
       if(!owner||!options.length)return '';
       let match;
@@ -429,7 +485,13 @@ function composeLetter(person,job){
       wrap.textContent=q.title;
       const input=document.createElement(q.options.length?'select':'textarea');
       const letter=q.semantic==='coverLetter'?letterFor(reportTo,draft):null;
-      const value=letter?letter.text:q.semantic==='unusedLink'?'':standingChoice(title,q.options) || (q.semantic && data[q.semantic]) || saved.get(title) || data[aliases.get(simple)] || '';
+      let value=letter?letter.text:q.semantic==='unusedLink'?'':standingChoice(title,q.options) || (q.semantic && data[q.semantic]) || saved.get(title) || data[aliases.get(simple)] || '';
+      if(!value && !letter){
+        value=generalDraft(q,postingFor(reportTo,draft));
+        if(value){
+          const tag=document.createElement('small');tag.textContent=' · Suggested answer — review before filling';wrap.append(tag);
+        }
+      }
       if(letter){
         const note=document.createElement('small');
         note.style.cssText='display:block;color:#126254';
@@ -512,6 +574,11 @@ function composeLetter(person,job){
     const result=el('p');
     const fill=async(mode='all')=>{
       if(building)return;
+      const check=(await scan(null,preview.documentId)).result;
+      if(check.restrictedLocation && (!gate.checked||!geo.contains(gate)||check.eligibility!==geo.dataset.reason)){
+        locationCheck(check);geo.dataset.reason=check.eligibility;geo.scrollIntoView();
+        result.textContent='Filling paused. Review the location restriction above.';return;
+      }
       const dest=reportTo;
       const current=await chrome.tabs.query({currentWindow:true,active:true});
       if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
@@ -595,7 +662,7 @@ function composeLetter(person,job){
     else if(questionInputs.some(x=>x.q.semantic==='coverLetter'))extras.push(action(letterKey?'Attach cover letter only':'Fill cover letter only',()=>fill('letter')));
     for(const b of extras){b.style.background='#edf4f1';b.style.color='#124d45';panel.insertBefore(b,details);}
     async function queue(dest,type,extra={}){
-      if(!data.email || !local || (!cache.profile?.email && !documentResult))return false;
+      if(!data.email || !local || (!profile?.email && !documentResult))return false;
       const eventId=crypto.randomUUID();
       await local.set({['out:'+eventId]:{owner:data.email,message:{...extra,imported:dest.imported,type,role:dest.role,eventId}}});
       return true;
@@ -603,7 +670,7 @@ function composeLetter(person,job){
     async function saveReport(dest,report){
       pending=null;
       more.remove();
-      if(session)await session.set({[sessionKey]:{role:dest.role,origin:url.origin,at:Date.now()}}).catch(()=>{});
+      if(session)await session.set({[sessionKey]:{role:dest.role,origin:url.origin,at:Date.now(),imported:dest.imported,label:dest.label,owner:data.email}}).catch(()=>{});
       result.textContent='Saving field report…';
       if(!dest.id){
         result.textContent=await queue(dest,'jp.report',{...report,host:url.hostname})?'Report queued. It will sync when JobPilot reconnects.':'Report not saved.';
@@ -617,27 +684,40 @@ function composeLetter(person,job){
       if(!dest)return;
       const [current]=await chrome.tabs.query({currentWindow:true,active:true});
       if(current?.id!==tab.id || current.url!==tab.url)throw Error();
+      const at=new Date().toISOString();
+      note.textContent='Recording Applied…';
       if(!dest.id){
-        if(await queue(dest,'jp.applied')){
+        if(await queue(dest,'jp.applied',{at})){
+          dest.queuedAt=at;
+          await local.set({[pendingKey(dest.role)]:at});
+          showApplied();
           result.textContent='Applied queued for Pipeline. It will sync when JobPilot reconnects.';
           applied.hidden=true;
-        }
+        }else note.textContent='Could not queue Applied. No profile connected.';
         return;
       }
-      const ack=await send(dest,'jp.applied',{imported:dest.imported});
+      const ack=await send(dest,'jp.applied',{imported:dest.imported,at});
       if(ack?.received){
         dest.status='applied';
-        if(session)await session.remove(sessionKey).catch(()=>{});
+        dest.appliedAt=ack.appliedAt||at;
+        dest.synced=ack.synced;
         result.textContent='Moved to Pipeline · Applied. '+(ack.synced?'Database synced.':'Database sync pending.');
         showApplied();
-      }else result.textContent=ack?.locked?'Current pipeline status protected.':'No confirmation. Refresh JobPilot and check Pipeline.';
+      }else note.textContent=ack?.locked?'Current pipeline status protected.':'No confirmation. Refresh JobPilot and check Pipeline.';
     });
     applied.style.background='#ffda28';
     applied.style.color='#132c32';
-    const note=el('small');
+    panel.insertBefore(applied,more);
     function showApplied(){
-      applied.hidden=!reportTo || reportTo.status==='applied';
-      note.textContent=!reportTo?'':reportTo.status==='applied'?'Already in Pipeline · Applied':'Click Applied after you submit. It only updates JobPilot.';
+      const receipt=preview.result.receipt?'Employer confirmation detected. ':'';
+      const time=reportTo?.appliedAt||reportTo?.queuedAt;
+      const stamp=time&&Number.isFinite(Date.parse(time))?' · '+new Date(time).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'';
+      const recorded=reportTo?.status==='applied';
+      applied.hidden=!reportTo || recorded || !!reportTo.queuedAt;
+      note.textContent=receipt+(!reportTo?(receipt?'No linked job. Check Pipeline.':''):recorded?
+        'Already in Pipeline · Applied'+stamp+(reportTo.synced===false?' · Database sync pending':reportTo.synced?' · Database synced':''):
+        reportTo.queuedAt?'Applied queued'+stamp+' · Awaiting JobPilot sync':
+        receipt?'Click Applied to record this in Pipeline.':'Click Applied after submitting to update Pipeline.');
     }
     showApplied();
     if(!canFill && (!reportTo || listing))button.hidden=true;
