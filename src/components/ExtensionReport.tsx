@@ -21,9 +21,9 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
       const resolved = fromServer ? formIdentity(profile) : formIdentity(profile,cvs);
       const {name,firstName,lastName,street,addressLine2,city,province,postalCode,country,timezone} = resolved;
       const standing=fromServer?(profile as Profile & {standing?:ReturnType<typeof standingAnswersOf>}).standing:standingAnswersOf(settings);
-      const previousEmployer=resolved.previousEmployer || resolved.experiences?.find(e=>e.organisation?.trim() && /\d{4}\s*[-–—]\s*\d{4}/.test(e.period))?.organisation;
+      const previousEmployer=resolved.previousEmployer;
       const values = {
-        answerVersion:4, confirmedEmployer:resolved.previousEmployer, verifiedName:resolved.verifiedName, previousEmployer, countryAnswers:resolved.countryAnswers, formPreferences:resolved.formPreferences,
+        answerVersion:5, remoteOnly:resolved.remoteOnly, availability:standing?.availability==="immediate"?"Immediately":undefined, confirmedEmployer:resolved.previousEmployer, verifiedName:resolved.verifiedName, previousEmployer, countryAnswers:resolved.countryAnswers, formPreferences:resolved.formPreferences,
         attachTailoredCv:fromServer?(profile as Profile & {attachTailoredCv?:boolean}).attachTailoredCv:settings?.attachTailoredCv!==false,
         metro:city?.trim().toLowerCase()==='sennori' && province==='SS'?'Sassari':city,
         workUS:standing?.workAuthorisation==='yes'?'Yes':standing?.workAuthorisation==='no'?'No':undefined,

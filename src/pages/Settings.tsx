@@ -223,6 +223,9 @@ export function Settings() {
             </label>
               <div className="mt-16">
                 <strong>Extension preferences</strong>
+                <label className="row-between small mt-8">Remote only · decline relocation
+                  <input type="checkbox" checked={profile.formPreferences?.remoteOnly??profile.remoteOnly} onChange={e=>updateProfile({formPreferences:{...profile.formPreferences,remoteOnly:e.target.checked}})}/>
+                </label>
                 <label className="row-between small mt-8">Decline demographic questions when the form offers that choice
                   <input type="checkbox" checked={!!profile.formPreferences?.declineDemographics} onChange={e=>updateProfile({formPreferences:{...profile.formPreferences,declineDemographics:e.target.checked}})}/>
                 </label>
@@ -237,7 +240,7 @@ export function Settings() {
               <strong>Standing answers</strong>
               <p className="hint mt-8">Country-specific answers apply only to the named country. Leave an answer blank to review it on the form.</p>
               <label className="row-between small mt-8" style={{ cursor: 'pointer' }}>
-                <span>Remote-scoped postings are eligible<br /><span className="hint">Country-limited and on-site jobs are always blocked.</span></span>
+                <span>Accept confirmed remote roles covering Italy<br /><span className="hint">Country-limited and on-site jobs are always blocked.</span></span>
                 <input type="checkbox" checked={standing.locationEligibility === 'pass'} onChange={(event) => updateSettings({ standingAnswers: { ...standing, locationEligibility: event.target.checked ? 'pass' : 'ask' } })} />
               </label>
               <label className="row-between small mt-8">

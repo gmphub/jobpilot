@@ -3,7 +3,7 @@ function composeLetter(person,job){
   const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
   const body=clean(job.description);
   const title=clean(job.title);
-  if(body.length<60 || !person.name)return '';
+  if(/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(body)||body.length<60 || !person.name)return '';
   const themes=[
     [/user research|usability|user journeys?|user interviews?/gi,'user research','I would start by watching people work through a key task, then use what I learn to prototype a simpler path and test it with them.'],
     [/design systems?|component librar|typography|visual design/gi,'visual consistency','I would compare the screens people use most, identify where similar actions look different and test a small set of reusable components with the team.'],
@@ -234,13 +234,15 @@ function composeLetter(person,job){
     const page=preview.result.posting;
     const fileKey=preview.result.fileKey;
     const letterKey=preview.result.letterKey;
-    const extraFields=preview.result.questions?.some(q=>['portfolio','portfolio2','bothPortfolios','metro','previousEmployer','workUS','sponsorship','firstName'].includes(q.semantic));
-    let profile=live||cache.profile;
+    const extraFields=preview.result.questions?.some(q=>['portfolio','portfolio2','bothPortfolios','metro','previousEmployer','workUS','sponsorship','firstName','availability'].includes(q.semantic));
+    const age=Date.now()-Number(cache.profile?.cachedAt);
+    const expired=!live && !!cache.profile && !(age>=0 && age<12*3600000);
+    let profile=live||(expired?undefined:cache.profile);
     let connection;
     const outdated=profile && profile.identityVersion!==2 && (required.some(k=>k==='firstName'||k==='lastName') || preview.result.questions?.some(q=>q.semantic));
-    const refreshAnswers=extraFields && (!profile || profile.answerVersion!==4 ||
+    const refreshAnswers=extraFields && (!profile || profile.answerVersion!==5 ||
       preview.result.questions.some(q=>['portfolio','portfolio2','previousEmployer'].includes(q.semantic)&&!profile[q.semantic]));
-    const needsProfile=(refreshAnswers && (!!profile||!cache.imported?.email)) || (letterKey&&!profile) || outdated || required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
+    const needsProfile=expired || (refreshAnswers && (!!profile||!cache.imported?.email)) || (letterKey&&!profile) || outdated || required.some(key=>!(profile||cache.imported)?.[key]) || (!profile && !cache.imported && preview.result.questions?.length);
     if((needsProfile||(!profile && /^(?:www\.)?(edtech\.com|edtechjobs\.io)$/.test(url.hostname))) && chrome.runtime?.sendMessage){
       info.textContent='Reading your JobPilot database profile…';
       const progress=setTimeout(()=>{info.textContent='Waiting for the database. This check stops after 14 seconds.';},3500);
@@ -249,7 +251,7 @@ function composeLetter(person,job){
       info.dataset.connection=connection?.status||'unreachable';
       if(connection?.profile)profile=connection.profile;
     }
-    if(connection?.status==='signed-out'||connection?.status==='missing'){
+    if((expired&&!profile)||connection?.status==='signed-out'||connection?.status==='missing'){
       await local?.remove(['profile','index']);info.textContent='No signed-in JobPilot profile found. Reconnect before filling.';action('Connect JobPilot',()=>open(home+'?extension-profile=1'));return;
     }
     const data={...(profile||cache.imported||{})};
@@ -375,7 +377,7 @@ function composeLetter(person,job){
     const exact=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\s*\*$/,'').toLowerCase();
     const uploaded=cache.uploaded?.owner===(data.email||'')?cache.uploaded.answers:[];
     const getDraft=async dest=>dest?.id?await send(dest,'jp.answers')||{}:{};
-    const draft=(questions.length||fileKey)?await getDraft(reportTo).catch(()=>({})):{};
+    const draft=(questions.length||fileKey||page?.description?.length>=180)?await getDraft(reportTo).catch(()=>({})):{};
     const postingFor=(dest,source)=>{
       const saved=source.posting||dest?.posting;
       if(page?.description?.trim().length>=60 && (!dest || dest===initialJob)){
@@ -392,7 +394,7 @@ function composeLetter(person,job){
       documentResult=null;
       if(data.attachTailoredCv===false){cvBox.textContent='Tailoring is off. Attach your original CV using the employer file chooser.';return;}
       const posting=postingFor(dest,source);
-      if(!posting?.description || posting.description.trim().length<60){
+      if(/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(posting?.description||'') || !posting?.description || posting.description.trim().length<60){
         cvBox.textContent='CV needs a job description on this page or in JobPilot.';return;
       }
       cvBox.textContent='Preparing a tailored PDF from JobPilot…';
@@ -466,12 +468,12 @@ function composeLetter(person,job){
     // Personal builds may seed an owner-scoped preference record. Public builds have none.
     const bundledPreferences=null;
     const seed=bundledPreferences||cache.applicationPreferences;
-    const owner=!!data.email && (seed?.owner===data.email||!!data.formPreferences);
-    const prefs={...(data.email&&seed?.owner===data.email?seed:{}),...data.formPreferences};
+    const owner=!!data.email && (seed?.owner===data.email||!!data.formPreferences||data.remoteOnly===true);
+    const prefs={remoteOnly:data.remoteOnly,...(data.email&&seed?.owner===data.email?seed:{}),...data.formPreferences};
     function applyPreferences(){
       if(owner && !data.confirmedEmployer && prefs.previousEmployer)data.previousEmployer=prefs.previousEmployer;
       if(owner && prefs.portfolio && prefs.portfolio2){
-        data.portfolio=prefs.portfolio;data.portfolio2=prefs.portfolio2;
+        data.portfolio||=prefs.portfolio;data.portfolio2||=prefs.portfolio2;
       }
       if(owner && prefs.firstName && prefs.lastName && !data.verifiedName && exact(data.name)===exact(prefs.firstName+' '+prefs.lastName)){
         data.firstName=prefs.firstName;data.lastName=prefs.lastName;
@@ -486,10 +488,10 @@ function composeLetter(person,job){
     applyPreferences();
     if(local && seed?.owner && seed.owner===data.email){
       if(bundledPreferences)await local.set({applicationPreferences:seed});
-      if(desks.length && (!data.formPreferences||!data.confirmedEmployer||!data.verifiedName))await send(desks[0],'jp.preferences',{owner:data.email,prefs:seed});
+      if(desks.length && (!data.formPreferences?.source||!data.confirmedEmployer||!data.verifiedName))await send(desks[0],'jp.preferences',{owner:data.email,prefs:seed});
     }
     function generalDraft(q,posting){
-      if(q.options.length||q.semantic||!q.token.includes('"textarea"')||!posting?.description)return '';
+      if(/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(posting?.description||'')||q.options.length||q.semantic||!q.token.includes('"textarea"')||!posting?.description)return '';
       const prompt=q.title.toLowerCase();
       if(/\b(?:salary|pay|years|citizen|visa|sponsor|work auth|status|health|disability|gender|age|religion|criminal|reference|agree|certify|location|relocat\w*|availability|example|past|previous|when did|tell us about a time|have you|experience|achieved|accomplish\w*|metrics|salary|confidential)\b/.test(prompt))return '';
       const body=posting.description.toLowerCase();
@@ -501,6 +503,8 @@ function composeLetter(person,job){
       ].find(([re])=>re.test(body));
       if(/^(?:how (?:would|do) you|what (?:is|would be) your approach)/.test(prompt)){
         if(/conflict|incident|dispute|breach|emergency|incident|challenge you faced/.test(prompt))return '';
+        if(/accessib|inclusive design/.test(prompt))return 'I would check keyboard navigation, reading order, contrast and captions in the first prototype. I would then test a representative task with people who use assistive technology and repeat the test after fixing barriers.';
+        if(/prioriti[sz]|competing deadlines/.test(prompt))return 'I would rank the work by its impact on users, deadlines and dependencies. I would confirm the tradeoffs with the team, deliver the smallest useful change first and revisit priorities as evidence comes in.';
         if(/collaborat|stakeholder|subject matter expert|feedback|remote team/.test(prompt))return 'I would agree on the outcome with the team, share an early draft and ask reviewers to flag anything inaccurate or unclear. I would record what changed and check the revised version with the people who will use it.';
         if(/measur|evaluat|effectiveness|assess impact/.test(prompt))return 'I would define what people should be able to do, observe how they perform the task today and compare that with a similar task after the change. I would use recurring errors to decide what to revise.';
         if(topic&&/(?:design|develop|creat|approach).*(?:training|course|workshop|lesson|prototype|onboarding|curriculum|learning|user research)|first 90 days|first three months/.test(prompt))return 'I would start with '+topic[2]+'. I would observe the task, build a small prototype and test it with a few people before expanding it. Their questions and mistakes would guide my revisions.';
@@ -639,6 +643,16 @@ function composeLetter(person,job){
     };
     render(preview.result);
     const result=el('p');
+    if(initialJob?.id && data.email && draft.posting && (!draft.posting.description?.trim()||/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(draft.posting.description)) && page?.description?.trim().length>=180){
+      const summary=el('textarea');
+      summary.value=page.description.trim().slice(0,10000);
+      summary.setAttribute('aria-label','Review description before saving to JobPilot');
+      action('Save reviewed description to JobPilot',async()=>{
+        if(reportTo!==initialJob)return;
+        const answer=await send(initialJob,'jp.description',{owner:data.email,url:clean.href,description:summary.value});
+        result.textContent=answer?.captured?'Description saved in JobPilot. Check sync status in the workspace.':'No change confirmed. Check the original listing, description and application status.';
+      });
+    }
     if(local && data.email){
       const entries=Object.entries(await local.get(null));
       const failures=entries.filter(([key,v])=>key.startsWith('failed:out:')&&v?.owner===data.email);
@@ -681,13 +695,14 @@ function composeLetter(person,job){
         result.textContent='Filling paused. Review the location restriction above.';return;
       }
       const tokens=scanResult=>JSON.stringify((scanResult.questions||[]).map(q=>q.token));
-      if(tokens(check)!==tokens(preview.result)){
+      if(check.embeddedUrl!==preview.result.embeddedUrl||tokens(check)!==tokens(preview.result)){
         result.textContent='Questions changed. Reopen JobPilot to review the current fields.';return;
       }
       const dest=reportTo;
       const current=await chrome.tabs.query({currentWindow:true,active:true});
       if(current[0]?.id!==tab.id || current[0]?.url!==tab.url)throw Error();
       const identity=Object.fromEntries(keys.map(k=>[k,inputs.get(k).value.trim()]));
+      identity.embeddedUrl=preview.result.embeddedUrl||"";
       if(keys.includes('username')&&!identity.username)identity.username=data.email||'';
       const approved=q=>!approvals.has(q)||approvals.get(q).checked;
       identity.questions=questionInputs.map(({q,input})=>({token:q.token,answer:approved(q)?input.value.trim():''}));
@@ -719,7 +734,12 @@ function composeLetter(person,job){
         if(text){
           building=true;
           result.textContent='Preparing the cover letter PDF…';
-          const response=await timed(chrome.runtime.sendMessage({type:'jp.connect',posting:{letter:text}}),14000);
+          const renderLetter=()=>timed(chrome.runtime.sendMessage({type:'jp.connect',posting:{letter:text}}),14000);
+          let response=await renderLetter();
+          if(!response?.documentResult?.pdf && !['signed-out','missing'].includes(response?.status) && (!response?.profile || response.profile.email===data.email)){
+            result.textContent='Retrying cover letter PDF…';
+            response=await renderLetter();
+          }
           building=false;
           const pdf=response?.documentResult?.pdf;
           if(!pdf?.startsWith('JVBER')||!data.email||response.profile?.email!==data.email){

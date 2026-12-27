@@ -76,6 +76,7 @@ function experienceEvidence(profile: Profile, job: Job): string {
 }
 
 export function generateCoverLetter(job: Job, profile: Profile, tone: Tone = 'direct'): string {
+  if(/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description))return '';
   const owned = new Set(profileCompetencies(profile));
   const required = jobCompetencies(`${job.title}\n${job.description}`);
   const matched = required.filter((item) => owned.has(item)).slice(0, 3);

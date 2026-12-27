@@ -541,6 +541,9 @@ export const useStore = create<Store>()(
             existing.set(job.id, {
               ...previous,
               ...job,
+              ...(previous.capturedDescriptionAt && previous.description ? {
+                description:previous.description,remoteEvidence:previous.remoteEvidence,remoteScope:previous.remoteScope,score:previous.score
+              }:{}),
               status: previous.status,
               notes: previous.notes,
               research: previous.research,

@@ -37,6 +37,7 @@ function bulletHits(text: string, terms: string[]): string[] {
 }
 
 export function tailorCV(job: Job, profile: Profile): TailorResult {
+  if(/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description))return {summary:'',bullets:[],skills:[],tools:[],matched:[],missing:[],emphasis:[]};
   const jdText = `${job.title}\n${job.description}\n${job.tags.join(' ')}`;
   const jdCompetencies = jobCompetencies(jdText);
   const owned = new Set(profileCompetencies(profile));

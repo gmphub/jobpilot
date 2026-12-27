@@ -1,4 +1,4 @@
-import { detectRemoteScope } from '../lib/scoring';
+import { detectRemoteScope, scoreJob } from '../lib/scoring';
 import { useEffect } from 'react';
 import { useStore } from '../store/useStore';
 import { labels, states } from '../components/ExtensionReport';
@@ -32,6 +32,7 @@ export function useExtensionJobs(enabled: boolean) {
         if(m.owner && m.owner!==store.profile.email)return;
         const roles = store.jobs.filter(j=>j.opportunityChannel!=='freelance');
         const posting=(job:typeof roles[number])=>({title:job.title,company:job.company,description:(job.description||'').slice(0,12000)});
+        const cvFor=(j:typeof roles[number])=>j.selectedCvId||store.applicationDrafts?.[j.applicationDraftId??'application:'+j.id]?.cvAssetId;
         const appliedAt=(j:typeof roles[number])=>j.timeline?.filter(t=>t.id.endsWith('-applied')||/^Application sent/.test(t.label)).map(t=>t.date).sort().at(-1) || j.applicationUpdatedAt;
         if(m.type==='jp.preferences'){
           const p=store.profile;
@@ -46,15 +47,16 @@ export function useExtensionJobs(enabled: boolean) {
              [v.portfolio,v.portfolio2].every(raw=>/^https:\/\/[^\s]+$/.test(raw)&&raw.length<300) &&
              (!p.portfolio||p.portfolio.split('·').every(link=>/^(https?:\/\/)?(www\.)?(professorparticular\.info|fluencia\.it)(\/.*)?$/i.test(link.trim()))) &&
              p.portfolio!==v.portfolio+' · '+v.portfolio2)patch.portfolio=v.portfolio+' · '+v.portfolio2;
-          if(!p.formPreferences){
+          {
             const source=typeof v.source?.question==='string' && typeof v.source?.answer==='string'?{question:v.source.question.slice(0,200),answer:v.source.answer.slice(0,120)}:undefined;
-            patch.formPreferences={remoteOnly:v.remoteOnly===true,declineDemographics:v.declineDemographics===true,...(source?{source}:{})};
+            const merged={remoteOnly:v.remoteOnly===true,declineDemographics:v.declineDemographics===true,...(source?{source}:{}),...p.formPreferences};
+            if(!p.formPreferences || Object.keys(merged).length!==Object.keys(p.formPreferences).length)patch.formPreferences=merged;
           }
           if(Object.keys(patch).length)store.updateProfile(patch);
           respond({migrated:true});return;
         }
         if(m.type==='jp.index'){
-          respond({jobs:roles.map((j,i)=>({posting:i<500?{...posting(j),description:(j.description||'').slice(0,2400)}:undefined,role:j.id,label:j.company+' · '+j.title,status:j.status,selectedCvId:j.selectedCvId,appliedAt:appliedAt(j),urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
+          respond({jobs:roles.map((j,i)=>({posting:i<500?{...posting(j),description:(j.description||'').slice(0,2400)}:undefined,role:j.id,label:j.company+' · '+j.title,status:j.status,selectedCvId:cvFor(j),appliedAt:appliedAt(j),urls:[j.url,j.applyUrl,j.applicationUrl].filter(Boolean)}))});
           return;
         }
         if (m.type==='jp.lookup') {
@@ -62,7 +64,7 @@ export function useExtensionJobs(enabled: boolean) {
           const query = String(m.query || '').trim().toLowerCase();
           const found = roles.filter(j=>m.previous ? j.id===m.previous : query ? query.length>=2 && (j.company+' '+j.title).toLowerCase().includes(query)
             : [j.url,j.applyUrl,j.applicationUrl].some(link=>matches(link,url)));
-          respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status,selectedCvId:j.selectedCvId,appliedAt:appliedAt(j)}))});
+          respond({jobs:found.slice(0,5).map(j=>({role:j.id,label:j.company+' · '+j.title,status:j.status,selectedCvId:cvFor(j),appliedAt:appliedAt(j)}))});
           return;
         }
         let job = roles.find(j=>j.id===m.role);
@@ -100,6 +102,20 @@ export function useExtensionJobs(enabled: boolean) {
           useStore.setState({jobs:[job,...store.jobs]});
         }
         if (!job) return;
+        if(m.type==='jp.description'){
+          if(!m.owner || typeof m.description!=='string' || m.description.trim().length<180 || m.description.length>10000 ||
+             /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(m.description) ||
+             !['new','saved','tailoring'].includes(job.status) || job.applicationDraftId ||
+             (job.description?.trim()&&!/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description)) ||
+             ![job.url,job.applyUrl].some(link=>matches(link,new URL(m.url))))return;
+          const description=m.description.trim();
+          const remote=detectRemoteScope(description,job.location);
+          const now=new Date().toISOString();
+          const changes={description,capturedDescriptionAt:now,remoteScope:remote.scope,remoteEvidence:remote.evidence};
+          store.updateJob(job.id,{...changes,score:scoreJob({...job,...changes},store.profile,store.profile),
+            timeline:[...(job.timeline||[]),{id:'posting-'+now,date:now,label:'Saved full description from listing'}]});
+          respond({captured:true});return;
+        }
         if (m.type==='jp.answers') {
           const draft=store.applicationDrafts[job.applicationDraftId ?? 'application:'+job.id];
           const answers = [

@@ -37,13 +37,13 @@ const GENERIC_WORLDWIDE_SIGNALS = new Set([
   'international team'
 ]);
 const STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !GENERIC_WORLDWIDE_SIGNALS.has(signal));
-const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere(?! in (?!the world))|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
 
 // An explicit exclusion of Italy beats any "worldwide" wording or location label
 // (for example "Anywhere in the World" in a feed's location field).
 const ITALY_EXCLUSION = new RegExp(
   [
-    "(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
+    "(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|hiring|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
     "\\b(?:excluding|except|excepting|other than|not including)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b",
     "\\b(?:italy|italia)\\b[^.;\\n]{0,30}\\b(?:excluded|not eligible|ineligible|not supported|not available)\\b",
     "\\bnot\\s+(?:open|available|eligible)\\s+(?:to|for|in)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b"
@@ -142,13 +142,13 @@ const APPLICANT_COUNTRY_RESTRICTION = new RegExp(
 const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
-const NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't require|not required to (?:be|work)|not expected to be)\s+(?:(?:any|regular|mandatory|weekly|daily)\s+)*(?:on[\s-]?site|in[\s-]?office|in the office|office attendance|office presence|in[\s-]?person)\b/gi;
+const NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't require|not required to (?:be|work)|not expected to be)\s+(?:(?:any|regular|mandatory|weekly|daily)\s+)*(?:hybrid|on[\s-]?site|in[\s-]?office|in the office|office attendance|office presence|in[\s-]?person)\b/gi;
 function hasPositiveOnsiteEvidence(value: string): boolean {
   return ONSITE_HINT.test(String(value || '').replace(NEGATED_ONSITE_HINT, ' '));
 }
 // Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is
 // decisive for the country-lock read: "fully remote" is not an eligibility promise.
-const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?: in the world)?|remote from anywhere(?: in the world)?|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?! in (?!the world))|remote from anywhere(?! in (?!the world))|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
 const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 const EUROPE_APPLICANT_HINT = /(?:applicants?|candidates?)\b[^.!?\n]{0,100}\b(?:europe|emea|european union)\b|\b(?:europe|emea|european union)\b[^.!?\n]{0,100}\b(?:applicants?|candidates?)\b/i;
 
@@ -208,7 +208,7 @@ export function italyRemoteEligibility(
   if (hasPositiveOnsiteEvidence(text)) return { eligible: false, reason: 'onsite' };
   const hiringList=/\b(?:remote|must (?:currently )?(?:live|reside|be based|be located) in)\s+(?:(?:in|from|within|the|across|anywhere|or|and|united states|canada|usa|us|uk|united kingdom|france|germany|spain|europe|emea)\s+)*(italy|italia|europe|emea|eu|european union)\b/i;
   const mixed=hiringList.test(normalize(locationText).replace(/[,/]+/g,' '));
-  const restriction=/\bmust (?:currently )?(?:live|reside|be based|be located) in (?:the )?(?:united states|usa|us|canada|uk|united kingdom)\b/i.exec(locationText);
+  const restriction=/\b(?:must (?:currently )?(?:live|reside|be based|be located)|authori[sz]ed to work|right to work|permission to work) in (?:the )?(?:united states|usa|us|canada|uk|united kingdom|germany|france|spain|india|ireland|australia|netherlands)\b/i.exec(locationText);
   const alsoEurope=/^[\s,/]+(?:(?:or|and|canada|uk|usa|germany|france)[\s,/]+)*(?:italy|italia|europe|eu|emea)\b/i;
   const hardLimit=restriction && !alsoEurope.test(locationText.slice(restriction.index+restriction[0].length));
   const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);
@@ -224,7 +224,7 @@ export function italyRemoteEligibility(
   // such as "global product", "international customers" or "users worldwide" are
   // not work-location permissions.
   const geographicEvidence = normalize(`${job.title ?? ''}\n${job.location}\n${evidence}`);
-  const explicitEuropeRemote = (mixed && REMOTE_HINT.test(text)) || EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
+  const explicitEuropeRemote = /\b(?:work from anywhere in (?:the )?(?:european union|europe|eu|emea|italy)|remote for italy only)\b/i.test(text) || (mixed && REMOTE_HINT.test(text)) || EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
     (EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || job.remoteScope === 'region')) ||
     (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
 
@@ -578,8 +578,9 @@ export function scoreJob(job: Job, profile: Profile, settings: { remoteOnly?: bo
   }));
 
   const total = components.reduce((sum, component) => sum + component.points, 0);
-  const verdict =
-    total >= 80
+  const verdict = /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description||'')
+    ? 'Preview only — check the full description and eligibility'
+    : total >= 80
       ? 'Strong fit — worth tailoring today'
       : total >= 65
         ? 'Good fit — tailor before applying'

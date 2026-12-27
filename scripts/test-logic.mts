@@ -224,8 +224,8 @@ if (!blockedConfigDraft.blockers.some((item) => item.includes('ATS preparation')
 
 const restrictedDraft = prepareApplicationDraft(STARTER_JOBS.find((job) => job.remoteScope === 'country')!, defaultProfile, [defaultCv]);
 const restrictedLocation = restrictedDraft.checks.find((item) => item.key === 'location');
-if (!restrictedLocation || restrictedLocation.status !== 'blocker' || restrictedLocation.required) throw new Error('Restricted location should remain visible as advisory evidence, not an Apply blocker');
-if (restrictedDraft.blockers.some((item) => item === restrictedLocation.detail)) throw new Error('Advisory location evidence must not enter the hard blocker list');
+if (!restrictedLocation || restrictedLocation.status !== 'blocker' || !restrictedLocation.required) throw new Error('Location block must be required');
+if (!restrictedDraft.blockers.includes(restrictedLocation.detail)) throw new Error('Missing location blocker');
 
 // The shipped rules point at the built-in placeholder id. With a library of uploaded
 // CVs that id must resolve to the real master CV, otherwise every draft is invalid.

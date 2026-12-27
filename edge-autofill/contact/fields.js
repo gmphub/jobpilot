@@ -47,6 +47,14 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
   const visible = e => e.getClientRects().length && !e.closest('[hidden],[inert],[aria-hidden=true]') &&
     getComputedStyle(e).visibility==='visible' && getComputedStyle(e).opacity!=='0' && e.getBoundingClientRect().right>0;
   const roots=[document];
+  const embedded=[...document.querySelectorAll('iframe')].filter(e=>visible(e)&&e.getBoundingClientRect().height>160&&!/captcha|advert|youtube|vimeo/i.test(e.title+' '+e.src));
+  const child=embedded.length===1?embedded[0].contentDocument:null;
+  if(child && child.location.origin===location.origin && ![...document.querySelectorAll('input,textarea,select')].some(visible) &&
+     child.querySelector('input[type=email],input[autocomplete=email],input[name*=email i]') && child.querySelector('input[type=file],input[autocomplete=given-name],input[name*=first i],textarea')){
+    roots.push(child);
+  }
+  const embeddedUrl=roots.length>1?child.URL:'';
+  if(identity && embeddedUrl!==(identity.embeddedUrl||''))return {error:'Application frame changed. Review again.'};
   for(const root of roots)for(const el of root.querySelectorAll('*'))if(el.shadowRoot)roots.push(el.shadowRoot);
   const inputs = roots.flatMap(root=>[...root.querySelectorAll('input,textarea,select')]).filter(e => visible(e) &&
     !['hidden','submit','button','reset','image'].includes(e.type));
@@ -76,10 +84,11 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     const title=hints[0]||raw;
     if(/\b(emergency|referee|reference|guardian|friend|spouse|supervisor)\b/.test(normalize(group+' '+heading+' '+raw)))return;
     if(/\b(?:current or previous|current or last|current or most recent|previous|last|most recent) employer\b/.test(title))return 'previousEmployer';
+    if(/^(?:what is (?:the )?notice period|notice period|when (?:can|could) you start|availability to start|how soon can you start)$/.test(title))return 'availability';
     const work=/\b(?:authorized|authorised|eligible|permitted) to work\b/.test(title);
-    const visa=/\b(?:require|need)\b/.test(title)&&/\bsponsorship\b/.test(title)&&/\b(visa|employment|h 1b|work)\b/.test(title);
+    const visa=/\b(?:require|need)\b/.test(title)&&/\bsponsorship\b/.test(title);
     if(work||visa){
-      const countries=Object.entries({US:/\b(united states|usa|u s(?: a)?|us|h 1b)\b/,IT:/\b(italy|italia)\b/,GB:/\b(uk|u k|united kingdom|britain)\b/,DE:/\bgermany\b/,FR:/\bfrance\b/,CA:/\bcanada\b/,ES:/\bspain\b/}).filter(([,re])=>re.test(title));
+      const countries=Object.entries({US:/\b(united states|usa|u s(?: a)?|in (?:the )?us|us (?:work|visa|employment|employer|sponsorship)|h 1b)\b/,IT:/\b(italy|italia)\b/,GB:/\b(uk|u k|united kingdom|britain)\b/,DE:/\bgermany\b/,FR:/\bfrance\b/,CA:/\bcanada\b/,ES:/\bspain\b/}).filter(([,re])=>re.test(title));
       if(countries.length!==1 || work&&visa || /\b(without|not|never|unless|except|don t|or in another)\b/.test(title)||work&&/\bsponsor/.test(title))return 'manualWork';
       const country=countries[0][0];
       return country==='US'?(work?'workUS':'sponsorship'):(work?'authorisation':'sponsorship')+country;
@@ -295,14 +304,15 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     const regionNames=regions.map(x=>normalize(x).replace(/\bu s(?: a)?\b/g,'us'));
     const allowed=/\b(italy|italia|europe|european union|emea|worldwide|global|eu|it|ita|eea)\b/;
     const limited=regionNames.length>0&&!regionNames.some(x=>allowed.test(x));
-    const exclusion=/\b(?:except|excludes?|excluding|outside of|not (?:available|hiring) in|cannot (?:hire|employ) (?:in|from)|unable to hire (?:in|from)) (?:candidates (?:in|from) )?(italy|italia|europe|eu|emea)\b|\bitaly (?:is )?(?:excluded|not eligible)\b/.test(content);
-    const onsite=/\b(?:on site (?:role|position|only|in|required)|onsite (?:role|position|only|in|required)|hybrid (?:role|position|in|only)|in office only|not remote|no remote work|must commute)\b/.test(content);
+    const exclusion=/\b(?:except|excludes?|excluding|outside of|not (?:available|hiring) in|cannot (?:hire|employ) (?:in|from)|unable to hire (?:in|from)) (?:candidates (?:in|from) )?(italy|italia|europe|eu|emea)\b|\bitaly (?:is )?(?:excluded|not eligible|not supported|not available|ineligible)\b/.test(content);
+    const onsite=/\b(?:on site (?:role|position|only|in|required)|onsite (?:role|position|only|in|required)|hybrid (?:role|position|in|only)|in office only|not remote|no remote work|must commute)\b/.test(content.replace(/\b(?:no|not|without|never) (?:mandatory |regular |any )?(?:hybrid|on site|onsite|in office)\b/g,''));
     const geography=content.replace(/\b(?:us|usa|u s a?)\b/g,'united states');
     const included=/\b(?:italy|italia|europe|eu|emea)\b/.test(geography);
-    const restricted=exclusion||onsite||(!included&&/\b(?:(?:united states|canada|north america|uk|united kingdom|germany|france|spain|india|ireland|australia|netherlands) (?:based |candidates |residents )?(?:only|remote)|(?:remote (?:in |within )?|must (?:currently )?(?:live|reside|be based|be located|be) in |authorized to work in |authorised to work in |work from anywhere in )(?:the )?(?:united states|canada|uk|united kingdom|north america))\b/.test(geography));
+    const locked=/\b(?:united states|canada|north america|uk|united kingdom|france|germany|spain|india|ireland|australia|netherlands) (?:based |candidates |residents )?only\b|\b(?:must be |must have (?:the )?)?(?:authori[sz]ed|right|permission) to work in (?:the )?(?:united states|canada|uk|united kingdom|france|germany|spain|india|ireland|australia|netherlands)\b(?! (?:and |or )?(?:italy|europe|emea))/.test(geography);
+    const restricted=locked||exclusion||onsite||(!included&&/\b(?:(?:united states|canada|north america|uk|united kingdom|germany|france|spain|india|ireland|australia|netherlands) (?:based |candidates |residents )?(?:only|remote)|(?:remote (?:in |within )?|must (?:currently )?(?:live|reside|be based|be located|be) in |authorized to work in |authorised to work in |work from anywhere in )(?:the )?(?:united states|canada|uk|united kingdom|north america))\b/.test(geography));
     const otherLimit=/\b(?:must (?:currently )?(?:live|reside|be based|be located|be) in|only (?:open|available) to (?:candidates |applicants )?(?:based |located )?in|remote within) (?:the )?(?:united states|canada|uk|united kingdom|north america|germany|france|spain|india|ireland|australia|netherlands)\b(?! (?:and |or )?(?:italy|europe|emea))/.test(geography);
-    const positive=/\b(?:remote worldwide|worldwide remote|work from anywhere(?! in)|globally remote|remote (?:in |from )?(?:italy|italia)|italy remote|open to (?:candidates in )?italy|hiring worldwide)\b/.test(content)||regionNames.some(r=>/^(italy|it|italia|worldwide)$/.test(r));
-    const europe=/\b(?:remote (?:anywhere )?(?:in |from |across )?(?:the )?(?:(?:us|usa|canada|uk|germany|france|or|and) )*(?:europe|eu|emea|european union)|(?:europe|eu|emea) remote|(?:based|located|reside|live) in (?:the )?(?:eu|europe|emea))\b/.test(content)||regionNames.some(r=>/^(eu|europe|emea|european union)$/.test(r));
+    const positive=/\b(?:remote worldwide|worldwide remote|work from anywhere(?! in)|globally remote|remote (?:in |from |for )?(?:italy|italia)|italy remote|open to (?:candidates in )?italy|hiring worldwide)\b/.test(content)||regionNames.some(r=>/^(italy|it|italia|worldwide)$/.test(r));
+    const europe=/\bwork from anywhere in (?:the )?(?:eu|europe|european union|emea)\b/.test(content)||/\b(?:remote (?:anywhere )?(?:in |from |across )?(?:the )?(?:(?:us|usa|canada|uk|germany|france|or|and) )*(?:europe|eu|emea|european union)|(?:europe|eu|emea) remote|(?:based|located|reside|live) in (?:the )?(?:eu|europe|emea))\b/.test(content)||regionNames.some(r=>/^(eu|europe|emea|european union)$/.test(r));
     const eligibility=scopes.includes('limited')?'The offered locations exclude Italy. Italy is missing.':
       limited?'The listed applicant regions do not include Italy.':
       onsite?'On-site or hybrid attendance conflicts with remote only.':restricted||otherLimit?'The posting indicates a location restriction that may exclude Italy.':
@@ -315,7 +325,7 @@ async function jobPilotContactScan(identity, expectedUrl, includeQuestions=false
     const frames=[...document.querySelectorAll('iframe')].filter(e=>visible(e)&&e.getBoundingClientRect().height>160&&!/captcha|advert|youtube|vimeo/i.test(e.title+' '+e.src));
     const frame=frames.length===1&&frames[0].src.startsWith('https://')?frames[0].src:'';
     const files=[...document.querySelectorAll('input[type=file]')].filter(e=>!e.files.length);
-    return {frame,frameCount:frames.length,uploadReview:!!files.length&&!fileKey&&!letterKey,posting,eligibility,restrictedLocation,receipt,fileKey,letterKey,fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
+    return {embeddedUrl,frame:embeddedUrl?"":frame,frameCount:embeddedUrl?0:frames.length,uploadReview:!!files.length&&!fileKey&&!letterKey,posting,eligibility,restrictedLocation,receipt,fileKey,letterKey,fields:records.map(({key,state})=>({key,state})),required:review.filter(e=>e.matches(':invalid')).length,
       listing:[...document.querySelectorAll('a,button')].some(b=>visible(b) && /^apply now$/i.test(b.innerText.trim())),
       questions:questions.map(({title,options,token,semantic})=>({title,options,token,semantic}))};
   }

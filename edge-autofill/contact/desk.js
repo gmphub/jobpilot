@@ -91,7 +91,7 @@
       reply({role,label:role?desk.dataset.roleLabel:'JobPilot profile',target:role?target:undefined});
       return false;
     }
-    if (['jp.save','jp.preferences','jp.lookup','jp.answers','jp.applied','jp.report'].includes(message.type)) {
+    if (['jp.description','jp.save','jp.preferences','jp.lookup','jp.answers','jp.applied','jp.report'].includes(message.type)) {
       let answer;
       const read=e=>{answer=JSON.parse(e.detail);};
       window.addEventListener('jobpilot:extension-answer',read,{once:true});

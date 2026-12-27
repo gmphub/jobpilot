@@ -296,6 +296,10 @@ export function selectCV(job: Job, cvs: CVAsset[], preferredId?: string): { cv?:
   const choice = chooseCvCategory(job);
   const category = choice.category;
   const active = cvs.filter(isUploadablePdfAsset);
+  if(job.selectedCvId){
+    const cv=active.find(item=>item.id===job.selectedCvId);
+    return cv?{cv,reason:'Selected for this application.'}:{reason:'Selected CV unavailable.',warning:'Choose an active PDF before preparing this application.'};
+  }
   const ruleCv = preferredId ? active.find((cv) => cv.id === preferredId) : undefined;
   // A matched rule is honoured when it agrees with the posting analysis, or when that analysis is unsure.
   // When the posting clearly points to another CV, the evidence wins over a broad keyword rule.
@@ -455,7 +459,7 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
     const geo=checkItaly(job);
     const limited = (!geo.eligible && (geo.reason==='excludes Italy'||geo.reason==='onsite'||geo.reason.startsWith('country-limited'))) || job.remoteScope === 'country' || job.remoteScope === 'onsite' || standing?.locationEligibility === 'blocker';
     const open = job.remoteScope === 'region' || job.remoteScope === 'unknown';
-    const resolvedByOwner = open && standing?.locationEligibility === 'pass';
+    const resolvedByOwner = open && geo.eligible && standing?.locationEligibility === 'pass';
     const evidence = plainEvidence(job.remoteEvidence)
       || 'The posting does not state its eligible locations in readable text; open the original posting to check.';
     checks.push(
@@ -472,7 +476,7 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
           : resolvedByOwner
             ? `Remote-scoped posting; your standing answer is that these are eligible. ${evidence}`.trim()
             : evidence,
-        false
+        limited || (open && !resolvedByOwner)
       )
     );
   }
@@ -483,7 +487,10 @@ function checksForJob(job: Job, requiredChecks: ApplicationCheck['key'][], dupli
   if (required.has('workAuthorization')) {
     const legalText = (job.description || '').replace(/\bU\.S\./gi,'USA');
     const requests=[...legalText.matchAll(/\b(?:right|permission|authori[sz](?:ed|ation)|eligible) to work in (?:the )?([a-z]+(?: kingdom| states| union)?)/gi)].map(m=>m[1].toLowerCase()).filter(x=>!['us','usa','united states'].includes(x));
-    if(requests.length){
+    const usScope=/\b(?:in (?:the )?US|USA|United States|H-1B|US (?:visa|work|employment))\b/i.test(legalText);
+    if((requests.length&&usScope)||(!requests.length&&!usScope&&/\b(?:authori[sz](?:ed|ation) to work|work authori[sz]ation|right to work|visa sponsorship|require sponsorship)\b/i.test(legalText))){
+      checks.push(check('workAuthorization','Work authorisation','needs-user-input','Confirm the country and work permission before proceeding.'));
+    }else if(requests.length){
       const codes:Record<string,string>={italy:'IT',germany:'DE',france:'FR',spain:'ES',uk:'GB','united kingdom':'GB',canada:'CA'};
       const saved=new Set(requests).size===1?countries?.[codes[requests[0]]]:undefined;
       const complete=saved?.authorisation && saved.sponsorship;
@@ -594,7 +601,9 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
     return { id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats: detectATS(employerApplicationTargetUrl(job)), state: 'needs-user-input', selectedCoverLetterId: undefined, coverLetter: undefined, answers, checks: [], decision, uploads: [], evidence: evidenceForDraft(job, decision, answers, now), blockers: [...configErrors, 'ATS preparation is blocked until asset configuration is corrected.'], warnings: configErrors, selectedReason: 'Invalid application asset configuration.', createdAt: existing?.createdAt ?? now, updatedAt: now };
   }
   const decision = evaluateApplicationRules(job, effectiveRules);
-  const selected = selectCV(job, cvs, decision.selectedCvId);
+  const prior=existing?.cvAssetId;
+  const selected = selectCV(!job.selectedCvId && prior && cvs.some(c=>c.id===prior&&isUploadablePdfAsset(c))?{...job,selectedCvId:prior}:job, cvs, decision.selectedCvId);
+  if(selected.cv)decision.selectedCvId=selected.cv.id;
   const now = new Date().toISOString();
   const ats = detectATS(employerApplicationTargetUrl(job));
   const selectedRule = effectiveRules.find((rule) => rule.id === decision.matchedRuleId);

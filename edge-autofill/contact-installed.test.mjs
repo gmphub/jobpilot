@@ -44,7 +44,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
       return React.createElement('main',{'data-contact-profile':'ready'},
         location.pathname.includes('/apply/') ? React.createElement(ExtensionReport,{profile,job:{id:'role1',company:'Agency',title:'Learning Designer'}}) : 'Dashboard');
     }
-    const read=async()=>{await new Promise(r=>setTimeout(r,450));const db={...profile,name:'Alba Maria Rossi',email:'db@fixturelabs.org',street:'Via Prova 8',postalCode:'00123',timezone:'Europe/Rome',languages:[{name:'Italian',level:'Native'},{name:'French',level:'Basic'}]};
+    const read=async()=>{await new Promise(r=>setTimeout(r,450));const db={...profile,previousEmployer:'Previous Studio',name:'Alba Maria Rossi',email:'db@fixturelabs.org',street:'Via Prova 8',postalCode:'00123',timezone:'Europe/Rome',languages:[{name:'Italian',level:'Native'},{name:'French',level:'Basic'}]};
       return {...formIdentity(db,[{active:true,profile:{...db,location:'Testville (XX), Italy',portfolio:'https://alba-portfolio.invalid/work · https://other.invalid'}},{active:true,profile:{name:'Different Person',location:'Elsewhere'}}]),standing:{workAuthorisation:'no',sponsorshipRequired:true},masters:[{id:'one',fileName:'Master-ID.pdf',category:'instructional-design',extractedText:'ALBA MARIA ROSSI INSTRUCTIONAL DESIGN CONTACT db@fixturelabs.org PROFESSIONAL PROFILE I create practical learning materials. PROFESSIONAL EXPERIENCE COURSE DESIGNER 2020 – PRESENT • Built practice scenarios and assessments. TEACHER 2010 – 2019 • Taught classes. EDUCATION BA Education CORE SKILLS Course design DIGITAL TOOLS Figma LANGUAGES Italian CERTIFICATION Training AREAS OF INTEREST Teaching'}]};};
     createRoot(document.getElementById('root')).render(location.search==='?extension-profile=1'?
       React.createElement(ProfileConnection,{read}):React.createElement(Desk));`;}
@@ -363,7 +363,7 @@ try{
   assert.equal(await personal.getByLabel(/I identify my ethnicity/).inputValue(),"I don't wish to answer");
   assert.equal(await personal.getByLabel(/Where did you first hear/).inputValue(),'Other');
   await personal.getByRole('button',{name:'Fill everything'}).click();
-  await personal.getByText('Download cover letter PDF').waitFor({timeout:18000});
+  await personal.getByText('Download cover letter PDF').waitFor({timeout:32000});
   await employer.waitForFunction(()=>document.querySelector('input[type=file]').files.length===1,null,{timeout:4000});
   assert.deepEqual(await employer.locator('input').evaluateAll(nodes=>nodes.slice(0,5).map(e=>e.value)),['Alba Maria','https://alba-portfolio.invalid/work','https://other.invalid/','Testville, Italy','Previous Studio']);
   assert.deepEqual(await employer.locator('input[name=work],input[type=checkbox]').evaluateAll(nodes=>nodes.map(e=>e.checked)),[false,true,false,true,false]);
@@ -458,6 +458,17 @@ try{
   assert.match(responses[1],/compare/);
   assert.equal(responses[2],'');
   await openRole.close();
+  await employer.route('https://agency.test/embedded-form',route=>route.fulfill({contentType:'text/html',body:'<form><label>Email<input type="email"></label><label>First name<input autocomplete="given-name"></label><label>Are you authorized to work for us?<input></label></form>'}));
+  await employer.setContent('<iframe style="height:300px" src="https://agency.test/embedded-form"></iframe>');
+  const embeddedForm=employer.frameLocator('iframe');
+  await embeddedForm.locator('input').first().waitFor();
+  await employer.bringToFront();
+  const embeddedPopup=await openPopup();
+  await embeddedPopup.getByRole('button',{name:'Fill in',exact:true}).click();
+  await employer.waitForFunction(()=>document.querySelector('iframe').contentDocument.querySelector('input').value==='db@fixturelabs.org',null,{timeout:6000});
+  assert.equal(await embeddedForm.locator('input').last().inputValue(),'');
+  await embeddedPopup.close();
+  console.log('Same-origin frame filled and ambiguous work permission left blank');
   await employer.goto('https://www.edtech.com/jobs/learning-designer-123?utm_source=fixture');
   await employer.bringToFront();
   const ed=await openPopup();

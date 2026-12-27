@@ -31,7 +31,8 @@ export function Dashboard() {
     for (const job of open) counts.set(job.source, (counts.get(job.source) ?? 0) + 1);
     return counts;
   }, [open]);
-  const strong = open.filter((job) => (job.score?.total ?? 0) >= 80);
+  const previews=open.filter(job=>!job.description?.trim() || /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description));
+  const strong = open.filter((job) => !previews.includes(job) && (job.score?.total ?? 0) >= 80);
   const employmentJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === 'employment');
   const pipeline = employmentJobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
   const interviews = employmentJobs.filter((job) => job.status === 'interview');
@@ -90,7 +91,7 @@ export function Dashboard() {
         <div className="stat">
           <div className="stat-value">{workspaceReady ? strong.length : '—'}</div>
           <div className="stat-label">Strong fits</div>
-          <div className="stat-note">Score 80 or above</div>
+          <div className="stat-note">{previews.length ? previews.length+' previews awaiting full descriptions' : 'Score 80 or above'}</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? pipeline.length : '—'}</div>

@@ -126,15 +126,18 @@ assert.match(checkOf(salaryless, 'workAuthorization').detail, /Your standing ans
 assert.deepEqual(salaryless.blockers, [], 'a fully resolved draft carries no blockers');
 assert.equal(salaryless.state, 'ready-for-approval', 'with every required check resolved, the draft is ready for approval without prompting the owner');
 
-// The standing answer must be the resolver, not an accident of the scope: region and
-// unknown scopes are ambiguous on their own (they ask without standing answers — above),
-// and the owner's saved answer is what clears them.
 for (const scope of ['region', 'unknown'] as const) {
-  const resolved = prepare(job({ remoteScope: scope, remoteEvidence: `Evidence: ${scope}` }), standing);
-  assert.equal(checkOf(resolved, 'location').status, 'pass', `the standing answer also resolves the ambiguous ${scope} scope`);
-  assert.ok(checkOf(resolved, 'location').detail.startsWith('Remote-scoped posting; your standing answer is that these are eligible.'), `the ${scope} detail must credit the standing answer, not the scope`);
-  assert.equal(resolved.state, 'ready-for-approval', `a ${scope}-scoped role reaches ready-for-approval on the standing answer`);
+  const unresolved=prepare(job({remoteScope:scope,remoteEvidence:'Location unclear'}),standing);
+  assert.equal(checkOf(unresolved,'location').status,'needs-user-input');
+  assert.equal(unresolved.state,'needs-user-input');
+  const resolved=prepare(job({remoteScope:scope,remoteEvidence:'Remote in Europe'}),standing);
+  assert.equal(checkOf(resolved,'location').status,'pass');
+  assert.equal(resolved.state,'ready-for-approval');
 }
+for(const description of ['Remote worldwide. Candidates must be based in France.', 'We are not hiring in Italy. Remote worldwide.']){
+  assert.equal(checkOf(prepare(job({description}),standing),'location').status,'blocker');
+}
+assert.equal(checkOf(prepare(job({description:'Are you authorized to work for us?'}),standing),'workAuthorization').status,'needs-user-input');
 
 // Clicking Apply is the owner's approval of the profile answers; the approval is recorded
 // on the draft at click time, and readiness holds once it is applied.
@@ -149,18 +152,17 @@ assert.equal(selectionBlock(worldwideJob, salaryless, cvs[0], []), undefined, 'A
 for (const scope of ['country', 'onsite'] as const) {
   const advisory = prepare(job({ remoteScope: scope, remoteEvidence: `Evidence: ${scope}` }), standing);
   assert.equal(checkOf(advisory, 'location').status, 'blocker', `${scope} evidence remains visible as a location warning`);
-  assert.equal(checkOf(advisory, 'location').required, false, `${scope} location evidence is advisory, not an Apply gate`);
-  assert.equal(checkOf(advisory, 'location').detail, `Evidence: ${scope}`, `${scope} warning preserves the posting evidence`);
-  assert.deepEqual(advisory.blockers, [], `${scope} location warning does not block the application workflow`);
-  assert.equal(advisory.state, 'ready-for-approval', `${scope} role can reach the employer form`);
-  assert.equal(draftReady({ ...advisory, answers: advisory.answers.map((answer) => ({ ...answer, approved: true })) }), true, `${scope} role can pass the Apply readiness check after owner approval`);
-  assert.equal(selectionBlock(job({ remoteScope: scope }), advisory, cvs[0], []), undefined, `${scope} location must not prevent the one-click Apply action`);
+  assert.equal(checkOf(advisory, 'location').required, true);
+  assert.ok(advisory.blockers.includes(checkOf(advisory,'location').detail));
+  assert.equal(advisory.state,'needs-user-input');
+  assert.equal(draftReady({...advisory,answers:advisory.answers.map(answer=>({...answer,approved:true}))}),false);
+  assert.match(selectionBlock(job({remoteScope:scope}),advisory,cvs[0],[])||'',/required checks/);
 }
 
 // A saved 'blocker' location answer blocks even a worldwide posting, and says so.
 const savedBlocker = prepare(worldwideJob, { ...standing, locationEligibility: 'blocker' });
 assert.equal(checkOf(savedBlocker, 'location').status, 'blocker', "a saved 'blocker' standing answer remains visible as location evidence");
-assert.equal(checkOf(savedBlocker, 'location').required, false, 'saved location preference is not an Apply gate during automation development');
+assert.equal(checkOf(savedBlocker, 'location').required, true, 'saved blocker prevents automatic preparation');
 assert.ok(checkOf(savedBlocker, 'location').detail.includes('saved location setting'), 'the location detail remains available for later filtering work');
 
 // --- Switching to ask re-opens the questions -----------------------------------------

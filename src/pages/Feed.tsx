@@ -362,7 +362,7 @@ function Preview({ job, onNotRelevant, onApplied }: { job: Job; onNotRelevant: (
     <div className="card card-pad" data-selected-role={job.id}>
       <div className="row-between mb-16">
         <div className="mono">{job.source}</div>
-        {job.score ? <ScoreRing score={job.score.total} /> : null}
+        {!job.description?.trim() || /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description) ? <span className="pill">Preview · full description needed</span> : job.score ? <ScoreRing score={job.score.total} /> : null}
       </div>
       <h2 className="card-title" style={{ fontSize: 26, lineHeight: 1.1 }}>
         {job.title}

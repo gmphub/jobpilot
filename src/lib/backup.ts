@@ -87,9 +87,10 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
         if (record.coverLetterTone !== undefined) compact.coverLetterTone = record.coverLetterTone;
         if (Array.isArray(record.timeline) && record.timeline.length) compact.timeline = record.timeline;
       }
+      if(record.capturedDescriptionAt && job.status==='new')Object.assign(compact,{capturedDescriptionAt:record.capturedDescriptionAt,description:job.description,remoteEvidence:record.remoteEvidence});
       return compact as T;
     }
-    const pruned = { ...job, description: ['EdTech.com','EdTechJobs.io'].includes(String((job as Record<string,unknown>).source)) ? job.description : '' } as Record<string, unknown>;
+    const pruned = { ...job, description: (job as Record<string,unknown>).capturedDescriptionAt || ['EdTech.com','EdTechJobs.io'].includes(String((job as Record<string,unknown>).source)) ? job.description : '' } as Record<string, unknown>;
     delete pruned.score;
     return pruned as T;
   });
