@@ -53,7 +53,11 @@
           if(!key.startsWith('out:') || item.owner!==profile.email || (!item.message.imported && !index.some(j=>j.role===item.message.role)))continue;
           const ack=job({...item.message,owner:item.owner});
           const pending='pendingApplied:'+JSON.stringify([item.owner,item.message.role]);
-          if(ack?.locked){await local.remove(pending);await local.set({[key]:{...item,error:'Pipeline stage changed. Review before retrying.'}});continue;}
+          if(ack?.duplicate){await local.remove(key);continue;}
+          if(ack?.locked){
+            await local.set({['failed:'+key]:{owner:item.owner,role:item.message.role,error:'Pipeline stage changed. Review in JobPilot.'}});
+            await local.remove([pending,key]);continue;
+          }
           if(ack?.received && ack.receipt){
             const done=()=>{
               if(!committed(item.message.role,ack,item.owner))return;
@@ -87,7 +91,7 @@
       reply({role,label:role?desk.dataset.roleLabel:'JobPilot profile',target:role?target:undefined});
       return false;
     }
-    if (['jp.preferences','jp.lookup','jp.answers','jp.applied','jp.report'].includes(message.type)) {
+    if (['jp.save','jp.preferences','jp.lookup','jp.answers','jp.applied','jp.report'].includes(message.type)) {
       let answer;
       const read=e=>{answer=JSON.parse(e.detail);};
       window.addEventListener('jobpilot:extension-answer',read,{once:true});

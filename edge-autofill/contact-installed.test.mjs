@@ -35,7 +35,8 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
     const profile={experiences:[{organisation:'Previous Studio',period:'2012 – 2014',bullets:['Designed onboarding exercises for a distributed team.']}],headline:'Course designer',summary:'I design courses.',name:'Alba Rossi',email:'alba@fixturelabs.org',phone:'+39 321 1234567'};
     if(location.pathname.endsWith('profile-only'))Object.assign(profile,{email:'updated@fixturelabs.org',phone:'+39 321 7654321'});
     if(location.pathname.endsWith('/dbdesk'))Object.assign(profile,{name:'Alba Maria Rossi',email:'db@fixturelabs.org'});
-    useStore.setState({profile});
+    useStore.setState({profile:{...useStore.getState().profile,...profile}});
+    window.edtechJobs=()=>useStore.getState().jobs.filter(j=>j.source==="EdTech.com");
     useStore.subscribe(state=>setTimeout(()=>window.dispatchEvent(new CustomEvent('jobpilot:committed',{detail:JSON.stringify({owner:profile.email,receipts:state.jobs.flatMap(j=>(j.timeline||[]).map(t=>[j.id,t.id,j.status]))})})),80));
     function Desk(){
       useContactProfile(profile,'',true);
@@ -81,6 +82,7 @@ try{
     if(url.pathname==='/confirmation')return route.fulfill({contentType:'text/html',body:'<h1>Thank you for applying!</h1>'});
     if(url.href===workday)return route.fulfill({contentType:'text/html',body:
       '<form><label for="input-4">Email Address*</label><input id="input-4" type="text" autocomplete="email" data-automation-id="email"><input type=password autocomplete=new-password required><input type=password autocomplete=new-password required><input type=checkbox required><button>Create Account</button></form>'});
+    if(url.hostname==='www.edtech.com')return route.fulfill({contentType:'text/html',body:'<title>Learning Designer</title><h1>Learning Designer</h1>'});
     if(url.hostname==='agency.test')return route.fulfill({contentType:'text/html',body:
       '<form><label>First name<input></label><label>Last name<input></label><label>Email<input type="email"></label><label>Phone<input type="tel"></label><input type="checkbox" required></form>'});
     return route.abort();
@@ -456,6 +458,16 @@ try{
   assert.match(responses[1],/compare/);
   assert.equal(responses[2],'');
   await openRole.close();
+  await employer.goto('https://www.edtech.com/jobs/learning-designer-123?utm_source=fixture');
+  await employer.bringToFront();
+  const ed=await openPopup();
+  await ed.getByLabel('Employer name').fill('Learning Studio');
+  await ed.getByRole('button',{name:'Save to JobPilot'}).click();
+  await ed.getByText(/Pipeline · Saved/).first().waitFor({timeout:6000});
+  await ed.getByRole('button',{name:'Save to JobPilot'}).click();
+  await ed.getByText(/Existing stage preserved/).waitFor({timeout:6000});
+  assert.deepEqual(await liveDesk.evaluate(()=>window.edtechJobs().map(j=>[j.status,j.url])),[['saved','https://www.edtech.com/jobs/learning-designer-123']]);
+  await ed.close();
   console.log('Confirmed application time after reopening, country restriction before fill, phone-code exclusion, preferred employer and bounded general answers');
   await liveDesk.close();
   console.log('Cover letter verified on unlinked vacancy and matched description, with editable preview and no submission');

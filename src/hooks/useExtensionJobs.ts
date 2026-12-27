@@ -1,3 +1,4 @@
+import { detectRemoteScope } from '../lib/scoring';
 import { useEffect } from 'react';
 import { useStore } from '../store/useStore';
 import { labels, states } from '../components/ExtensionReport';
@@ -61,6 +62,27 @@ export function useExtensionJobs(enabled: boolean) {
           return;
         }
         let job = roles.find(j=>j.id===m.role);
+        if(m.type==='jp.save'){
+          if(!m.owner || !/^page-[a-f0-9]{24}$/.test(m.role) || !m.imported)return;
+          const {url,title,company,location,description}=m.imported;
+          const link=new URL(url);
+          const host=link.hostname.replace(/^www\./,'');
+          if(!['edtech.com','edtechjobs.io'].includes(host)||link.protocol!=='https:'||link.username||link.password||link.port||
+             !/^\/(?:jobs?\/)?[^/]+/i.test(link.pathname)||/^\/(?:jobs?|careers?|search)\/?$/i.test(link.pathname)||
+             ![title,company,location,description].every(t=>typeof t==='string')||!title.trim()||!company.trim()||
+             title.length>140||company.length>100||location.length>120||description.length>12000)return;
+          const receipt='save-'+m.role;
+          if(job?.timeline?.some(t=>t.id===receipt)){respond({received:true,receipt,existing:true,status:job.status});return;}
+          if(job||store.jobs.some(j=>[j.url,j.applicationUrl,j.applyUrl].some(raw=>matches(raw,link)))){respond({duplicate:true});return;}
+          if(store.deletedJobIds?.includes(m.role)){respond({locked:true});return;}
+          const now=new Date().toISOString();
+          const remote=detectRemoteScope(description,location);
+          const saved:typeof roles[number]={id:m.role,source:host==='edtech.com'?'EdTech.com':'EdTechJobs.io',
+            externalId:m.role,url,title,company,location,tags:[],description,remoteScope:remote.scope,remoteEvidence:remote.evidence,
+            fetchedAt:now,manualImportAt:now,status:'saved',notes:'',research:'',timeline:[{id:receipt,date:now,label:'Saved from the browser'}],contacts:[]};
+          useStore.setState({jobs:[saved,...store.jobs]});
+          respond({received:true,receipt});return;
+        }
         if(!job && m.imported && /^page-[a-f0-9]{24}$/.test(m.role) && ['jp.report','jp.applied'].includes(m.type)){
           const {url,title,company}=m.imported;
           const link=new URL(url);

@@ -31,7 +31,7 @@ export function tailor(profile:CvProfile, posting:Posting):CvCopy {
   const available=sources(profile).filter(cv=>!posting.selectedCvId||cv.id===posting.selectedCvId);
   if(posting.selectedCvId&&!available.length)throw Error('Selected CV unavailable. Attach the approved original manually.');
   const choices=available.map(cv=>{
-    const text=clean(cv.extractedText).replace(/\b(contact|professional profile|professional experience|education|core skills|digital tools|languages|certification|areas of interest)\b/gi,s=>s.toUpperCase());
+    const text=clean((cv.extractedText||'').replace(/^[ \t]*(contact|professional profile|professional experience|education|core skills|digital tools|languages|certification|areas of interest)[ \t]*:?[ \t]*$/gim,(_,h:string)=>h.toUpperCase()));
     const heading=text.split(/\bCONTACT\b/i)[0].slice(clean(profile.name).length).trim();
     const category=/instructional design/i.test(heading.split(/[·|]/)[0])?'instructional-design':/teacher/i.test(heading)?'teacher':/learning experience/i.test(heading)?'lxd':cv.category;
     return {cv,text,heading,weight:(category===target?1000:0)+score(text)};

@@ -663,7 +663,7 @@ export const useStore = create<Store>()(
         set((state) => ({
           jobs: state.jobs.map((job) => {
             if (job.id !== id) return job;
-            if ((job.status === 'interview' || job.status === 'offer') && options) return job;
+            if (job.status === 'interview' || job.status === 'offer') return job;
             const at = options?.at ?? new Date().toISOString();
             const followUpAt = (job.status==='applied'?job.followUpAt:undefined) ?? new Date(new Date(at).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString();
             const applicationUrl = options?.applicationUrl ?? job.applicationUrl ?? job.url;

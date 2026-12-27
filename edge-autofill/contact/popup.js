@@ -195,10 +195,17 @@ function composeLetter(person,job){
       const timer=setTimeout(()=>resolve(null),ms);
       promise.then(result=>{clearTimeout(timer);resolve(result);},()=>{clearTimeout(timer);resolve(null);});
     });
-    const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.report','jp.applied'].includes(type)?4500:type==='jp.desks'?200:450);
+    const send=(desk,type,extra={})=>timed(chrome.tabs.sendMessage(desk.id,{type,role:desk.role,...extra},{frameId:0}),['jp.save','jp.report','jp.applied'].includes(type)?4500:type==='jp.desks'?200:450);
     const local=chrome.storage?.local;
     const cache=local?await timed(local.get(['profile','imported','index','uploaded','labels','applicationPreferences']),400)||{}:{};
     const hasCache=!!(cache.profile?.email || cache.imported?.email);
+    function samePosting(link){
+      const key=u=>u.pathname.replace(/\/apply(?:\/.*)?$/i,'').replace(/\/$/,'');
+      if(link.origin!==url.origin || !key(link) || key(link)!==key(url))return false;
+      const ids=u=>JSON.stringify([...u.searchParams].filter(([k])=>/^(id|job|jobid|job_id|jobcode|gh_jid|jobseqno|requisitionid|postingid|vacancyid|jk)$/i.test(k)).map(([k,v])=>[k.toLowerCase(),v]).sort());
+      if(ids(link)==='[]'&&/^\/(?:jobs?|careers?|apply|login|application|register)$/i.test(key(link)))return false;
+      return ids(link)===ids(url) || (link.hostname.endsWith('.myworkdayjobs.com') && /_REQ_\d+$/.test(key(link)));
+    }
     const tabs=await timed(chrome.tabs.query({url:home+'*'}),400)||[];
     const desks=(await Promise.all(tabs.filter(t=>t.id!==tab.id && !t.discarded).map(t=>timed((async()=>{
       let meta=await send(t,'jp.desks');
@@ -212,12 +219,7 @@ function composeLetter(person,job){
       let match=false;
       try{
         const target=new URL(meta.target);
-        const path=target.pathname.replace(/\/$/,'');
-        const workdayJob=u=>u.pathname.match(/^(.*?\/job\/.+_REQ_[0-9]+)(?:\/apply(?:\/.*)?)?\/?$/i)?.[1];
-        if(url.hostname.endsWith('.myworkdayjobs.com') && workdayJob(target)){
-          match=target.origin===url.origin && workdayJob(target)===workdayJob(url);
-        }else match=target.origin===url.origin && !!path && (url.pathname===path || url.pathname.startsWith(path+'/')) &&
-          (!target.search || target.search===url.search);
+        match=samePosting(target);
       }catch{ /* Older Apply tabs do not have a target. */ }
       return {...meta,id:t.id,match,local:t.windowId===tab.windowId};
     })(),hasCache?260:850)))).filter(Boolean).sort((a,b)=>Number(b.match)-Number(a.match)||Number(b.local)-Number(a.local));
@@ -276,11 +278,7 @@ function composeLetter(person,job){
         return (cache.index||[]).filter(job=>previous?job.role===previous:query?job.label.toLowerCase().includes(query):
           job.urls.some(raw=>{try{
             const link=new URL(raw);
-            const key=u=>u.pathname.replace(/\/apply(?:\/.*)?$/i,'').replace(/\/$/,'');
-            if(link.origin!==url.origin || !key(link) || key(link)!==key(url))return false;
-            const ids=u=>JSON.stringify([...u.searchParams].filter(([k])=>/^(id|job|jobid|job_id|jobcode|gh_jid|jobseqno|requisitionid|postingid|vacancyid|jk)$/i.test(k)).map(([k,v])=>[k.toLowerCase(),v]).sort());
-            if(ids(link)==='[]'&&/^\/(?:jobs?|careers?|apply|login|application|register)$/i.test(key(link)))return false;
-            return ids(link)===ids(url) || (link.hostname.endsWith('.myworkdayjobs.com') && /_REQ_\d+$/.test(key(link)));
+            return samePosting(link);
           }catch{return false;}})).slice(0,5);
       }
       const results=await Promise.all(desks.map(async d=>{
@@ -464,7 +462,7 @@ function composeLetter(person,job){
     const owner=!!data.email && (seed?.owner===data.email||!!data.formPreferences);
     const prefs={...(data.email&&seed?.owner===data.email?seed:{}),...data.formPreferences};
     function applyPreferences(){
-      if(owner && !data.formPreferences && prefs.previousEmployer)data.previousEmployer=prefs.previousEmployer;
+      if(owner && !data.confirmedEmployer && prefs.previousEmployer)data.previousEmployer=prefs.previousEmployer;
       if(owner && prefs.firstName && prefs.lastName && !data.verifiedName && exact(data.name)===exact(prefs.firstName+' '+prefs.lastName)){
         data.firstName=prefs.firstName;data.lastName=prefs.lastName;
       }
@@ -478,7 +476,7 @@ function composeLetter(person,job){
     applyPreferences();
     if(local && seed?.owner && seed.owner===data.email){
       if(bundledPreferences)await local.set({applicationPreferences:seed});
-      if(desks.length && (!data.formPreferences||!data.previousEmployer))await send(desks[0],'jp.preferences',{owner:data.email,prefs:seed});
+      if(desks.length && (!data.formPreferences||!data.confirmedEmployer||!data.verifiedName))await send(desks[0],'jp.preferences',{owner:data.email,prefs:seed});
     }
     function generalDraft(q,posting){
       if(q.options.length||q.semantic||!q.token.includes('"textarea"')||!posting?.description)return '';
@@ -631,6 +629,40 @@ function composeLetter(person,job){
     };
     render(preview.result);
     const result=el('p');
+    if(local && data.email){
+      const entries=Object.entries(await local.get(null));
+      const failures=entries.filter(([key,v])=>key.startsWith('failed:out:')&&v?.owner===data.email);
+      if(failures.length){
+        const warning=el('strong',failures.length+' queued update(s) stopped because the Pipeline stage changed. Check Pipeline.');
+        const dismiss=action('Dismiss sync warning',async()=>{await local.remove(failures.map(([key])=>key));warning.remove();dismiss.remove();});
+      }
+    }
+    if(['edtech.com','edtechjobs.io'].includes(url.hostname.replace(/^www\./,'')) && clean.pathname.length>1 &&
+        !/^\/(?:jobs?|careers?|search|jobs\/instructional-design(?:-jobs)?)\/?$/i.test(clean.pathname)){
+      el('strong','Save an individual EdTech listing');
+      const field=(label,max,value='')=>{
+        const input=el('input');input.placeholder=label;input.setAttribute('aria-label',label);
+        input.maxLength=max;input.value=value.slice(0,max);input.style.width='96%';return input;
+      };
+      const title=field('Job title',140,tab.title||'');
+      const company=field('Employer name',100);
+      const locationText=field('Job location',120);
+      const summary=field('Your notes or summary',12000);
+      action('Save to JobPilot',async()=>{
+        const [current]=await chrome.tabs.query({currentWindow:true,active:true});
+        if(current?.id!==tab.id||current.url!==tab.url)throw Error();
+        if(!data.email||!profile?.email){result.textContent='Connect your JobPilot account first.';return;}
+        if(!company.value.trim()||!title.value.trim()){result.textContent='Enter the title and employer first.';return;}
+        const imported={title:title.value.trim(),company:company.value.trim(),location:locationText.value.trim(),description:summary.value.trim(),url:clean.href};
+        const role='page-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean.href)))).slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('');
+        const dest={role,imported,id:desks[0]?.id};
+        const ack=dest.id?await send(dest,'jp.save',{owner:data.email,imported}):null;
+        if(ack?.locked){result.textContent='Previously deleted. Review in JobPilot.';return;}
+        if(ack?.duplicate||ack?.existing){result.textContent='Already in JobPilot. Existing stage preserved.';return;}
+        if(!ack?.synced)await queue(dest,'jp.save');
+        result.textContent=ack?.received?'Pipeline · Saved. '+(ack.synced?'Database synced.':'Database sync pending.'):'Save queued for JobPilot.';
+      });
+    }
     const fill=async(mode='all')=>{
       if(building)return;
       const check=(await scan(null,preview.documentId)).result;
@@ -726,7 +758,7 @@ function composeLetter(person,job){
     for(const b of extras){b.style.background='#edf4f1';b.style.color='#124d45';panel.insertBefore(b,details);}
     async function queue(dest,type,extra={}){
       if(!data.email || !local || (!profile?.email && !documentResult))return false;
-      const eventId=crypto.randomUUID();
+      const eventId=extra.eventId||(type==='jp.save'?'save-'+dest.role:crypto.randomUUID());
       await local.set({['out:'+eventId]:{owner:data.email,message:{...extra,imported:dest.imported,type,role:dest.role,eventId}}});
       return true;
     }
@@ -740,7 +772,9 @@ function composeLetter(person,job){
         result.textContent=await queue(dest,'jp.report',{...report,host:url.hostname})?'Report queued. It will sync when JobPilot reconnects.':'Report not saved.';
         return;
       }
-      const ack=await send(dest,'jp.report',{...(data.email?{owner:data.email,eventId:crypto.randomUUID()}:{}),imported:dest.imported,...report,host:url.hostname});
+      const payload={...(local&&data.email?{owner:data.email,eventId:crypto.randomUUID()}:{}),imported:dest.imported,...report,host:url.hostname};
+      const ack=await send(dest,'jp.report',payload);
+      if(!ack?.synced && payload.eventId && (!ack?.received||ack.receipt))await queue(dest,'jp.report',payload);
       if(report.documents && ack?.documentsSaved===false)el('strong','Document history exceeded its limit. Save the PDF separately.');
       result.textContent=ack?.received?'Report received by JobPilot Apply. '+(ack.stored?(ack.synced?'Database synced. ':'Database sync pending. '):'Tab only. Refresh JobPilot to enable saving. ')+(report.profileEmailVerified?'Email matched your profile. ':'')+'Review the form before submitting.':'Review the form. JobPilot did not confirm delivery.';
     }
@@ -773,6 +807,10 @@ function composeLetter(person,job){
         return;
       }
       const ack=await send(dest,'jp.applied',{owner:data.email,imported:dest.imported,at});
+      if(!ack?.locked && !ack?.synced && (!ack?.received||ack.receipt) && await queue(dest,'jp.applied',{at})){
+        await local.set({[pendingKey(dest.role)]:at});
+        if(!ack?.received){dest.queuedAt=at;showApplied();result.textContent='Applied queued. Awaiting JobPilot sync.';return;}
+      }
       if(ack?.received){
         dest.status='applied';
         dest.appliedAt=ack.appliedAt||at;

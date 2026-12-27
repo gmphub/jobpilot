@@ -25,6 +25,6 @@ export function standingAnswersOf(settings: Pick<Settings, 'standingAnswers'>): 
 
 /** One honest sentence for the work-authorisation check, built only from the owner's own answers. */
 export function authorisationDetail(standing: StandingAnswers): string {
-  const authorised = standing.workAuthorisation === 'yes' ? 'authorised to work' : 'not authorised to work outside your home country';
+  const authorised = standing.workAuthorisation === 'yes' ? 'authorised to work' : 'not authorised to work in the US';
   return `Your standing answer: ${authorised}; sponsorship ${standing.sponsorshipRequired ? 'required' : 'not required'}.`;
 }

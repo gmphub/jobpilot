@@ -23,7 +23,7 @@ export function useContactProfile(profile: Profile, role: string, enabled: boole
       const standing=fromServer?(profile as Profile & {standing?:ReturnType<typeof standingAnswersOf>}).standing:standingAnswersOf(settings);
       const previousEmployer=resolved.previousEmployer || resolved.experiences?.find(e=>e.organisation?.trim() && /\d{4}\s*[-–—]\s*\d{4}/.test(e.period))?.organisation;
       const values = {
-        answerVersion:4, verifiedName:resolved.verifiedName, previousEmployer, countryAnswers:resolved.countryAnswers, formPreferences:resolved.formPreferences,
+        answerVersion:4, confirmedEmployer:resolved.previousEmployer, verifiedName:resolved.verifiedName, previousEmployer, countryAnswers:resolved.countryAnswers, formPreferences:resolved.formPreferences,
         attachTailoredCv:fromServer?(profile as Profile & {attachTailoredCv?:boolean}).attachTailoredCv:settings?.attachTailoredCv!==false,
         metro:city?.trim().toLowerCase()==='sennori' && province==='SS'?'Sassari':city,
         workUS:standing?.workAuthorisation==='yes'?'Yes':standing?.workAuthorisation==='no'?'No':undefined,

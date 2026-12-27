@@ -322,6 +322,18 @@ export function Feed() {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         onSave={(job) => {
+          const canonical=(raw?:string)=>{
+            try{
+              const u=new URL(raw||'');
+              for(const k of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(k))u.searchParams.delete(k);
+              u.searchParams.sort();
+              return u.origin+u.pathname.replace(/\/$/,'')+u.search;
+            }catch{return '';}
+          };
+          const link=canonical(job.url);
+          if(link && jobs.some(j=>[j.url,j.applyUrl,j.applicationUrl].some(raw=>canonical(raw)===link))){
+            toast('Already in JobPilot. Existing stage preserved.');return;
+          }
           const contractText = `${job.employmentType ?? ''} ${job.salary ?? ''}`.toLowerCase();
           const importedJob = {
             ...job,
@@ -336,7 +348,7 @@ export function Feed() {
           setImportOpen(false);
           setActiveId(importedJob.id);
           setSelected(new Set());
-          toast(channel === 'freelance' ? 'Project imported into Freelance & Contracts' : 'Job imported and selected in the feed');
+          toast(channel === 'freelance' ? 'Project imported into Freelance & Contracts' : 'Job saved to Pipeline');
         }}
       />
     </div>
