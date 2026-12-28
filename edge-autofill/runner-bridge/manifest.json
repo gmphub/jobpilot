@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "JobPilot • Dedicated Runner",
+  "description": "Reads one application tab for the dedicated JobPilot browser. No background scanning, personal profile access or external messages.",
+  "version": "1.0.0",
+  "permissions": [
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzDjBICNV3pLEdwVCe6uNDxdEHDvDPpXP87sv+tO9guf+cUvlRq4tczjriheDNgCh46V4szTj2ZdsJi7ARK2ERLGIz/iO1om9LwT2vsg6cnHvuverTW+VvVT1+RZBu7VVM4TJNm7F4ddmKWm0v7fTOPIFAn//6lWh4hhd2kKGW8HotDD4cXT0HkhfJ9wAffIo2+NGXEOre7P07M7Wmr62RbD/NmKm7tpyxWPcj2rka86C5Z+aCJhI+5FhE4M6Kr0VgZOOC1auV61a5nG4wRdtbRzAOw7JBNRPVcSdVgQpJOWBmqFYRNvqMLvhHblHqT1ywvdZEF9yK4UcLRol/dy9GwIDAQAB"
+}
