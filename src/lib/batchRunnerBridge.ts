@@ -1,4 +1,6 @@
-import { firebaseAuth } from './firebase';
+import { agentQueue } from './agentQueue';
+import { vacancyKey } from './vacancy';
+import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { useStore } from '../store/useStore';
 import { downloadCv } from './cvStorage';
@@ -229,6 +231,9 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
       const tailored = await verifyApprovedTailored(job, cv, draft.tailoredApproval);
       if (!tailored.ok || tailored.sha256 !== item.tailoredCvSha256) return false;
     }
+    // Serialize the two automatic sending paths without granting either one
+    // the other's permission. A lost response must leave the reservation intact.
+    await agentQueue(firebaseDb,ownerId).reserveLegacy(await vacancyKey(item.employerUrl), selectionId);
     return true;
   } catch {
     return false;
