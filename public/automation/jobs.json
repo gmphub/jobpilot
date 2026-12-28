@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T10:45:35.351Z",
+  "generatedAt": "2026-12-28T11:52:40.361Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 7,
+      "count": 6,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -105,7 +105,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 122,
+      "count": 123,
       "visibleCount": 2,
       "unknownRemoteCount": 18
     }
@@ -707,7 +707,7 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
+      "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
