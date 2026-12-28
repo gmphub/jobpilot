@@ -17,5 +17,9 @@ for (const sha of commits.reverse()) {
     records.set(key, { first: records.get(key)?.first ?? feed.generatedAt, job });
   }
 }
+// An expired source record must not reappear on a runner waking from sleep.
+for (const [url, record] of records) {
+  if (record.job.expiresAt && Date.parse(record.job.expiresAt) <= Date.now()) records.delete(url);
+}
 writeFileSync('dist/automation/history.json', JSON.stringify([...records.values()]));
 console.log('Catch-up catalogue:', records.size, 'unique public listings');

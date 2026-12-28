@@ -12,6 +12,7 @@
  */
 
 import {createAquentAdapter} from './aquent.mjs';
+import {fetchHimalayasSnapshot} from './himalayas-snapshot.mjs';
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -23,7 +24,6 @@ const DEFAULT_TERMS = [
 ];
 
 const cache = new Map();
-// Browser-like UA: Himalayas rate-limits obvious non-browser agents.
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36';
 
@@ -229,45 +229,6 @@ async function scrapeSitemapSource(source, sitemapUrls, terms, timeoutMs = 20_00
     jobs.push(...batch.filter(Boolean));
   }
   return { source, fetchedAt: new Date().toISOString(), jobs: uniqueById(jobs) };
-}
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function fetchHimalayas(terms) {
-  const cacheKey = `himalayas:${terms.join('|')}`;
-  return cached(cacheKey, async () => {
-    const jobs = [];
-    let rateLimited = false;
-    // Country=IT returns roles explicitly open to Italy plus worldwide roles;
-    // this prevents country-locked US/Canada listings entering the Italy feed.
-    // A 429 downgrades to partial results instead of failing the whole source.
-    for (const term of terms) {
-      const query = new URLSearchParams({ q: term, country: 'IT', page: '1' });
-      let data = null;
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        try {
-          data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
-          break;
-        } catch (error) {
-          const message = String(error?.message || error);
-          if (!message.includes('429')) throw error;
-          rateLimited = true;
-          if (attempt < 2) await sleep(900 * (attempt + 1));
-        }
-      }
-      if (data) {
-        const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
-        jobs.push(...pageJobs);
-      }
-      await sleep(600);
-    }
-    return {
-      source: 'Himalayas',
-      fetchedAt: new Date().toISOString(),
-      ...(rateLimited ? { status: 'partial', note: 'upstream rate limit reached; showing partial results' } : {}),
-      jobs: uniqueById(jobs).slice(0, 180)
-    };
-  });
 }
 
 function elearningScope(job) {
@@ -972,7 +933,7 @@ async function fetchAdzuna({ appId, appKey, what, countries }) {
 }
 
 const ROUTES = {
-  '/api/relay/himalayas': fetchHimalayas,
+  '/api/relay/himalayas': fetchHimalayasSnapshot,
   '/api/relay/elearning-industry': fetchElearningIndustry,
   '/api/relay/tes': fetchTes,
   '/api/relay/teamed': fetchTeamed,

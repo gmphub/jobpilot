@@ -766,9 +766,10 @@ assert.ok(jobScanWorkflow.includes('Snapshot PR was not merged; the feed is not 
   'a scan cannot report successful publication while its snapshot PR remains unmerged');
 
 {
-  const { fetchHimalayas } = await import('../src/lib/sources.ts');
-  const { buildScanSourceRows } = await import('../src/hooks/useScan.ts');
+  const { dedupeJobs, fetchHimalayas } = await import('../src/lib/sources.ts');
+  const { buildScanSourceRows, buildSourceActivity } = await import('../src/hooks/useScan.ts');
   const original = globalThis.fetch;
+  const previous = useStore.getState();
   try {
     for (const partial of [true, false]) {
       const jobs = [{ title: 'Learning designer', description: 'Remote role', applicationLink: 'https://example.test/role' }];
@@ -779,5 +780,63 @@ assert.ok(jobScanWorkflow.includes('Snapshot PR was not merged; the feed is not 
       assert.equal(row.status, partial ? 'error' : 'ok');
       if (partial) assert.match(row.message ?? '',/rate limit/);
     }
-  } finally { globalThis.fetch = original; }
+    const raw = {title:'Learning designer',companyName:'Studio',description:'Remote role',
+      guid:'role',applicationLink:'https://example.test/role',pubDate:1700000000,expiryDate:4102444800};
+    for (const [reason, explanation] of [
+      ['rate-limit',/rate limit/],['stale',/out of date/],['invalid',/invalid response/],['unavailable',/unavailable/]
+    ] as const) {
+      globalThis.fetch = async () => Response.json({status:'partial',reason,jobs:[raw],
+        fetchedAt:reason === 'invalid' ? null : '2026-03-01T04:30:00Z',retryAt:'2099-12-01T01:15:00Z'});
+      const partial = await fetchHimalayas([], 'https://fixture.test');
+      assert.equal(partial.status,'error');
+      assert.equal(partial.jobs[0].postedAt,'2023-11-14T22:13:20.000Z');
+      assert.equal(partial.jobs[0].active,true);
+      assert.match(partial.message!,explanation);
+      if (reason !== 'rate-limit') assert.doesNotMatch(partial.message!,/rate limit/);
+      assert.equal(partial.message!.includes('2026-03-01 04:30'),reason !== 'invalid');
+      assert.match(partial.message!,/2099-12-01 01:15/);
+    }
+
+    globalThis.fetch = async () => Response.json({status:'ok',jobs:[raw]});
+    const live = await fetchHimalayas([], 'https://fixture.test');
+    const published = {id:'himalayas:role',source:'Himalayas',company:raw.companyName,
+      title:raw.title,description:raw.description,url:raw.applicationLink,expiresAt:'2100-01-01T00:00:00Z'};
+    const scheduled = {name:'Scheduled feed',status:'ok' as const,
+      jobs:scheduledJobsFromSnapshot({generatedAt:'2026-01-01T00:00:00Z',jobs:[published]})};
+    const unique = dedupeJobs([...live.jobs,...scheduled.jobs]);
+    assert.equal(unique.length,1);
+    assert.equal(unique[0].firstSeenAt,'2026-01-01T00:00:00Z');
+    const [row] = buildScanSourceRows([live,scheduled],unique);
+    assert.equal(row.count,1);
+    assert.equal(row.visibleCount,1);
+    const degraded = {name:'Himalayas',status:'error' as const,message:'Himalayas unavailable.'};
+    const old = {...live.jobs[0],id:'older',url:'https://example.test/older'};
+    for(const [results,health] of [
+      [[live,scheduled],[degraded]],
+      [[{...live,...degraded},scheduled],[]],
+      [[live,{...scheduled,status:'error',jobs:[]}],[]]
+    ] as const) {
+      useStore.setState({jobs:[old,...scheduled.jobs]});
+      const state=useStore.getState();
+      state.upsertJobs(dedupeJobs(results.flatMap(result=>result.jobs)));
+      state.syncSourceActivity(buildSourceActivity([...results],[...health],useStore.getState().jobs));
+      assert.equal(useStore.getState().jobs.length,2);
+      assert.ok(useStore.getState().jobs.every(j=>j.active),'No closure from either degraded channel');
+    }
+    const state=useStore.getState();
+    state.syncSourceActivity(buildSourceActivity([live,scheduled],[],state.jobs));
+    assert.equal(useStore.getState().jobs.find(j=>j.id==='older')?.active,false,'A complete refresh can retire missing jobs');
+    assert.equal(useStore.getState().jobs.find(j=>j.id===scheduled.jobs[0].id)?.active,true);
+
+    const expired = {jobs:[{...published,expiresAt:'2000-01-01T00:00:00Z'}]};
+    assert.equal(scheduledJobsFromSnapshot(expired).length,0,'History must not rediscover expired roles');
+    const closed = scheduledJobsFromSnapshot(expired,true);
+    assert.equal(closed[0].active,false);
+    useStore.setState({jobs:[old,{...closed[0],active:true}]});
+    state.syncSourceActivity(buildSourceActivity([{...live,...degraded,jobs:[]}],[],useStore.getState().jobs));
+    assert.deepEqual(useStore.getState().jobs.map(j=>j.active),[true,false],'Explicit cached expiry survives partial refresh');
+    state.upsertJobs(dedupeJobs([...live.jobs,...closed]));
+    state.syncSourceActivity(buildSourceActivity([live,{...scheduled,jobs:closed}],[],useStore.getState().jobs));
+    assert.equal(useStore.getState().jobs.find(j=>j.id===closed[0].id)?.active,false,'The other adapter cannot reactivate an expired duplicate');
+  } finally { globalThis.fetch = original; useStore.setState(previous); }
 }

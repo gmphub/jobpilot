@@ -170,3 +170,84 @@ assert.equal(polls,3);
 assert.deepEqual(enqueued,[missingLink.url],'stale publication must wait for the next refresh');
 late.stop();
 console.log('Late LinkedIn arrival, existing receipt, preserved audit and unresolved destination review passed.');
+
+// A missing destination alone remains actionable. Dismissing its original
+// workspace card retires that prompt without manufacturing a receipt.
+const { resolvedAlerts } = await import('../src/lib/agentDesk.ts');
+const dismissed: Job = {...germany, applyUrl:undefined, status:'dismissed'};
+const before = structuredClone(stale);
+assert.deepEqual([...resolvedAlerts([dismissed],[stale])],[['alert','dismissed']]);
+assert.deepEqual([...coveredAlerts([dismissed],[stale])],['alert']);
+assert.deepEqual(stale,before);
+assert.equal(dismissed.applicationUrl,undefined);
+assert.equal(resolvedAlerts([receipt,{...germany,status:'dismissed'}],[stale]).get(stale.key),'applied',
+  'an exact employer receipt takes priority over dismissal of its alert');
+for (const state of ['queued','preparing','blocked','review'] as const) {
+  assert.equal(resolvedAlerts([dismissed],[{...stale,state}]).get(stale.key),'dismissed');
+  assert.equal(resolvedAlerts([germany],[{...stale,state}]).size,0);
+}
+for (const state of ['reserved','uncertain','confirmed','excluded'] as const) {
+  assert.equal(resolvedAlerts([dismissed],[{...stale,state}]).size,0);
+}
+for (const patch of [{jobId:'other'},{url:spain.url},{title:'Other'},{company:'Other'}]) {
+  assert.equal(resolvedAlerts([dismissed],[{...stale,...patch}]).size,0);
+}
+assert.equal(resolvedAlerts([dismissed,otherRole],[{...stale,jobId:otherRole.id,url:otherRole.url}]).size,0);
+assert.equal(resolvedAlerts([{...germany,status:'dismissed'}],[{...stale,state:'review',url:target}]).get('alert'),'dismissed');
+assert.equal(resolvedAlerts([{...germany,status:'dismissed'}],[{...stale,state:'review',url:otherRole.applyUrl!}]).size,0);
+console.log('Dismissed prompts, separate application evidence and locked queue history passed.');
+
+const excluded: AgentRow = {...stale,uid,started,discovered:Date.parse(first),updated:Date.parse(first)+5000,
+  state:'excluded',reason:'The required residence choices exclude Italy.',url:target};
+async function reconcile(row:AgentRow, job:Job = germany, related:AgentRow[] = []) {
+  useStore.setState({jobs:[job,otherRole],irrelevantFeedback:[]});
+  globalThis.fetch = async () => Response.json([]);
+  const runner = createDesk(uid,async()=>{},{
+    watch(callback:(p:AgentPolicy,rows:AgentRow[])=>void) { callback(policy,[row,...related]); return () => {}; },
+    async enqueue() {}
+  } as unknown as Parameters<typeof createDesk>[2]);
+  await runner.next();
+  await runner.next();
+  runner.stop();
+  assert.equal(getState().jobs[1].status,'new','a different requisition must remain available');
+  assert.deepEqual(getState().irrelevantFeedback,[]);
+  return getState().jobs[0];
+}
+const excludedJob = await reconcile(excluded);
+assert.equal(excludedJob.status,'dismissed');
+assert.equal(excludedJob.applicationUrl,undefined);
+assert.equal(excludedJob.timeline.filter(event=>event.id.endsWith('-excluded')).length,1);
+assert.deepEqual(matches(getState(),[otherRole],started).map(j=>j.id),[otherRole.id]);
+for (const state of ['blocked','review','reserved','uncertain'] as const) {
+  assert.equal((await reconcile({...excluded,state})).status,'new');
+}
+for (const patch of [
+  {reason:'Reserved by a separately approved application.'},{uid:'different'},{started:started+1},
+  {jobId:'old'},{url:otherRole.applyUrl},{title:'Different role'},{company:'Other'}
+]) {
+  assert.equal((await reconcile({...excluded,...patch})).status,'new');
+}
+for (const state of ['reserved','uncertain'] as const) {
+  assert.equal((await reconcile(excluded,germany,[{...excluded,key:'other',state}])).status,'new');
+}
+assert.equal((await reconcile(excluded,{...germany,userStateUpdatedAt:new Date(excluded.updated+1).toISOString()})).status,'new');
+assert.equal((await reconcile(excluded,{...germany,status:'saved'})).status,'saved');
+assert.equal((await reconcile(excluded,{...germany,status:'applied',applicationUrl:target})).status,'applied');
+console.log('Explicit runner exclusion, recovery, owner overrides and distinct future vacancies passed.');
+
+// A repeated scan may deliver a new ID for a board preview, even while the old
+// job is present only as a compact dismissed record in the synced workspace.
+for(const url of [
+  'https://jobs.uxjobs.io/jobs/designer-acme-r12345/',
+  'https://himalayas.app/companies/acme/jobs/instructional-designer',
+  'https://acme.bamboohr.com/careers/123',
+  'https://www.linkedin.com/jobs/view/9001015/'
+]){
+  const original:Job = {...otherRole,id:'original',url,applyUrl:undefined,status:'dismissed'};
+  const alias:Job = {...original,id:'scheduled:alias',url:url+'?utm_source=api',status:'new'};
+  const alternate:Job = {...alias,id:'separate',url:url.replace(/\/?$/,'8')};
+  useStore.setState({jobs:[original,alias,alternate]});
+  assert.equal(matches(getState(),[alias],started).length,0);
+  assert.equal(matches(getState(),[alternate],started).length,1);
+}
+console.log('Repeated board aliases stay excluded and separate same-title openings remain eligible.');

@@ -1,10 +1,11 @@
 import { fitOrder } from '../lib/fitOrder';
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
+import { ApplicationInbox } from '../hooks/useApplicationInbox';
 import { formatDistanceToNow } from 'date-fns';
 import { availableJobs } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
@@ -24,7 +25,8 @@ export function Dashboard() {
   const workspaceGate = useWorkspaceHydration(false);
   const workspaceReady = workspaceGate.state !== 'loading';
 
-  const open = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
+  const inbox = useContext(ApplicationInbox);
+  const open = useMemo(() => inbox.select(availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore, inbox]);
   const freelance = useMemo(() => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore, channel: 'freelance' }), [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]);
   const feedCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -50,8 +52,8 @@ export function Dashboard() {
     : strong.length
       ? `${strong.length} role${strong.length === 1 ? '' : 's'} worth your morning.`
       : open.length
-        ? `${open.length} roles on the desk.`
-        : 'Start with a clean desk.';
+        ? `${open.length} role${open.length === 1 ? '' : 's'} on the desk.`
+        : 'No new roles awaiting action.';
 
   return (
     <div className="page">
@@ -110,6 +112,12 @@ export function Dashboard() {
         </Link>
       </div>
 
+      {workspaceReady && (inbox.summary || inbox.unavailable) && (
+        <p className="small mb-16">
+          <Link className="section-link" to="/automation">Automation ↗</Link>{' '}
+          {inbox.unavailable ? 'Queue unavailable. Check your application history before applying.' : inbox.summary}
+        </p>
+      )}
       <section className="section">
         <div className="section-head">
           <span className="section-num">01</span>
@@ -128,8 +136,8 @@ export function Dashboard() {
         ) : (
           <EmptyState
             mark="01"
-            title="The desk is empty"
-            text="Scan the live remote-job sources for current vacancies."
+            title="No new matches"
+            text={inbox.summary ? 'Check Automation for pending applications and review requests.' : 'New matches will appear after the next scan.'}
           />
         )}
       </section>

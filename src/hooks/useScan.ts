@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/useStore';
-import { dedupeJobs, getScheduledFeedHealth, scanSources } from '../lib/sources';
+import { dedupeJobs, expiredHimalayas, getScheduledFeedHealth, scanSources } from '../lib/sources';
+import { roleKey } from '../lib/vacancy';
 import { availableJobs } from '../lib/scoring';
 import { toast } from '../components/Toast';
 import { AUTO_DRAFT_LABEL, hasUserCoverLetter, planAutoDrafts } from '../lib/autoDraft';
@@ -52,6 +53,7 @@ export function buildScanSourceRows(results: ScanTaskResult[], retained: Job[], 
     visibleBySource.set(name, (visibleBySource.get(name) ?? 0) + 1);
   }
 
+  const himalayas = new Set<string>();
   for (const result of results) {
     // A source that returned nothing still earns a row so its status stays visible.
     if (result.jobs.length === 0) {
@@ -61,6 +63,13 @@ export function buildScanSourceRows(results: ScanTaskResult[], retained: Job[], 
     const fetchedBySource = new Map<string, number>();
     for (const job of result.jobs) {
       const name = job.source || result.name;
+      if (name === 'Himalayas') {
+        const key = roleKey(job);
+        // Count a shared listing once but always propagate an adapter error.
+        if (!fetchedBySource.has(name)) fetchedBySource.set(name, 0);
+        if (himalayas.has(key)) continue;
+        himalayas.add(key);
+      }
       fetchedBySource.set(name, (fetchedBySource.get(name) ?? 0) + 1);
     }
     for (const [name, count] of fetchedBySource) add({ name, status: result.status, count, message: result.message });
@@ -87,6 +96,34 @@ export function buildScanSourceRows(results: ScanTaskResult[], retained: Job[], 
   // tasks can deliver the same source, but the store holds each job once.
   for (const row of rows.values()) row.visibleCount = visibleBySource.get(row.name) ?? 0;
   return [...rows.values()];
+}
+
+/** Missing IDs imply closure only for sources with complete results. */
+export function buildSourceActivity(results: ScanTaskResult[], feedSources: FeedSourceHealth[], stored: Job[]) {
+  const activity: Record<string, string[]> = Object.create(null);
+  for (const result of results) {
+    if (result.status !== 'ok') continue;
+    activity[result.name] ??= [];
+    for (const job of result.jobs) {
+      const source = job.source || result.name;
+      activity[source] ??= [];
+      if (job.active !== false) activity[source].push(job.id);
+    }
+  }
+  for (const source of [...results, ...feedSources]) {
+    if (source.status !== 'error') continue;
+    delete activity[source.name];
+    if (source.name === 'Scheduled feed') delete activity.Himalayas;
+  }
+  // Upsert retains a stable workspace ID across scheduled/live aliases.
+  // Explicit expiration still retires a cached job during a partial scan.
+  const himalayas = stored.filter(job => job.source === 'Himalayas');
+  if (himalayas.some(job => expiredHimalayas(job) || job.active === false)) {
+    const observed = activity.Himalayas && new Set(activity.Himalayas);
+    activity.Himalayas = himalayas.filter(job => job.active !== false && !expiredHimalayas(job) &&
+      (!observed || observed.has(job.id) || observed.has(job.latestSourceId ?? job.id))).map(job => job.id);
+  }
+  return activity;
 }
 
 let scanning = false;
@@ -117,7 +154,15 @@ export function useScan() {
       // Keeping source records in the workspace lets that selector evaluate the
       // owner's current profile/feedback and makes source counts auditable.
       const combined = dedupeJobs(results.flatMap((result) => result.jobs));
-      const { added, updated } = upsertJobs(combined);
+      // An expired entry in a cached publication can close an existing card.
+      // It should never create a new card or notification.
+      const known = new Set(useStore.getState().jobs.filter(job => job.source === 'Himalayas').map(roleKey));
+      const { added, updated } = upsertJobs(combined.filter(job =>
+        job.source !== 'Himalayas' || job.active !== false || known.has(roleKey(job))));
+      const feedResult = results.find(result => result.name === 'Scheduled feed');
+      const feedHealth = feedResult?.status === 'ok' ? getScheduledFeedHealth() : undefined;
+      const feedSources = feedHealth?.sources ?? [];
+      syncSourceActivity(buildSourceActivity(results, feedSources, useStore.getState().jobs));
       // Draft a first cover letter for strong matches with real posting text. Never overwrites
       // an existing letter, never changes status; the owner reviews before anything is used.
       try {
@@ -140,23 +185,6 @@ export function useScan() {
           // notifications unsupported in this context — stay silent
         }
       }
-      const successful = results.filter((result) => result.status === 'ok');
-      // Scheduled feed jobs retain their original source label. Activity must
-      // be merged by that normalized source or the live-source pass will mark
-      // those scheduled jobs inactive immediately after upsert.
-      const activity: Record<string, string[]> = {};
-      for (const result of successful) {
-        activity[result.name] ??= [];
-        for (const job of result.jobs) {
-          const source = job.source || result.name;
-          activity[source] ??= [];
-          activity[source].push(job.id);
-        }
-      }
-      // A scheduled listing can share its label with a degraded live adapter.
-      // Its smaller set of IDs is not an authoritative list of active roles.
-      for (const result of results) if (result.status === 'error') delete activity[result.name];
-      syncSourceActivity(activity);
       const retained = availableJobs(
         useStore.getState().jobs,
         currentProfile,
@@ -166,12 +194,6 @@ export function useScan() {
           minScore: currentSettings.minScore
         }
       );
-      // The feed's own per-source report for the run. Only trusted when the feed
-      // read itself succeeded — a failed read leaves the previous snapshot's
-      // report behind, and the task-level error row already covers that.
-      const feedHealth = getScheduledFeedHealth();
-      const feedResult = results.find((result) => result.name === 'Scheduled feed');
-      const feedSources = feedResult?.status === 'ok' ? feedHealth?.sources ?? [] : [];
       const report: ScanReport = {
         startedAt,
         finishedAt: new Date().toISOString(),
@@ -179,7 +201,7 @@ export function useScan() {
         added,
         updated,
         sources: buildScanSourceRows(results, retained, feedSources),
-        scheduledFeed: feedResult?.status === 'ok' ? feedHealth : undefined
+        scheduledFeed: feedHealth
       };
       recordScan(report);
       if (!silent) {

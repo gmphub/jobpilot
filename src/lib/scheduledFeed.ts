@@ -20,6 +20,7 @@ interface ScheduledFeedJob {
   remoteEvidence?: string;
   salary?: string;
   postedAt?: string;
+  expiresAt?: string;
   active?: boolean;
 }
 
@@ -76,15 +77,23 @@ export async function fetchScheduledFeed(): Promise<Job[]> {
     snapshotSource: selected.source,
     sources: data.sources ?? []
   };
-  return scheduledJobsFromSnapshot(data);
+  // The scan needs explicit closures to retire cached records, even during a
+  // partial update. History recovery must never rediscover an expired role.
+  return scheduledJobsFromSnapshot(data, true);
 }
 
-export function scheduledJobsFromSnapshot(data: ScheduledFeedSnapshotCandidate['data']): Job[] {
+export function expiredHimalayas(job: {source?: string; expiresAt?: string}, now = Date.now()) {
+  return job.source === 'Himalayas' && job.expiresAt != null && !(Date.parse(job.expiresAt) > now);
+}
+
+export function scheduledJobsFromSnapshot(data: ScheduledFeedSnapshotCandidate['data'], includeExpired = false): Job[] {
   const feedJobs = [...(data.jobs ?? []), ...(data.unknownRemoteJobs ?? [])];
   return feedJobs.flatMap((item, index) => {
     if (!item || typeof item.title !== 'string' || !item.title.trim()
       || typeof item.url !== 'string' || !item.url.trim()
       || typeof item.description !== 'string' || !item.description.trim()) return [];
+    const expired = expiredHimalayas(item);
+    if (expired && !includeExpired) return [];
     const id = item.id || item.url || String(index);
     return [makeJob({
       id: `scheduled:${id}`,
@@ -105,7 +114,8 @@ export function scheduledJobsFromSnapshot(data: ScheduledFeedSnapshotCandidate['
       tags: item.tags ?? [],
       salary: item.salary,
       postedAt: item.postedAt,
-      active: item.active !== false
+      ...(item.source === 'Himalayas' && item.expiresAt ? {expiresAt:item.expiresAt} : {}),
+      active: !expired && item.active !== false
     })];
   });
 }

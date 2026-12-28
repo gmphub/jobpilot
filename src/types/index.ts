@@ -314,6 +314,7 @@ export interface Job {
   /** A source may refresh a scheduled listing under a different ID. */
   latestSourceId?: string;
   fetchedAt: string;
+  expiresAt?: string;
   status: JobStatus;
   score?: ScoreResult;
   notes: string;

@@ -8,6 +8,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
+import { ApplicationInbox, useApplicationInbox } from '../hooks/useApplicationInbox';
 import { availableJobs } from '../lib/scoring';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
@@ -87,11 +88,6 @@ export function Layout() {
   const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const includeUnknownRemote = useStore((state) => state.settings.includeUnknownRemote);
   const minScore = useStore((state) => state.settings.minScore);
-  // The same predicate the job feed applies, so the count in the header is exactly what you can open.
-  const available = useMemo(
-    () => availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).length,
-    [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]
-  );
   const settings = useStore((state) => state.settings);
   const lastScan = useStore((state) => state.lastScan);
   const updateSettings = useStore((state) => state.updateSettings);
@@ -125,14 +121,16 @@ export function Layout() {
   const [firebaseBusy, setFirebaseBusy] = useState(false);
   const [firebaseStatus, setFirebaseStatus] = useState<{ status: string; message?: string; at?: string }>({ status: 'signed-out' });
 
+  const inbox = useApplicationInbox(firebaseUser?.uid ?? '', firebaseStatus.status === 'offline' || firebaseStatus.status === 'error');
   const counts = useMemo(
     () => ({
-      feed: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore }).length,
+      feed: inbox.select(availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })).length,
       freelance: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore, channel: 'freelance' }).length,
       pipeline: jobs.filter((job) => (job.opportunityChannel ?? 'employment') === 'employment' && ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
     }),
-    [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore]
+    [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore, inbox]
   );
+  const available = counts.feed;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -347,7 +345,9 @@ export function Layout() {
             </button>
           </div>
         </header>
-        <Outlet />
+        <ApplicationInbox.Provider value={inbox}>
+          <Outlet />
+        </ApplicationInbox.Provider>
       </div>
     </div>
   );

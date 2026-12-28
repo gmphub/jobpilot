@@ -14,7 +14,7 @@ export function jobChangedAt(job: Pick<Job, 'userStateUpdatedAt' | 'timeline'>):
 
 const SOURCE_JOB_FIELDS: (keyof Job)[] = [
   'title', 'company', 'companyLogo', 'sourceUrl', 'description', 'url', 'salary', 'employmentType',
-  'postedAt', 'fetchedAt', 'remoteScope', 'remoteEvidence', 'tags', 'score', 'active'
+  'postedAt', 'fetchedAt', 'expiresAt', 'remoteScope', 'remoteEvidence', 'tags', 'score', 'active'
 ];
 
 export function withUserJobMutation(job: Job, at: string, patch: Partial<Job> = {}): Job {
