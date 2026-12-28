@@ -309,6 +309,8 @@ export interface Job {
   salary?: string;
   employmentType?: string;
   postedAt?: string;
+  /** First observation survives refreshes and sync. */
+  firstSeenAt?: string;
   fetchedAt: string;
   status: JobStatus;
   score?: ScoreResult;

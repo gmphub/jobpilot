@@ -6,7 +6,7 @@ import { browserWorkspaceStorage } from '../lib/localWorkspace';
 import type { AppState, ApplicationDraft, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs } from '../lib/sources';
 import { isExcludedByFeedback, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
-import { normalize } from '../lib/text';
+import { roleKey, earlier, firstSeen } from '../lib/vacancy';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
 import type { BatchApproval, BatchExecutionItem, StoredApplicationBatch } from '../lib/batchApproval';
@@ -101,13 +101,17 @@ export const useStore = create<Store>()(
         let updated = 0;
         for (const job of scored) {
           if (removedIds.has(job.id)) continue;
-          const roleKey = `${normalize(job.company)}|${normalize(job.title)}`;
-          const previous = existing.get(job.id) ?? [...existing.values()].find((item) => `${normalize(item.company)}|${normalize(item.title)}` === roleKey);
+          const key = roleKey(job);
+          const previous = existing.get(job.id) ?? [...existing.values()].find((item) => roleKey(item) === key);
           if (previous) {
-            if (previous.id !== job.id) existing.delete(previous.id);
-            existing.set(job.id, {
+            // A second source for a saved vacancy must not break its pipeline or draft links.
+            const id = previous.status !== 'new' || previous.applicationDraftId ? previous.id : job.id;
+            if (previous.id !== id) existing.delete(previous.id);
+            existing.set(id, {
               ...previous,
               ...job,
+              id,
+              firstSeenAt: earlier(previous, job),
               ...(previous.capturedDescriptionAt && previous.description ? {
                 description:previous.description,remoteEvidence:previous.remoteEvidence,remoteScope:previous.remoteScope,score:previous.score
               }:{}),
@@ -130,7 +134,7 @@ export const useStore = create<Store>()(
             });
             updated += 1;
           } else {
-            existing.set(job.id, job);
+            existing.set(job.id, { ...job, firstSeenAt: firstSeen(job) });
             added += 1;
           }
         }

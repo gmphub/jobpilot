@@ -3,6 +3,7 @@ import type { Job, RemoteScope, Settings } from '../types';
 import { classifyJobicyGeo, classifyHimalayasRestrictions, hasOffFamilyTitle, isRelevantTitle } from './sourceRules';
 export { classifyJobicyGeo, classifyHimalayasRestrictions, isRelevantTitle } from './sourceRules';
 import { detectRemoteScope } from './scoring';
+import { roleKey } from './vacancy';
 import { normalize, stripHtml } from './text';
 
 interface SourceResult {
@@ -753,7 +754,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
 export function dedupeJobs(jobs: Job[]): Job[] {
   const seen = new Map<string, Job>();
   for (const job of jobs) {
-    const key = `${normalize(job.company)}|${normalize(job.title)}`;
+    const key = roleKey(job);
     if (!seen.has(key)) seen.set(key, job);
   }
   return [...seen.values()];
