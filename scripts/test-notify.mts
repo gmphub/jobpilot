@@ -93,6 +93,9 @@ assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '9' }), 9);
 assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '07:00' }), 7, 'a malformed hour falls back to 07 instead of disabling the digest');
 assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '25' }), 7);
 assert.equal(n.digestHourUtc({}), 7);
+assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '' }), 7, 'GitHub Actions passes unset variables as empty strings');
+assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '  ' }), 7);
+assert.equal(n.digestHourUtc({ DIGEST_HOUR_UTC: '0' }), 0, 'an explicit midnight remains valid');
 
 // --- token health --------------------------------------------------------
 const at = (d: string) => new Date(`${d}T12:00:00Z`);
@@ -144,6 +147,11 @@ const quiet = () => {};
 const env = { TELEGRAM_BOT_TOKEN: 'SECRETTOKEN', TELEGRAM_CHAT_ID: '42', NTFY_TOPIC: 'topic-xyz', GMAIL_TOKEN_MINTED_ON: '2026-12-14' };
 const feed = { jobs: [job('new1', 85, { remoteScope: 'worldwide', location: 'Remote, Worldwide', description: 'Work from anywhere in the world.', remoteEvidence: 'Worldwide' }), job('low', 10)], sources: [{ name: 'LinkedIn alert', status: 'ok' }] };
 assert.equal(n.eligibleForDigest(feed.jobs[0]), true, 'explicit worldwide feed record must pass the digest gate');
+
+// An unset workflow variable must not consume the daily digest before 07 UTC.
+const early = await n.runNotify({ current: feed, previous: null, env: { ...env, DIGEST_HOUR_UTC: '' }, now: new Date('2026-12-19T02:25:00Z'), fetchImpl: ok, log: quiet });
+assert.equal(early.due, false);
+assert.equal(calls.length, 0);
 
 // Digest already sent today: nothing is sent again, but the alert state is still reported
 let r = await n.runNotify({ current: feed, previous: { jobs: [] }, lastDigestDate: '2026-12-19', env, now: new Date('2026-12-19T12:00:00Z'), fetchImpl: ok, log: quiet });

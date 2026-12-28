@@ -1544,7 +1544,7 @@ var rules = (function(exports) {
 			clientId,
 			clientSecret,
 			refreshToken,
-			query: env.GMAIL_ALERT_QUERY || `from:(linkedin.com) {subject:"job alert" subject:"job recommendations" subject:"vagas" subject:"oportunidades de emprego"} newer_than:${days}d`,
+			query: env.GMAIL_ALERT_QUERY || `from:(linkedin.com) {from:jobalerts-noreply@linkedin.com subject:"job alert" subject:"job recommendations" subject:"vagas" subject:"oportunidades de emprego"} newer_than:${days}d`,
 			maxMessages: 100
 		};
 	}
