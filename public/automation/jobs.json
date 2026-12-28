@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-28T09:53:29.122Z",
+  "generatedAt": "2026-12-28T10:45:35.351Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 209,
-  "eligible": 5,
-  "unknownRemoteCandidates": 18,
-  "unknownRemoteCount": 18,
-  "count": 5,
+  "fetched": 234,
+  "eligible": 6,
+  "unknownRemoteCandidates": 20,
+  "unknownRemoteCount": 20,
+  "count": 6,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 0,
-      "entries": 0,
-      "count": 0,
-      "visibleCount": 0,
-      "unknownRemoteCount": 0
+      "emails": 15,
+      "entries": 50,
+      "count": 50,
+      "visibleCount": 1,
+      "unknownRemoteCount": 2
     },
     {
       "name": "Curated verified listings",
@@ -111,6 +111,30 @@
     }
   ],
   "jobs": [
+    {
+      "id": "linkedin:4474306699",
+      "source": "LinkedIn alert",
+      "title": "Program Officer, Instructional Design",
+      "company": "International Rescue Committee",
+      "location": "New York, NY (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4474306699",
+      "postedAt": "2026-12-26T16:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Program Officer, Instructional Design at International Rescue Committee in New York, NY (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Remote and open to international candidates.",
+      "score": 86,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "design"
+      ],
+      "missingKeywords": []
+    },
     {
       "id": "curated:gamindo-instructional-designer-2026-12-25",
       "externalId": "indeed:75f4f3cf1958ee2e",
@@ -287,6 +311,53 @@
     }
   ],
   "unknownRemoteJobs": [
+    {
+      "id": "linkedin:4497341988",
+      "source": "LinkedIn alert",
+      "title": "Sr. Learning Experience Designer and Analyst",
+      "company": "BAE Systems, Inc.",
+      "location": "Nashua, NH (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4497341988",
+      "postedAt": "2026-12-26T16:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Sr. Learning Experience Designer and Analyst at BAE Systems, Inc. in Nashua, NH (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 78,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Learning experience design",
+        "AI-assisted learning",
+        "learning",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4428304793",
+      "source": "LinkedIn alert",
+      "title": "Elementary School Literacy Curriculum Writer Consultant",
+      "company": "Zeta Charter Schools",
+      "location": "New York, NY (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4428304793",
+      "postedAt": "2026-12-25T16:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Elementary School Literacy Curriculum Writer Consultant at Zeta Charter Schools in New York, NY (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 74,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Curriculum design",
+        "AI-assisted learning",
+        "curriculum"
+      ],
+      "missingKeywords": []
+    },
     {
       "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "externalId": "headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
