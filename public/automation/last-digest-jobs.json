@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-27T00:12:37.007Z",
+  "generatedAt": "2026-12-28T02:25:35.164Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 214,
+  "fetched": 212,
   "eligible": 5,
   "unknownRemoteCandidates": 19,
   "unknownRemoteCount": 19,
@@ -49,14 +49,14 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 1,
+      "count": 0,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 22,
+      "count": 19,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -91,7 +91,7 @@
     {
       "name": "LXD Guild",
       "status": "ok",
-      "count": 3,
+      "count": 4,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -105,7 +105,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 124,
+      "count": 125,
       "visibleCount": 2,
       "unknownRemoteCount": 19
     }
@@ -249,7 +249,7 @@
         "remote"
       ],
       "score": 70,
-      "verdict": "Good fit — tailor before applying",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "Learning analytics",
         "designer"
@@ -277,7 +277,7 @@
         "remote"
       ],
       "score": 67,
-      "verdict": "Good fit — tailor before applying",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -306,7 +306,7 @@
         "remote"
       ],
       "score": 68,
-      "verdict": "Good fit — tailor before applying",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "AI-assisted learning",
         "designer"
@@ -334,8 +334,8 @@
       "tags": [
         "remote"
       ],
-      "score": 66,
-      "verdict": "Good fit — tailor before applying",
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer",
         "design"
@@ -363,8 +363,8 @@
       "tags": [
         "remote"
       ],
-      "score": 65,
-      "verdict": "Good fit — tailor before applying",
+      "score": 64,
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -391,8 +391,8 @@
       "tags": [
         "remote"
       ],
-      "score": 65,
-      "verdict": "Good fit — tailor before applying",
+      "score": 64,
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -419,8 +419,8 @@
       "tags": [
         "remote"
       ],
-      "score": 65,
-      "verdict": "Good fit — tailor before applying",
+      "score": 64,
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -447,7 +447,7 @@
         "remote"
       ],
       "score": 64,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -475,7 +475,7 @@
         "remote"
       ],
       "score": 64,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -503,7 +503,7 @@
         "remote"
       ],
       "score": 64,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -531,7 +531,7 @@
         "remote"
       ],
       "score": 62,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -559,7 +559,7 @@
         "remote"
       ],
       "score": 62,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "design"
       ],
@@ -572,11 +572,11 @@
       "externalId": "jobs.khoslaventures.com:104095723",
       "source": "UX Jobs",
       "title": "Senior Content Designer, Member Experience",
-      "company": "SplitPay",
+      "company": "Split Pay",
       "companyLogo": "https://jobs.uxjobs.io/logos/auto/splitpay.com.png",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-content-designer-member-experience-splitpay-t9gaid/",
+      "url": "https://jobs.uxjobs.io/jobs/senior-content-designer-member-experience-split-pay-t9gaid/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "postedAt": "2026-12-26T19:12:32.044Z",
       "active": true,
@@ -586,7 +586,7 @@
         "remote"
       ],
       "score": 60,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -613,7 +613,7 @@
         "remote"
       ],
       "score": 60,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -640,7 +640,7 @@
         "remote"
       ],
       "score": 60,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -666,8 +666,8 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
-      "verdict": "Stretch — verify the details first",
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -694,7 +694,7 @@
         "remote"
       ],
       "score": 59,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -720,7 +720,7 @@
         "remote"
       ],
       "score": 59,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -746,7 +746,7 @@
         "remote"
       ],
       "score": 59,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -773,7 +773,7 @@
         "remote"
       ],
       "score": 59,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
@@ -800,7 +800,7 @@
         "remote"
       ],
       "score": 57,
-      "verdict": "Stretch — verify the details first",
+      "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
