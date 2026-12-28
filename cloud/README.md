@@ -8,8 +8,11 @@ acknowledgement, matching queue record and persisted Pipeline card qualify
 for the first ntfy notification. A SQLite claim prevents simultaneous sends.
 An ambiguous response is reconciled using ntfy history.
 
-The worker launches only with the documented free concurrency limit, no
-active browser and available capacity. A durable UTC budget reserves 90
+The deployment checks the configured Cloudflare account against a private
+SHA-256 fingerprint of the account verified as Workers Free in the dashboard.
+Its binding reports four concurrent slots. A different limit, missing usage
+meter or occupied browser prevents launch. JobPilot starts at most one
+browser. Recheck the plan before changing the deployment target or tier. A durable UTC budget reserves 90
 seconds before each launch against a 540-second daily ceiling. An interrupted
 run forfeits its slot. A session closes after work, with a 65-second watchdog
 and 10-second idle expiry. See [Browser Run limits](https://developers.cloudflare.com/browser-run/limits/).

@@ -81,6 +81,8 @@ export class Daily extends DurableObject {
     let stage='start', extra={};
     try {
       const now=Date.now();
+      const verifiedMax=this.env.VERIFIED_FREE_MAX;
+      if(command==='probe')await this.store.delete('probe');
       if(command==='cron')await this.store.put('chronology',now);
       const enabled=await this.store.get('enabled');
       if(command==='pause'){
@@ -90,7 +92,7 @@ export class Daily extends DurableObject {
       else if(command==='check'||command==='install') {
         stage='limits';
         const info=await limits(this.env.BROWSER);
-        extra={free:free(info),available:canLaunch(info),
+        extra={free:free(info,verifiedMax),available:canLaunch(info,verifiedMax),
           concurrency:Number.isSafeInteger(info.maxConcurrentSessions)?info.maxConcurrentSessions:null,
           usedSeconds:Number.isFinite(info.usedBrowserTimeSeconds)?info.usedBrowserTimeSeconds:null};
         if(command==='install'){
@@ -109,11 +111,14 @@ export class Daily extends DurableObject {
       } else if(command==='enable'){
         stage='probe-required';
         const proof=await this.store.get('probe');
-        if(!proof || proof.revision!==this.env.REVISION || now-proof.at>900000)throw Error();
+        const last=await this.store.get('last');
+        if(enabled || !proof || proof.revision!==this.env.REVISION || !Number.isSafeInteger(proof.at) ||
+          proof.at>now || now-proof.at>900000 || last?.action!=='probe' || !last.complete)throw Error();
         stage='limits';
-        if(!free(await limits(this.env.BROWSER)))throw Error();
+        if(!free(await limits(this.env.BROWSER),verifiedMax))throw Error();
         stage='schedule';
         await this.store.transaction(async tx=>{
+          await tx.delete('probe');
           await tx.put('enabled',true);
           await tx.setAlarm(Date.now()+60000);
         });
@@ -153,9 +158,9 @@ export class Daily extends DurableObject {
               stage='limits';
               const info=await limits(this.env.BROWSER);
               const remaining=budget(await this.store.get('budget'),Date.now());
-              if(!free(info))throw Error();
+              if(!free(info,verifiedMax))throw Error();
               if(!remaining.available || (info.usedBrowserTimeSeconds??0)*1000+slot>ceiling)last.action='daily-limit';
-              else if(!canLaunch(info))last.action='browser-busy';
+              else if(!canLaunch(info,verifiedMax))last.action='browser-busy';
               else {
                 const session={uid,started,idToken:auth.idToken};
                 const setStage=name=>{stage=name;};
@@ -197,7 +202,11 @@ export class Daily extends DurableObject {
       browser=await launch(this.env.BROWSER,{keep_alive:10000,recording:false});
       if(expired){await browser.close();throw Error();}
       setStage('workspace');
-      const desk=await openDesk(browser,session,deskSource,text);
+      const desk=await openDesk(browser,session,deskSource,text).catch(error=>{
+        const where=String(error?.message||'').match(/Cloud desk failed at (authentication|authorization|workspace|queue)\./);
+        if(where)setStage('desk-'+where[1]);
+        throw Error();
+      });
       const h=desk.initial;
       if(!h.ready || !h.enabled || !h.synced || !h.hydrated || !h.scope || h.warning)throw Error();
       if(probe){
@@ -207,13 +216,21 @@ export class Daily extends DurableObject {
         const context=await browser.newContext({serviceWorkers:'block',acceptDownloads:false});
         const page=await context.newPage();
         const cdp=await context.newCDPSession(page);
+        await cdp.send('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Request'}]});
+        await cdp.send('Fetch.disable');
+        let isolated;
+        cdp.on('Runtime.executionContextCreated',({context})=>{
+          if(context.name==='jobpilot-check' && context.auxData?.type==='isolated')isolated=context;
+        });
         await cdp.send('Runtime.enable');
         const {frameTree}=await cdp.send('Page.getFrameTree');
         const {executionContextId}=await cdp.send('Page.createIsolatedWorld',{
           frameId:frameTree.frame.id,worldName:'jobpilot-check'
         });
-        const {result}=await cdp.send('Runtime.evaluate',{contextId:executionContextId,
-          expression:'typeof ('+inspectSource+') === "function" && location.href === "about:blank"'});
+        if(isolated?.id!==executionContextId || !isolated.uniqueId)throw Error();
+        const {result}=await cdp.send('Runtime.callFunctionOn',{uniqueContextId:isolated.uniqueId,
+          functionDeclaration:'function(){return typeof ('+inspectSource+') === "function" && location.href === "about:blank"}',
+          returnByValue:true});
         if(result.value!==true)throw Error();
         await context.close();
         return {complete:true,pending:h.pending,blocked:h.blocked,confirmed:h.confirmed};

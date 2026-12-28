@@ -1,9 +1,17 @@
 const dayMs = 86400000;
 export const slot = 90000;
 export const ceiling = 540000;
-export const free = info => info?.maxConcurrentSessions === 3;
-export const canLaunch = info => free(info) && info.allowedBrowserAcquisitions > 0 &&
-  Array.isArray(info.activeSessions) && !info.activeSessions.length;
+// Set only by a deployment pinned to the independently verified Workers
+// Free account. Never infer the plan just from the number of sessions.
+export function free(info, verifiedMax) {
+  return verifiedMax === '4' && info?.maxConcurrentSessions === 4 &&
+    Number.isFinite(info.usedBrowserTimeSeconds) && info.usedBrowserTimeSeconds >= 0;
+}
+export function canLaunch(info, verifiedMax) {
+  return free(info,verifiedMax) && Number.isSafeInteger(info.allowedBrowserAcquisitions) &&
+    info.allowedBrowserAcquisitions > 0 && Array.isArray(info.activeSessions) && !info.activeSessions.length &&
+    info.usedBrowserTimeSeconds * 1000 + slot <= ceiling;
+}
 
 // Persist the worst case before launch. A crash forfeits the entire slot.
 // Leave room for closing the connection and the idle expiry of a lost browser.
