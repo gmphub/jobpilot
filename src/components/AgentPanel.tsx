@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { firebaseAuth, firebaseDb } from '../lib/firebase';
 import { agentQueue, type AgentPolicy, type AgentRow } from '../lib/agentQueue';
 import { isOwner } from '../lib/access';
-import { filterKey, ready } from '../lib/agentDesk';
+import { coveredAlerts, filterKey, ready } from '../lib/agentDesk';
 import { useStore } from '../store/useStore';
 import './agentPanel.css';
 
@@ -77,8 +77,9 @@ export function AgentPanel() {
   const rows = snapshot?.rows ?? [];
   const active = !!policy?.enabled;
   const same = policy?.uid === uid && policy.filterKey === scope;
-  const current = rows.filter(r=>r.started===policy?.started && r.uid===policy.uid);
   const jobs = useStore(s => s.jobs);
+  const covered = useMemo(() => coveredAlerts(jobs,rows),[jobs,rows]);
+  const current = rows.filter(r=>r.started===policy?.started && r.uid===policy.uid && !covered.has(r.key));
   const deadlines = useMemo(() => new Map(jobs.map(j => [j.id,closingDate(j.description || '')])),[jobs]);
   const review = current.filter(r => ['review','blocked'].includes(r.state) && r.uid === uid)
     .sort((a,b) => (deadlines.get(a.jobId) ?? '9999').localeCompare(deadlines.get(b.jobId) ?? '9999') ||
@@ -136,6 +137,6 @@ export function AgentPanel() {
     {locked.map(row => <div key={row.key} className="agent-review" role="status"><strong>{label[row.state]} · {row.company} · {row.title}</strong>
       <p className="small">Check the employer receipt before taking any action. JobPilot will not retry this attempt.</p></div>)}
     {rows.length>0 && <details><summary>Application history · {rows.length}</summary>
-      {rows.slice().reverse().map(r=><p className="small" key={r.key}><strong>{label[r.state]}</strong> · {r.company} · {r.title}<br/>{r.reason}</p>)}</details>}
+      {rows.slice().reverse().map(r=><p className="small" key={r.key}><strong>{covered.has(r.key) ? 'Already applied' : label[r.state]}</strong> · {r.company} · {r.title}<br/>{covered.has(r.key) ? 'The employer posting is already in your application history.' : r.reason}</p>)}</details>}
   </section>;
 }

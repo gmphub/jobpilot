@@ -126,3 +126,47 @@ useStore.setState({jobs:[germany,spain,receipt,otherRole]});
 assert.equal(matches(getState(),[spain],started).length,0);
 assert.deepEqual(matches(getState(),getState().jobs,started).map(j=>j.id),[otherRole.id]);
 console.log('Scheduled employer URLs, late enrichment, submitted aliases and separate requisitions passed.');
+
+// A compact alert can arrive via a second client after the last history fetch.
+// The runner must see the employer receipt before making a raw LinkedIn row.
+const { coveredAlerts } = await import('../src/lib/agentDesk.ts');
+const stale = { ...germany, jobId:germany.id, key:'alert',state:'blocked',
+  reason:'Verify and save the exact employer link in JobPilot before sharing personal information.' } as unknown as AgentRow;
+assert.deepEqual([...coveredAlerts([receipt,germany],[stale])],['alert']);
+assert.equal(coveredAlerts([germany],[stale]).size,0);
+for (const state of ['queued','review','reserved','uncertain','confirmed','excluded'] as const) {
+  assert.equal(coveredAlerts([receipt,germany],[{...stale,state}]).size,0);
+}
+for (const patch of [{reason:'Different issue'},{jobId:'other'},{url:spain.url},{title:'Other'},{company:'Other'}]) {
+  assert.equal(coveredAlerts([receipt,germany],[{...stale,...patch}]).size,0);
+}
+assert.equal(coveredAlerts([receipt,{...germany,applyUrl:otherRole.applyUrl}],[stale]).size,0);
+assert.equal(coveredAlerts([receipt,{...germany,applyUrl:undefined}],[stale]).size,0);
+const missingLink = {...alert(9001007),applyUrl:undefined};
+let polls=0;
+const enqueued:string[]=[];
+useStore.setState({jobs:[receipt]});
+globalThis.fetch = async () => {
+  polls++;
+  return Response.json(polls===1 ? [] : [alert(9001001),missingLink].map(job=>({first,job})));
+};
+const late = createDesk(uid,async()=>{},{
+  watch(callback:(p:AgentPolicy,rows:AgentRow[])=>void) { callback(policy,[]); return () => {}; },
+  async enqueue(row:AgentRow) { enqueued.push(row.url); }
+} as unknown as Parameters<typeof createDesk>[2]);
+await late.next();
+assert.equal(polls,1);
+getState().upsertJobs([{...germany,applyUrl:undefined,description:'Short alert'}]);
+await late.next();
+assert.equal(polls,2);
+assert.equal(getState().jobs.find(j=>j.id===germany.id)?.applyUrl,target);
+for(let i=0;i<4;i++)await late.next();
+assert.deepEqual(enqueued,[missingLink.url],'a genuinely unresolved link must still reach review');
+assert.equal(polls,2,'do not continuously poll history for unresolved alerts');
+getState().upsertJobs([{...otherRole,applyUrl:undefined}]);
+await late.next();
+await late.next();
+assert.equal(polls,3);
+assert.deepEqual(enqueued,[missingLink.url],'stale publication must wait for the next refresh');
+late.stop();
+console.log('Late LinkedIn arrival, existing receipt, preserved audit and unresolved destination review passed.');
