@@ -1,9 +1,17 @@
-# Published copy of .github/workflows/job-scan.yml (the live workflow; the app serves it for download).
-# GitHub executes the repository file, not this one — if they ever differ, the repo file wins.
-# Keep it byte-identical to .github/workflows/job-scan.yml (apart from these 4 comment lines):
-#   h=$(mktemp); head -4 public/automation/job-scan.yml >"$h"; tail -n +2 .github/workflows/job-scan.yml >>"$h"; cp "$h" public/automation/job-scan.yml
+name: Job scan
 
 on:
+  # Refresh the public feed immediately when source logic changes. The published
+  # snapshot path is intentionally excluded so its PR cannot trigger an endless
+  # scan -> feed PR -> scan loop.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/job-scan.yml'
+      - 'public/automation/scan.mjs'
+      - 'public/automation/curated-jobs.json'
+      - 'worker/relay.mjs'
+      - 'worker/aquent.mjs'
   schedule:
     # Every hour, UTC. Adjust to your own rhythm.
     - cron: '15 * * * *'
@@ -12,7 +20,7 @@ on:
       min_score:
         description: Minimum match score
         required: false
-        default: '30'
+        default: '40'
         type: string
       # Manual "Run workflow" keeps defaulting to true, so the owner's habit of forcing
       # the daily digest still works. The heartbeat dispatches with force_digest=false
@@ -24,6 +32,7 @@ on:
         type: boolean
 
 permissions:
+  actions: read # waits for the matching Cloudflare deployment before a push-triggered scan
   contents: write # pushes the automation/scheduled-feed branch
   pull-requests: write # opens + auto-merges the seed PRs that update the feed
   issues: write
@@ -36,10 +45,12 @@ jobs:
   scan:
     name: Scan job sources
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -56,6 +67,32 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Wait for matching Cloudflare relay deployment
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A source/scanner change triggers this workflow on push. Wait for the
+          # same commit's Quality Gates -> Cloudflare deployment chain to finish
+          # before scanning, otherwise this run could read the previous Worker.
+          for attempt in $(seq 1 30); do
+            run_json=$(gh run list --workflow deploy-relay.yml --commit "$GITHUB_SHA" --json status,conclusion --limit 1)
+            status=$(echo "$run_json" | jq -r '.[0].status // empty')
+            conclusion=$(echo "$run_json" | jq -r '.[0].conclusion // empty')
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then
+                echo "Cloudflare relay deployment for $GITHUB_SHA succeeded."
+                exit 0
+              fi
+              echo "::error::Cloudflare relay deployment for $GITHUB_SHA ended with conclusion '$conclusion'."
+              exit 1
+            fi
+            echo "Waiting for matching Cloudflare deployment (attempt $attempt/30; status: ${status:-not queued})."
+            sleep 20
+          done
+          echo "::error::Timed out waiting for Cloudflare relay deployment for $GITHUB_SHA."
+          exit 1
+
       - name: Scan public job APIs
         id: scan
         env:
@@ -69,7 +106,18 @@ jobs:
           MIN_SCORE: ${{ github.event.inputs.min_score || '40' }}
         run: |
           node public/automation/scan.mjs --out data
+          node scripts/validate-feed.mjs data/jobs.json
           echo "jobs_count=$(jq '.jobs | length' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "eligible_count=$(jq '.eligible // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "unknown_remote_count=$(jq '.unknownRemoteCount // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "source_error_count=$(jq '.sourceErrorCount // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "min_score=$(jq '.minScore // 40' data/jobs.json)" >> "$GITHUB_OUTPUT"
+          source_errors=$(jq -r '.sourceErrors[]? // empty' data/jobs.json)
+          if [ -n "$source_errors" ]; then
+            while IFS= read -r source_error; do
+              echo "::warning::Source degraded: $source_error"
+            done <<< "$source_errors"
+          fi
 
       - name: Load the snapshot the last digest used
         continue-on-error: true
@@ -111,6 +159,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NOTIFY_MIN_SCORE: ${{ vars.NOTIFY_MIN_SCORE }}
           DIGEST_HOUR_UTC: ${{ vars.DIGEST_HOUR_UTC }}
+          GMAIL_OAUTH_MODE: ${{ vars.GMAIL_OAUTH_MODE }}
           GMAIL_TOKEN_MINTED_ON: ${{ vars.GMAIL_TOKEN_MINTED_ON }}
         run: |
           # Only a manual dispatch with force_digest=true forces the digest. The heartbeat
@@ -134,15 +183,16 @@ jobs:
 
       - name: Publish scheduled feed via PR
         id: publish
-        # always(): a failed scan must still commit the digest snapshot, otherwise the next
-        # run diffs against a stale snapshot and re-announces the same jobs.
-        if: always()
-        continue-on-error: true
+        # Publication is a required part of a successful run. A scan is not "published"
+        # until the snapshot PR has actually merged to main.
+        if: always() && steps.scan.outcome == 'success'
         env:
           # PAT needed so the bot's push triggers CI (GITHUB_TOKEN-triggered events don't).
           GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
         run: |
           cp data/jobs.json /tmp/jobs.json.new
+          : "${GH_TOKEN:?SCHEDULED_FEED_TOKEN is required to trigger protected PR checks}"
+          gh auth setup-git --hostname github.com
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
@@ -164,20 +214,33 @@ jobs:
             exit 0
           fi
           git commit -m "chore(data): scheduled feed snapshot $(date -u +'%Y-%m-%dT%H:%MZ')"
-          git push --force origin automation/scheduled-feed
+          git fetch origin "+refs/heads/*:refs/remotes/origin/*" --prune
+          git push --force-with-lease origin automation/scheduled-feed
           PR_URL=$(gh pr list --head automation/scheduled-feed --state open --json url --jq '.[0].url')
           if [ -z "$PR_URL" ]; then
             PR_URL=$(gh pr create --base main --head automation/scheduled-feed \
               --title "chore(data): scheduled feed snapshot" \
               --body "Automated feed snapshot from the scheduled scan (run ${{ github.run_id }}). Merges itself once quality gates pass.")
           fi
-          # Auto-merge needs branch protection rules configured for the base branch;
-          # without them gh exits with "Protected branch rules not configured".
-          # Fall back to a direct merge, and never fail the scheduled run over this.
+          # Try auto-merge first so required checks and branch protection remain in force.
+          # If auto-merge is unavailable, attempt a normal protected squash merge. If neither
+          # merges the snapshot, fail this publication step instead of reporting a green scan.
           if ! gh pr merge "$PR_URL" --auto --squash --delete-branch; then
-            echo "auto-merge unavailable; trying a direct squash merge"
-            gh pr merge "$PR_URL" --squash --delete-branch || echo "::warning::PR left open for manual merge: $PR_URL"
+            echo "auto-merge unavailable; attempting a protected direct squash merge"
+            gh pr merge "$PR_URL" --squash --delete-branch
           fi
+          merged_at=""
+          for attempt in $(seq 1 120); do
+            merged_at=$(gh pr view "$PR_URL" --json mergedAt --jq '.mergedAt // empty')
+            if [ -n "$merged_at" ]; then break; fi
+            echo "Waiting for required checks and snapshot merge ($attempt/120)."
+            sleep 10
+          done
+          if [ -z "$merged_at" ]; then
+            echo "::error::Snapshot PR was not merged; the feed is not published to main: $PR_URL"
+            exit 1
+          fi
+          echo "Snapshot merged to main at $merged_at"
           echo "feed_pr=$PR_URL" >> $GITHUB_OUTPUT
 
       - name: Publish digest to run summary

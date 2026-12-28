@@ -1,0 +1,541 @@
+#!/usr/bin/env node
+/**
+ * GMP JobPilot — scheduled job scanner
+ *
+ * Runs on Node 20+ with no dependencies. Fetches public remote-job sources, keeps Learning Experience Design / Instructional Design roles,
+ * scores them with the same engine and weights as the app (src/lib/scoring.ts), and writes:
+ *   data/jobs.json    machine-readable feed (import it into the app)
+ *   data/digest.md    human-readable digest (used as a GitHub step summary)
+ *
+ * Usage:
+ *   node public/automation/scan.mjs
+ *   node public/automation/scan.mjs --min-score 50 --out ./data
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+// GENERATED_RULES
+const {fetchLinkedInAlertJobs, linkedInConfigFromEnv} = rules;
+export const {classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
+export const relevant = (title = '') => rules.isRelevantTitle(title);
+function eligibility(job) {
+  const {description = '', location = ''} = job;
+  const remoteScope = job.remoteScope ?? detectScope(description, location).scope;
+  return rules.italyRemoteEligibility({...job, description, location, remoteScope});
+}
+export const isItalyEligibleRemote = job => eligibility(job).eligible;
+
+const args = process.argv.slice(2);
+const argValue = (name, fallback) => {
+  const index = args.indexOf(name);
+  return index >= 0 && args[index + 1] ? args[index + 1] : fallback;
+};
+
+// MIN_SCORE / min-score: a non-numeric, NaN or EMPTY value must never filter out every job
+// (that would silently publish an empty feed), so it falls back to the default. Note
+// Number('') === 0, so an empty string needs the explicit check, not just isFinite.
+const DEFAULT_MIN_SCORE = 40;
+const minScoreRaw = String(argValue('--min-score', process.env.MIN_SCORE ?? String(DEFAULT_MIN_SCORE))).trim();
+const parsedMinScore = Number(minScoreRaw);
+const MIN_SCORE = minScoreRaw !== '' && Number.isFinite(parsedMinScore) ? parsedMinScore : DEFAULT_MIN_SCORE;
+const OUT_DIR = path.resolve(argValue('--out', 'data'));
+
+const PROFILE = {
+  titles: [
+    'learning experience designer',
+    'instructional designer',
+    'learning designer',
+    'e-learning designer',
+    'elearning designer',
+    'curriculum designer',
+    'learning architect',
+    'digital learning designer',
+    'learning content designer',
+    'learning solutions partner',
+    'learning partner',
+    'customer education',
+    'enablement',
+    'training specialist',
+    'educational consultant',
+    'ux designer', 'ux/ui designer', 'ui designer', 'product designer', 'ux researcher',
+    'interaction designer', 'content designer', 'service designer'
+  ],
+  keywords: [
+    'instructional design',
+    'learning experience',
+    'addie',
+    'sam',
+    'curriculum',
+    'storyboard',
+    'assessment',
+    'articulate',
+    'storyline',
+    'rise 360',
+    'captivate',
+    'camtasia',
+    'h5p',
+    'scorm',
+    'xapi',
+    'lms',
+    'moodle',
+    'canvas',
+    'docebo',
+    'figma',
+    'adobe xd',
+    'photoshop',
+    'accessibility',
+    'wcag',
+    'udl',
+    'microlearning',
+    'gamification',
+    'onboarding',
+    'stakeholder',
+    'sme',
+    'learning analytics',
+    'ai',
+    'localisation',
+    'localization',
+    'multilingual',
+    'facilitation',
+    'adult learning',
+    'bloom',
+    'kirkpatrick',
+    'customer education',
+    'compliance training'
+  ]
+};
+
+const strip = (html = '') =>
+  html
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<\/(p|div|li|h[1-6]|br)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+const norm = (value = '') => {
+  // Public job APIs are inconsistent: some return company/title as arrays or
+  // nested objects. A malformed field must not crash the entire hourly scan.
+  const text = typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : Array.isArray(value)
+      ? value.map((item) => typeof item === 'string' || typeof item === 'number' ? String(item) : item?.name || item?.label || item?.value || '').filter(Boolean).join(' ')
+      : value && typeof value === 'object'
+        ? String(value.name || value.label || value.value || value.title || '')
+        : '';
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+};
+
+async function himalayas() {
+  // Himalayas' `q=` is a literal phrase filter; these are the phrases with real yield.
+  const terms = ['learning design', 'learning content', 'training design', 'instructional design', 'learning and development', 'lxd'];
+  const seen = new Set();
+  const jobs = [];
+  for (const term of terms) {
+    const data = await getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(term)}&country=IT&page=1`);
+    for (const item of data.jobs ?? []) {
+      const id = item.guid || item.applicationLink || item.title;
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      if (item.expiryDate && new Date(item.expiryDate).getTime() <= Date.now()) continue;
+      if (!relevant(item.title)) continue;
+      const description = strip(item.description ?? '');
+      const salary = item.minSalary && item.maxSalary
+        ? `${item.currency ?? 'USD'} ${item.minSalary}–${item.maxSalary}`
+        : undefined;
+      const restrictions = item.locationRestrictions ?? [];
+      const geo = classifyHimalayasRestrictions(restrictions);
+      const location = restrictions.length ? restrictions.join(', ') : 'Worldwide, remote';
+      jobs.push({
+        id: `himalayas:${id}`,
+        source: 'Himalayas',
+        sourceUrl: 'https://himalayas.app',
+        title: item.title,
+        company: item.companyName ?? 'Himalayas listing',
+        location,
+        url: item.applicationLink || item.guid,
+        salary,
+        postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : undefined,
+        tags: [...(item.categories ?? []), ...(item.parentCategories ?? [])].filter((t) => typeof t === 'string' && t.length <= 60).slice(0, 10),
+        description: description.slice(0, 4000),
+        remoteScope: geo.scope,
+        remoteEvidence: geo.evidence
+      });
+    }
+  }
+  return jobs;
+}
+
+// The digest has no access to the user's Firestore profile (PII never leaves
+// the app), so it scores against this domain profile: target titles plus the
+// LXD/ID keyword set as skills. Same engine, same formula as the app.
+export const DIGEST_PROFILE = {
+  summary: '',
+  headline: 'Learning Experience Designer',
+  skills: PROFILE.keywords,
+  tools: [],
+  languages: [],
+  targetTitles: PROFILE.titles,
+  experiences: []
+};
+
+export function scoreJob(job, profile = DIGEST_PROFILE, settings = {}) {
+  const { total: score, verdict, matchedKeywords, missingKeywords } = rules.scoreJob(job, profile, settings);
+  return { score, verdict, matchedKeywords, missingKeywords };
+}
+
+async function getJson(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(18_000), headers: { Accept: 'application/json', 'User-Agent': 'GMP-JobPilot/1.0' } });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+  return response.json();
+}
+
+async function getText(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(18_000), headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'GMP-JobPilot/1.0' } });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+  return response.text();
+}
+
+const xmlValue = (xml, tag) => {
+  const match = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
+  return strip((match?.[1] ?? '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'));
+};
+
+async function remotive() {
+  const terms = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
+  const jobs = [];
+  for (const term of terms) {
+    const data = await getJson(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(term)}&limit=40`);
+    for (const item of data.jobs ?? []) {
+      if (!relevant(item.title)) continue;
+      const description = strip(item.description);
+      const scope = detectScope(description, item.candidate_required_location);
+      jobs.push({
+        id: `remotive:${item.id}`,
+        source: 'Remotive',
+        sourceUrl: 'https://remotive.com/',
+        title: item.title,
+        company: item.company_name,
+        location: item.candidate_required_location || 'Remote',
+        url: item.url,
+        salary: item.salary || undefined,
+        postedAt: item.publication_date,
+        tags: item.tags ?? [],
+        description: description.slice(0, 4000),
+        remoteScope: scope.scope,
+        remoteEvidence: scope.evidence
+      });
+    }
+  }
+  return jobs;
+}
+
+export async function jobicy() {
+  const urls = [
+    'https://jobicy.com/api/jobs?count=50&industry=education',
+    'https://jobicy.com/api/jobs?count=50&tag=instructional%20design',
+    'https://jobicy.com/api/jobs?count=50&tag=learning%20design'
+  ];
+  const jobs = new Map();
+  for (const url of urls) {
+    const data = await getJson(url);
+    for (const item of data.jobs ?? []) {
+      if (item.expiryDate && new Date(item.expiryDate).getTime() <= Date.now()) continue;
+      let safeUrl;
+      try {
+        const parsed = new URL(item.url);
+        if (parsed.protocol !== 'https:') continue;
+        safeUrl = parsed.toString();
+      } catch { continue; }
+      if (!relevant(item.jobTitle)) continue;
+      const description = strip(item.jobDescription);
+      const scope = classifyJobicyGeo(item.jobGeo, description);
+      const jobTypes = Array.isArray(item.jobType) ? item.jobType : item.jobType ? [item.jobType] : [];
+      jobs.set(String(item.id || safeUrl), {
+        id: `jobicy:${item.id}`,
+        source: 'Jobicy',
+        sourceUrl: 'https://jobicy.com',
+        title: item.jobTitle,
+        company: item.companyName,
+        location: item.jobGeo || 'Remote',
+        url: safeUrl,
+        companyLogo: item.companyLogo,
+        salary: item.annualSalaryMin && item.annualSalaryMax ? `${item.salaryCurrency ?? ''} ${item.annualSalaryMin}–${item.annualSalaryMax}`.trim() : undefined,
+        postedAt: item.pubDate,
+        employmentType: jobTypes.join(', ') || undefined,
+        tags: [...(item.jobIndustry ?? []), ...jobTypes].filter(Boolean),
+        description: description.slice(0, 4000),
+        remoteScope: scope.scope,
+        remoteEvidence: scope.evidence
+      });
+    }
+  }
+  return [...jobs.values()];
+}
+
+async function relaySource(path, source) {
+  const base = String(process.env.JOBPILOT_RELAY_URL || 'https://jobpilot-relay.cyclicgmp.workers.dev').replace(/\/+$/, '');
+  const terms = path === 'uxjobs' ? '' : '?terms=' + encodeURIComponent('instructional designer,learning experience designer,learning designer,ux designer,product designer');
+  const data = await getJson(base + '/api/relay/' + path + terms);
+  if (data.status && data.status !== 'live') throw new Error(source + ': ' + data.status);
+  return (data.jobs ?? []).map((item) => ({
+    ...item,
+    source,
+    sourceUrl: item.sourceUrl || undefined,
+    remoteScope: item.remoteScope || 'unknown',
+    remoteEvidence: item.remoteEvidence || ''
+  }));
+}
+
+async function elearningIndustry() { return relaySource('elearning-industry', 'eLearning Industry'); }
+async function aquent() { return relaySource('aquent', 'Aquent'); }
+async function teamed() { return relaySource('teamed', 'Teamed for Learning'); }
+async function lxdGuild() { return relaySource('lxd-guild', 'LXD Guild'); }
+async function workingNomads() { return relaySource('working-nomads', 'Working Nomads'); }
+async function uxjobs() { return relaySource('uxjobs', 'UX Jobs'); }
+
+async function remoteok() {
+  const data = await getJson('https://remoteok.com/api');
+  return (data ?? []).flatMap((item) => {
+    if (!item.position || !item.company || !item.description || !relevant(item.position)) return [];
+    const description = strip(item.description);
+    const scope = detectScope(description, item.location);
+    return [{ id: `remoteok:${item.id}`, source: 'Remote OK', sourceUrl: 'https://remoteok.com/', title: item.position, company: item.company,
+      location: item.location || 'Remote', url: item.apply_url || item.url || `https://remoteok.com/remote-jobs/${item.slug ?? item.id}`,
+      postedAt: item.date, tags: item.tags ?? [], description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
+  });
+}
+
+async function weworkremotely() {
+  const xml = await getText('https://weworkremotely.com/categories/remote-design-jobs.rss');
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].flatMap(([, item], index) => {
+    const title = xmlValue(item, 'title'); const description = xmlValue(item, 'description'); const url = xmlValue(item, 'link');
+    if (!title || !description || !url || !relevant(title)) return [];
+    const location = xmlValue(item, 'region') || 'Remote'; const scope = detectScope(description, location);
+    return [{ id: `wwr:${url || index}`, source: 'We Work Remotely', sourceUrl: 'https://weworkremotely.com/categories/remote-design-jobs', title, company: title.split(':')[0] || 'We Work Remotely listing',
+      location, url, postedAt: xmlValue(item, 'pubDate'), tags: [xmlValue(item, 'category'), xmlValue(item, 'skills')].filter(Boolean),
+      description: description.slice(0, 4000), remoteScope: scope.scope, remoteEvidence: scope.evidence }];
+  });
+}
+
+async function arbeitnow() {
+  const data = await getJson('https://www.arbeitnow.com/api/job-board-api');
+  const jobs = [];
+  for (const item of data.data ?? []) {
+    if (!item.remote || !relevant(item.title)) continue;
+    const description = strip(item.description);
+    const scope = detectScope(description, item.location);
+    jobs.push({
+      id: `arbeitnow:${item.slug}`,
+      source: 'Arbeitnow',
+      sourceUrl: 'https://www.arbeitnow.com/',
+      title: item.title,
+      company: item.company_name,
+      location: item.location || 'Europe',
+      url: item.url,
+      postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : undefined,
+      tags: item.tags ?? [],
+      description: description.slice(0, 4000),
+      remoteScope: scope.scope,
+      remoteEvidence: scope.evidence
+    });
+  }
+  return jobs;
+}
+
+function dedupe(jobs) {
+  const seen = new Set();
+  return jobs.filter((job) => {
+    const key = `${norm(job.company)}|${norm(job.title)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function digest(jobs, errors) {
+  const lines = [
+    '# GMP JobPilot — job digest',
+    '',
+    'Generated ' + new Date().toUTCString() + '. ' + jobs.length + ' Italy-eligible roles above score ' + MIN_SCORE + '.',
+    '',
+    '| Score | Role | Company | Source | Scope | Posted | Link |',
+    '| --- | --- | --- | --- | --- | --- | --- |'
+  ];
+  for (const job of jobs.slice(0, 40)) {
+    const source = job.sourceUrl
+      ? (job.source === 'UX Jobs' ? '[Sourced by UX Jobs](' + job.sourceUrl + ')' : '[' + job.source + '](' + job.sourceUrl + ')')
+      : job.source;
+    lines.push('| ' + job.score + ' | ' + job.title.replace(/\|/g, '/') + ' | ' + job.company.replace(/\|/g, '/') + ' | ' + source + ' | ' + job.remoteScope + ' | ' + (job.postedAt?.slice(0, 10) ?? '—') + ' | [open](' + job.url + ') |');
+  }
+  if (errors.length) lines.push('', '## Source errors', '', ...errors.map((error) => '- ' + error));
+  lines.push('', '_Generated by public/automation/scan.mjs. Job data belongs to the source boards; links point to the original postings._', '');
+  return lines.join('\n');
+}
+
+export function sourceVisibleCount(sourceName, jobs) {
+  return jobs.filter((job) =>
+    sourceName === 'Curated verified listings'
+      ? Boolean(job.curatedVerifiedAt)
+      : job.source === sourceName
+  ).length;
+}
+
+export function isUnknownRemoteCandidate(job) {
+  return job?.active !== false && eligibility(job).reason === 'unknown: remote geography not stated';
+}
+
+export async function curatedListings(now = Date.now()) {
+  const file = path.resolve('public/automation/curated-jobs.json');
+  if (!fs.existsSync(file)) return [];
+  const entries = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!Array.isArray(entries)) throw new Error('curated-jobs.json must contain an array');
+  return entries.flatMap((entry) => {
+    if (entry?.status !== 'open' || !entry?.verifiedAt || !entry?.expiresAt) return [];
+    const verifiedAt = Date.parse(entry.verifiedAt);
+    const expiresAt = Date.parse(entry.expiresAt);
+    if (!Number.isFinite(verifiedAt) || !Number.isFinite(expiresAt) || verifiedAt > now || expiresAt <= now) return [];
+    const job = entry.job;
+    if (!job?.title || !job?.company || !job?.description || !job?.url || !job?.location) return [];
+    try {
+      const url = new URL(job.url);
+      if (url.protocol !== 'https:') return [];
+    } catch { return []; }
+    if (!['worldwide', 'region', 'country', 'onsite', 'unknown'].includes(job.remoteScope)) return [];
+    return [{
+      ...job,
+      id: job.id || `curated:${entry.id}`,
+      source: job.source || 'Curated employer listings',
+      tags: Array.isArray(job.tags) ? job.tags : [],
+      active: true,
+      remoteEvidence: job.remoteEvidence || 'Manually verified listing; see source URL.',
+      curatedVerifiedAt: entry.verifiedAt,
+      curatedExpiresAt: entry.expiresAt
+    }];
+  });
+}
+
+async function main() {
+  const errors = [];
+  const tasks = [
+    { name: 'Curated verified listings', run: curatedListings },
+    { name: 'Remotive', run: remotive },
+    { name: 'Jobicy', run: jobicy },
+    { name: 'Arbeitnow', run: arbeitnow },
+    { name: 'Remote OK', run: remoteok },
+    { name: 'We Work Remotely', run: weworkremotely },
+    { name: 'Himalayas', run: himalayas },
+    { name: 'eLearning Industry', run: elearningIndustry },
+    { name: 'Aquent', run: aquent },
+    { name: 'Teamed for Learning', run: teamed },
+    { name: 'LXD Guild', run: lxdGuild },
+    { name: 'Working Nomads', run: workingNomads },
+    { name: 'UX Jobs', run: uxjobs }
+  ];
+  const sourceResults = await Promise.all(tasks.map(async (task) => {
+    try {
+      return { name: task.name, status: 'ok', jobs: await task.run() };
+    } catch (error) {
+      const message = error?.message ?? String(error);
+      errors.push(task.name + ': ' + message);
+      return { name: task.name, status: 'error', message, jobs: [] };
+    }
+  }));
+  const jobs = sourceResults.flatMap((result) => result.jobs);
+
+  // Optional: LinkedIn job-alert emails from Gmail. A failure never blocks other sources.
+  let linkedInHealth = null;
+  const linkedInConfig = linkedInConfigFromEnv(process.env);
+  if (linkedInConfig) {
+    try {
+      const result = await fetchLinkedInAlertJobs(linkedInConfig);
+      for (const job of result.jobs) {
+        if (!relevant(job.title)) continue;
+        const scope = detectScope(job.description ?? '', job.location);
+        jobs.push({ ...job, remoteScope: scope.scope, remoteEvidence: scope.evidence });
+      }
+      console.log('LinkedIn alerts: ' + result.stats.messages + ' emails -> ' + result.stats.entries + ' unique jobs.');
+      linkedInHealth = { name: 'LinkedIn alert', status: 'ok', emails: result.stats.messages, entries: result.stats.entries };
+    } catch (error) {
+      const message = error?.message ?? String(error);
+      errors.push('LinkedIn alerts: ' + message);
+      linkedInHealth = { name: 'LinkedIn alert', status: 'error', message };
+    }
+  }
+
+  // The scheduled artifact and digest must never publish jobs that the app itself
+  // would reject for Italy: role-family fit, remote evidence and country locks
+  // are applied before scoring, not merely used as a low score component.
+  const dedupedJobs = dedupe(jobs);
+  const eligible = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isItalyEligibleRemote(job));
+  const unknownRemote = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isUnknownRemoteCandidate(job));
+  const scoreCandidates = (items) => items.map((job) => ({ ...job, ...scoreJob(job) }))
+    .filter((job) => job.score >= MIN_SCORE)
+    .sort((a, b) => b.score - a.score);
+  const scored = scoreCandidates(eligible);
+  const scoredUnknown = scoreCandidates(unknownRemote);
+
+  const sourceHealth = sourceResults.map((result) => ({
+    name: result.name,
+    status: result.status,
+    count: result.jobs.length,
+    visibleCount: sourceVisibleCount(result.name, scored),
+    unknownRemoteCount: sourceVisibleCount(result.name, scoredUnknown),
+    ...(result.message ? { message: result.message } : {})
+  }));
+  if (linkedInHealth) {
+    sourceHealth.unshift({
+      ...linkedInHealth,
+      count: linkedInHealth.entries ?? 0,
+      visibleCount: scored.filter((job) => job.source === linkedInHealth.name).length,
+      unknownRemoteCount: scoredUnknown.filter((job) => job.source === linkedInHealth.name).length
+    });
+  }
+
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.writeFileSync(path.join(OUT_DIR, 'jobs.json'), JSON.stringify({
+    generatedAt: new Date().toISOString(),
+    minScore: MIN_SCORE,
+    sourceErrorCount: errors.length,
+    sourceErrors: errors,
+    fetched: jobs.length,
+    eligible: eligible.length,
+    unknownRemoteCandidates: unknownRemote.length,
+    unknownRemoteCount: scoredUnknown.length,
+    count: scored.length,
+    sources: sourceHealth,
+    jobs: scored,
+    unknownRemoteJobs: scoredUnknown
+  }, null, 2));
+  fs.writeFileSync(path.join(OUT_DIR, 'digest.md'), digest(scored, errors));
+
+  console.log('Scanned ' + jobs.length + ' roles; ' + scored.length + ' confirmed Italy-eligible roles; ' + scoredUnknown.length + ' remote roles with unknown country eligibility; score floor ' + MIN_SCORE + '.');
+  if (errors.length) console.error('Errors:\n' + errors.join('\n'));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const unknownSummary = `
+
+### Remote roles with unknown applicant-country eligibility
+${scoredUnknown.length} scored listings retained separately; these are not confirmed Italy-eligible and the app's include-unknown preference controls visibility.
+`;
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors) + unknownSummary);
+  }
+}
+
+// Run the scan only when this file is the entry point, so tests can import
+// scoreJob without triggering network fetches.
+const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

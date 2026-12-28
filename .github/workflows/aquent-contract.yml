@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - worker/relay.mjs
+      - worker/aquent.mjs
       - scripts/check-aquent-contract.mjs
       - .github/workflows/aquent-contract.yml
 permissions:

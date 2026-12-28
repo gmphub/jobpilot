@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -40,29 +42,49 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Validate feed and classify the complete pull request diff
+        id: snapshot
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-feed-pr.mjs
+
+      - name: Verify published assets and ingestion
+        run: pnpm run test:feed
+
+      - name: Verify snapshot ingestion in the app
+        if: steps.snapshot.outputs.only_feed == 'true'
+        run: pnpm exec tsx scripts/test-logic.mts
+
       - name: Typecheck
         run: pnpm typecheck && pnpm exec tsc --noEmit -p tsconfig.runner.json
 
       - name: Run logic tests
-        run: pnpm exec tsx scripts/test-logic.mts && node scripts/test-aquent-public-mcp-relay.mjs && node scripts/test-aquent-mcp-detail-retrieval.mjs && node scripts/test-elearning-industry-relay.mjs && pnpm exec tsx scripts/test-source-relay-live.mts && pnpm exec tsx scripts/test-job-links.mts && node scripts/test-teamed-relay.mjs && node scripts/test-lxd-guild-relay.mjs && node scripts/test-europe-remote-specialist-relays.mjs && node scripts/test-uxjobs-relay.mjs && node scripts/test-himalayas-relay.mjs && pnpm exec tsx scripts/test-jobicy-api.mjs
+        if: steps.snapshot.outputs.only_feed != 'true'
+        run: pnpm run test:logic
 
       - name: Run immutable batch approval tests
-        run: pnpm exec tsx scripts/test-batch-approval.mts && pnpm exec tsx scripts/test-batch-execution.mts && pnpm exec tsx scripts/test-batch-store-reconciliation.mts && pnpm exec tsx scripts/test-batch-merge.mts
+        if: steps.snapshot.outputs.only_feed != 'true'
+        run: pnpm run test:batch
 
       - name: Run relevance and persistence tests
-        run: pnpm exec tsx scripts/test-relevance-feedback.mts && pnpm exec tsx scripts/test-sync-merge.mts && pnpm exec tsx scripts/test-sync-tombstones.mts && pnpm exec tsx scripts/test-auto-draft.mts && pnpm exec tsx scripts/test-cross-browser-autodraft.mts && pnpm exec tsx scripts/test-notify.mts && pnpm exec tsx scripts/test-scan.mts && node scripts/test-curated-jobs.mjs && pnpm exec tsx scripts/test-italy-exclusion.mts && pnpm exec tsx scripts/test-adzuna.mts
+        run: pnpm run test:persistence
 
       - name: Run CV worker tests
-        run: pnpm exec tsx scripts/test-cv-worker.mts && pnpm exec tsx scripts/test-cv-integrity.mts
+        if: steps.snapshot.outputs.only_feed != 'true'
+        run: pnpm run test:cv
 
       - name: Run LinkedIn alert importer tests
-        run: pnpm exec tsx scripts/test-linkedin-alerts.mts
+        if: steps.snapshot.outputs.only_feed != 'true'
+        run: pnpm run test:linkedin
 
       - name: Install Playwright browser
+        if: steps.snapshot.outputs.only_feed != 'true'
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run ATS autofill tests
-        run: pnpm exec tsx scripts/test-standing-answers.mts && pnpm exec tsx scripts/test-application-target-url.mts && pnpm exec tsx scripts/test-ats-autofill.mts && pnpm exec tsx scripts/test-ashby-form.mts && pnpm exec tsx scripts/test-ashby-form-runtime.mts && pnpm exec tsx scripts/test-scorer-parity.mts && pnpm exec tsx scripts/test-draft-repair.mts && pnpm exec tsx scripts/test-apply-runner.mts && pnpm exec tsx scripts/test-cv-choice.mts && pnpm exec tsx scripts/test-ats-audit.mts && pnpm exec tsx scripts/test-tailored-cv.mts && pnpm exec tsx scripts/test-tailored-review.mts && pnpm exec tsx scripts/test-cv-import.mts && pnpm exec tsx scripts/test-ats-panel-trigger.mts && pnpm exec tsx scripts/test-explicit-form-answers.mts && pnpm exec tsx scripts/test-evidence.mts && pnpm exec tsx scripts/test-standing-form-answers.mts && pnpm exec tsx scripts/test-veriff-greenhouse-iframe.mts && pnpm exec tsx scripts/test-wwr.mts && pnpm exec tsx scripts/test-verified-employer-links.mts && pnpm exec tsx scripts/test-ats-page-detection.mts && pnpm exec tsx scripts/test-runner-availability.mts && pnpm exec tsx scripts/test-application-profile-reconciliation.mts && pnpm exec tsx scripts/test-runner-autofill-report.mts && pnpm exec tsx scripts/test-runner-form-step-key.mts && pnpm exec tsx edge-autofill/test.mjs && node edge-autofill/worker.test.mjs && node edge-autofill/contact.test.mjs && node edge-autofill/contact-bridge.test.mjs
+        if: steps.snapshot.outputs.only_feed != 'true'
+        run: pnpm run test:ats
 
       - name: Build production bundle
         run: pnpm build
@@ -70,7 +92,8 @@ jobs:
       # Immutable batch tests already run in the dedicated step above; do not execute twice.
 
       - name: Run browser smoke tests
-        run: pnpm exec tsx scripts/test-smoke.mts && pnpm exec tsx scripts/test-dashboard-feed-parity.mts && pnpm exec tsx scripts/test-runner-browser.mts && pnpm exec tsx scripts/test-runner-cli.mts && pnpm exec tsx scripts/test-settings-recovery.mts && pnpm exec tsx scripts/test-selected.mts && pnpm exec tsx scripts/test-runner-launch.mts && pnpm exec tsx scripts/test-apply-card-availability.mts && pnpm exec tsx scripts/test-tailored-review-ui.mts && pnpm exec tsx scripts/test-runner-file-hash.mts && pnpm exec tsx scripts/test-runner-desk-auth.mts && pnpm exec tsx scripts/test-apply-e2e.mts && pnpm exec tsx scripts/test-bridge-supervision.mts && pnpm exec tsx scripts/test-runner-closed.mts
+        if: steps.snapshot.outputs.only_feed != 'true'
+        run: pnpm run test:browser
 
       - name: Upload visual application screenshots
         if: always()

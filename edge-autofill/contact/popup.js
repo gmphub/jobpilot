@@ -405,7 +405,17 @@ function composeLetter(person,job){
       }
       cvBox.textContent='Preparing a tailored PDF from JobPilot…';
       building=true;
-      const response=await timed(chrome.runtime.sendMessage({type:'jp.connect',posting:{...posting,selectedCvId:source.selectedCvId||dest?.selectedCvId}}),14000);
+      delete cvBox.dataset.cvResult;
+      const started=Date.now();
+      const request=()=>timed(chrome.runtime.sendMessage({type:'jp.connect',posting:{...posting,selectedCvId:source.selectedCvId||dest?.selectedCvId}}),14000);
+      let response=await request();
+      // Only retry a transient read. Never retry a fill, submission or account mismatch.
+      if(response?.status==='failed' && Date.now()-started<1200)response=await request();
+      const outcome=!response?.profile?.email ? response?.status||'unreachable'
+        : data.email && response.profile.email!==data.email ? 'identity-mismatch'
+        : response.documentResult?.copy && response.documentResult.pdf?.startsWith('JVBER') ? 'ready' : 'invalid-document';
+      cvBox.dataset.cvResult=outcome;
+      console.debug('JobPilot CV read',outcome,Date.now()-started,'ms');
       building=false;
       if(!response?.profile?.email || (data.email && response.profile.email!==data.email)){
         cvBox.textContent='CV unavailable. Check your JobPilot account.';return;

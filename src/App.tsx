@@ -1,24 +1,25 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Layout } from './components/Layout';
 import { Toaster, toast } from './components/Toast';
 import { Dashboard } from './pages/Dashboard';
 import { Feed } from './pages/Feed';
-import { JobDetail } from './pages/JobDetail';
-import { Pipeline } from './pages/Pipeline';
-import { CVStudio } from './pages/CVStudio';
-import { CoverLetter } from './pages/CoverLetter';
-import { Interview } from './pages/Interview';
-import { Automation } from './pages/Automation';
-import { Settings } from './pages/Settings';
 import { SignIn } from './pages/SignIn';
 import { ProfileConnection } from './components/ProfileConnection';
 import { observeFirebaseUser, readExtensionProfile } from './lib/firebaseSync';
 import { AUTH_BOOTSTRAP_TIMEOUT_MS, watchFirstAuthState } from './lib/authBootstrap';
 import { isOwner } from './lib/access';
 import type { User } from 'firebase/auth';
-import { ApplicationAssistant } from './pages/ApplicationAssistant';
-import { BatchReview } from './pages/BatchReview';
+
+const JobDetail = lazy(() => import('./pages/JobDetail').then(m => ({ default: m.JobDetail })));
+const Pipeline = lazy(() => import('./pages/Pipeline').then(m => ({ default: m.Pipeline })));
+const CVStudio = lazy(() => import('./pages/CVStudio').then(m => ({ default: m.CVStudio })));
+const CoverLetter = lazy(() => import('./pages/CoverLetter').then(m => ({ default: m.CoverLetter })));
+const Interview = lazy(() => import('./pages/Interview').then(m => ({ default: m.Interview })));
+const Automation = lazy(() => import('./pages/Automation').then(m => ({ default: m.Automation })));
+const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
+const ApplicationAssistant = lazy(() => import('./pages/ApplicationAssistant').then(m => ({ default: m.ApplicationAssistant })));
+const BatchReview = lazy(() => import('./pages/BatchReview').then(m => ({ default: m.BatchReview })));
 
 function RequireAuth() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -49,6 +50,7 @@ export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AppliedWatcher />
+      <Suspense fallback={<p role="status">Loading workspace…</p>}>
       <Routes>
         <Route element={<RequireAuth />}>
           <Route path="/" element={<Dashboard />} />
@@ -66,6 +68,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
       <Toaster />
     </BrowserRouter>
   );

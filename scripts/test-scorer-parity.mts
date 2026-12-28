@@ -5,9 +5,9 @@
  * (audit finding: the two scorers used different formulas).
  */
 import assert from 'node:assert/strict';
-import { scoreJob as appScoreJob } from '../src/lib/scoring';
+import { scoreJob as appScoreJob, detectRemoteScope, italyRemoteEligibility } from '../src/lib/scoring';
 // @ts-expect-error — plain ESM script without type declarations.
-import { scoreJob as digestScoreJob, DIGEST_PROFILE } from '../public/automation/scan.mjs';
+import { scoreJob as digestScoreJob, detectScope, isItalyEligibleRemote, isUnknownRemoteCandidate } from '../public/automation/scan.mjs';
 import type { Job, Profile } from '../src/types';
 
 const profile: Profile = {
@@ -107,6 +107,20 @@ const jobs: Job[] = [
     updatedAt: new Date().toISOString()
   } as unknown as Job
 ];
+
+for (const [location,description] of [
+  ['Italy',''],['Remote','Work remotely. Eligible countries not stated.'],
+  ['United States','US only.'],['EMEA','Candidates across Europe may work remotely.'],
+  ['Remote','Work worldwide except Italy.'],['Rome','Hybrid, in office twice a week.']
+]) {
+  const scope=detectRemoteScope(description,location);
+  assert.deepEqual(detectScope(description,location),scope);
+  const job={...jobs[0],id:'geo:'+jobs.length,description,location,remoteScope:scope.scope,remoteEvidence:scope.evidence};
+  const decision=italyRemoteEligibility(job);
+  assert.equal(isItalyEligibleRemote(job),decision.eligible);
+  assert.equal(isUnknownRemoteCandidate(job),decision.reason==='unknown: remote geography not stated');
+  jobs.push(job);
+}
 
 let checked = 0;
 for (const job of jobs) {

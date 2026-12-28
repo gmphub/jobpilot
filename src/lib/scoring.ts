@@ -143,7 +143,7 @@ const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\b
 const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
 const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
 const NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't require|not required to (?:be|work)|not expected to be)\s+(?:(?:any|regular|mandatory|weekly|daily)\s+)*(?:hybrid|on[\s-]?site|in[\s-]?office|in the office|office attendance|office presence|in[\s-]?person)\b/gi;
-function hasPositiveOnsiteEvidence(value: string): boolean {
+export function hasPositiveOnsiteEvidence(value: string): boolean {
   return ONSITE_HINT.test(String(value || '').replace(NEGATED_ONSITE_HINT, ' '));
 }
 // Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is

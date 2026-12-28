@@ -39,18 +39,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate static job feed
-        run: node public/automation/scan.mjs --min-score 0 --out public/automation
-        env:
-          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
-          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
-          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+      - name: Validate approved feed
+        run: node scripts/validate-feed.mjs public/automation/jobs.json
 
       - name: Build production bundle
         run: pnpm build
 
       - name: Verify built index.html
-        run: cat dist/index.html
+        run: |
+          test -s dist/index.html
+          cmp public/automation/jobs.json dist/automation/jobs.json
+          cmp .github/workflows/job-scan.yml dist/automation/job-scan.yml
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

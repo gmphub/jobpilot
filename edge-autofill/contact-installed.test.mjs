@@ -52,7 +52,7 @@ const bundle=await build({configFile:false,logLevel:'error',plugins:[{
 const js=(Array.isArray(bundle)?bundle[0]:bundle).output.find(x=>x.isEntry).code;
 const context=await chromium.launchPersistentContext(join(work,'profile'),{
   channel:'chromium',headless:true,ignoreDefaultArgs:['--disable-extensions'],
-  args:['--enable-unsafe-extension-debugging']
+  args:['--enable-unsafe-extension-debugging','--host-resolver-rules=MAP * ~NOTFOUND']
 });
 try{
   // Load as an unpacked install, since command-line extensions can disappear on runtime.reload().
@@ -86,6 +86,22 @@ try{
     if(url.hostname==='agency.test')return route.fulfill({contentType:'text/html',body:
       '<form><label>First name<input></label><label>Last name<input></label><label>Email<input type="email"></label><label>Phone<input type="tel"></label><input type="checkbox" required></form>'});
     return route.abort();
+  });
+  // Wait for Playwright interception before the worker navigates a new tab.
+  // about:blank can race the first request. Use a packaged, inert resource as
+  // the test-only starting document so the browser emits an observable page.
+  await worker.evaluate(()=>{
+    const create=chrome.tabs.create.bind(chrome.tabs);
+    const start=chrome.runtime.getURL('manifest.json');
+    chrome.tabs.create=async options=>{
+      if(options.url!=='about:blank')return create(options);
+      const tab=await create({...options,url:start});
+      for(let i=0;i<200;i++){
+        if((await chrome.tabs.get(tab.id)).status==='complete')return tab;
+        await new Promise(resolve=>setTimeout(resolve,20));
+      }
+      throw new Error('Profile fixture tab failed to initialize');
+    };
   });
   const desk=await context.newPage();
   const employer=await context.newPage();
@@ -263,6 +279,7 @@ try{
   assert.equal(context.pages().filter(p=>p.url().startsWith('https://gmphub.github.io')).length,0);
   await employer.goto(workday);
   await employer.bringToFront();
+  context.on('console',msg=>{if(msg.text().startsWith('JobPilot CV read'))console.log(msg.text());});
   context.on('weberror',issue=>console.log('Page error',issue.error().message));
   context.on('console',msg=>{if(msg.type()==='error')console.log('Browser error',msg.text().slice(0,200));});
   context.on('page',page=>{
@@ -401,11 +418,25 @@ try{
   await letterCheck('<form><textarea name="coverLetter"></textarea></form>',/onboarding/,/Draft from JobPilot description/);
   await liveDesk.goto('https://gmphub.github.io/jobpilot/dbdesk');
   await liveDesk.locator('[data-contact-profile]').waitFor();
+  // The React marker can precede both the content script and the profile listener.
+  // Wait for this specific desk to respond through the real extension bridge.
+  const deskReady=await worker.evaluate(async()=>{
+    for(let i=0;i<50;i++){
+      const {profile}=await chrome.storage.local.get("profile");
+      if(profile?.email==='db@fixturelabs.org')return true;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    return false;
+  });
+  assert.ok(deskReady,'Database desk profile bridge did not become ready');
   await employer.goto('https://agency.test/vacancies/learning-12');
   await employer.setContent('<main><h1>Instructional Designer</h1><article>Design realistic scenarios and assessments for courses. We require a PhD and training experience.</article><form onsubmit="document.body.dataset.sent=1;return false"><label>Resume / CV<input type=file accept=".pdf"></label><label>Other attachment<input type=file></label><label>Cover letter<textarea></textarea></label><label>Email<input type=email></label><button>Submit</button></form></main>');
   await employer.bringToFront();
   const pack=await openPopup();
   await pack.getByRole('button',{name:'Fill everything'}).waitFor({timeout:18000});
+  await pack.locator('[data-cv-result]').waitFor({timeout:18000});
+  const cvOutcome=await pack.locator('[data-cv-result]').getAttribute('data-cv-result');
+  assert.equal(cvOutcome,'ready','CV connection outcome: '+cvOutcome);
   const body=await pack.locator('body').innerText();
   assert.match(body,/Tailored CV · Master-ID.pdf/);
   const pdf=(await pack.getByText('Download PDF').getAttribute('href')).split(',')[1];
