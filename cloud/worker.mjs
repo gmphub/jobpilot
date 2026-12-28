@@ -34,9 +34,6 @@ export default {
       const result=await pilot(env).execute(path,body);
       return Response.json(result,{headers:privateHeaders});
     } catch {return Response.json({error:'unavailable'},{status:503,headers:privateHeaders});}
-  },
-  scheduled(_event,env,ctx) {
-    ctx.waitUntil(pilot(env).execute('cron'));
   }
 };
 
@@ -59,9 +56,21 @@ export class Daily extends DurableObject {
     const data=await crypto.subtle.decrypt({name:'AES-GCM',iv},await this.key(),box);
     return JSON.parse(new TextDecoder().decode(data));
   }
+  async alarm(){
+    // Arm the next check before processing. An interrupted application run
+    // must not stop subsequent receipt checks or bypass the reservation.
+    if(!await this.store.get('enabled'))return;
+    await this.store.setAlarm(Date.now()+300000);
+    if(!await this.store.get('enabled')){
+      await this.store.deleteAlarm();
+      return;
+    }
+    await this.execute('cron');
+  }
   async status(){
     const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition']);
-    return {revision:this.env.REVISION,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
+    const next=await this.store.getAlarm();
+    return {revision:this.env.REVISION,next,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
       probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),
       notification:storageLedger(this.store).status(),seconds:Math.ceil(budget(state.get('budget'),Date.now()).spent/1000),
       busy:this.busy};
@@ -74,11 +83,16 @@ export class Daily extends DurableObject {
       const now=Date.now();
       if(command==='cron')await this.store.put('chronology',now);
       const enabled=await this.store.get('enabled');
-      if(command==='pause')await this.store.put('enabled',false);
+      if(command==='pause'){
+        await this.store.put('enabled',false);
+        await this.store.deleteAlarm();
+      }
       else if(command==='check'||command==='install') {
         stage='limits';
         const info=await limits(this.env.BROWSER);
-        extra={free:free(info),available:canLaunch(info)};
+        extra={free:free(info),available:canLaunch(info),
+          concurrency:Number.isSafeInteger(info.maxConcurrentSessions)?info.maxConcurrentSessions:null,
+          usedSeconds:Number.isFinite(info.usedBrowserTimeSeconds)?info.usedBrowserTimeSeconds:null};
         if(command==='install'){
           stage='configuration';
           if(!extra.free || enabled || await this.store.get('installed') ||
@@ -96,7 +110,13 @@ export class Daily extends DurableObject {
         stage='probe-required';
         const proof=await this.store.get('probe');
         if(!proof || proof.revision!==this.env.REVISION || now-proof.at>900000)throw Error();
-        await this.store.put('enabled',true);
+        stage='limits';
+        if(!free(await limits(this.env.BROWSER)))throw Error();
+        stage='schedule';
+        await this.store.transaction(async tx=>{
+          await tx.put('enabled',true);
+          await tx.setAlarm(Date.now()+60000);
+        });
       } else if(enabled || command==='probe') {
         stage='session';
         const cfg=await this.load();

@@ -1,7 +1,7 @@
 # JobPilot scheduled browser
 
-The hourly feed and LinkedIn notifications run independently. A five-minute
-Worker alarm checks published history, the current user grant, the Firestore
+The hourly feed and LinkedIn notifications run independently. Only an
+enabled installation schedules work. A five-minute Durable Object alarm checks published history, the current user grant, the Firestore
 queue and the first employer receipt. A change can start one disposable
 browser. An idle check consumes no browser session. Only an exact employer
 acknowledgement, matching queue record and persisted Pipeline card qualify
@@ -44,7 +44,8 @@ is disabled. Keep the control secret in a private credential store. It
 protects the operator endpoints and encrypts the stored configuration.
 The private operator verifies the revision and free binding, installs a
 dedicated scoped session once, runs a non-submitting browser probe, then
-enables scheduling. Confirm a subsequent cron timestamp and the queue state.
+enables scheduling. Verify the next scheduled alarm, a subsequent check timestamp and the queue
+state. Pausing the worker cancels its alarm. A failed quota check cannot schedule work.
 Never commit user configuration or include it in workflow inputs.
 Use the normal JobPilot pause control to suspend applications everywhere.
 Pausing only the Worker leaves the desktop runner independent.
