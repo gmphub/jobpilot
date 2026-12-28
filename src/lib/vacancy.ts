@@ -5,7 +5,11 @@ import { employerApplicationTargetUrl, verifiedEmployerApplicationUrl, slugMatch
 
 // An ATS requisition is stronger evidence than a title shared by several openings.
 export function roleKey(job: Job) {
-  return JSON.stringify([normalize(job.company), normalize(job.title), vacancyIdentity(job.url) || job.id]);
+  // For unknown portals even the query or fragment may identify the role.
+  // Never merge workspace records merely because a duplicate-send guard
+  // conservatively treats their ambiguous employer URLs as one destination.
+  const key = posting(job.url)?.key ?? (job.url || job.id);
+  return JSON.stringify([normalize(job.company), normalize(job.title), key]);
 }
 
 export function firstSeen(job: Job) {

@@ -104,13 +104,13 @@ export const useStore = create<Store>()(
           const key = roleKey(job);
           const previous = existing.get(job.id) ?? [...existing.values()].find((item) => roleKey(item) === key);
           if (previous) {
-            // A second source for a saved vacancy must not break its pipeline or draft links.
-            const id = previous.status !== 'new' || previous.applicationDraftId ? previous.id : job.id;
-            if (previous.id !== id) existing.delete(previous.id);
-            existing.set(id, {
+            // Even a 'new' role may already be awaiting answers in the private queue.
+            // Keep its workspace ID stable and track the board's ID for activity checks.
+            existing.set(previous.id, {
               ...previous,
               ...job,
-              id,
+              id: previous.id,
+              latestSourceId: job.id === previous.id ? job.latestSourceId : job.id,
               firstSeenAt: earlier(previous, job),
               ...(previous.capturedDescriptionAt && previous.description ? {
                 description:previous.description,remoteEvidence:previous.remoteEvidence,remoteScope:previous.remoteScope,score:previous.score
@@ -157,7 +157,7 @@ export const useStore = create<Store>()(
           return {
             jobs: state.jobs.map((job) => {
               const activeIds = sourceIds.get(job.source);
-              return activeIds ? { ...job, active: activeIds.has(job.id) } : job;
+              return activeIds ? { ...job, active: activeIds.has(job.latestSourceId ?? job.id) || activeIds.has(job.id) } : job;
             })
           };
         }),
@@ -490,7 +490,8 @@ export const useStore = create<Store>()(
             state: 'approved',
             updatedAt: at,
             evidence: [...draft.evidence, {
-              id: evidenceId, kind: 'decision', source: 'user-entered', confidence: 'high',
+              id: current.receiptId ? `batch-retry:${id}:${jobId}:${current.receiptId}` : evidenceId,
+              kind: 'decision', source: 'user-entered', confidence: 'high',
               capturedAt: at, label: 'Owner verified no employer submission and authorized retry', value: message, reference: manifestItem.employerUrl
             }]
           };

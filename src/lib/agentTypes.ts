@@ -3,6 +3,7 @@ export interface AgentQuestion {
   id: string;
   label: string;
   options: string[];
+  step?: number;
 }
 
 export interface AgentField extends AgentQuestion {

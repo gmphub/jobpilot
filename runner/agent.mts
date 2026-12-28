@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { agentBridgeReady, runAgentForm } from './agentForms.mts';
-import { resolveAgentField } from './agentAnswers.mts';
+import { letterEvidence, resolveAgentField } from './agentAnswers.mts';
 import { JOBPILOT_HOME } from './launcher.mts';
 import type { AgentTask } from '../src/lib/agentDesk';
 import type { AgentValue } from '../src/lib/agentTypes';
@@ -32,10 +32,15 @@ export async function processNext(desk:Page) {
     const guard = () => handle.evaluate((api, a) => api!.guard(a.key,a.token),attempt);
     const reserve = () => handle.evaluate((api,a) => api!.reserve(a.key,a.token),attempt);
     let letter:ReturnType<NonNullable<Window['jobPilotAgent']>['letter']> | undefined;
-    const fetchLetter = () => letter ??= handle.evaluate((api,a) => api!.letter(a.key,a.token),attempt);
+    const fetchLetter = () => letter ??= (async () => {
+      const indices = await letterEvidence(materials);
+      return handle.evaluate((api,a) => api!.letter(a.key,a.token,a.indices),{...attempt,indices});
+    })();
     const values = new Map<string,AgentValue|undefined>();
     page = await desk.context().newPage();
-    const outcome = await runAgentForm(page,{url,title,company,guard,reserve,resolve:async field => {
+    const outcome = await runAgentForm(page,{url,title,company,guard,reserve,
+      applicant:{email:materials.profile.email,cvSha256:materials.cv.sha256},
+      resolve:async field => {
       if (!values.has(field.id)) {
         await guard();
         values.set(field.id, await resolveAgentField(field, materials, answers, fetchLetter));

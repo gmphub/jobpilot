@@ -45,6 +45,17 @@ try {
   await assert.rejects(a.enqueue(vacancy('paused')), /paused/);
   await a.reserveLegacy('old', 'approved-batch');
   await assert.rejects(b.reserveLegacy('old', 'other-batch'), /attempt exists/);
+  await assert.rejects(secondAccount.q.reserveLegacy('old','new',['approved-batch']), /attempt exists/);
+  await assert.rejects(b.reserveLegacy('old','new',['different-receipt']), /attempt exists/);
+  const marker = doc(alice.db, base, 'legacy', 'old');
+  await assert.rejects(updateDoc(marker, { selectionId:'unverified', reserved:serverTimestamp() }), denied);
+  await assert.rejects(updateDoc(marker, { selectionId:'new', replaces:'invalid', reserved:serverTimestamp() }), denied);
+  const retries = await Promise.allSettled([a.reserveLegacy('old','retry-1',['approved-batch']),
+    b.reserveLegacy('old','retry-2',['approved-batch'])]);
+  assert.equal(retries.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal((await getDocFromServer(marker)).data()?.replaces, 'approved-batch');
+  await assert.rejects(a.reserveLegacy('old','stale-retry',['approved-batch']), /attempt exists/);
+  await assert.rejects(deleteDoc(marker), denied);
   await a.enable('filters');
   const policy = await b.policy();
   assert.ok(policy?.enabled);

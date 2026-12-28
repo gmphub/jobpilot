@@ -41,13 +41,18 @@ service cloud.firestore {
           return !existsAfter(path) || getAfter(path).data.state == 'excluded';
         }
         function validLegacy(r) {
-          return r.keys().hasOnly(['selectionId','uid','reserved'])
+          return r.keys().hasOnly(['selectionId','uid','reserved','replaces'])
             && r.uid == request.auth.uid && r.reserved == request.time
             && r.selectionId is string && r.selectionId.size() > 0 && r.selectionId.size() <= 512;
         }
         allow get: if member();
         allow create: if member() && key.matches('[A-Za-z0-9_-]{1,256}') && validLegacy(request.resource.data)
-          && unclaimed();
+          && !('replaces' in request.resource.data) && unclaimed();
+        // Compare and swap only the same owner's reconciled batch receipt.
+        // Never unlock a vacancy. A competing or stale retry cannot win twice.
+        allow update: if member() && resource.data.uid == request.auth.uid &&
+          validLegacy(request.resource.data) && request.resource.data.replaces == resource.data.selectionId &&
+          request.resource.data.selectionId != resource.data.selectionId && unclaimed();
       }
 
       match /queue/{key} {

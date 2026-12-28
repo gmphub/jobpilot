@@ -30,7 +30,7 @@
     "test:core": "pnpm typecheck && pnpm run test:runner && pnpm run test:feed && pnpm run test:logic && pnpm run test:batch && pnpm run test:persistence && pnpm run test:cv && pnpm run test:linkedin && pnpm run test:ats",
     "test": "pnpm run test:core && pnpm build && pnpm run test:browser",
     "agent": "tsx runner/agent.mts",
-    "test:agent": "tsx scripts/test-agent-answers.mts && tsx scripts/test-agent-forms.mts"
+    "test:agent": "tsx scripts/test-agent-recovery.mts && tsx scripts/test-agent-answers.mts && tsx scripts/test-agent-forms.mts"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.1",

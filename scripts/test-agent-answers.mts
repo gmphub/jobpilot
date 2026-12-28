@@ -7,7 +7,7 @@ import { agentLetter, agentMaterials } from '../src/lib/agentMaterials.ts';
 import { readPdfLayout } from '../src/lib/atsAudit.ts';
 // @ts-expect-error pdf.js only ships type declarations for its browser build.
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { resolveAgentField } from '../runner/agentAnswers.mts';
+import { letterEvidence, resolveAgentField } from '../runner/agentAnswers.mts';
 
 const fact = 'Created a learner onboarding course with interactive feedback and clear goals.';
 const profile: Profile = {
@@ -70,9 +70,14 @@ let local = '{"indices":[0]}';
 globalThis.fetch = async (input, config) => {
   requests.push(String(input));
   const body = JSON.parse(String(config?.body));
-  assert.doesNotMatch(JSON.stringify(body), /sandy|sample\.invalidmail|Sennori|base64|privatekey|secret@/i);
+  assert.doesNotMatch(JSON.stringify(body), /sandy|sample\.invalidmail|Sennori|base64|privatekey|secret@|Classroom|ignored-input/i);
   if (String(input).startsWith('http://127.0.0.1:11434/')) {
-    assert.deepEqual(body.format.properties.indices.items.enum, [0]);
+    const prompt = JSON.parse(body.messages[1].content);
+    if (prompt.role) {
+      assert.equal(prompt.role, m.title);
+      assert.deepEqual(prompt.facts, m.evidence);
+    }
+    assert.deepEqual(body.format.properties.indices.items.enum, prompt.role ? [0, 1] : [0]);
     assert.deepEqual(body.format.required, ['indices']);
     if (local === 'offline') throw Error('unavailable');
     return Response.json({ done: true, message: { content: local } });
@@ -164,6 +169,18 @@ try {
   assert.equal(await answer('Tell us about onboarding using secret@test.invalid.'), undefined);
   assert.equal(await answer('Describe the onboarding project led by Sandy.'), undefined);
   assert.equal(requests.length, total);
+
+  // The letter ranker may only use loopback, even if a cloud account was authorized.
+  const mixed = { ...m, evidence: ['ignored-input at Classroom', m.evidence[0], 'Sandy Blake',
+    'ignored-input ' + 'x'.repeat(420), 'secret@test.invalid', m.evidence[1]] };
+  assert.equal(await letterEvidence(mixed), undefined);
+  local = '{"indices":[1,0]}';
+  assert.deepEqual(await letterEvidence(mixed), [5, 1]);
+  local = '{"indices":[2]}';
+  assert.equal(await letterEvidence(mixed), undefined);
+  assert.equal(await letterEvidence({ ...m, title: 'Learning designer at Classroom' }), undefined);
+  assert.equal(await letterEvidence({ ...m, evidence: ['Email Sandy Blake.'] }), undefined);
+  assert.deepEqual(requests.slice(total), Array(3).fill('http://127.0.0.1:11434/api/chat'));
 } finally {
   globalThis.fetch = originalFetch;
   process.env = initial;
@@ -177,6 +194,8 @@ if (process.env.JOBPILOT_TEST_OLLAMA === '1') {
     process.env = { JOBPILOT_OLLAMA_MODEL: env.JOBPILOT_OLLAMA_MODEL };
     assert.equal(await answer('Describe your experience with onboarding.', { kind: 'textarea' }), fact);
     assert.equal(await answer('Describe an onboarding project using Kubernetes.', { kind: 'textarea' }), undefined);
-    console.log('Local Ollama selected the supported answer from the synthetic profile.');
+    const chosen = await letterEvidence(m);
+    assert.ok(chosen?.length && chosen.length <= 2 && chosen.every(i => m.evidence[i]));
+    console.log('Local Ollama selected a supported answer and cover letter examples from the synthetic profile.');
   } finally { process.env = env; }
 }

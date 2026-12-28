@@ -121,17 +121,46 @@ async function chooseEvidence(content: string, count: number, cloud?: { key: str
   }
 }
 
+function safeForRanking(m: AgentMaterials) {
+  const p = m.profile;
+  const identifiers = [
+    m.company, m.jobId, m.cvAssetId, p.name, ...p.name.split(/\s+/), p.firstName, p.lastName, p.city,
+    p.location, p.postalCode, p.street, p.addressLine2, p.email, p.phone, p.linkedin, p.portfolio
+  ].filter((id): id is string => !!id?.trim());
+  const tokens = (s: string) => ' ' + s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+  const privateTerms = identifiers.map(tokens).filter(s => s.trim());
+  return (str: string) => {
+    const plain = normalize(str);
+    const words = tokens(str);
+    return !!plain && !/[@<>]|https?:|www\.|\d[\d.\- ()]{5,}\d/i.test(str) &&
+      !privateTerms.some(id => words.includes(id)) &&
+      !sensitive.test(plain) && !personalAction.test(plain) && !instructions.test(plain);
+  };
+}
+
+/** A local model may choose examples from the verified CV for a required letter.
+ * Preserve original indices for the document generator. No cloud fallback here. */
+export async function letterEvidence(materials: AgentMaterials): Promise<number[] | undefined> {
+  const safe = safeForRanking(materials);
+  if (materials.title.length > 150 || !safe(materials.title)) return;
+  const candidates = materials.evidence.map((text, index) => ({ text, index }))
+    .filter(({ text }) => text.length <= 420 && safe(text)).slice(0, 6);
+  if (!candidates.length) return;
+  const content = JSON.stringify({
+    question: 'Which examples best show relevant experience for a cover letter for the given role?',
+    role: materials.title,
+    facts: candidates.map(item => item.text)
+  });
+  const selected = await chooseEvidence(content, candidates.length);
+  return selected?.map(i => candidates[i].index);
+}
+
 async function professionalAnswer(field: AgentField, q: string, m: AgentMaterials) {
   if (!['textarea', 'text'].includes(field.kind) || field.options.length || field.label.length > 450 ||
       /^(?:have|do|did|can|are|will|would|is|was|were) you\b/.test(q) ||
       sensitive.test(q) || instructions.test(q) || /\b(?:years?|months?|how many|degree|licen[cs]e|certifi\w*|education|how long|minimum|maximum)\b/.test(q) ||
       !/\b(?:describe|example|explain|share|tell|how (?:did|do|have)|experience|expertise|project|achievement|approach)\b/.test(q)) return;
-  const p = m.profile;
-  const identifiers = [p.name, ...p.name.split(/\s+/), p.firstName, p.lastName, p.city, p.street, p.addressLine2, p.postalCode, p.email, p.phone, p.linkedin, p.portfolio]
-    .filter((id): id is string => !!id?.trim()).map(normalize).filter(id => id.length > 2);
-  const safe = (str: string) => !/[@<>]|https?:|www\.|\d[\d.\- ()]{5,}\d/i.test(str) &&
-    !identifiers.some(id => (' ' + normalize(str) + ' ').includes(' ' + id + ' ')) &&
-    !sensitive.test(normalize(str)) && !personalAction.test(normalize(str)) && !instructions.test(normalize(str));
+  const safe = safeForRanking(m);
   if (!safe(field.label)) return;
   // The model can mistake a shared theme for proof of a specific claim. A bullet
   // about onboarding and another about Kubernetes do not prove onboarding with Kubernetes.

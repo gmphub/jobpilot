@@ -233,7 +233,17 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
     }
     // Serialize the two automatic sending paths without granting either one
     // the other's permission. A lost response must leave the reservation intact.
-    await agentQueue(firebaseDb,ownerId).reserveLegacy(await vacancyKey(item.employerUrl), selectionId);
+    const key = await vacancyKey(item.employerUrl);
+    const latest = useStore.getState();
+    if (!isRunnerBatchLive(batchId,jobId,digest) || firebaseAuth.currentUser?.uid !== ownerId ||
+        latest.applicationDrafts[draft.id] !== draft || latest.jobs.find(j => j.id === jobId) !== job ||
+        latest.cvs.find(c => c.id === cv.id) !== cv || latest.settings !== state.settings) return false;
+    // An explicit owner reconciliation can replace only the exact old batch
+    // receipt. An automatic application reservation can never be replaced.
+    const prefix = `batch-retry:${batchId}:${jobId}:`;
+    const cleared = draft.evidence.filter(e => e.id.startsWith(prefix) && e.kind === 'decision' &&
+      e.source === 'user-entered' && e.reference === item.employerUrl).map(e => e.id.slice(prefix.length));
+    await agentQueue(firebaseDb,ownerId).reserveLegacy(key, selectionId, cleared);
     return true;
   } catch {
     return false;

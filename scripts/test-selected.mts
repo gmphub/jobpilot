@@ -455,12 +455,31 @@ try {
     createdAt, updatedAt: createdAt
   };
   const batchSelection = { ...req, id: randomUUID(), url: direct[0], fileSha256: cvSha256 };
+  const heldPage = await ctx.newPage();
+  const refused = await submitSelected(
+    heldPage, { ...batchSelection, id: randomUUID() }, batchDir, async () => true, sup({ humanWait: 1000 }),
+    async () => pdfBytes.toString('base64'),
+    { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: approval.manifestSha256, batch: approvedBatch },
+    async () => false
+  );
+  assert.equal(refused.result,'blocked');
+  assert.equal(directSends, before, 'a denied reservation cannot submit');
+  assert.equal(readdirSync(batchDir).some(name => name.endsWith('.attempt')), false, 'no unsent local attempt persists');
+  await heldPage.close();
+  let reservations = 0;
+  let localLockPresent = false;
   const batchReceipt = await submitSelected(
     batchPage, batchSelection, batchDir, async () => true, sup({ humanWait: 4000 }),
     async () => pdfBytes.toString('base64'),
     { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: approval.manifestSha256, batch: approvedBatch },
-    async () => true
+    async () => {
+      reservations++;
+      localLockPresent = readdirSync(batchDir).some(name => name.endsWith('.attempt'));
+      return true;
+    }
   );
+  assert.equal(reservations,1);
+  assert.ok(localLockPresent, 'the local lock must precede the shared reservation');
   assert.equal(batchReceipt.result, 'confirmed', batchReceipt.message);
   assert.equal(directSends, before + 1, 'the verified immutable batch path performs exactly one authorized final click');
   const attemptLock = readdirSync(batchDir).find((name) => name.endsWith('.attempt'));

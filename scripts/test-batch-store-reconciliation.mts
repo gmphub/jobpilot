@@ -68,6 +68,8 @@ assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'
 assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'].retryAuthorizedBy, 'owner-1');
 assert.equal(useStore.getState().applicationBatches[batchB.id].execution['job-b'].receiptId, 'receipt-job-b');
 assert.equal(useStore.getState().applicationBatches[batchB.id].state, 'approved');
+assert.ok(useStore.getState().applicationDrafts[draftB.id].evidence.some(e =>
+  e.id === `batch-retry:${batchB.id}:job-b:receipt-job-b` && e.source === 'user-entered'));
 
 useStore.getState().resetAll();
 const jobC = makeJob('job-c');

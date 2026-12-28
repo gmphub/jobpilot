@@ -77,7 +77,12 @@ async function inspect(cmd) {
       ? 'next' : /^(?:apply(?: now| for this (?:job|position))?|start application|candidati)$/i.test(text) &&
         !fields.length && el.tagName === 'A' ? 'open' : '';
     if (!kind || (kind === 'submit' && el.tagName === 'A')) return [];
+    // Inside a form <button> defaults to submit, even when labelled Continue.
+    // Seal navigation safety with the snapshot so a late type change also stops the click.
+    const navigation = el.matches('a[href]') || (el.matches('button,input') && el.type === 'button' &&
+      !el.matches('[formaction],[formmethod],[formtarget],[formenctype],[formnovalidate]'));
     return [{ el, action: { kind, text, disabled: el.matches(':disabled,[aria-disabled=true]'),
+      link: el.tagName === 'A', ambiguousNext: kind === 'next' && !navigation,
       url: el.href || (el.hasAttribute('formaction') && el.formAction) || el.form?.action || location.href,
       target: el.target || el.formTarget || el.form?.target || document.querySelector('base[target]')?.target || '',
       wrongForm: elements.some(x => x.el.form !== el.form) }}];
@@ -131,7 +136,8 @@ async function inspect(cmd) {
     for (const type of ['input', 'change', 'blur']) el.dispatchEvent(new Event(type, {bubbles:true}));
     return true;
   }
-  if (candidates.length !== 1 || candidates[0].action.kind !== cmd.mode || candidates[0].action.disabled) return false;
+  if (candidates.length !== 1 || candidates[0].action.kind !== cmd.mode ||
+      candidates[0].action.disabled || candidates[0].action.ambiguousNext) return false;
   candidates[0].el.click();
   return true;
 }

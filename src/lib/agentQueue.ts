@@ -186,19 +186,22 @@ export function agentQueue(db: Firestore, uid: string) {
     }),
     // The existing batch runner has a separate immutable approval. It still needs
     // the same cross-host vacancy exclusion, even before automation is activated.
-    async reserveLegacy(key: string, selectionId: string) {
+    async reserveLegacy(key: string, selectionId: string, reconciled: readonly string[] = []) {
       const target = ref(key);
       await runTransaction(db, async tx => {
         const row = (await tx.get(target)).data() as StoredRow | undefined;
+        const previous = (await tx.get(legacy(key))).data();
         if ((row && ['preparing', 'reserved', 'uncertain', 'confirmed'].includes(row.state)) ||
-          (await tx.get(legacy(key))).exists()) {
+          (previous && (previous.uid !== uid || previous.selectionId === selectionId ||
+            !reconciled.includes(previous.selectionId)))) {
           throw new Error('Another application attempt exists for this vacancy.');
         }
         if (row && row.state !== 'excluded') {
           tx.update(target, { state: 'excluded', questions: [], questionIds: [],
             reason: 'Reserved by a separately approved application.', updated: serverTimestamp() });
         }
-        tx.set(legacy(key), { uid, selectionId, reserved: serverTimestamp() });
+        tx.set(legacy(key), { uid, selectionId, reserved: serverTimestamp(),
+          ...(previous ? { replaces: previous.selectionId } : {}) });
       });
     },
     reserve: (key: string, token: string) => mutate(key, async (tx, row) => {

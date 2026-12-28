@@ -3,7 +3,7 @@ import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
 import { agentQueue, type AgentPolicy, type AgentRow } from './agentQueue';
-import { agentHash, destinationProblem, firstSeen, roleKey, vacancyIdentity, vacancyKey } from './vacancy';
+import { agentHash, destinationProblem, earlier, firstSeen, roleKey, vacancyIdentity, vacancyKey } from './vacancy';
 import { availableJobs, rescoreJobs } from './scoring';
 import { posting } from './posting';
 import { findDuplicateApplication } from './applicationAssistant';
@@ -76,18 +76,57 @@ export function preflight(job: Job, state: State) {
   if (state.settings.standingAnswers?.locationEligibility === 'blocker') return 'A standing location rule blocks applications.';
 }
 
+// A job ID can differ across devices or predate stable workspace IDs. Only
+// recover an orphaned reference when the exact posting is unambiguous.
+export function queuedVacancy(state: State, row: Pick<AgentRow,'jobId'|'title'|'company'|'url'>) {
+  if (state.deletedJobIds.includes(row.jobId)) return;
+  const original = state.jobs.find(j => j.id === row.jobId);
+  if (original) return applicationTargetUrl(original) === row.url ? original : undefined;
+  const candidates = state.jobs.filter(j => j.title === row.title && j.company === row.company &&
+    applicationTargetUrl(j) === row.url);
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+export function recoverHistory(state: State, history: Job[], started: number) {
+  const known = new Map(state.jobs.map(j => [roleKey(j), j]));
+  const ids = new Set(state.jobs.map(j => j.id));
+  const deleted = new Set(state.deletedJobIds);
+  const additions: Job[] = [];
+  const restored: Job[] = [];
+  for (const job of history) {
+    if (deleted.has(job.id)) continue;
+    const existing = known.get(roleKey(job));
+    if (!existing) {
+      // A reused board ID is not proof of the same vacancy.
+      if (!ids.has(job.id)) additions.push(job);
+      continue;
+    }
+    if (!existing.firstSeenAt || existing.status !== 'new' || existing.active === false ||
+      existing.manualImportAt || existing.applicationUrl || deleted.has(existing.id)) continue;
+    // The compact Firebase projection omits descriptions. Recover the missing
+    // evidence without changing the latest source, destination or owner data.
+    const firstSeenAt = earlier(existing, job);
+    const needsText = !existing.description?.trim() && !!job.description?.trim();
+    if (needsText || existing.firstSeenAt !== firstSeenAt) {
+      restored.push({ ...existing, firstSeenAt, ...(needsText ? {
+        description: job.description, remoteEvidence: existing.remoteEvidence || job.remoteEvidence,
+        tags: existing.tags?.length ? existing.tags : job.tags
+      } : {}) });
+    }
+  }
+  return [...restored, ...matches(state, additions, started)];
+}
+
 async function catchUp(policy: AgentPolicy, assertActive: () => void) {
-  const response = await fetch(import.meta.env.BASE_URL + 'automation/history.json', {
+  const response = await fetch((import.meta.env?.BASE_URL ?? '/') + 'automation/history.json', {
     cache: 'no-store', signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) throw Error('Discovery history unavailable');
   const records = await response.json() as {first:string; job:NonNullable<Parameters<typeof scheduledJobsFromSnapshot>[0]['jobs']>[number]}[];
   assertActive();
   const state = useStore.getState();
-  const known = new Set(state.jobs.map(roleKey));
-  const jobs = records.flatMap(({ first, job }) => scheduledJobsFromSnapshot({ generatedAt: first, jobs: [job] }))
-    .filter(j => !known.has(roleKey(j)) && !state.deletedJobIds.includes(j.id));
-  const additions = matches(state, jobs, policy.started);
+  const jobs = records.flatMap(({ first, job }) => scheduledJobsFromSnapshot({ generatedAt: first, jobs: [job] }));
+  const additions = recoverHistory(state, jobs, policy.started);
   if (additions.length) state.upsertJobs(additions);
 }
 
@@ -96,6 +135,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
   let rows: AgentRow[] = [];
   let stopped = false;
   let nextScan = 0;
+  let pendingHistory = false;
   let active: { task: AgentTask; version: string; generation:string } | undefined;
   const seen = new Set<string>();
   let warning = '';
@@ -125,10 +165,21 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     if (Date.now() >= nextScan) {
       nextScan = Date.now() + 30 * 60_000;
       warning = '';
+      pendingHistory = true;
+      // A live scan marks unseen source IDs inactive. Finish it before adding
+      // roles seen only during sleep. The normal app schedules its own scans.
+      if (!useStore.getState().settings.scanOnOpen) await scan();
+    }
+    if (pendingHistory) {
+      // A successful scan sets Firebase to 'saving'. Defer history until the
+      // next synced poll instead of losing catch-up for this whole interval.
+      if (!ready(uid) || policy?.generation !== current.generation) return;
       try { await catchUp(current,assertActive); }
-      catch { warning = 'Catch-up unavailable. Retrying in 30 minutes.'; }
-      // A regular app scan may already be in progress. useScan coalesces these.
-      if (policy?.enabled && !stopped && firebaseAuth.currentUser?.uid === uid && !useStore.getState().settings.scanOnOpen) await scan();
+      catch {
+        if (!ready(uid)) return;
+        warning = 'Catch-up unavailable. Retrying in 30 minutes.';
+      }
+      pendingHistory = false;
       return;
     }
     const state = useStore.getState();
@@ -150,7 +201,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       const state = useStore.getState();
       for (const row of rows) {
         if (row.state !== 'confirmed' || row.uid !== uid) continue;
-        const job = state.jobs.find(j => j.id === row.jobId && applicationTargetUrl(j) === row.url);
+        const job = queuedVacancy(state,row);
         if (job && job.status === 'new' && !job.applicationUrl &&
             (!job.userStateUpdatedAt || Date.parse(job.userStateUpdatedAt) < row.updated)) {
           state.markJobApplied(job.id, {applicationUrl:row.url, at:new Date(row.updated).toISOString()});
@@ -178,7 +229,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
           if (!claimed || claimed.uid !== uid || claimed.started !== current.started ||
               claimed.state !== 'preparing' || claimed.token !== token) throw Error('Stale claim.');
           const fresh = useStore.getState();
-          const job = fresh.jobs.find(j => j.id === row.jobId);
+          const job = queuedVacancy(fresh,claimed);
           if (!job || applicationTargetUrl(job) !== row.url || job.title !== row.title || job.company !== row.company ||
               await vacancyKey(row.url) !== row.key || !matches(fresh,[job],current.started).length) {
             throw Error('Job changed, closed or no longer matches. Verify the posting.');
@@ -201,9 +252,9 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       await queue.check(key,token);
       assertActive();
     },
-    async letter(key:string,token:string) {
+    async letter(key:string,token:string,indices?:number[]) {
       const task = await checkInputs(key,token);
-      return (await import('./agentMaterials')).agentLetter(task.materials);
+      return (await import('./agentMaterials')).agentLetter(task.materials,indices);
     },
     async reserve(key:string,token:string) {
       await checkInputs(key,token);

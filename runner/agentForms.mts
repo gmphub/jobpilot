@@ -11,6 +11,7 @@ interface Options {
   url: string;
   title: string;
   company: string;
+  applicant: { email: string; cvSha256: string };
   guard: () => Promise<void>;
   reserve: () => Promise<void>;
   resolve: (field: AgentField) => Promise<AgentValue | undefined>;
@@ -27,6 +28,7 @@ type Control = Omit<AgentField, 'id'> & {
 };
 type Action = {
   kind: 'submit' | 'next' | 'open'; text: string; url: string; target: string; disabled: boolean; wrongForm: boolean;
+  link: boolean; ambiguousNext: boolean;
 };
 type Snapshot = {
   token: string; url: string; title: string; text: string; unsupported: boolean; overflow: boolean;
@@ -84,6 +86,13 @@ function targetsOtherJob(url: string, initial: string) {
     !sameRequisition(url, initial);
 }
 
+function declaresConsent(text: string) {
+  const prose = text.replace(/\s+/g,' ');
+  return /\b(?:i (?:hereby )?understand|(?:i|you) (?:hereby |explicitly |solemnly )?(?:agree|accept|acknowledge|certify|consent|declare|attest|confirm|authori[sz]e|waive|affirm|swear))\b/i.test(prose) ||
+    /\b(?:by (?:clicking|applying|continuing|sending)|submitting|submission of)\b[^.!?]{0,150}\b(?:consent|agree|agreement|certify|certification|authori[sz]e|authori[sz]ation|acknowledge|acknowledgement|acknowledgment|accept|acceptance|attest|attestation|declare|declaration)\b/i.test(prose) ||
+    /\b(?:dichiaro|confermo|acconsento|autorizzo|accetto|attesto)\b/i.test(prose);
+}
+
 function checkPage(snap: Snapshot, options: Options, origin: string): Result | undefined {
   if (!sameOrigin(snap.url, origin) || !sameRequisition(snap.url, options.url))
     return blocked('Employer destination or vacancy changed.');
@@ -94,19 +103,22 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   if (snap.overflow || snap.unsupported ||
       /checking your browser|verify (?:that )?you are human|are you a robot|sign in to (?:apply|continue)|complete (?:the |this )?assessment|enter (?:the )?verification code/i.test(snap.text))
     return blocked('Review a browser challenge, embedded form or unsupported control.');
-  if (/\bby (?:clicking|submitting|applying|continuing|sending)[^.!?]{0,140}\b(?:consent|agree|certify|authorize|acknowledge|accept|attest)\b/i.test(snap.text))
+  if (declaresConsent(snap.text))
     return blocked('Submission includes a personal declaration or consent.');
   const content = ' ' + plain(snap.title + '\n' + snap.text) + ' ';
   if (![options.title, options.company].every(s => plain(s) && content.includes(' ' + plain(s) + ' ')))
     return blocked('Cannot verify the employer and vacancy on this page.');
-  // A work-permission question is not itself a country restriction.
-  const prose = snap.text.split('\n').filter(line => !line.includes('?')).join('\n');
+  // Remove only the work-permission question stem. The same line can also
+  // contain an explicit hiring restriction, even after the question mark.
+  const prose = snap.text.replace(/\b(?:are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible)|do you (?:currently )?have (?:the )?(?:right|permission)) to work in\b/gi, '');
   const geo = italyRemoteEligibility({ title:options.title, description:prose, location:'', remoteEvidence:'', remoteScope:'unknown' });
   if (geo.reason === 'excludes Italy' || geo.reason === 'onsite' || geo.reason.startsWith('country-limited:'))
     return {state:'excluded', reason:'The employer excludes applicants in Italy or requires on-site attendance.'};
   if (snap.actions.length !== 1) return blocked('Cannot identify a single application action.');
   const action = snap.actions[0];
-  if (action.kind === 'open' && !sameRequisition(action.url, options.url))
+  if (action.kind === 'next' && action.ambiguousNext !== false)
+    return blocked('This navigation control could submit the application.');
+  if ((action.kind === 'open' || action.link) && !sameRequisition(action.url, options.url))
     return blocked('Cannot bind the application link to this vacancy.');
   if (!sameOrigin(action.url, origin) || targetsOtherJob(action.url,options.url) || (action.target && action.target !== '_self') || action.wrongForm)
     return blocked('The destination or form owner could not be verified.');
@@ -152,6 +164,17 @@ function validAnswer(field: AgentField, value: AgentValue) {
 const accepted = (field: Control, answer: AgentValue) => !field.invalid && (typeof answer === 'string'
   ? field.value === answer : field.value === answer.name && field.sha256 === answer.sha256);
 
+// A reviewed reference address or a text question mentioning a résumé cannot
+// establish applicant identity. Require a matching label, value and read-back.
+function applicantField(field: AgentField) {
+  const label = plain(field.label.replace(/([a-z])([A-Z])/g, '$1 $2').normalize('NFD').replace(/\p{M}/gu,''))
+    .replace(/\brequired$/, '').trim();
+  if (['text','email'].includes(field.kind) &&
+      /^(?:please |enter |provide |confirm |what is |your |applicant |candidate |personal |primary )*(?:e ?mail(?: address)?|indirizzo e ?mail|correo electronico|courriel)$/.test(label))
+    return 'email';
+  if (field.kind === 'file' && /\b(?:cv|resume|curriculum vitae)\b/.test(label)) return 'cv';
+}
+
 function signature(snap: Snapshot) {
   return JSON.stringify([snap.url,snap.title,snap.actions.map(a => a.kind),snap.fields.map(f => [f.label,f.kind])]);
 }
@@ -190,12 +213,13 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
       snap = await read();
     }
     let step = 0;
-    let applicantVerified = false;
+    let verifiedOnPriorStep = false;
     const values = new Map<string,AgentValue>();
     const written = new Set<string>();
     for (let iterations = 0; iterations < 100 && step < 12; iterations++) {
       const hold = checkPage(snap, options, origin);
       if (hold) return hold;
+      let applicantVerified: boolean = verifiedOnPriorStep;
       const seen = new Set<string>();
       const questions: AgentQuestion[] = [];
       let fill: {index:number;answer:AgentValue;id:string} | undefined;
@@ -210,12 +234,16 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
         if (field.kind === 'file' && (answer === undefined || !validAnswer(field,answer)))
           return blocked('Verify the requested attachment and document type.');
         if (answer === undefined || !validAnswer(field,answer)) {
-          questions.push({id:field.id,label:field.label,options:field.options});
+          questions.push({id:field.id,label:field.label,options:field.options,step:step+1});
           continue;
         }
+        const identity = applicantField(field);
+        if ((identity === 'email' && answer !== options.applicant.email) ||
+            (identity === 'cv' && (typeof answer === 'string' || answer.sha256 !== options.applicant.cvSha256)))
+          return blocked('The applicant email or CV differs from the active profile.');
         values.set(field.id, answer);
         if (accepted(raw,answer)) {
-          if (field.kind === 'email' || /\b(?:e-?mail|resume|cv|curriculum vitae)\b/i.test(field.label)) applicantVerified = true;
+          if (identity) applicantVerified = true;
           continue;
         }
         if (written.has(field.id)) {
@@ -280,6 +308,7 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
       }
       if (last === signature(snap)) return blocked('Cannot verify progress to the next page.');
       written.clear();
+      verifiedOnPriorStep = applicantVerified;
       step++;
     }
     return blocked('Application reached the safe page or field limit.');

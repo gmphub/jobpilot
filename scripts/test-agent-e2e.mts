@@ -74,7 +74,7 @@ try {
     if (url===JOBPILOT_HOME+'app.js') return route.fulfill({contentType:'application/javascript',body:entry.code});
     if (url===JOBPILOT_HOME+'automation/history.json') return route.fulfill({json:paths.map((url,i)=>({
       first, job:{title:'Instructional Designer',company:'Classroom',id:'case'+i,source:'Fixture',url,
-        remoteScope:'worldwide',location:'Remote',description:'Worldwide remote. Design interactive learning experiences and instructional design courses.'}
+        remoteScope:'worldwide',location:'Remote',description:'Worldwide remote. Design interactive learning experiences and instructional design courses. Apply by 2099-12-01.'}
     }))});
     if (paths.includes(url)) {
       if (req.method()==='POST') {
@@ -118,6 +118,7 @@ try {
     throw Error('Missing '+target+': '+(await desk.locator('main').innerText()).slice(0,600));
   };
   await poll('Preferred hours per week');
+  await desk.getByText(/Apply by 2099-12-01 · Step 1/).waitFor();
   await mkdir('artifacts',{recursive:true});
   await desk.locator('main').screenshot({path:'artifacts/agent-review.png'});
   await desk.setViewportSize({width:375,height:812});

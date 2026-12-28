@@ -80,12 +80,16 @@ export async function agentMaterials(job: Job, profile: Profile, cvs: CVAsset[],
 }
 
 /** Render only on demand. The text control and PDF use the same verified evidence. */
-export async function agentLetter(materials: AgentMaterials): Promise<{text: string; file: AgentFile}> {
+export async function agentLetter(materials: AgentMaterials, indices?: number[]): Promise<{text: string; file: AgentFile}> {
   const { title, company, profile, evidence, cv } = materials;
   if ([title, company].some(item => !item?.trim() || item.length > 150 || /[\r\n<>]/.test(item))) {
     throw Error('Check the employer and role before preparing a letter.');
   }
-  const examples = evidence.filter(item => item.length <= 420).slice(0, 2);
+  // Model output can only select existing, concise evidence. It cannot supply any prose.
+  const selected = indices?.length && indices.length <= 2 && indices.every(i =>
+    Number.isInteger(i) && i >= 0 && i < evidence.length && evidence[i].length <= 420)
+    ? [...new Set(indices)].map(i => evidence[i]) : [];
+  const examples = selected.length ? selected : evidence.filter(item => item.length <= 420).slice(0, 2);
   if (!examples.length) throw Error('No concise examples available for the letter.');
   const text = [
     'Dear Hiring Team,',

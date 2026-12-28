@@ -11,12 +11,22 @@ const label: Record<AgentRow['state'], string> = {
   excluded:'Excluded', reserved:'Attempt locked', uncertain:'Check receipt', confirmed:'Confirmed'
 };
 
-function Review({row, allowed, submit}: {row:AgentRow; allowed:boolean; submit:(answers:Record<string,string>)=>void}) {
+// Only prioritize explicit dates. A posting date or a bare duration is not a deadline.
+function closingDate(text: string) {
+  const match = /\b(?:application deadline|apply (?:by|before)|applications? close(?:s)?(?: on)?|closing date|scadenza)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2} [A-Za-z]+ \d{4}|[A-Za-z]+ \d{1,2},? \d{4})\b/i.exec(text);
+  if (!match) return;
+  const n = Date.parse(match[1]+' UTC');
+  if (Number.isFinite(n)) return new Date(n).toISOString().slice(0,10);
+}
+
+function Review({row, deadline, allowed, submit}: {row:AgentRow; deadline?:string; allowed:boolean; submit:(answers:Record<string,string>)=>void}) {
   const verifyLink = row.url.startsWith('https://') && row.state === 'blocked' && row.reason.startsWith('Verify and save the exact employer link');
   const [values,set] = useState<Record<string,string>>({});
   return <form className="agent-review" onSubmit={event => {event.preventDefault(); submit(values);}}>
     <div><strong>{row.title}</strong> · {row.company}</div>
-    <p className="hint">{row.reason}</p>
+    <p className="hint">{[deadline && 'Apply by '+deadline, row.questions[0]?.step && 'Step '+row.questions[0].step,
+      row.reason].filter(Boolean).join(' · ')}</p>
+    {!verifyLink && row.url.startsWith('https://') && <a className="small" href={row.url} target="_blank" rel="noreferrer">View vacancy</a>}
     {verifyLink && <label className="small"><input type="checkbox" required disabled={!allowed}/> I verified this employer and authorize the application at <a href={row.url} target="_blank" rel="noreferrer">{row.url}</a>.</label>}
     {row.questions.map(q => {
       const props = {required:true, value:values[q.id] ?? '', className:'input', disabled:!allowed,
@@ -68,7 +78,11 @@ export function AgentPanel() {
   const active = !!policy?.enabled;
   const same = policy?.uid === uid && policy.filterKey === scope;
   const current = rows.filter(r=>r.started===policy?.started && r.uid===policy.uid);
-  const review = rows.filter(r => ['review','blocked'].includes(r.state) && r.started === policy?.started && r.uid === uid);
+  const jobs = useStore(s => s.jobs);
+  const deadlines = useMemo(() => new Map(jobs.map(j => [j.id,closingDate(j.description || '')])),[jobs]);
+  const review = current.filter(r => ['review','blocked'].includes(r.state) && r.uid === uid)
+    .sort((a,b) => (deadlines.get(a.jobId) ?? '9999').localeCompare(deadlines.get(b.jobId) ?? '9999') ||
+      a.discovered - b.discovered);
   const locked = rows.filter(r => r.state === 'reserved' || r.state === 'uncertain');
   const permitted = !!snapshot && !busy && same && active;
   const run = async (action:()=>Promise<void>) => {
@@ -104,11 +118,12 @@ export function AgentPanel() {
         {settings.attachTailoredCv===false && <p>Enable tailored CVs in Settings first.</p>}</>}
     </details>}
     <div className="agent-stats">
-      {(['queued','preparing','confirmed','excluded'] as const).map(k=><span key={k}><strong>{current.filter(r=>r.state===k).length}</strong> {label[k]}</span>)}
+      <span><strong>{current.length}</strong> Matches</span>
+      {(['queued','preparing','review','blocked','confirmed','excluded','reserved','uncertain'] as const).map(k=><span key={k}><strong>{current.filter(r=>r.state===k).length}</strong> {label[k]}</span>)}
     </div>
     <h3 className="card-title">Daily Review · {review.length}</h3>
     {!review.length && <span className="hint">{snapshot?'No pending questions for this account.':'Waiting for the private queue.'}</span>}
-    {review.map(row => <Review key={row.key+row.updated} row={row} allowed={permitted}
+    {review.map(row => <Review key={row.key+row.updated} row={row} deadline={deadlines.get(row.jobId)} allowed={permitted}
       submit={answers => run(async () => {
         if (row.state === 'blocked' && row.reason.startsWith('Verify and save the exact employer link')) {
           const state = useStore.getState();

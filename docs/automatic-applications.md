@@ -19,7 +19,7 @@ The browser polls the queue while awake. Discovery runs roughly every 30 minutes
 
 JobPilot checks employer identity separately from interpreting form fields. Trusted direct links can proceed. An unverified destination requires you to check that exact link before sharing data. Recognition is conservative. Conflicting identities, unrecognized controls, embedded applications, cross-site redirects, logins, challenges, personal declarations and assessments stop that vacancy. A changed form is read again. Do not use a confirmation for a listing aggregator as permission to disclose personal information.
 
-A verified profile and matching CV are required. The runner checks actual PDF bytes and treats a required letter as a separate attachment or text field. Optional letters stay blank. Ollama can select relevant statements from saved experience. Only supported facts can be used. Ambiguous years, credentials and other missing mandatory answers enter **Daily Review**. The private list is always available on Automation. Answer once for that vacancy and use **Save answers and resume**. Reopening checks the question, options and page again. No daily email is sent.
+A verified profile and matching CV are required. The runner checks actual PDF bytes and treats a required letter as a separate attachment or text field. Optional letters stay blank. For required letters, the local model may select examples from the verified CV. If unavailable, the letter uses the existing job-specific ranking. Ollama can select relevant statements from saved experience. Only supported facts can be used. Ambiguous years, credentials and other missing mandatory answers enter **Daily Review**. The private list on Automation shows the form step and prioritizes vacancies with a recognizable closing date in the description. Unknown dates follow in discovery order. Answer once for that vacancy and use **Save answers and resume**. Reopening checks the question, options and page again. No daily email is sent.
 
 ## Optional cloud drafting
 
@@ -27,7 +27,7 @@ Default operation needs no cloud AI account. Cloud fallback requires a separatel
 
 ## Recovery and release
 
-Only one runner can reserve a send per applicant and employer vacancy. No automatic retry follows a reserved or uncertain outcome. Check receipts with the employer independently. A verified receipt updates Pipeline. A manual record stays distinct from a confirmed automatic attempt. Do not delete the reservation to try again.
+Only one runner can reserve a send per applicant and employer vacancy. No automatic retry follows a reserved or uncertain outcome. Check receipts with the employer independently. A verified receipt updates Pipeline. A manual record stays distinct from a confirmed automatic attempt. Do not delete the reservation to try again. A separate owner-approved batch may replace its own previous batch reservation only after the owner has explicitly verified non-submission for that receipt. It cannot replace an automatic submission.
 
 Deploy the reviewed Firestore rules before the new client. Existing batches also check for automatic attempts. All authorized devices should refresh to the new client before first activation. Use a single version of the desktop runner. To roll back, first pause, stop all runners and reconcile outstanding attempts. Retain the queue records and rules while the client is reverted. Never roll back application history.
 
