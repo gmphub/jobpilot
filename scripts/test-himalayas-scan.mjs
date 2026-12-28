@@ -119,3 +119,16 @@ test('a permanently unavailable older page never starves the newest vacancies',a
   assert.equal(retry.result.jobs.length,3);
   assert(retry.result.jobs.some(j=>j.guid.endsWith('/newest')));
 });
+test('a second multi-hour cooldown on an older page returns to fresh postings first',async()=>{
+  const limited=()=>new Response('',{status:429,headers:{'retry-after':'7200'}});
+  const pages={1:[role('first')],2:[role('second')],3:limited()};
+  const first=await scan(null,pages);
+  const pause=await scan(first.result,{},start+hour);
+  const repeated=await scan(pause.result,{3:limited()},start+2*hour);
+  assert.deepEqual(repeated.calls,[3]);
+  const wait=await scan(repeated.result,{},start+3*hour);
+  assert.deepEqual([...pause.calls,...wait.calls],[]);
+  const fresh=await scan(wait.result,{...pages,1:[role('fresh')],3:limited()},start+4*hour);
+  assert.deepEqual(fresh.calls,[1,2,3]);
+  assert(fresh.result.jobs.some(j=>j.guid.endsWith('/fresh')));
+});

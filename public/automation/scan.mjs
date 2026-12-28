@@ -1464,7 +1464,7 @@ var rules = (function(exports) {
 		if (Date.parse(old.retryAt) > start) {
 			reason = "rate-limit";
 			retryAt = old.retryAt;
-			retryPage = old.retryPage;
+			retryPage = old.requests === 1 ? 1 : old.retryPage;
 			return finish();
 		}
 		const resume = old.reason === "rate-limit" && old.requests !== 1 && Number.isSafeInteger(old.retryPage) && old.retryPage > 0 ? old.retryPage : 1;

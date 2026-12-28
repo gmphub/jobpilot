@@ -81,7 +81,9 @@ export async function scanHimalayas({previous,relevant,strip,request=fetch,
   if(Date.parse(old.retryAt)>start){
     reason='rate-limit';
     retryAt=old.retryAt;
-    retryPage=old.retryPage;
+    // A skipped poll has zero requests. Preserve the decision to revisit
+    // page one when the previous scan was throttled on its first call.
+    retryPage=old.requests===1 ? 1 : old.retryPage;
     return finish();
   }
 
