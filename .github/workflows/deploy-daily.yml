@@ -77,6 +77,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CONTROL: ${{ secrets.JOBPILOT_CLOUD_CONTROL }}
+          FREE_ACCOUNT_PIN: ${{ secrets.JOBPILOT_FREE_ACCOUNT_SHA256 }}
           npm_config_offline: 'true'
         run: |
           set -euo pipefail
@@ -84,10 +85,18 @@ jobs:
             echo "::error::Cloudflare credentials and a valid JOBPILOT_CLOUD_CONTROL are required."
             exit 1
           fi
+          # A browser concurrency number is not a subscription check. The
+          # operator verifies Workers Free on the dashboard for this account.
+          actual=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | sha256sum | cut -d' ' -f1)
+          if [[ ! "$FREE_ACCOUNT_PIN" =~ ^[a-f0-9]{64}$ || "$actual" != "$FREE_ACCOUNT_PIN" ]]; then
+            echo "::error::This Workers account is not verified for free browser use."
+            exit 1
+          fi
+          unset actual FREE_ACCOUNT_PIN
           umask 077
           private=$(mktemp -d "$RUNNER_TEMP/jobpilot.XXXXXXXX")
           trap 'rm -f -- "$private/deploy.log" "$private/secrets.json" && rmdir "$private"' EXIT
-          jq -n '{CONTROL: env.CONTROL}' > "$private/secrets.json"
+          jq -n '{CONTROL: env.CONTROL, VERIFIED_FREE_MAX: "4"}' > "$private/secrets.json"
           unset CONTROL
           npx --yes wrangler@4.151.3 deploy --config cloud/wrangler.toml --minify \
             --var "REVISION:$GITHUB_SHA" --upload-source-maps=false \

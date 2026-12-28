@@ -3,12 +3,18 @@ import assert from 'node:assert/strict';
 import {activity, budget, canLaunch, ceiling, checkQueue, free, refresh, slot} from './schedule.mjs';
 
 const now=Date.parse('2026-03-01T04:30:00Z'),started=new Date(now-300000).toISOString();
-const info={maxConcurrentSessions:3,allowedBrowserAcquisitions:1,activeSessions:[]};
-test('free-only gate rejects unrecognized, busy or throttled accounts',()=>{
-  assert.equal(canLaunch(info),true);
-  for(const n of [undefined,0,1,'3',200])assert.equal(free({...info,maxConcurrentSessions:n}),false);
-  assert.equal(canLaunch({...info,activeSessions:[{}]}),false);
-  assert.equal(canLaunch({...info,allowedBrowserAcquisitions:0}),false);
+const info={maxConcurrentSessions:4,allowedBrowserAcquisitions:1,activeSessions:[],usedBrowserTimeSeconds:0};
+test('require both a verified deployment and exact live limits',()=>{
+  assert.equal(canLaunch(info,'4'),true);
+  for(const pin of [undefined,null,4,'3','5',''])assert.equal(free(info,pin),false);
+  for(const n of [undefined,0,1,3,'4',200])assert.equal(free({...info,maxConcurrentSessions:n},'4'),false);
+  for(const time of [undefined,'0',null,-1,NaN,Infinity])
+    assert.equal(free({...info,usedBrowserTimeSeconds:time},'4'),false);
+  assert.equal(canLaunch({...info,activeSessions:[{}]},'4'),false);
+  for(const count of [0,-1,'1',NaN,0.5])
+    assert.equal(canLaunch({...info,allowedBrowserAcquisitions:count},'4'),false);
+  assert.equal(canLaunch({...info,usedBrowserTimeSeconds:450},'4'),true);
+  assert.equal(canLaunch({...info,usedBrowserTimeSeconds:450.1},'4'),false);
 });
 test('refuse overspending, midnight overlap and corrupt budget',()=>{
   const {day}=budget(null,now);
