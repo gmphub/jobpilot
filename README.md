@@ -42,6 +42,10 @@ pnpm build      # type-check and produce dist/
 pnpm typecheck  # TypeScript only
 ```
 
+Run `pnpm test` for the quality suite including Chromium fixtures. Install the matching browser first with `pnpm exec playwright install chromium`. Individual groups include `test:feed`, `test:core`, `test:runner` (runner typecheck) and `test:browser` (build first). The source health check requires network access.
+
+Edit scanner adapters in `scripts/scan-template.mjs`, policies in `src/lib/sourceRules.ts` and `src/lib/scoring.ts`, and the workflow in `.github/workflows/job-scan.yml`. Run `pnpm generate:automation` to update both downloads. CI checks the generated files. Feed-only PRs must advance the timestamp, pass snapshot validation, app logic, persistence, typechecks and build. Any other path requires the full suite.
+
 The logic test suite runs without a browser:
 
 ```bash
@@ -58,7 +62,7 @@ On macOS, open the Preview or published URL in Chrome or Edge and choose **Insta
 
 The app is local-first, so unattended monitoring needs a runner you control. Two templates ship in `public/automation/` and are downloadable from the Automation page.
 
-`scan.mjs` is a dependency-free Node script that queries public sources, normalises and scores results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` requests an hourly run and uploads artifacts; it does not write to a user's Firebase workspace. The app checks the scheduled feed branch and falls back to the bundled snapshot. GitHub may delay scheduled runs.
+`scan.mjs` is a dependency-free Node script that queries public sources, normalises and scores results with the same rules as the app, and writes `data/jobs.json`, `data/digest.md` and a GitHub step summary. `job-scan.yml` requests an hourly run and uploads artifacts; it does not write to a user's Firebase workspace. The app reads the same-origin Pages snapshot only. Pages publishes the exact jobs.json merged on main. GitHub may delay scheduled runs.
 
 `n8n-workflow.json` does the same in n8n: schedule trigger, three HTTP requests, a Code node for normalisation and scoring, a filter at score 40, a digest Code node and a Gmail node using `$env.DIGEST_EMAIL`. Import it, set the environment variable, and activate.
 

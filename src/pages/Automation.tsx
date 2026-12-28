@@ -82,7 +82,7 @@ Env:    DIGEST_EMAIL=you@example.com
 Edit:   Filter node → score floor (default 40)`}
             </div>
             <div className="row wrap">
-              <a className="btn btn-ghost" href="/automation/n8n-workflow.json" download>
+              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/n8n-workflow.json`} download>
                 <Download size={14} /> Download workflow
               </a>
               <a className="btn btn-ghost" href="https://docs.n8n.io/" target="_blank" rel="noreferrer">
@@ -100,10 +100,9 @@ Edit:   Filter node → score floor (default 40)`}
           </div>
           <div className="card card-pad">
             <p className="small muted mb-16">
-              A dependency-free Node script runs every hour on GitHub's runners. Each run commits
-              <code>public/automation/jobs.json</code> to the <code>automation/scheduled-feed</code> branch (and opens a
-              PR for main when branch protection allows); the app reads that branch snapshot first and falls back to the
-              deployed copy as the “Scheduled feed” source. The digest lands in the run summary and as an artifact.
+              The hourly scanner opens a pull request with a new <code>public/automation/jobs.json</code>.
+              After validation and merge, Pages publishes that same file. The app reads only the published
+              snapshot. The digest is available in the workflow summary and artifacts.
             </p>
             <div className="code mb-16">
               {`.github/workflows/job-scan.yml
@@ -112,10 +111,10 @@ public/automation/scan.mjs
 → data/digest.md  (run summary)`}
             </div>
             <div className="row wrap">
-              <a className="btn btn-ghost" href="/automation/job-scan.yml" download>
+              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/job-scan.yml`} download>
                 <Download size={14} /> Workflow YAML
               </a>
-              <a className="btn btn-ghost" href="/automation/scan.mjs" download>
+              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/scan.mjs`} download>
                 <Download size={14} /> Scan script
               </a>
             </div>
@@ -199,7 +198,7 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
             </div>
           </div>
           <p className="hint mt-16">
-            The scanner uses its own keyword profile; edit <code>PROFILE</code> at the top of <code>scan.mjs</code> to
+            The scanner uses its own keyword profile; edit <code>PROFILE</code> in your downloaded <code>scan.mjs</code> to
             match new skills or target titles.
           </p>
         </div>

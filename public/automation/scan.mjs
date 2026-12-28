@@ -2,7 +2,7 @@
 /**
  * GMP JobPilot — scheduled job scanner
  *
- * Runs on Node 20+ with no dependencies. Fetches six public remote-job sources, keeps Learning Experience Design / Instructional Design roles,
+ * Runs on Node 20+ with no dependencies. Fetches public remote-job sources, keeps Learning Experience Design / Instructional Design roles,
  * scores them with the same engine and weights as the app (src/lib/scoring.ts), and writes:
  *   data/jobs.json    machine-readable feed (import it into the app)
  *   data/digest.md    human-readable digest (used as a GitHub step summary)
@@ -15,7 +15,1660 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { fetchLinkedInAlertJobs, linkedInConfigFromEnv } from './linkedin-alerts.mjs';
+// Generated with pnpm generate:automation. Edit scripts/scan-template.mjs and src/lib.
+var rules = (function(exports) {
+	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+	// src/lib/constants.ts
+	var TARGET_TITLE_PATTERNS = [
+		"learning experience designer",
+		"learning experience design",
+		"learning designer",
+		"learning design",
+		"instructional designer",
+		"instructional design",
+		"senior instructional designer",
+		"e-learning designer",
+		"elearning designer",
+		"digital learning designer",
+		"curriculum designer",
+		"learning architect",
+		"learning experience architect",
+		"lx designer",
+		"id designer",
+		"learning content designer",
+		"ux designer",
+		"ui designer",
+		"ux/ui designer",
+		"product designer",
+		"product design",
+		"interaction designer",
+		"user experience designer",
+		"educational designer",
+		"training designer",
+		"learning solutions designer",
+		"ux researcher",
+		"ux research",
+		"content designer",
+		"service designer"
+	];
+	var TITLE_NEGATIVE_PATTERNS = [
+		"instructional design manager",
+		"head of learning",
+		"director of learning",
+		"sales",
+		"account executive",
+		"nurse",
+		"clinical",
+		"warehouse",
+		"internship",
+		"trainee",
+		"apprentice"
+	];
+	/**
+	* Title phrases that sit outside the LXD/ID family even when a learning word
+	* appears ("AI Training Specialist" is model training, "Golf Course Manager"
+	* is not course design). Applied by the relevance gate in sources.ts.
+	*/
+	var RELEVANCE_TITLE_EXCLUSIONS = [
+		"sales",
+		"account executive",
+		"nurse",
+		"nursing",
+		"clinical",
+		"warehouse",
+		"driver",
+		"golf",
+		"ai training",
+		"ai trainer",
+		"data annotation",
+		"model evaluation",
+		"model training",
+		"internship",
+		"trainee",
+		"apprentice"
+	];
+	/** Strong LXD/ID phrases that outrank an exclusion word ("Learning Experience Designer, Sales"). */
+	var RELEVANCE_CORE_TITLE_PATTERNS = [
+		"instructional design",
+		"learning experience",
+		"learning designer",
+		"learning design",
+		"curriculum design",
+		"e-learning",
+		"elearning",
+		"learning architect",
+		"learning content",
+		"learning solutions",
+		"training design",
+		"ux design",
+		"ux designer",
+		"ux/ui designer",
+		"ui designer",
+		"user experience design",
+		"product design",
+		"product designer",
+		"ux research",
+		"ux researcher",
+		"user experience researcher",
+		"interaction design",
+		"interaction designer",
+		"content design",
+		"content designer",
+		"service design",
+		"service designer"
+	];
+	var COMPETENCY_TAXONOMY = [
+		{
+			label: "Instructional design",
+			terms: [
+				"instructional design",
+				"instructional designer",
+				"id methodology"
+			],
+			group: "Method"
+		},
+		{
+			label: "Learning experience design",
+			terms: [
+				"learning experience design",
+				"learning experience",
+				"lxd",
+				"learner experience"
+			],
+			group: "Method"
+		},
+		{
+			label: "ADDIE",
+			terms: ["addie"],
+			group: "Method"
+		},
+		{
+			label: "SAM",
+			terms: [
+				"sam model",
+				"successive approximation",
+				"sam "
+			],
+			group: "Method"
+		},
+		{
+			label: "Adult learning",
+			terms: [
+				"adult learning",
+				"andragogy",
+				"adult learners"
+			],
+			group: "Method"
+		},
+		{
+			label: "Universal Design for Learning",
+			terms: ["universal design for learning", "udl"],
+			group: "Method"
+		},
+		{
+			label: "Bloom taxonomy",
+			terms: [
+				"bloom",
+				"learning objectives",
+				"learning outcomes"
+			],
+			group: "Method"
+		},
+		{
+			label: "Kirkpatrick",
+			terms: [
+				"kirkpatrick",
+				"training evaluation",
+				"learning evaluation"
+			],
+			group: "Method"
+		},
+		{
+			label: "Needs analysis",
+			terms: [
+				"needs analysis",
+				"training needs",
+				"gap analysis"
+			],
+			group: "Method"
+		},
+		{
+			label: "Curriculum design",
+			terms: [
+				"curriculum",
+				"course design",
+				"program design"
+			],
+			group: "Method"
+		},
+		{
+			label: "Microlearning",
+			terms: [
+				"microlearning",
+				"micro-learning",
+				"bite-sized"
+			],
+			group: "Method"
+		},
+		{
+			label: "Gamification",
+			terms: [
+				"gamification",
+				"game-based",
+				"serious game"
+			],
+			group: "Method"
+		},
+		{
+			label: "Assessment design",
+			terms: [
+				"assessment",
+				"rubric",
+				"quiz",
+				"certification exam"
+			],
+			group: "Method"
+		},
+		{
+			label: "Articulate Storyline",
+			terms: [
+				"articulate storyline",
+				"storyline 360",
+				"articulate 360"
+			],
+			group: "Authoring"
+		},
+		{
+			label: "Articulate Rise",
+			terms: ["articulate rise", "rise 360"],
+			group: "Authoring"
+		},
+		{
+			label: "Adobe Captivate",
+			terms: ["captivate"],
+			group: "Authoring"
+		},
+		{
+			label: "Camtasia",
+			terms: ["camtasia"],
+			group: "Authoring"
+		},
+		{
+			label: "H5P",
+			terms: ["h5p"],
+			group: "Authoring"
+		},
+		{
+			label: "Vyond",
+			terms: ["vyond", "goanimate"],
+			group: "Authoring"
+		},
+		{
+			label: "Genially",
+			terms: ["genially"],
+			group: "Authoring"
+		},
+		{
+			label: "SCORM",
+			terms: ["scorm"],
+			group: "Standards"
+		},
+		{
+			label: "xAPI / Tin Can",
+			terms: ["xapi", "tin can"],
+			group: "Standards"
+		},
+		{
+			label: "LMS",
+			terms: [
+				"lms",
+				"learning management system",
+				"learning platform"
+			],
+			group: "Platforms"
+		},
+		{
+			label: "Moodle",
+			terms: ["moodle"],
+			group: "Platforms"
+		},
+		{
+			label: "Canvas LMS",
+			terms: ["canvas lms", "instructure"],
+			group: "Platforms"
+		},
+		{
+			label: "Docebo",
+			terms: ["docebo"],
+			group: "Platforms"
+		},
+		{
+			label: "LearnDash",
+			terms: ["learndash"],
+			group: "Platforms"
+		},
+		{
+			label: "Teachable",
+			terms: ["teachable"],
+			group: "Platforms"
+		},
+		{
+			label: "Thinkific",
+			terms: ["thinkific"],
+			group: "Platforms"
+		},
+		{
+			label: "Figma",
+			terms: ["figma"],
+			group: "Design"
+		},
+		{
+			label: "Adobe XD",
+			terms: ["adobe xd", " xd "],
+			group: "Design"
+		},
+		{
+			label: "Adobe Creative Suite",
+			terms: [
+				"photoshop",
+				"illustrator",
+				"indesign",
+				"after effects",
+				"premiere"
+			],
+			group: "Design"
+		},
+		{
+			label: "Information design",
+			terms: [
+				"information design",
+				"information architecture",
+				"visual communication"
+			],
+			group: "Design"
+		},
+		{
+			label: "UX / usability",
+			terms: [
+				"ux",
+				"usability",
+				"user experience",
+				"user-centred",
+				"user-centered"
+			],
+			group: "Design"
+		},
+		{
+			label: "Accessibility",
+			terms: [
+				"accessibility",
+				"wcag",
+				"section 508",
+				"a11y",
+				"ada compliance"
+			],
+			group: "Design"
+		},
+		{
+			label: "Video production",
+			terms: [
+				"video production",
+				"video editing",
+				"motion graphics",
+				"screen recording"
+			],
+			group: "Media"
+		},
+		{
+			label: "AI-assisted learning",
+			terms: [
+				"ai",
+				"artificial intelligence",
+				"generative ai",
+				"chatgpt",
+				"llm"
+			],
+			group: "Modern"
+		},
+		{
+			label: "Learning analytics",
+			terms: [
+				"learning analytics",
+				"data analysis",
+				"reporting",
+				"dashboards"
+			],
+			group: "Modern"
+		},
+		{
+			label: "Stakeholder management",
+			terms: [
+				"stakeholder",
+				"sme",
+				"subject matter expert",
+				"cross-functional"
+			],
+			group: "Delivery"
+		},
+		{
+			label: "Project management",
+			terms: [
+				"project management",
+				"project plan",
+				"agile",
+				"scrum",
+				"kanban",
+				"jira"
+			],
+			group: "Delivery"
+		},
+		{
+			label: "Localisation",
+			terms: [
+				"localisation",
+				"localization",
+				"translation",
+				"multilingual"
+			],
+			group: "Delivery"
+		},
+		{
+			label: "Facilitation",
+			terms: [
+				"facilitation",
+				"workshop",
+				"train the trainer",
+				"coaching"
+			],
+			group: "Delivery"
+		},
+		{
+			label: "Onboarding",
+			terms: ["onboarding", "induction"],
+			group: "Delivery"
+		},
+		{
+			label: "Customer education",
+			terms: [
+				"customer education",
+				"customer academy",
+				"partner enablement"
+			],
+			group: "Delivery"
+		},
+		{
+			label: "Compliance training",
+			terms: [
+				"compliance training",
+				"regulatory training",
+				"mandatory training"
+			],
+			group: "Delivery"
+		}
+	];
+	var REMOTE_WORLDWIDE_SIGNALS = [
+		"work from anywhere",
+		"anywhere in the world",
+		"worldwide",
+		"world-wide",
+		"remote worldwide",
+		"globally remote",
+		"fully remote",
+		"fully-remote",
+		"remote first",
+		"remote-first",
+		"distributed team",
+		"distributed workforce",
+		"global team",
+		"international team",
+		"any location",
+		"location independent",
+		"location-independent",
+		"no location requirement",
+		"open to candidates worldwide",
+		"remote (global)",
+		"global remote"
+	];
+	var REMOTE_RESTRICTION_SIGNALS = [
+		{
+			pattern: "us only",
+			scope: "country",
+			label: "US only"
+		},
+		{
+			pattern: "usa only",
+			scope: "country",
+			label: "USA only"
+		},
+		{
+			pattern: "united states only",
+			scope: "country",
+			label: "United States only"
+		},
+		{
+			pattern: "remote (usa)",
+			scope: "country",
+			label: "Remote (USA)"
+		},
+		{
+			pattern: "remote (us)",
+			scope: "country",
+			label: "Remote (US)"
+		},
+		{
+			pattern: "remote - usa",
+			scope: "country",
+			label: "Remote - USA"
+		},
+		{
+			pattern: "remote - us",
+			scope: "country",
+			label: "Remote - US"
+		},
+		{
+			pattern: "remote, usa",
+			scope: "country",
+			label: "Remote, USA"
+		},
+		{
+			pattern: "remote, us",
+			scope: "country",
+			label: "Remote, US"
+		},
+		{
+			pattern: "us remote",
+			scope: "country",
+			label: "US Remote"
+		},
+		{
+			pattern: "usa remote",
+			scope: "country",
+			label: "USA Remote"
+		},
+		{
+			pattern: "remote in usa",
+			scope: "country",
+			label: "Remote in USA"
+		},
+		{
+			pattern: "remote in us",
+			scope: "country",
+			label: "Remote in US"
+		},
+		{
+			pattern: "must be located in the us",
+			scope: "country",
+			label: "Must be located in the US"
+		},
+		{
+			pattern: "must reside in the us",
+			scope: "country",
+			label: "Must reside in the US"
+		},
+		{
+			pattern: "authorized to work in the us",
+			scope: "country",
+			label: "US work authorization required"
+		},
+		{
+			pattern: "authorised to work in the us",
+			scope: "country",
+			label: "US work authorisation required"
+		},
+		{
+			pattern: "eligible to work in the us",
+			scope: "country",
+			label: "US work eligibility required"
+		},
+		{
+			pattern: "right to work in the uk",
+			scope: "country",
+			label: "UK right to work required"
+		},
+		{
+			pattern: "must be based in the uk",
+			scope: "country",
+			label: "Must be based in the UK"
+		},
+		{
+			pattern: "must be based in canada",
+			scope: "country",
+			label: "Must be based in Canada"
+		},
+		{
+			pattern: "canada only",
+			scope: "country",
+			label: "Canada only"
+		},
+		{
+			pattern: "must be based in australia",
+			scope: "country",
+			label: "Must be based in Australia"
+		},
+		{
+			pattern: "emea only",
+			scope: "region",
+			label: "EMEA only"
+		},
+		{
+			pattern: "eu only",
+			scope: "region",
+			label: "EU only"
+		},
+		{
+			pattern: "europe only",
+			scope: "region",
+			label: "Europe only"
+		},
+		{
+			pattern: "european union",
+			scope: "region",
+			label: "European Union"
+		},
+		{
+			pattern: "must be based in europe",
+			scope: "region",
+			label: "Must be based in Europe"
+		},
+		{
+			pattern: "us time zones",
+			scope: "region",
+			label: "US time zones required"
+		},
+		{
+			pattern: "pst",
+			scope: "region",
+			label: "Pacific time overlap"
+		},
+		{
+			pattern: "est ",
+			scope: "region",
+			label: "Eastern time overlap"
+		},
+		{
+			pattern: "cst ",
+			scope: "region",
+			label: "Central time overlap"
+		},
+		{
+			pattern: "hybrid",
+			scope: "onsite",
+			label: "Hybrid"
+		},
+		{
+			pattern: "on-site",
+			scope: "onsite",
+			label: "On-site"
+		},
+		{
+			pattern: "onsite",
+			scope: "onsite",
+			label: "Onsite"
+		},
+		{
+			pattern: "on site",
+			scope: "onsite",
+			label: "On site"
+		},
+		{
+			pattern: "in office",
+			scope: "onsite",
+			label: "In office"
+		},
+		{
+			pattern: "in the office",
+			scope: "onsite",
+			label: "In the office"
+		},
+		{
+			pattern: "office-based",
+			scope: "onsite",
+			label: "Office-based"
+		},
+		{
+			pattern: "office based",
+			scope: "onsite",
+			label: "Office based"
+		},
+		{
+			pattern: "in-person",
+			scope: "onsite",
+			label: "In person"
+		},
+		{
+			pattern: "in person",
+			scope: "onsite",
+			label: "In person"
+		}
+	];
+	// src/lib/text.ts
+	function stripHtml(html) {
+		if (!html) return "";
+		return html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<\/(p|div|li|h[1-6]|br)>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<li[^>]*>/gi, "• ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+	}
+	/** Single-line plain text for evidence snippets: no tags, and no half tag left by cutting a sentence at a "." inside a URL. */
+	function plainEvidence(value) {
+		if (!value) return "";
+		return stripHtml(value).replace(/<[^>]*$/, "").replace(/\s+/g, " ").trim();
+	}
+	function normalize(value) {
+		return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'").replace(/[“”]/g, "\"");
+	}
+	function tokenize(value) {
+		return normalize(value).replace(/[^a-z0-9+#./\s-]/g, " ").split(/\s+/).filter((t) => t.length > 1);
+	}
+	var STOPWORDS = new Set("a an and are as at be been being but by can could do does for from had has have he her his i if in into is it its job just like may more most must my no not of on one or our out over own said she should so some such than that the their them then there these they this those to too up us very was we were what when where which while who why will with would you your".split(" "));
+	function keywordsFromText(text, limit = 40) {
+		const counts = /* @__PURE__ */ new Map();
+		for (const token of tokenize(text)) {
+			if (token.length < 3 || STOPWORDS.has(token)) continue;
+			counts.set(token, (counts.get(token) ?? 0) + 1);
+		}
+		return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([word]) => word);
+	}
+	function includesPhrase(haystack, phrase) {
+		const h = ` ${normalize(haystack).replace(/[^a-z0-9+#./\s-]/g, " ").replace(/\s+/g, " ")} `;
+		const p = ` ${normalize(phrase).replace(/[^a-z0-9+#./\s-]/g, " ").replace(/\s+/g, " ")} `;
+		return h.includes(p);
+	}
+	function unique(items) {
+		return [...new Set(items)];
+	}
+	function parseDate(value) {
+		if (!value) return void 0;
+		const date = new Date(value);
+		return Number.isNaN(date.getTime()) ? void 0 : date;
+	}
+	function daysAgo(value) {
+		const date = parseDate(value);
+		if (!date) return void 0;
+		return Math.max(0, Math.floor((Date.now() - date.getTime()) / 864e5));
+	}
+	function sentenceAround(text, index) {
+		const start = Math.max(0, text.lastIndexOf(".", index) + 1);
+		const end = text.indexOf(".", index);
+		return text.slice(start, end === -1 ? Math.min(text.length, index + 160) : end + 1).trim().replace(/\s+/g, " ");
+	}
+	// src/lib/scoring.ts
+	var JOB_BOILERPLATE = new Set("team teams role roles work working company companies candidate candidates job jobs apply application applications experience years year people help helping join looking look including include includes plus etc via per across within using use used new well also strong excellent good great ability able want wants need needs must required requirements responsibilities preferred qualifications benefits salary remote fully".split(" "));
+	function evidenceFrom(text, location, pattern, fallback) {
+		const needle = normalize(pattern);
+		for (const source of [stripHtml(text || ""), location]) {
+			const index = normalize(source).indexOf(needle);
+			if (index >= 0) return plainEvidence(sentenceAround(source, index)) || fallback;
+		}
+		return fallback;
+	}
+	var GENERIC_WORLDWIDE_SIGNALS = /* @__PURE__ */ new Set([
+		"fully remote",
+		"fully-remote",
+		"remote first",
+		"remote-first",
+		"distributed team",
+		"distributed workforce",
+		"global team",
+		"international team"
+	]);
+	var STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !GENERIC_WORLDWIDE_SIGNALS.has(signal));
+	var STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere(?! in (?!the world))|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+	var ITALY_EXCLUSION = new RegExp([
+		"(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|hiring|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
+		"\\b(?:excluding|except|excepting|other than|not including)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b",
+		"\\b(?:italy|italia)\\b[^.;\\n]{0,30}\\b(?:excluded|not eligible|ineligible|not supported|not available)\\b",
+		"\\bnot\\s+(?:open|available|eligible)\\s+(?:to|for|in)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b"
+	].join("|"), "i");
+	/** The sentence in which a posting excludes Italy, or undefined when it does not. */
+	function italyExclusionEvidence(...parts) {
+		const original = parts.map((part) => stripHtml(part ?? "")).join("\n");
+		const match = ITALY_EXCLUSION.exec(normalize(original));
+		if (!match) return void 0;
+		return plainEvidence(sentenceAround(original, Math.min(match.index, Math.max(0, original.length - 1)))) || "The posting excludes Italy.";
+	}
+	function detectRemoteScope(text, location = "") {
+		const haystack = normalize(`${location}\n${text}`);
+		const italyExclusion = italyExclusionEvidence(location, text);
+		if (italyExclusion) return {
+			scope: "country",
+			evidence: italyExclusion
+		};
+		const restrictions = REMOTE_RESTRICTION_SIGNALS.filter((signal) => {
+			const pattern = normalize(signal.pattern);
+			return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
+		});
+		const restriction = restrictions.find((signal) => signal.scope === "onsite") ?? restrictions.find((signal) => signal.scope === "country") ?? restrictions[0];
+		if (restriction) return {
+			scope: restriction.scope,
+			evidence: evidenceFrom(text, location, restriction.pattern, restriction.label)
+		};
+		const strongWorldwide = STRONG_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+		if (strongWorldwide) return {
+			scope: "worldwide",
+			evidence: evidenceFrom(text, location, strongWorldwide, strongWorldwide)
+		};
+		if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) return {
+			scope: "worldwide",
+			evidence: "Remote and open to international candidates."
+		};
+		if (!EUROPE_HINT.test(haystack) && !STRONG_WORLDWIDE_HINT.test(haystack) && hasNonEuropeLocation(location)) return {
+			scope: "country",
+			evidence: `Location outside Europe: ${location}.`
+		};
+		const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+		if (worldwide) return {
+			scope: "worldwide",
+			evidence: evidenceFrom(text, location, worldwide, worldwide)
+		};
+		if (/\bremote\b/.test(haystack)) return {
+			scope: "unknown",
+			evidence: "Marked remote, but the eligible locations are not stated."
+		};
+		if (hasPositiveOnsiteEvidence(haystack)) return {
+			scope: "onsite",
+			evidence: "Location-bound role."
+		};
+		return {
+			scope: "unknown",
+			evidence: "No explicit remote statement found."
+		};
+	}
+	var LOCK_COUNTRIES = "us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia";
+	var APPLICANT_COUNTRY_RESTRICTION = new RegExp([
+		"\\b(?:applicants?|candidates?|employees?|contractors?|team members?)\\b[^.!?\\n]{0,220}\\b(?:must|need to|required to|are required to|should)\\b[^.!?\\n]{0,160}\\b(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\b[^.!?\\n]{0,100}\\b(?:" + LOCK_COUNTRIES + ")\\b",
+		"\\b(?:must|need to|required to|are required to)\\s+(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\s+(?:in|within)\\s+(?:the\\s+)?(?:" + LOCK_COUNTRIES + ")\\b",
+		"\\b(?:only\\s+)?(?:applicants?|candidates?|residents?)\\s+(?:from|based in|located in|residing in)\\s+(?:the\\s+)?(?:" + LOCK_COUNTRIES + ")\\b",
+		"\\b(?:" + LOCK_COUNTRIES + ")\\s*[- ]only\\s+(?:applicants?|candidates?|residents?)\\b",
+		"\\b(?:authorized|authorised)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(?:" + LOCK_COUNTRIES + ")\\b",
+		"\\b(?:remote|position|role|job|opening|opportunity)\\b[^.!?\\n]{0,80}\\b(?:" + LOCK_COUNTRIES + ")\\s+only\\b",
+		"\\bremote\\s*(?:[-,(]\\s*)?(?:the\\s+)?(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\b",
+		"\\b(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\s*[-)]?\\s*remote\\b",
+		"\\bremote\\s+(?:in|within|across|anywhere in)\\s+(?:the\\s+)?(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\b",
+		"\\b(?:" + LOCK_COUNTRIES + ")\\s+only\\b",
+		"\\bmust\\s+be\\s+located\\s+in\\s+(?:the\\s+)?(?:country|same country)\\b"
+	].join("|"), "i");
+	var EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
+	var REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
+	var ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
+	var NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't require|not required to (?:be|work)|not expected to be)\s+(?:(?:any|regular|mandatory|weekly|daily)\s+)*(?:hybrid|on[\s-]?site|in[\s-]?office|in the office|office attendance|office presence|in[\s-]?person)\b/gi;
+	function hasPositiveOnsiteEvidence(value) {
+		return ONSITE_HINT.test(String(value || "").replace(NEGATED_ONSITE_HINT, " "));
+	}
+	var WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?! in (?!the world))|remote from anywhere(?! in (?!the world))|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
+	var EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
+	var EUROPE_APPLICANT_HINT = /(?:applicants?|candidates?)\b[^.!?\n]{0,100}\b(?:europe|emea|european union)\b|\b(?:europe|emea|european union)\b[^.!?\n]{0,100}\b(?:applicants?|candidates?)\b/i;
+	var NON_EUROPE_COUNTRY_LOCATION = new RegExp(`\\b(${[
+		"united states",
+		"usa",
+		"u\\.s\\.a?\\.?",
+		"canada",
+		"india",
+		"australia",
+		"united kingdom",
+		"uk",
+		"new zealand",
+		"singapore",
+		"japan",
+		"south korea",
+		"korea",
+		"china",
+		"hong kong",
+		"taiwan",
+		"philippines",
+		"indonesia",
+		"malaysia",
+		"thailand",
+		"vietnam",
+		"pakistan",
+		"bangladesh",
+		"brazil",
+		"mexico",
+		"argentina",
+		"chile",
+		"colombia",
+		"peru",
+		"uruguay",
+		"israel",
+		"south africa",
+		"kenya",
+		"nigeria",
+		"egypt",
+		"united arab emirates",
+		"uae",
+		"saudi arabia",
+		"qatar"
+	].join("|")})\\b`, "i");
+	var US_ABBREVIATION_LOCATION = /(^|[\s,(-])u\.?s\.?(?!\s+time)($|[\s,)-])/i;
+	function hiringEvidence(value) {
+		if (!value || value === "No explicit remote statement found.") return "";
+		if (/no explicit remote geography|does not (?:confirm|establish)[^.]*\bremote\b|remote status is not confirmed/i.test(value)) return "";
+		return value.replace(/does not state whether Italy is eligible/gi, "does not list eligible countries");
+	}
+	var hasNonEuropeLocation = (location) => {
+		const value = normalize(location);
+		return NON_EUROPE_COUNTRY_LOCATION.test(value) || US_ABBREVIATION_LOCATION.test(value);
+	};
+	function countryLimitReason(matched) {
+		if (/us\b|usa|u\.s\.|united states/.test(matched)) return "country-limited: US only";
+		if (/canada/.test(matched)) return "country-limited: Canada only";
+		if (/uk\b|united kingdom/.test(matched)) return "country-limited: UK only";
+		if (/india/.test(matched)) return "country-limited: India only";
+		if (/australia/.test(matched)) return "country-limited: Australia only";
+		return "country-limited: one country only";
+	}
+	/**
+	* The same decision `isItalyEligibleRemote` makes, but explainable: every branch
+	* returns the verdict AND the reason, so the UI can tell the owner why a job was
+	* hidden instead of silently dropping it (LinkedIn alerts arrive with no posting
+	* text, so the textual hints below are often all the evidence there is).
+	*/
+	function italyRemoteEligibility(job) {
+		const locationText = [
+			job.title,
+			job.location,
+			job.description
+		].join(" ").replace(/\bU\.S\.(?:A\.)?/gi, "United States");
+		if (italyExclusionEvidence(job.title, job.location, job.description, job.remoteEvidence)) return {
+			eligible: false,
+			reason: "excludes Italy"
+		};
+		if (job.remoteScope === "onsite") return {
+			eligible: false,
+			reason: "onsite"
+		};
+		if (job.remoteScope === "country") return {
+			eligible: false,
+			reason: "country-limited: one country only"
+		};
+		const evidence = hiringEvidence(job.remoteEvidence);
+		const text = normalize(`${job.title ?? ""}\n${job.location}\n${job.description}\n${evidence}`);
+		if (hasPositiveOnsiteEvidence(text)) return {
+			eligible: false,
+			reason: "onsite"
+		};
+		const mixed = /\b(?:remote|must (?:currently )?(?:live|reside|be based|be located) in)\s+(?:(?:in|from|within|the|across|anywhere|or|and|united states|canada|usa|us|uk|united kingdom|france|germany|spain|europe|emea)\s+)*(italy|italia|europe|emea|eu|european union)\b/i.test(normalize(locationText).replace(/[,/]+/g, " "));
+		const restriction = /\b(?:must (?:currently )?(?:live|reside|be based|be located)|authori[sz]ed to work|right to work|permission to work) in (?:the )?(?:united states|usa|us|canada|uk|united kingdom|germany|france|spain|india|ireland|australia|netherlands)\b/i.exec(locationText);
+		const alsoEurope = /^[\s,/]+(?:(?:or|and|canada|uk|usa|germany|france)[\s,/]+)*(?:italy|italia|europe|eu|emea)\b/i;
+		const hardLimit = restriction && !alsoEurope.test(locationText.slice(restriction.index + restriction[0].length));
+		const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);
+		const limited = countryLimit && !alsoEurope.test(text.slice(countryLimit.index + countryLimit[0].length));
+		if (hardLimit) return {
+			eligible: false,
+			reason: countryLimitReason(restriction[0].toLowerCase())
+		};
+		if (limited) return {
+			eligible: false,
+			reason: countryLimitReason(countryLimit[0])
+		};
+		if (job.remoteScope === "worldwide") return {
+			eligible: true,
+			reason: "ok: worldwide"
+		};
+		if (WORLDWIDE_HINT.test(text)) return {
+			eligible: true,
+			reason: "ok: worldwide"
+		};
+		const geographicEvidence = normalize(`${job.title ?? ""}\n${job.location}\n${evidence}`);
+		const explicitEuropeRemote = /\b(?:work from anywhere in (?:the )?(?:european union|europe|eu|emea|italy)|remote for italy only)\b/i.test(text) || mixed && REMOTE_HINT.test(text) || EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) || EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || job.remoteScope === "region") || EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text);
+		if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? "")) return {
+			eligible: false,
+			reason: countryLimitReason(normalize(job.location ?? ""))
+		};
+		if (job.remoteScope === "region" || job.remoteScope === "unknown" && explicitEuropeRemote) return explicitEuropeRemote ? {
+			eligible: true,
+			reason: "ok: region covers Europe"
+		} : {
+			eligible: false,
+			reason: "region-limited: Europe not confirmed"
+		};
+		if (job.remoteScope === "unknown") return REMOTE_HINT.test(text) ? {
+			eligible: false,
+			reason: "unknown: remote geography not stated"
+		} : {
+			eligible: false,
+			reason: "no remote evidence"
+		};
+		return REMOTE_HINT.test(text) ? {
+			eligible: true,
+			reason: "ok: remote signal"
+		} : {
+			eligible: false,
+			reason: "no remote evidence"
+		};
+	}
+	function titleMatchScore(title, targetTitles) {
+		const t = normalize(title);
+		if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p)) || /(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/i.test(title)) return {
+			value: .15,
+			reason: "Title falls outside the LXD/ID target family."
+		};
+		if (unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]).find((target) => target.length > 4 && t.includes(target))) return {
+			value: 1,
+			reason: `Title matches “${title}” to your target role.`
+		};
+		if (t.includes("learning") && t.includes("design")) return {
+			value: .9,
+			reason: "Title combines learning and design."
+		};
+		if (t.includes("instructional") || t.includes("curriculum")) return {
+			value: .85,
+			reason: "Title sits in the instructional/curriculum family."
+		};
+		if (t.includes("learning") || t.includes("education")) return {
+			value: .45,
+			reason: "Broad learning/education title without a direct LXD/ID role match."
+		};
+		if (/customer (support|success|service|care|experience)|client support|customer happiness|cliente|atendimento|suporte ao cliente|assistenza|servizio clienti|supporto clienti|customer-facing/.test(t)) return {
+			value: .35,
+			reason: "Customer-facing support role; transferable communication and service skills, not an LXD/ID role."
+		};
+		if (t.includes("design")) return {
+			value: .45,
+			reason: "Design title outside the learning specialism."
+		};
+		return {
+			value: .2,
+			reason: "Title does not obviously match your target roles."
+		};
+	}
+	function profileText(profile) {
+		return normalize([
+			profile.summary,
+			profile.headline,
+			...profile.skills,
+			...profile.tools,
+			...profile.languages.map((language) => language.name),
+			...profile.experiences.flatMap((experience) => [experience.role, ...experience.bullets])
+		].join(" "));
+	}
+	function profileCompetencies(profile) {
+		const haystack = profileText(profile);
+		return COMPETENCY_TAXONOMY.filter((item) => item.terms.some((term) => haystack.includes(normalize(term)))).map((item) => item.label);
+	}
+	function jobCompetencies(text) {
+		const haystack = normalize(text);
+		return COMPETENCY_TAXONOMY.filter((item) => item.terms.some((term) => haystack.includes(normalize(term)))).map((item) => item.label);
+	}
+	function keywordMatch(text, profile) {
+		const owned = new Set(profileCompetencies(profile));
+		const required = jobCompetencies(text);
+		const matched = required.filter((item) => owned.has(item));
+		const missing = required.filter((item) => !owned.has(item));
+		const profileWords = profileText(profile);
+		const jdKeywords = keywordsFromText(text, 45).filter((word) => !JOB_BOILERPLATE.has(word) && word.length > 3);
+		const tokenHits = jdKeywords.filter((word) => profileWords.includes(word));
+		const tokenCoverage = jdKeywords.length ? tokenHits.length / jdKeywords.length : 0;
+		const competencyCoverage = required.length ? matched.length / required.length : tokenCoverage;
+		const directSkills = unique([...profile.skills, ...profile.tools]).filter((skill) => skill.length > 2 && includesPhrase(text, skill));
+		const value = Math.min(1, .12 + competencyCoverage * .63 + tokenCoverage * .25);
+		const reason = required.length ? `${matched.length} of ${required.length} recognised competencies are evidenced in your CV; ${Math.round(tokenCoverage * 100)}% of the posting's distinctive vocabulary appears in your profile${directSkills.length ? ` (${directSkills.length} direct skill matches)` : ""}.` : `No standard LXD/ID competencies were detected; ${Math.round(tokenCoverage * 100)}% of the posting's vocabulary appears in your profile.`;
+		return {
+			value,
+			matched: unique([...matched, ...tokenHits]).slice(0, 24),
+			missing: missing.slice(0, 16),
+			reason
+		};
+	}
+	function remoteScore(scope, settings) {
+		switch (scope) {
+			case "worldwide": return {
+				value: 1,
+				reason: "Open worldwide — you can apply from Italy."
+			};
+			case "region": return {
+				value: .65,
+				reason: "Region-limited; check that Italy is inside the eligible region."
+			};
+			case "country": return {
+				value: .2,
+				reason: "Country-locked; likely closed to candidates based in Italy."
+			};
+			case "onsite": return {
+				value: 0,
+				reason: "On-site or hybrid; not compatible with a fully remote search."
+			};
+			default: return {
+				value: settings.remoteOnly ? .45 : .6,
+				reason: "Remote status is unclear; verify before applying."
+			};
+		}
+	}
+	function timezoneFit(text) {
+		const t = normalize(text);
+		if (/(async|asynchronous|flexible hours|flexible working hours)/.test(t)) return {
+			value: 1,
+			reason: "Asynchronous or flexible hours — compatible with CET."
+		};
+		if (/(cet|cest|central european|european time|emea)/.test(t)) return {
+			value: .95,
+			reason: "Explicit CET/EMEA alignment."
+		};
+		if (/\b(pst|pacific time|est|eastern time|cst|central time|mst|mountain time)\b/.test(t)) return {
+			value: .35,
+			reason: "US time-zone overlap requested; expect late-afternoon or evening calls."
+		};
+		if (/\b(gmt|utc|bst)\b/.test(t)) return {
+			value: .85,
+			reason: "UK/UTC hours — a one-hour offset from Italy."
+		};
+		if (/(time zone|timezone|overlap)/.test(t)) return {
+			value: .6,
+			reason: "Some time-zone overlap is mentioned; confirm the hours."
+		};
+		return {
+			value: .7,
+			reason: "No time-zone requirement stated."
+		};
+	}
+	function toEur(amount, currency) {
+		const c = currency.toUpperCase();
+		if (c.includes("USD") || c === "$") return amount * .92;
+		if (c.includes("GBP") || c === "£") return amount * 1.17;
+		return amount;
+	}
+	function salarySignal(salary, text) {
+		const matches = [...`${salary ?? ""} ${text}`.matchAll(/([$€£])\s?(\d{2,3})(?:[.,](\d{3}))?(k)?/gi)];
+		const values = [];
+		for (const match of matches) {
+			const symbol = match[1];
+			const base = Number(`${match[2]}${match[3] ?? ""}`);
+			const amount = match[4] ? base * 1e3 : base < 1e3 ? base * 1e3 : base;
+			if (amount >= 15e3 && amount <= 4e5) values.push(toEur(amount, symbol));
+		}
+		if (!values.length) return {
+			value: .5,
+			reason: "No salary stated — ask early."
+		};
+		const midpoint = values.length > 1 ? (Math.min(...values) + Math.max(...values)) / 2 : values[0];
+		return {
+			value: midpoint >= 6e4 ? 1 : midpoint >= 45e3 ? .8 : midpoint >= 35e3 ? .55 : .3,
+			reason: `Stated compensation centres around €${Math.round(midpoint / 1e3)}k.`
+		};
+	}
+	function recencyScore(postedAt) {
+		const days = daysAgo(postedAt);
+		if (days === void 0) return {
+			value: .5,
+			reason: "Posting date unknown."
+		};
+		if (days <= 3) return {
+			value: 1,
+			reason: `Posted ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`} — apply while fresh.`
+		};
+		if (days <= 7) return {
+			value: .85,
+			reason: `Posted ${days} days ago.`
+		};
+		if (days <= 14) return {
+			value: .65,
+			reason: `Posted ${days} days ago.`
+		};
+		if (days <= 30) return {
+			value: .4,
+			reason: `Posted ${days} days ago — still worth a look.`
+		};
+		return {
+			value: .2,
+			reason: `Posted ${days} days ago; the role may be stale.`
+		};
+	}
+	function scoreJob(job, profile, settings) {
+		const text = `${job.title}\n${job.description}\n${job.tags.join(" ")}`;
+		const title = titleMatchScore(job.title, profile.targetTitles);
+		const keywords = keywordMatch(text, profile);
+		const remote = remoteScore(job.remoteScope, settings);
+		const timezone = timezoneFit(text);
+		const salary = salarySignal(job.salary, job.description);
+		const recency = recencyScore(job.postedAt);
+		const components = [
+			{
+				key: "title",
+				label: "Title fit",
+				weight: .22,
+				value: title.value,
+				reason: title.reason
+			},
+			{
+				key: "keywords",
+				label: "CV overlap",
+				weight: .28,
+				value: keywords.value,
+				reason: keywords.reason
+			},
+			{
+				key: "remote",
+				label: "Remote eligibility",
+				weight: .2,
+				value: remote.value,
+				reason: remote.reason
+			},
+			{
+				key: "timezone",
+				label: "Time-zone fit",
+				weight: .1,
+				value: timezone.value,
+				reason: timezone.reason
+			},
+			{
+				key: "salary",
+				label: "Compensation",
+				weight: .1,
+				value: salary.value,
+				reason: salary.reason
+			},
+			{
+				key: "recency",
+				label: "Freshness",
+				weight: .1,
+				value: recency.value,
+				reason: recency.reason
+			}
+		].map((component) => ({
+			...component,
+			points: Math.round(component.value * component.weight * 100)
+		}));
+		const total = components.reduce((sum, component) => sum + component.points, 0);
+		const verdict = /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description || "") ? "Preview only — check the full description and eligibility" : total >= 80 ? "Strong fit — worth tailoring today" : total >= 65 ? "Good fit — tailor before applying" : total >= 50 ? "Stretch — verify the details first" : "Low priority for your search";
+		return {
+			total,
+			components,
+			matchedKeywords: keywords.matched,
+			missingKeywords: keywords.missing,
+			verdict
+		};
+	}
+	// src/lib/sourceRules.ts
+	function classifyJobicyGeo(jobGeo, description = "") {
+		const geo = String(jobGeo ?? "").trim();
+		if (hasPositiveOnsiteEvidence(description)) return {
+			scope: "onsite",
+			evidence: "Jobicy posting contains explicit hybrid/on-site work requirements."
+		};
+		if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) return {
+			scope: "country",
+			evidence: "Jobicy geography explicitly excludes Italy: " + geo + "."
+		};
+		if (/\b(worldwide|global|anywhere in the world|work from anywhere|any location)\b/i.test(geo)) return {
+			scope: "worldwide",
+			evidence: "Jobicy remote listing permits worldwide work: " + geo + "."
+		};
+		if (/\b(italy|italia)\b/i.test(geo)) return {
+			scope: "region",
+			evidence: "Jobicy remote listing explicitly includes Italy: " + geo + "."
+		};
+		if (/\b(europe|european|emea|european union|eu)\b/i.test(geo)) return {
+			scope: "region",
+			evidence: "Jobicy remote listing explicitly includes Europe/EMEA: " + geo + "."
+		};
+		if (geo && !/^(remote|remote only|work from home)$/i.test(geo)) return {
+			scope: "country",
+			evidence: "Jobicy remote listing is restricted to the listed geography: " + geo + "."
+		};
+		const detected = detectRemoteScope(description, geo);
+		if (detected.scope === "worldwide" || detected.scope === "onsite" || detected.scope === "country") return {
+			scope: detected.scope,
+			evidence: detected.evidence
+		};
+		return {
+			scope: "unknown",
+			evidence: "Jobicy publishes this in its remote-jobs API, but eligible countries are not specified" + (geo ? " (" + geo + ")" : "") + "."
+		};
+	}
+	function classifyHimalayasRestrictions(restrictions) {
+		const values = restrictions.filter(Boolean);
+		if (!values.length || values.some((value) => /worldwide|anywhere|global/i.test(value))) return {
+			scope: "worldwide",
+			evidence: "Himalayas lists the role without a country restriction; worldwide applicants are eligible."
+		};
+		const location = values.join(", ");
+		if (/(europe|european|emea|\beu\b|\bitaly\b|\bitalia\b|\bit\b)/i.test(location)) return {
+			scope: "region",
+			evidence: "Himalayas eligible candidate locations include Europe/Italy: " + location + "."
+		};
+		return {
+			scope: "country",
+			evidence: "Himalayas requires candidates to be located in: " + location + "."
+		};
+	}
+	function hasCoreLearningTitle(title) {
+		const t = normalize(title);
+		return RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(t, pattern));
+	}
+	/** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
+	function hasOffFamilyTitle(title) {
+		const t = normalize(title);
+		if (/(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/.test(t)) return true;
+		if (hasCoreLearningTitle(title)) return false;
+		if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
+		return includesPhrase(t, "enablement") && !/(learning|education|curriculum|instructional|training)/.test(t);
+	}
+	function isRelevantTitle(title) {
+		const t = normalize(title);
+		if (hasOffFamilyTitle(title)) return false;
+		const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|ux|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
+		const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer|researcher)/.test(t);
+		return learningFamily && roleFamily;
+	}
+	// public/automation/linkedin-alerts.mjs
+	/**
+	* GMP JobPilot — LinkedIn job-alert importer (Gmail -> scheduled feed)
+	*
+	* Reads LinkedIn "job alert" emails from a Gmail mailbox (read-only scope),
+	* extracts one entry per job, canonicalises the LinkedIn URL so the same job
+	* seen in several emails is only imported once, and converts the entries to the
+	* feed shape that scan.mjs already scores and publishes.
+	*
+	* Only title / company / location / canonical URL are kept. Email bodies,
+	* senders and recipients are never written anywhere (the published feed is
+	* public).
+	*
+	* No dependencies; Node 20+. Pure parsing functions are exported for tests.
+	*
+	* NOTE: the email parsers are heuristic. They were written against LinkedIn's
+	* documented alert layout, not against real captured emails — validate them with
+	* `node public/automation/linkedin-alerts.mjs --dry-run` once credentials exist,
+	* and adjust the fixtures in scripts/test-linkedin-alerts.mts from a real sample.
+	*/
+	var SOURCE_NAME = "LinkedIn alert";
+	var GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
+	var TOKEN_URL = "https://oauth2.googleapis.com/token";
+	var JOB_URL_RE = /https?:\/\/(?:[a-z0-9-]+\.)*linkedin\.com\/(?:comm\/)?jobs\/view\/([^\s"'<>?#)]*)/i;
+	/**
+	* Returns { id, url } for any LinkedIn job-view link (tracking params, /comm/
+	* prefix and slug forms all collapse to https://www.linkedin.com/jobs/view/<id>),
+	* or null when the string is not a LinkedIn job link.
+	*/
+	function canonicalJobUrl(value = "") {
+		const match = JOB_URL_RE.exec(value);
+		if (!match) return null;
+		const segment = match[1].replace(/\/+$/, "");
+		const id = /(\d{6,})$/.exec(segment)?.[1];
+		if (!id) return null;
+		return {
+			id,
+			url: `https://www.linkedin.com/jobs/view/${id}`
+		};
+	}
+	var NAMED_ENTITIES = {
+		amp: "&",
+		lt: "<",
+		gt: ">",
+		quot: "\"",
+		apos: "'",
+		nbsp: " ",
+		middot: "·",
+		ndash: "–",
+		mdash: "—",
+		rsquo: "’",
+		lsquo: "‘",
+		euro: "€"
+	};
+	function decodeEntities(value = "") {
+		return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body) => {
+			if (body[0] === "#") {
+				const code = body[1].toLowerCase() === "x" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+				return Number.isFinite(code) && code > 0 && code < 1114112 ? String.fromCodePoint(code) : " ";
+			}
+			return NAMED_ENTITIES[body.toLowerCase()] ?? whole;
+		});
+	}
+	var INVISIBLES = /[\u200b-\u200f\u00ad\u034f\u2060\ufeff]/g;
+	function htmlToLines(html = "") {
+		return decodeEntities(html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<\/(?:p|div|tr|td|th|li|h[1-6]|table)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ")).replace(INVISIBLES, "").split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+	}
+	var NOISE_LINE = new RegExp("^(?:" + [
+		"view jobs?",
+		"view job:?",
+		"apply(?: now)?",
+		"easy apply",
+		"see all jobs?",
+		"see more jobs?",
+		"unsubscribe",
+		"actively (?:recruiting|hiring)",
+		"be an early applicant",
+		"promoted",
+		"new",
+		"save",
+		"\\d+\\s*(?:applicants?|connections?|school alumni|alumni)",
+		"(?:\\d+|an?)\\s*(?:minutes?|hours?|days?|weeks?|months?)\\s+ago",
+		"[€$£]\\s?\\d.*",
+		"[-–—=_*•\\s]*"
+	].join("|") + ")$", "i");
+	var isNoise = (line) => NOISE_LINE.test(line);
+	function splitCompanyLocation(line) {
+		const parts = line.split(/\s+·\s+/);
+		return {
+			company: parts[0].trim(),
+			location: (parts[1] ?? "").trim()
+		};
+	}
+	function looksLikeLocation(line) {
+		return line.length <= 80 && (/,|\bremote\b|\bhybrid\b|\bitaly\b|\bemea\b|\beurope\b/i.test(line) || line.split(" ").length <= 3);
+	}
+	function interpretBlock(lines) {
+		if (lines.length === 0) return null;
+		const [title, second = "", third = ""] = lines;
+		let company = "";
+		let location = "";
+		if (second) {
+			if (/\s·\s/.test(second)) ({company, location} = splitCompanyLocation(second));
+			else {
+				company = second;
+				if (third && looksLikeLocation(third)) location = third;
+			}
+		}
+		return {
+			title,
+			company,
+			location
+		};
+	}
+	/** Plain-text part: `title / company / location / View job: <url>` blocks. */
+	function parseAlertText(text = "") {
+		const lines = text.replace(/\r/g, "").split("\n").map((line) => line.replace(INVISIBLES, "").trim());
+		const entries = [];
+		lines.forEach((line, index) => {
+			const found = canonicalJobUrl(line);
+			if (!found) return;
+			const block = [];
+			for (let i = index - 1; i >= 0 && block.length < 3; i -= 1) {
+				const prior = lines[i];
+				if (!prior) {
+					if (block.length) break;
+					continue;
+				}
+				if (canonicalJobUrl(prior)) break;
+				if (isNoise(prior)) continue;
+				block.unshift(prior);
+			}
+			const parsed = interpretBlock(block);
+			entries.push({
+				...found,
+				title: parsed?.title ?? "",
+				company: parsed?.company ?? "",
+				location: parsed?.location ?? ""
+			});
+		});
+		return entries;
+	}
+	/** HTML part: title link followed by company / location lines. */
+	function parseAlertHtml(html = "") {
+		const anchorRe = /<a\b[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi;
+		const anchors = [];
+		for (const match of html.matchAll(anchorRe)) {
+			const found = canonicalJobUrl(decodeEntities(match[1] ?? match[2] ?? ""));
+			if (!found) continue;
+			const text = htmlToLines(match[3]).join(" ").trim();
+			anchors.push({
+				...found,
+				start: match.index,
+				end: match.index + match[0].length,
+				text
+			});
+		}
+		const byId = /* @__PURE__ */ new Map();
+		anchors.forEach((anchor, index) => {
+			if (byId.has(anchor.id)) return;
+			if (!anchor.text || isNoise(anchor.text) || anchor.text.length > 200) return;
+			const next = anchors.slice(index + 1).find((other) => other.id !== anchor.id);
+			const detailEnd = Math.min(next ? next.start : html.length, anchor.end + 1500);
+			const detail = htmlToLines(html.slice(anchor.end, detailEnd)).filter((line) => !isNoise(line));
+			const parsed = interpretBlock([anchor.text, ...detail]);
+			byId.set(anchor.id, {
+				id: anchor.id,
+				url: anchor.url,
+				...parsed
+			});
+		});
+		for (const anchor of anchors) if (!byId.has(anchor.id)) byId.set(anchor.id, {
+			id: anchor.id,
+			url: anchor.url,
+			title: "",
+			company: "",
+			location: ""
+		});
+		return [...byId.values()];
+	}
+	var complete = (entry) => Boolean(entry?.title && entry?.company);
+	/** Merge the plain-text and HTML parses of one email, one entry per job id. */
+	function parseAlertMessage({ text = "", html = "", receivedAt } = {}) {
+		const fromText = new Map(parseAlertText(text).map((entry) => [entry.id, entry]));
+		const fromHtml = new Map(parseAlertHtml(html).map((entry) => [entry.id, entry]));
+		return [.../* @__PURE__ */ new Set([...fromText.keys(), ...fromHtml.keys()])].map((id) => {
+			const a = fromText.get(id);
+			const b = fromHtml.get(id);
+			return {
+				...complete(a) ? a : complete(b) ? b : a?.title ? a : b ?? a,
+				id,
+				url: `https://www.linkedin.com/jobs/view/${id}`,
+				postedAt: receivedAt
+			};
+		});
+	}
+	/** Dedupe by canonical URL across emails, keeping the most complete record. */
+	function dedupeEntries(entries) {
+		const seen = /* @__PURE__ */ new Map();
+		for (const entry of entries) {
+			const existing = seen.get(entry.id);
+			if (!existing) seen.set(entry.id, entry);
+			else if (!complete(existing) && complete(entry)) seen.set(entry.id, {
+				...entry,
+				postedAt: existing.postedAt ?? entry.postedAt
+			});
+		}
+		return [...seen.values()];
+	}
+	/** Shape matches the other scan.mjs sources (scan.mjs adds remoteScope + score). */
+	function toFeedJob(entry) {
+		const title = entry.title || "LinkedIn job (open to see title)";
+		const company = entry.company || "Unknown company";
+		const location = entry.location || "";
+		const where = location ? ` in ${location}` : "";
+		return {
+			id: `linkedin:${entry.id}`,
+			source: SOURCE_NAME,
+			title,
+			company,
+			location,
+			url: entry.url,
+			postedAt: entry.postedAt,
+			tags: ["LinkedIn job alert"],
+			description: `LinkedIn job alert match: ${title} at ${company}${where}. The alert email carries no job description — open the posting on LinkedIn for the full text.`
+		};
+	}
+	function linkedInConfigFromEnv(env = process.env) {
+		const clientId = env.GMAIL_CLIENT_ID;
+		const clientSecret = env.GMAIL_CLIENT_SECRET;
+		const refreshToken = env.GMAIL_REFRESH_TOKEN;
+		if (!clientId || !clientSecret || !refreshToken) return null;
+		const days = Number(env.GMAIL_ALERT_DAYS) > 0 ? Math.min(30, Number(env.GMAIL_ALERT_DAYS)) : 3;
+		return {
+			clientId,
+			clientSecret,
+			refreshToken,
+			query: env.GMAIL_ALERT_QUERY || `from:(linkedin.com) {subject:"job alert" subject:"job recommendations" subject:"vagas" subject:"oportunidades de emprego"} newer_than:${days}d`,
+			maxMessages: 100
+		};
+	}
+	function isLinkedInSender(from = "") {
+		const address = (/<([^>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
+		return /@(?:[a-z0-9-]+\.)*linkedin\.com$/.test(address);
+	}
+	async function getAccessToken({ clientId, clientSecret, refreshToken }, fetchImpl = fetch) {
+		const response = await fetchImpl(TOKEN_URL, {
+			method: "POST",
+			headers: { "Content-Type": "application/x-www-form-urlencoded" },
+			body: new URLSearchParams({
+				client_id: clientId,
+				client_secret: clientSecret,
+				refresh_token: refreshToken,
+				grant_type: "refresh_token"
+			})
+		});
+		if (!response.ok) {
+			const code = (await response.json().catch(() => ({}))).error ?? `HTTP ${response.status}`;
+			throw new Error(`Gmail token refresh failed: ${code}${code === "invalid_grant" ? " (refresh token revoked or expired — OAuth apps left in \"Testing\" expire tokens after 7 days; publish the app or re-mint the token)" : ""}`);
+		}
+		const data = await response.json();
+		if (!data.access_token) throw new Error("Gmail token refresh returned no access token");
+		return data.access_token;
+	}
+	async function gmailGet(path, token, fetchImpl) {
+		const response = await fetchImpl(`${GMAIL_API}${path}`, { headers: {
+			Authorization: `Bearer ${token}`,
+			Accept: "application/json"
+		} });
+		if (!response.ok) throw new Error(`Gmail API ${path.split("?")[0]} failed: HTTP ${response.status}`);
+		return response.json();
+	}
+	async function listMessageIds({ query, maxMessages = 100 }, token, fetchImpl = fetch) {
+		const ids = [];
+		let pageToken = "";
+		do {
+			const params = new URLSearchParams({
+				q: query,
+				maxResults: String(Math.min(50, maxMessages - ids.length))
+			});
+			if (pageToken) params.set("pageToken", pageToken);
+			const data = await gmailGet(`/messages?${params}`, token, fetchImpl);
+			ids.push(...(data.messages ?? []).map((message) => message.id));
+			pageToken = data.nextPageToken ?? "";
+		} while (pageToken && ids.length < maxMessages);
+		return ids;
+	}
+	var decodeBase64Url = (data = "") => Buffer.from(data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+	/** Walk a Gmail MIME payload and return its text/plain and text/html bodies. */
+	function extractBodies(payload) {
+		const bodies = {
+			text: "",
+			html: ""
+		};
+		const visit = (part) => {
+			if (!part) return;
+			if (part.mimeType === "text/plain" && part.body?.data) bodies.text += decodeBase64Url(part.body.data);
+			else if (part.mimeType === "text/html" && part.body?.data) bodies.html += decodeBase64Url(part.body.data);
+			(part.parts ?? []).forEach(visit);
+		};
+		visit(payload);
+		return bodies;
+	}
+	var header = (payload, name) => payload?.headers?.find((item) => item.name?.toLowerCase() === name)?.value ?? "";
+	async function fetchLinkedInAlertEntries(config, fetchImpl = fetch) {
+		const token = await getAccessToken(config, fetchImpl);
+		const ids = await listMessageIds(config, token, fetchImpl);
+		const stats = {
+			messages: ids.length,
+			skippedSender: 0,
+			entries: 0
+		};
+		const entries = [];
+		for (const id of ids) {
+			const message = await gmailGet(`/messages/${id}?format=full`, token, fetchImpl);
+			if (!isLinkedInSender(header(message.payload, "from"))) {
+				stats.skippedSender += 1;
+				continue;
+			}
+			const { text, html } = extractBodies(message.payload);
+			const receivedAt = message.internalDate ? new Date(Number(message.internalDate)).toISOString() : void 0;
+			entries.push(...parseAlertMessage({
+				text,
+				html,
+				receivedAt
+			}));
+		}
+		const unique = dedupeEntries(entries);
+		stats.entries = unique.length;
+		return {
+			entries: unique,
+			stats
+		};
+	}
+	/** Convenience wrapper used by scan.mjs. Returns { jobs, stats } in feed shape. */
+	async function fetchLinkedInAlertJobs(config, fetchImpl = fetch) {
+		const { entries, stats } = await fetchLinkedInAlertEntries(config, fetchImpl);
+		return {
+			jobs: entries.map(toFeedJob),
+			stats
+		};
+	}
+	exports.classifyHimalayasRestrictions = classifyHimalayasRestrictions;
+	exports.classifyJobicyGeo = classifyJobicyGeo;
+	exports.detectRemoteScope = detectRemoteScope;
+	exports.fetchLinkedInAlertJobs = fetchLinkedInAlertJobs;
+	exports.isRelevantTitle = isRelevantTitle;
+	exports.italyRemoteEligibility = italyRemoteEligibility;
+	exports.linkedInConfigFromEnv = linkedInConfigFromEnv;
+	exports.scoreJob = scoreJob;
+	return exports;
+})({});
+
+const {fetchLinkedInAlertJobs, linkedInConfigFromEnv} = rules;
+export const {classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
+export const relevant = (title = '') => rules.isRelevantTitle(title);
+function eligibility(job) {
+  const {description = '', location = ''} = job;
+  const remoteScope = job.remoteScope ?? detectScope(description, location).scope;
+  return rules.italyRemoteEligibility({...job, description, location, remoteScope});
+}
+export const isItalyEligibleRemote = job => eligibility(job).eligible;
 
 const args = process.argv.slice(2);
 const argValue = (name, fallback) => {
@@ -97,128 +1750,6 @@ const PROFILE = {
   ]
 };
 
-// Remote-scope signals mirrored from src/lib/constants.ts so the digest
-// classifies jobs exactly like the app does.
-const REMOTE_WORLDWIDE_SIGNALS = [
-  'work from anywhere',
-  'anywhere in the world',
-  'worldwide',
-  'world-wide',
-  'remote worldwide',
-  'globally remote',
-  'fully remote',
-  'fully-remote',
-  'remote first',
-  'remote-first',
-  'distributed team',
-  'distributed workforce',
-  'global team',
-  'international team',
-  'any location',
-  'location independent',
-  'location-independent',
-  'no location requirement',
-  'open to candidates worldwide',
-  'remote (global)',
-  'global remote'
-];
-
-// "Fully remote" / "distributed team" say remote, not worldwide-eligible: when the
-// location names a non-European country they must not upgrade it to worldwide
-// (mirrors GENERIC_WORLDWIDE_SIGNALS in src/lib/scoring.ts).
-const REMOTE_GENERIC_WORLDWIDE_SIGNALS = new Set([
-  'fully remote',
-  'fully-remote',
-  'remote first',
-  'remote-first',
-  'distributed team',
-  'distributed workforce',
-  'global team',
-  'international team'
-]);
-const REMOTE_STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !REMOTE_GENERIC_WORLDWIDE_SIGNALS.has(signal));
-const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere(?! in (?!the world))|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
-const WORLDWIDE_HINT = /worldwide remote|remote[\\s,·–-]{0,20}worldwide|worldwide[\\s,·–-]{0,20}remote|work from anywhere(?! in (?!the world))|remote from anywhere(?! in (?!the world))|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
-const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
-const EUROPE_APPLICANT_HINT = /(?:applicants?|candidates?)\b[^.!?\n]{0,100}\b(?:europe|emea|european union)\b|\b(?:europe|emea|european union)\b[^.!?\n]{0,100}\b(?:applicants?|candidates?)\b/i;
-const REMOTE_HINT = /remote|work from home|distributed|anywhere|global|worldwide|international/i;
-const EUROPE_HINT = /europe|european|emea|european union|\bitaly\b|\bitalia\b|\beu\b/i;
-const ONSITE_HINT = /\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i;
-const NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't require|not required to (?:be|work)|not expected to be)\s+(?:(?:any|regular|mandatory|weekly|daily)\s+)*(?:hybrid|on[\s-]?site|in[\s-]?office|in the office|office attendance|office presence|in[\s-]?person)\b/gi;
-function hasPositiveOnsiteEvidence(value) {
-  return ONSITE_HINT.test(String(value || '').replace(NEGATED_ONSITE_HINT, ' '));
-}
-
-// A remote posting located in a non-European country is not reachable from Italy.
-// European countries are deliberately absent: the product treats Europe as reachable.
-const NON_EUROPE_COUNTRIES = [
-  'united states', 'usa', 'u\\.s\\.a?\\.?', 'canada', 'india', 'australia', 'united kingdom', 'uk',
-  'new zealand', 'singapore', 'japan', 'south korea', 'korea', 'china', 'hong kong', 'taiwan',
-  'philippines', 'indonesia', 'malaysia', 'thailand', 'vietnam', 'pakistan', 'bangladesh',
-  'brazil', 'mexico', 'argentina', 'chile', 'colombia', 'peru', 'uruguay',
-  'israel', 'south africa', 'kenya', 'nigeria', 'egypt', 'united arab emirates', 'uae', 'saudi arabia', 'qatar'
-];
-const NON_EUROPE_COUNTRY_LOCATION = new RegExp(`\\b(${NON_EUROPE_COUNTRIES.join('|')})\\b`, 'i');
-// A bare "US" location is a country lock, but the abbreviation must not match
-// city names ("Columbus") or "US time zones".
-const US_ABBREVIATION_LOCATION = /(^|[\s,(-])u\.?s\.?(?!\s+time)($|[\s,)-])/i;
-// Older saved Aquent and Teamed records name Italy in a disclaimer.
-function hiringEvidence(value) {
-  if (!value || value === 'No explicit remote statement found.') return '';
-  if (/no explicit remote geography|does not (?:confirm|establish)[^.]*\bremote\b|remote status is not confirmed/i.test(value)) return '';
-  return value.replace(/does not state whether Italy is eligible/gi, 'does not list eligible countries');
-}
-
-const hasNonEuropeLocation = (location) => {
-  const value = normalize(location);
-  return NON_EUROPE_COUNTRY_LOCATION.test(value) || US_ABBREVIATION_LOCATION.test(value);
-};
-
-const REMOTE_RESTRICTION_SIGNALS = [
-  { pattern: 'us only', scope: 'country', label: 'US only' },
-  { pattern: 'usa only', scope: 'country', label: 'USA only' },
-  { pattern: 'united states only', scope: 'country', label: 'United States only' },
-  { pattern: 'remote (usa)', scope: 'country', label: 'Remote (USA)' },
-  { pattern: 'remote (us)', scope: 'country', label: 'Remote (US)' },
-  { pattern: 'remote - usa', scope: 'country', label: 'Remote - USA' },
-  { pattern: 'remote - us', scope: 'country', label: 'Remote - US' },
-  { pattern: 'remote, usa', scope: 'country', label: 'Remote, USA' },
-  { pattern: 'remote, us', scope: 'country', label: 'Remote, US' },
-  { pattern: 'us remote', scope: 'country', label: 'US Remote' },
-  { pattern: 'usa remote', scope: 'country', label: 'USA Remote' },
-  { pattern: 'remote in usa', scope: 'country', label: 'Remote in USA' },
-  { pattern: 'remote in us', scope: 'country', label: 'Remote in US' },
-  { pattern: 'must be located in the us', scope: 'country', label: 'Must be located in the US' },
-  { pattern: 'must reside in the us', scope: 'country', label: 'Must reside in the US' },
-  { pattern: 'authorized to work in the us', scope: 'country', label: 'US work authorization required' },
-  { pattern: 'authorised to work in the us', scope: 'country', label: 'US work authorisation required' },
-  { pattern: 'eligible to work in the us', scope: 'country', label: 'US work eligibility required' },
-  { pattern: 'right to work in the uk', scope: 'country', label: 'UK right to work required' },
-  { pattern: 'must be based in the uk', scope: 'country', label: 'Must be based in the UK' },
-  { pattern: 'must be based in canada', scope: 'country', label: 'Must be based in Canada' },
-  { pattern: 'canada only', scope: 'country', label: 'Canada only' },
-  { pattern: 'must be based in australia', scope: 'country', label: 'Must be based in Australia' },
-  { pattern: 'emea only', scope: 'region', label: 'EMEA only' },
-  { pattern: 'eu only', scope: 'region', label: 'EU only' },
-  { pattern: 'europe only', scope: 'region', label: 'Europe only' },
-  { pattern: 'european union', scope: 'region', label: 'European Union' },
-  { pattern: 'must be based in europe', scope: 'region', label: 'Must be based in Europe' },
-  { pattern: 'us time zones', scope: 'region', label: 'US time zones required' },
-  { pattern: 'pst', scope: 'region', label: 'Pacific time overlap' },
-  { pattern: 'est ', scope: 'region', label: 'Eastern time overlap' },
-  { pattern: 'cst ', scope: 'region', label: 'Central time overlap' },
-  { pattern: 'hybrid', scope: 'onsite', label: 'Hybrid' },
-  { pattern: 'on-site', scope: 'onsite', label: 'On-site' },
-  { pattern: 'onsite', scope: 'onsite', label: 'Onsite' },
-  { pattern: 'on site', scope: 'onsite', label: 'On site' },
-  { pattern: 'in office', scope: 'onsite', label: 'In office' },
-  { pattern: 'in the office', scope: 'onsite', label: 'In the office' },
-  { pattern: 'office-based', scope: 'onsite', label: 'Office-based' },
-  { pattern: 'office based', scope: 'onsite', label: 'Office based' },
-  { pattern: 'in-person', scope: 'onsite', label: 'In person' },
-  { pattern: 'in person', scope: 'onsite', label: 'In person' }
-];
-
 const strip = (html = '') =>
   html
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -247,221 +1778,6 @@ const norm = (value = '') => {
         : '';
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 };
-
-// Mirrors RELEVANCE_TITLE_EXCLUSIONS / RELEVANCE_CORE_TITLE_PATTERNS in
-// src/lib/constants.ts and isRelevantTitle() in src/lib/sources.ts.
-const RELEVANCE_TITLE_EXCLUSIONS = [
-  'sales',
-  'account executive',
-  'nurse',
-  'nursing',
-  'clinical',
-  'warehouse',
-  'driver',
-  'golf',
-  'ai training',
-  'ai trainer',
-  'data annotation',
-  'model evaluation',
-  'model training'
-];
-
-const RELEVANCE_CORE_TITLE_PATTERNS = [
-  'instructional design',
-  'learning experience',
-  'learning designer',
-  'learning design',
-  'curriculum design',
-  'e-learning',
-  'elearning',
-  'learning architect',
-  'learning content',
-  'learning solutions',
-  'training design',
-  'ux design', 'ux designer', 'user experience design', 'product design', 'product designer',
-  'ux research', 'user experience researcher', 'interaction design', 'content design', 'service design'
-];
-
-const hasCoreLearningTitle = (title) => RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(title, pattern));
-
-/** A title from a clearly unrelated family; learning words elsewhere must not rescue it. */
-const hasOffFamilyTitle = (title) => {
-  const t = normalize(title);
-  if (hasCoreLearningTitle(t)) return false;
-  if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
-  // "Enablement" is a learning term only next to learning/education wording;
-  // alone it is sales, partner or revenue enablement.
-  return includesPhrase(t, 'enablement') && !/(learning|education|curriculum|instructional|training)/.test(t);
-};
-
-const isInternshipTitle = (title = '') => /(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/i.test(String(title));
-
-export const relevant = (title = '') => {
-  const t = normalize(title);
-  if (isInternshipTitle(t)) return false;
-  if (hasOffFamilyTitle(t)) return false;
-  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|ux|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
-  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer|researcher)/.test(t);
-  return learningFamily && roleFamily;
-};
-
-// Mirrors detectRemoteScope() in src/lib/scoring.ts (same order, same regex
-// rules) so scan.mjs classifies scope exactly like the app.
-export function detectScope(text, location = '') {
-  const haystack = normalize(`${location}\n${text}`);
-  const italyExclusion = italyExclusionEvidence(location, text);
-  if (italyExclusion) return { scope: 'country', evidence: italyExclusion };
-  const restrictions = REMOTE_RESTRICTION_SIGNALS.filter((signal) => {
-    const pattern = normalize(signal.pattern);
-    return pattern.length <= 4 ? new RegExp(`\\b${pattern}\\b`).test(haystack) : haystack.includes(pattern);
-  });
-  // Harder constraints win: a hybrid/on-site role stays on-site even when the
-  // same posting also names a region that happens to cover Europe.
-  const restriction = restrictions.find((signal) => signal.scope === 'onsite') ?? restrictions.find((signal) => signal.scope === 'country') ?? restrictions[0];
-  if (restriction) return { scope: restriction.scope, evidence: restriction.label };
-
-  const strongWorldwide = REMOTE_STRONG_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
-  if (strongWorldwide) return { scope: 'worldwide', evidence: strongWorldwide };
-
-  if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {
-    return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
-  }
-
-  // A non-European location is a country lock unless the posting explicitly
-  // says worldwide or Europe. This runs before the generic "fully remote" /
-  // "distributed team" wording, which is not an eligibility promise.
-  if (!EUROPE_HINT.test(haystack) && !STRONG_WORLDWIDE_HINT.test(haystack) && hasNonEuropeLocation(location)) {
-    return { scope: 'country', evidence: `Location outside Europe: ${location}.` };
-  }
-
-  const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
-  if (worldwide) return { scope: 'worldwide', evidence: worldwide };
-
-  if (/\bremote\b/.test(haystack)) {
-    return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
-  }
-
-  if (hasPositiveOnsiteEvidence(haystack)) {
-    return { scope: 'onsite', evidence: 'Location-bound role.' };
-  }
-
-  return { scope: 'unknown', evidence: 'No explicit remote statement found.' };
-}
-
-export function classifyHimalayasRestrictions(restrictions = []) {
-  const values = (restrictions ?? []).filter(Boolean);
-  if (!values.length || values.some((value) => /worldwide|anywhere|global/i.test(value))) {
-    return { scope: 'worldwide', evidence: 'Himalayas lists the role without a country restriction; worldwide applicants are eligible.' };
-  }
-  const location = values.join(', ');
-  if (/(europe|european|emea|\beu\b|\bitaly\b|\bitalia\b|\bit\b)/i.test(location)) {
-    return { scope: 'region', evidence: 'Himalayas eligible candidate locations include Europe/Italy: ' + location + '.' };
-  }
-  return { scope: 'country', evidence: 'Himalayas requires candidates to be located in: ' + location + '.' };
-}
-
-export function classifyJobicyGeo(jobGeo, description = '') {
-  const geo = String(jobGeo ?? '').trim();
-  if (hasPositiveOnsiteEvidence(description)) {
-    return { scope: 'onsite', evidence: 'Jobicy posting contains explicit hybrid/on-site work requirements.' };
-  }
-  if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) {
-    return { scope: 'country', evidence: 'Jobicy geography explicitly excludes Italy: ' + geo + '.' };
-  }
-  if (/\b(worldwide|global|anywhere in the world|work from anywhere|any location)\b/i.test(geo)) {
-    return { scope: 'worldwide', evidence: 'Jobicy remote listing permits worldwide work: ' + geo + '.' };
-  }
-  if (/\b(italy|italia)\b/i.test(geo)) {
-    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Italy: ' + geo + '.' };
-  }
-  if (/\b(europe|european|emea|european union|eu)\b/i.test(geo)) {
-    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Europe/EMEA: ' + geo + '.' };
-  }
-  if (geo && !/^(remote|remote only|work from home)$/i.test(geo)) {
-    return { scope: 'country', evidence: 'Jobicy remote listing is restricted to the listed geography: ' + geo + '.' };
-  }
-  const detected = detectScope(description, geo);
-  if (detected.scope === 'worldwide' || detected.scope === 'onsite' || detected.scope === 'country') return detected;
-  return {
-    scope: 'unknown',
-    evidence: 'Jobicy publishes this in its remote-jobs API, but eligible countries are not specified' + (geo ? ' (' + geo + ')' : '') + '.'
-  };
-}
-
-const LOCK_COUNTRIES = 'us|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia';
-const APPLICANT_COUNTRY_RESTRICTION = new RegExp(
-  [
-    '\\b(?:applicants?|candidates?|employees?|contractors?|team members?)\\b[^.!?\\n]{0,220}\\b(?:must|need to|required to|are required to|should)\\b[^.!?\\n]{0,160}\\b(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\b[^.!?\\n]{0,100}\\b(?:' + LOCK_COUNTRIES + ')\\b',
-    '\\b(?:must|need to|required to|are required to)\\s+(?:be based|reside|live|be located|be resident|be authorized|be authorised|have the right to work)\\s+(?:in|within)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
-    '\\b(?:only\\s+)?(?:applicants?|candidates?|residents?)\\s+(?:from|based in|located in|residing in)\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
-    '\\b(?:' + LOCK_COUNTRIES + ')\\s*[- ]only\\s+(?:applicants?|candidates?|residents?)\\b',
-    '\\b(?:authorized|authorised)\\s+to\\s+work\\s+in\\s+(?:the\\s+)?(?:' + LOCK_COUNTRIES + ')\\b',
-    '\\b(?:remote|position|role|job|opening|opportunity)\\b[^.!?\\n]{0,80}\\b(?:' + LOCK_COUNTRIES + ')\\s+only\\b',
-    '\\bremote\\s*(?:[-,(]\\s*)?(?:the\\s+)?(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\b',
-    '\\b(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\s*[-)]?\\s*remote\\b',
-    '\\bremote\\s+(?:in|within|across|anywhere in)\\s+(?:the\\s+)?(?:us(?!\\s+time)|usa|u\\.s\\.|united states|canada|uk|united kingdom|india|australia)\\b',
-    '\\b(?:' + LOCK_COUNTRIES + ')\\s+only\\b',
-    '\\bmust\\s+be\\s+located\\s+in\\s+(?:the\\s+)?(?:country|same country)\\b'
-  ].join('|'),
-  'i'
-);
-
-// An explicit exclusion of Italy beats any "worldwide" wording or location label.
-// Mirrors ITALY_EXCLUSION in src/lib/scoring.ts.
-const ITALY_EXCLUSION = new RegExp(
-  [
-    "(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|hiring|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
-    "\\b(?:excluding|except|excepting|other than|not including)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b",
-    "\\b(?:italy|italia)\\b[^.;\\n]{0,30}\\b(?:excluded|not eligible|ineligible|not supported|not available)\\b",
-    "\\bnot\\s+(?:open|available|eligible)\\s+(?:to|for|in)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b"
-  ].join('|'),
-  'i'
-);
-
-function italyExclusionEvidence(...parts) {
-  const original = parts.map((part) => strip(String(part ?? ''))).join('\n');
-  const match = ITALY_EXCLUSION.exec(normalize(original));
-  if (!match) return undefined;
-  const start = Math.max(original.lastIndexOf('.', match.index) + 1, original.lastIndexOf('\n', match.index) + 1);
-  const end = original.indexOf('.', match.index + match[0].length);
-  const sentence = original.slice(start, end < 0 ? undefined : end + 1).replace(/\s+/g, ' ').trim().slice(0, 240);
-  return sentence || 'The posting excludes Italy.';
-}
-function countryEvidence(job,text) {
-  const locationText=[job.title,job.location,job.description].join(' ').replace(/\bU\.S\.(?:A\.)?/gi,'United States');
-  const hiringList=/\b(?:remote|must (?:currently )?(?:live|reside|be based|be located) in)\s+(?:(?:in|from|within|the|across|anywhere|or|and|united states|canada|usa|us|uk|united kingdom|france|germany|spain|europe|emea)\s+)*(italy|italia|europe|emea|eu|european union)\b/i;
-  const mixed=hiringList.test(normalize(locationText).replace(/[,/]+/g,' '));
-  const restriction=/\b(?:must (?:currently )?(?:live|reside|be based|be located)|authori[sz]ed to work|right to work|permission to work) in (?:the )?(?:united states|usa|us|canada|uk|united kingdom|germany|france|spain|india|ireland|australia|netherlands)\b/i.exec(locationText);
-  const alsoEurope=/^[\s,/]+(?:(?:or|and|canada|uk|usa|germany|france)[\s,/]+)*(?:italy|italia|europe|eu|emea)\b/i;
-  const hardLimit=restriction && !alsoEurope.test(locationText.slice(restriction.index+restriction[0].length));
-  const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);
-  const limited=countryLimit && !alsoEurope.test(text.slice(countryLimit.index+countryLimit[0].length));
-  return {mixed,blocked:hardLimit||limited};
-}
-export function isItalyEligibleRemote(job) {
-  if (italyExclusionEvidence(job.title, job.location, job.description, job.remoteEvidence)) return false;
-  const scope = job.remoteScope ?? detectScope(job.description ?? '', job.location ?? '').scope;
-  if (scope === 'onsite' || scope === 'country') return false;
-  const evidence = hiringEvidence(job.remoteEvidence);
-  const text = normalize([job.title, job.location, job.description, evidence].filter(Boolean).join('\n'));
-  const {mixed,blocked}=countryEvidence(job,text);
-  if (hasPositiveOnsiteEvidence(text) || blocked) return false;
-  if (scope === 'worldwide' || WORLDWIDE_HINT.test(text)) return true;
-
-  // Mirror the app's stricter Italy gate: generic remote does not establish
-  // cross-border hiring eligibility. Unknown-scope jobs need explicit Europe/EMEA.
-  const geographicEvidence = normalize([job.title, job.location, evidence].filter(Boolean).join('\n'));
-  const explicitEuropeRemote = /\b(?:work from anywhere in (?:the )?(?:european union|europe|eu|emea|italy)|remote for italy only)\b/i.test(text) || (mixed && REMOTE_HINT.test(text)) || EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
-    (EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || scope === 'region')) ||
-    (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
-
-  if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) return false;
-  if (scope === 'region' || (scope === 'unknown' && explicitEuropeRemote)) {
-    return explicitEuropeRemote;
-  }
-  if (scope === 'unknown') return false;
-  return REMOTE_HINT.test(text);
-}
 
 async function himalayas() {
   // Himalayas' `q=` is a literal phrase filter; these are the phrases with real yield.
@@ -503,279 +1819,6 @@ async function himalayas() {
   return jobs;
 }
 
-// ---------------------------------------------------------------------------
-// Scoring engine — mirrors src/lib/scoring.ts (same weights, constants and
-// formula). The app and the digest must agree on how good a job is; the
-// parity test in scripts/test-scorer-parity.mts enforces this.
-// Weights: title .22, keywords .28, remote .20, timezone .10, salary .10,
-// recency .10; points = round(value * weight * 100), total 0–100.
-// ---------------------------------------------------------------------------
-
-const TARGET_TITLE_PATTERNS = [
-  'learning experience designer',
-  'learning experience design',
-  'learning designer',
-  'learning design',
-  'instructional designer',
-  'instructional design',
-  'senior instructional designer',
-  'e-learning designer',
-  'elearning designer',
-  'digital learning designer',
-  'curriculum designer',
-  'learning architect',
-  'learning experience architect',
-  'lx designer',
-  'id designer',
-  'learning content designer',
-  'educational designer',
-  'training designer',
-  'learning solutions designer',
-  'ux designer', 'ux/ui designer', 'ui designer', 'product designer', 'product design',
-  'ux researcher', 'user experience researcher', 'interaction designer', 'content designer', 'service designer'
-];
-
-const TITLE_NEGATIVE_PATTERNS = [
-  'instructional design manager',
-  'head of learning',
-  'director of learning',
-  'sales',
-  'account executive',
-  'nurse',
-  'clinical',
-  'warehouse'
-];
-
-const COMPETENCY_TAXONOMY = [
-  { label: 'Instructional design', terms: ['instructional design', 'instructional designer', 'id methodology'] },
-  { label: 'Learning experience design', terms: ['learning experience design', 'learning experience', 'lxd', 'learner experience'] },
-  { label: 'ADDIE', terms: ['addie'] },
-  { label: 'SAM', terms: ['sam model', 'successive approximation', 'sam '] },
-  { label: 'Adult learning', terms: ['adult learning', 'andragogy', 'adult learners'] },
-  { label: 'Universal Design for Learning', terms: ['universal design for learning', 'udl'] },
-  { label: 'Bloom taxonomy', terms: ['bloom', 'learning objectives', 'learning outcomes'] },
-  { label: 'Kirkpatrick', terms: ['kirkpatrick', 'training evaluation', 'learning evaluation'] },
-  { label: 'Needs analysis', terms: ['needs analysis', 'training needs', 'gap analysis'] },
-  { label: 'Curriculum design', terms: ['curriculum', 'course design', 'program design'] },
-  { label: 'Microlearning', terms: ['microlearning', 'micro-learning', 'bite-sized'] },
-  { label: 'Gamification', terms: ['gamification', 'game-based', 'serious game'] },
-  { label: 'Assessment design', terms: ['assessment', 'rubric', 'quiz', 'certification exam'] },
-  { label: 'Articulate Storyline', terms: ['articulate storyline', 'storyline 360', 'articulate 360'] },
-  { label: 'Articulate Rise', terms: ['articulate rise', 'rise 360'] },
-  { label: 'Adobe Captivate', terms: ['captivate'] },
-  { label: 'Camtasia', terms: ['camtasia'] },
-  { label: 'H5P', terms: ['h5p'] },
-  { label: 'Vyond', terms: ['vyond', 'goanimate'] },
-  { label: 'Genially', terms: ['genially'] },
-  { label: 'SCORM', terms: ['scorm'] },
-  { label: 'xAPI / Tin Can', terms: ['xapi', 'tin can'] },
-  { label: 'LMS', terms: ['lms', 'learning management system', 'learning platform'] },
-  { label: 'Moodle', terms: ['moodle'] },
-  { label: 'Canvas LMS', terms: ['canvas lms', 'instructure'] },
-  { label: 'Docebo', terms: ['docebo'] },
-  { label: 'LearnDash', terms: ['learndash'] },
-  { label: 'Teachable', terms: ['teachable'] },
-  { label: 'Thinkific', terms: ['thinkific'] },
-  { label: 'Figma', terms: ['figma'] },
-  { label: 'Adobe XD', terms: ['adobe xd', ' xd '] },
-  { label: 'Adobe Creative Suite', terms: ['photoshop', 'illustrator', 'indesign', 'after effects', 'premiere'] },
-  { label: 'Information design', terms: ['information design', 'information architecture', 'visual communication'] },
-  { label: 'UX / usability', terms: ['ux', 'usability', 'user experience', 'user-centred', 'user-centered'] },
-  { label: 'Accessibility', terms: ['accessibility', 'wcag', 'section 508', 'a11y', 'ada compliance'] },
-  { label: 'Video production', terms: ['video production', 'video editing', 'motion graphics', 'screen recording'] },
-  { label: 'AI-assisted learning', terms: ['ai', 'artificial intelligence', 'generative ai', 'chatgpt', 'llm'] },
-  { label: 'Learning analytics', terms: ['learning analytics', 'data analysis', 'reporting', 'dashboards'] },
-  { label: 'Stakeholder management', terms: ['stakeholder', 'sme', 'subject matter expert', 'cross-functional'] },
-  { label: 'Project management', terms: ['project management', 'project plan', 'agile', 'scrum', 'kanban', 'jira'] },
-  { label: 'Localisation', terms: ['localisation', 'localization', 'translation', 'multilingual'] },
-  { label: 'Facilitation', terms: ['facilitation', 'workshop', 'train the trainer', 'coaching'] },
-  { label: 'Onboarding', terms: ['onboarding', 'induction'] },
-  { label: 'Customer education', terms: ['customer education', 'customer academy', 'partner enablement'] },
-  { label: 'Compliance training', terms: ['compliance training', 'regulatory training', 'mandatory training'] }
-];
-
-const JOB_BOILERPLATE = new Set(
-  'team teams role roles work working company companies candidate candidates job jobs apply application applications experience years year people help helping join looking look including include includes plus etc via per across within using use used new well also strong excellent good great ability able want wants need needs must required requirements responsibilities preferred qualifications benefits salary remote fully'.split(
-    ' '
-  )
-);
-
-const STOPWORDS = new Set(
-  'a an and are as at be been being but by can could do does for from had has have he her his i if in into is it its job just like may more most must my no not of on one or our out over own said she should so some such than that the their them then there these they this those to too up us very was we were what when where which while who why will with would you your'.split(
-    ' '
-  )
-);
-
-// normalize mirrors src/lib/text.ts normalize() (curly quotes folded).
-function normalize(value = '') {
-  return String(value)
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[’‘]/g, "'")
-    .replace(/[“”]/g, '"');
-}
-
-function tokenize(value) {
-  return normalize(value)
-    .replace(/[^a-z0-9+#./\s-]/g, ' ')
-    .split(/\s+/)
-    .filter((t) => t.length > 1);
-}
-
-function keywordsFromText(text, limit = 40) {
-  const counts = new Map();
-  for (const token of tokenize(text)) {
-    if (token.length < 3 || STOPWORDS.has(token)) continue;
-    counts.set(token, (counts.get(token) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([word]) => word);
-}
-
-function includesPhrase(haystack, phrase) {
-  const h = ` ${normalize(haystack).replace(/[^a-z0-9+#./\s-]/g, ' ').replace(/\s+/g, ' ')} `;
-  const p = ` ${normalize(phrase).replace(/[^a-z0-9+#./\s-]/g, ' ').replace(/\s+/g, ' ')} `;
-  return h.includes(p);
-}
-
-function unique(items) {
-  return [...new Set(items)];
-}
-
-function parseDate(value) {
-  if (!value) return undefined;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-}
-
-function daysAgo(value) {
-  const date = parseDate(value);
-  if (!date) return undefined;
-  return Math.max(0, Math.floor((Date.now() - date.getTime()) / 86_400_000));
-}
-
-function titleMatchScore(title, targetTitles) {
-  const t = normalize(title);
-  if (isInternshipTitle(title) || TITLE_NEGATIVE_PATTERNS.some((p) => includesPhrase(t, p))) {
-    return { value: 0.15, reason: 'Title falls outside the LXD/ID target family.' };
-  }
-  const targets = unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]);
-  const exact = targets.find((target) => target.length > 4 && t.includes(target));
-  if (exact) return { value: 1, reason: `Title matches “${title}” to your target role.` };
-  if (t.includes('learning') && t.includes('design')) return { value: 0.9, reason: 'Title combines learning and design.' };
-  if (t.includes('instructional') || t.includes('curriculum')) return { value: 0.85, reason: 'Title sits in the instructional/curriculum family.' };
-  if (t.includes('learning') || t.includes('education')) return { value: 0.6, reason: 'Learning-adjacent title; read the scope carefully.' };
-  if (/customer (support|success|service|care|experience)|client support|customer happiness|cliente|atendimento|suporte ao cliente|assistenza|servizio clienti|supporto clienti|customer-facing/.test(t)) {
-    return { value: 0.35, reason: 'Customer-facing support role; transferable communication and service skills, not an LXD/ID role.' };
-  }
-  if (t.includes('design')) return { value: 0.45, reason: 'Design title outside the learning specialism.' };
-  return { value: 0.2, reason: 'Title does not obviously match your target roles.' };
-}
-
-function profileText(profile) {
-  return normalize(
-    [
-      profile.summary,
-      profile.headline,
-      ...profile.skills,
-      ...profile.tools,
-      ...profile.languages.map((language) => language.name),
-      ...profile.experiences.flatMap((experience) => [experience.role, ...experience.bullets])
-    ].join(' ')
-  );
-}
-
-function profileCompetencies(profile) {
-  const haystack = profileText(profile);
-  return COMPETENCY_TAXONOMY.filter((item) => item.terms.some((term) => haystack.includes(normalize(term)))).map((item) => item.label);
-}
-
-function jobCompetencies(text) {
-  const haystack = normalize(text);
-  return COMPETENCY_TAXONOMY.filter((item) => item.terms.some((term) => haystack.includes(normalize(term)))).map((item) => item.label);
-}
-
-function keywordMatch(text, profile) {
-  const owned = new Set(profileCompetencies(profile));
-  const required = jobCompetencies(text);
-  const matched = required.filter((item) => owned.has(item));
-  const missing = required.filter((item) => !owned.has(item));
-
-  const profileWords = profileText(profile);
-  const jdKeywords = keywordsFromText(text, 45).filter((word) => !JOB_BOILERPLATE.has(word) && word.length > 3);
-  const tokenHits = jdKeywords.filter((word) => profileWords.includes(word));
-  const tokenCoverage = jdKeywords.length ? tokenHits.length / jdKeywords.length : 0;
-  const competencyCoverage = required.length ? matched.length / required.length : tokenCoverage;
-
-  const value = Math.min(1, 0.12 + competencyCoverage * 0.63 + tokenCoverage * 0.25);
-
-  return {
-    value,
-    matched: unique([...matched, ...tokenHits]).slice(0, 24),
-    missing: missing.slice(0, 16)
-  };
-}
-
-function remoteScoreValue(scope, settings = {}) {
-  switch (scope) {
-    case 'worldwide':
-      return 1;
-    case 'region':
-      return 0.65;
-    case 'country':
-      return 0.2;
-    case 'onsite':
-      return 0;
-    default:
-      return settings.remoteOnly ? 0.45 : 0.6;
-  }
-}
-
-function timezoneFit(text) {
-  const t = normalize(text);
-  if (/(async|asynchronous|flexible hours|flexible working hours)/.test(t)) return 1;
-  if (/(cet|cest|central european|european time|emea)/.test(t)) return 0.95;
-  if (/\b(pst|pacific time|est|eastern time|cst|central time|mst|mountain time)\b/.test(t)) return 0.35;
-  if (/\b(gmt|utc|bst)\b/.test(t)) return 0.85;
-  if (/(time zone|timezone|overlap)/.test(t)) return 0.6;
-  return 0.7;
-}
-
-function toEur(amount, currency) {
-  const c = String(currency).toUpperCase();
-  if (c.includes('USD') || c === '$') return amount * 0.92;
-  if (c.includes('GBP') || c === '£') return amount * 1.17;
-  return amount;
-}
-
-function salarySignalValue(salary, text) {
-  const source = `${salary ?? ''} ${text}`;
-  const matches = [...source.matchAll(/([$€£])\s?(\d{2,3})(?:[.,](\d{3}))?(k)?/gi)];
-  const values = [];
-  for (const match of matches) {
-    const symbol = match[1];
-    const base = Number(`${match[2]}${match[3] ?? ''}`);
-    const amount = match[4] ? base * 1000 : base < 1000 ? base * 1000 : base;
-    if (amount >= 15_000 && amount <= 400_000) values.push(toEur(amount, symbol));
-  }
-  if (!values.length) return 0.5;
-  const midpoint = values.length > 1 ? (Math.min(...values) + Math.max(...values)) / 2 : values[0];
-  return midpoint >= 60_000 ? 1 : midpoint >= 45_000 ? 0.8 : midpoint >= 35_000 ? 0.55 : 0.3;
-}
-
-function recencyValue(postedAt) {
-  const days = daysAgo(postedAt);
-  if (days === undefined) return 0.5;
-  if (days <= 3) return 1;
-  if (days <= 7) return 0.85;
-  if (days <= 14) return 0.65;
-  if (days <= 30) return 0.4;
-  return 0.2;
-}
-
 // The digest has no access to the user's Firestore profile (PII never leaves
 // the app), so it scores against this domain profile: target titles plus the
 // LXD/ID keyword set as skills. Same engine, same formula as the app.
@@ -790,45 +1833,8 @@ export const DIGEST_PROFILE = {
 };
 
 export function scoreJob(job, profile = DIGEST_PROFILE, settings = {}) {
-  const text = `${job.title}\n${job.description}\n${job.tags.join(' ')}`;
-  const title = titleMatchScore(job.title, profile.targetTitles ?? []);
-  const keywords = keywordMatch(text, profile);
-  const remote = remoteScoreValue(job.remoteScope, settings);
-  const timezone = timezoneFit(text);
-  const salary = salarySignalValue(job.salary, job.description);
-  const recency = recencyValue(job.postedAt);
-
-  const definitions = [
-    { key: 'title', label: 'Title fit', weight: 0.22, value: title.value },
-    { key: 'keywords', label: 'CV overlap', weight: 0.28, value: keywords.value },
-    { key: 'remote', label: 'Remote eligibility', weight: 0.2, value: remote },
-    { key: 'timezone', label: 'Time-zone fit', weight: 0.1, value: timezone },
-    { key: 'salary', label: 'Compensation', weight: 0.1, value: salary },
-    { key: 'recency', label: 'Freshness', weight: 0.1, value: recency }
-  ];
-
-  const components = definitions.map((component) => ({
-    ...component,
-    points: Math.round(component.value * component.weight * 100)
-  }));
-
-  const total = components.reduce((sum, component) => sum + component.points, 0);
-  const verdict = /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description||'')
-    ? 'Preview only — check the full description and eligibility'
-    : total >= 80
-      ? 'Strong fit — worth tailoring today'
-      : total >= 65
-        ? 'Good fit — tailor before applying'
-        : total >= 50
-          ? 'Stretch — verify the details first'
-          : 'Low priority for your search';
-
-  return {
-    score: total,
-    verdict,
-    matchedKeywords: keywords.matched,
-    missingKeywords: keywords.missing
-  };
+  const { total: score, verdict, matchedKeywords, missingKeywords } = rules.scoreJob(job, profile, settings);
+  return { score, verdict, matchedKeywords, missingKeywords };
 }
 
 async function getJson(url) {
@@ -1029,20 +2035,7 @@ export function sourceVisibleCount(sourceName, jobs) {
 }
 
 export function isUnknownRemoteCandidate(job) {
-  if (job?.active === false) return false;
-  if (italyExclusionEvidence(job?.title, job?.location, job?.description, job?.remoteEvidence)) return false;
-  const scope = job?.remoteScope ?? detectScope(job?.description ?? '', job?.location ?? '').scope;
-  if (scope !== 'unknown' || isItalyEligibleRemote({ ...job, remoteScope: scope })) return false;
-  const evidence = hiringEvidence(job?.remoteEvidence);
-  const text = normalize([job?.title, job?.location, job?.description, evidence].filter(Boolean).join('\n'));
-  const {mixed,blocked}=countryEvidence(job,text);
-  if (hasPositiveOnsiteEvidence(text) || blocked) return false;
-  const geographicEvidence = normalize([job?.title, job?.location, evidence].filter(Boolean).join('\n'));
-  const explicitEuropeRemote = (mixed && REMOTE_HINT.test(text)) || EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) ||
-    (EUROPE_HINT.test(geographicEvidence) && REMOTE_HINT.test(geographicEvidence)) ||
-    (EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text));
-  if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job?.location ?? '')) return false;
-  return REMOTE_HINT.test(text);
+  return job?.active !== false && eligibility(job).reason === 'unknown: remote geography not stated';
 }
 
 export async function curatedListings(now = Date.now()) {

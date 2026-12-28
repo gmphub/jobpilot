@@ -725,10 +725,9 @@ assert.equal(needsGmailReconnect({ ...gmailFailure, status: 'ok' }), false);
 
 const olderSnapshot = { source: 'pages' as const, data: { generatedAt: '2026-12-25T18:00:00Z', jobs: [] } };
 const newerSnapshot = { source: 'scheduled-feed-branch' as const, data: { generatedAt: '2026-12-25T20:00:00Z', jobs: [] } };
-assert.equal(selectNewestScheduledSnapshot([olderSnapshot, newerSnapshot]).source, 'scheduled-feed-branch',
-  'newer scheduled snapshot beats a stale but valid Pages response');
-assert.equal(selectNewestScheduledSnapshot([newerSnapshot, olderSnapshot]).data.generatedAt, newerSnapshot.data.generatedAt,
-  'snapshot choice is independent of request completion order');
+assert.equal(selectNewestScheduledSnapshot([olderSnapshot, newerSnapshot]).source, 'pages');
+assert.equal(selectNewestScheduledSnapshot([newerSnapshot, olderSnapshot]).source, 'pages');
+assert.throws(() => selectNewestScheduledSnapshot([newerSnapshot]), /No valid published/);
 
 const malformedSnapshot = { ...newerSnapshot, data: { ...newerSnapshot.data, unknownRemoteJobs: {} } };
 assert.equal(selectNewestScheduledSnapshot([olderSnapshot, malformedSnapshot as unknown as typeof newerSnapshot]).source,
@@ -761,7 +760,7 @@ assert.ok(scannerCode.includes('const DEFAULT_MIN_SCORE = 40;'),
   'scheduled scanner default score floor remains 40');
 assert.ok(scannerCode.includes('minScore: MIN_SCORE'),
   'published snapshot records the score threshold used for this run');
-assert.equal(qualityWorkflow.split('scripts/test-batch-approval.mts').length - 1, 1,
+assert.equal(qualityWorkflow.split('pnpm run test:batch').length - 1, 1,
   'immutable batch tests execute once in quality gates');
 assert.ok(jobScanWorkflow.includes('Snapshot PR was not merged; the feed is not published to main'),
   'a scan cannot report successful publication while its snapshot PR remains unmerged');

@@ -47,8 +47,9 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
       <div className="mono mb-8">
         Scheduled feed (hourly GitHub Action){' '}
         {generatedAt && Number.isFinite(generatedAt.getTime()) ? `· updated ${formatDistanceToNow(generatedAt, { addSuffix: true })}` : ''}
+        {generatedAt && Number.isFinite(generatedAt.getTime()) ? ' · ' + generatedAt.toISOString().slice(0,16).replace('T',' ') + ' UTC' : ''}
         {feed.minScore !== undefined ? ` · score floor ${feed.minScore}` : ''}
-        {feed.snapshotSource ? ` · ${feed.snapshotSource === 'pages' ? 'Pages snapshot' : 'branch snapshot'}` : ''}
+        {feed.snapshotSource ? ` · ${feed.snapshotSource === 'pages' ? 'Published snapshot' : 'Previous branch snapshot · rescan for published data'}` : ''}
       </div>
       <table className="table">
         <thead>

@@ -1,9 +1,9 @@
 /**
  * Relevance-mirror test for the scheduled scanner.
  *
- * public/automation/scan.mjs keeps its own plain-JS copies of the title gate
+ * public/automation/scan.mjs bundles the shared title gate
  * (src/lib/sources.ts isRelevantTitle) and the remote-scope rules
- * (src/lib/scoring.ts detectRemoteScope). These fixtures pin the copies to the
+ * (src/lib/scoring.ts detectRemoteScope). These fixtures pin the generated artifact to the
  * same behaviour on synthetic postings so the hourly feed cannot quietly drift
  * back to the noisier rules.
  */

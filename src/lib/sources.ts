@@ -1,8 +1,9 @@
 /// <reference types="vite/client" />
 import type { Job, RemoteScope, Settings } from '../types';
-import { RELEVANCE_CORE_TITLE_PATTERNS, RELEVANCE_TITLE_EXCLUSIONS } from './constants';
+import { classifyJobicyGeo, classifyHimalayasRestrictions, hasOffFamilyTitle, isRelevantTitle } from './sourceRules';
+export { classifyJobicyGeo, classifyHimalayasRestrictions, isRelevantTitle } from './sourceRules';
 import { detectRemoteScope } from './scoring';
-import { includesPhrase, normalize, stripHtml } from './text';
+import { normalize, stripHtml } from './text';
 
 interface SourceResult {
   name: string;
@@ -11,69 +12,9 @@ interface SourceResult {
   message?: string;
 }
 
-const TIMEOUT_MS = 18_000;
-
-async function getJson<T>(url: string, cache: RequestCache = 'default'): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const response = await fetch(url, { signal: controller.signal, cache, headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return (await response.json()) as T;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function getText(url: string): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/rss+xml, application/xml, text/xml' } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.text();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function extractSalary(description: string): string | undefined {
-  const pattern = /(?:€|£|\$|USD|EUR|GBP)\s?\d[\d,.]*(?:\s*(?:-|–|—|to)\s*(?:€|£|\$|USD|EUR|GBP)?\s?\d[\d,.]*)?(?!\s*(?:[KMB]\b|million|billion))/gi;
-  for (const match of description.matchAll(pattern)) {
-    const index = match.index ?? 0;
-    const context = description.slice(Math.max(0, index - 90), index);
-    const tail = description.slice(index, index + match[0].length + 12);
-    if (/\d[\d,.]*\s*(?:[KMB]\b|million|billion)/i.test(tail)) continue;
-    if (/funding|raised|investment|valuation|revenue|million|billion/i.test(context)) continue;
-    return match[0].replace(/\s+/g, ' ').trim();
-  }
-  return undefined;
-}
-
-function makeJob(partial: Partial<Job> & Pick<Job, 'id' | 'source' | 'externalId' | 'title' | 'company' | 'url' | 'description'>): Job {
-  const description = stripHtml(partial.description);
-  const location = partial.location ?? 'Remote';
-  const scope = partial.remoteScope
-    ? { scope: partial.remoteScope, evidence: partial.remoteEvidence ?? 'Declared by the source.' }
-    : detectRemoteScope(description, location);
-  return {
-    location,
-    remoteScope: scope.scope,
-    remoteEvidence: partial.remoteEvidence ?? scope.evidence,
-    tags: partial.tags ?? [],
-    active: partial.active ?? true,
-    postedAt: partial.postedAt,
-    fetchedAt: new Date().toISOString(),
-    status: 'new',
-    notes: '',
-    research: '',
-    timeline: [],
-    contacts: [],
-    ...partial,
-    salary: partial.salary ?? extractSalary(description),
-    description
-  };
-}
+import { getJson, getText, makeJob } from './sourceJob';
+import { fetchScheduledFeed } from './scheduledFeed';
+export * from './scheduledFeed';
 
 interface RemotiveJob {
   id: number;
@@ -138,37 +79,6 @@ interface JobicyJob {
   annualSalaryMin?: number | string;
   annualSalaryMax?: number | string;
   salaryCurrency?: string;
-}
-
-export function classifyJobicyGeo(jobGeo: string | undefined, description: string): { scope: RemoteScope; evidence: string } {
-  const geo = String(jobGeo ?? '').trim();
-
-  if (/\b(hybrid|on-?site|on site|in office|in the office|office based|office-based|in-?person)\b/i.test(description)) {
-    return { scope: 'onsite', evidence: 'Jobicy posting contains explicit hybrid/on-site work requirements.' };
-  }
-  if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) {
-    return { scope: 'country', evidence: 'Jobicy geography explicitly excludes Italy: ' + geo + '.' };
-  }
-  if (/\b(worldwide|global|anywhere in the world|work from anywhere|any location)\b/i.test(geo)) {
-    return { scope: 'worldwide', evidence: 'Jobicy remote listing permits worldwide work: ' + geo + '.' };
-  }
-  if (/\b(italy|italia)\b/i.test(geo)) {
-    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Italy: ' + geo + '.' };
-  }
-  if (/\b(europe|european|emea|european union|eu)\b/i.test(geo)) {
-    return { scope: 'region', evidence: 'Jobicy remote listing explicitly includes Europe/EMEA: ' + geo + '.' };
-  }
-  if (geo && !/^(remote|remote only|work from home)$/i.test(geo)) {
-    return { scope: 'country', evidence: 'Jobicy remote listing is restricted to the listed geography: ' + geo + '.' };
-  }
-  const detected = detectRemoteScope(description, geo);
-  if (detected.scope === 'worldwide' || detected.scope === 'onsite' || detected.scope === 'country') {
-    return { scope: detected.scope, evidence: detected.evidence };
-  }
-  return {
-    scope: 'unknown',
-    evidence: 'Jobicy publishes this in its remote-jobs API, but eligible countries are not specified' + (geo ? ' (' + geo + ')' : '') + '.'
-  };
 }
 
 export async function fetchJobicy(): Promise<Job[]> {
@@ -316,18 +226,6 @@ export function resolveRelayBase(proxyUrl: string, browser = typeof window !== '
 async function fetchRelay<T>(path: string, terms: string[], proxyUrl = ''): Promise<T> {
   const query = terms.map((term) => `term=${encodeURIComponent(term)}`).join('&');
   return getJson<T>(`${resolveRelayBase(proxyUrl)}/api/relay/${path}?${query}`);
-}
-
-export function classifyHimalayasRestrictions(restrictions: string[]): { scope: RemoteScope; evidence: string } {
-  const values = restrictions.filter(Boolean);
-  if (!values.length || values.some((value) => /worldwide|anywhere|global/i.test(value))) {
-    return { scope: 'worldwide', evidence: 'Himalayas lists the role without a country restriction; worldwide applicants are eligible.' };
-  }
-  const location = values.join(', ');
-  if (/(europe|european|emea|\beu\b|\bitaly\b|\bitalia\b|\bit\b)/i.test(location)) {
-    return { scope: 'region', evidence: 'Himalayas eligible candidate locations include Europe/Italy: ' + location + '.' };
-  }
-  return { scope: 'country', evidence: 'Himalayas requires candidates to be located in: ' + location + '.' };
 }
 
 async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]> {
@@ -682,149 +580,6 @@ async function fetchRemoteLeaf(terms: string[], proxyUrl: string): Promise<Job[]
 }
 
 const ROLE_TERMS = ['instructional designer', 'learning experience designer', 'learning designer', 'e-learning designer'];
-
-function hasCoreLearningTitle(title: string): boolean {
-  const t = normalize(title);
-  return RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(t, pattern));
-}
-
-/** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
-function hasOffFamilyTitle(title: string): boolean {
-  const t = normalize(title);
-  // Exclude internships/trainee roles even when the title also contains a core LXD/ID phrase.
-  // Word boundaries prevent "intern" from matching "international".
-  if (/(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/.test(t)) return true;
-  if (hasCoreLearningTitle(title)) return false;
-  if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
-  // "Enablement" is a learning term only next to learning/education wording;
-  // alone it is sales, partner or revenue enablement.
-  return includesPhrase(t, 'enablement') && !/(learning|education|curriculum|instructional|training)/.test(t);
-}
-
-export function isRelevantTitle(title: string): boolean {
-  const t = normalize(title);
-  if (hasOffFamilyTitle(title)) return false;
-  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|ux|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
-  const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer|researcher)/.test(t);
-  return learningFamily && roleFamily;
-}
-
-interface ScheduledFeedJob {
-  employmentType?: string;
-  companyLogo?: string;
-  id?: string;
-  externalId?: string;
-  source?: string;
-  sourceUrl?: string;
-  title?: string;
-  company?: string;
-  location?: string;
-  description?: string;
-  url?: string;
-  tags?: string[];
-  remoteScope?: RemoteScope;
-  remoteEvidence?: string;
-  salary?: string;
-  postedAt?: string;
-  active?: boolean;
-}
-
-// The scheduled workflow commits the latest scan to public/automation/jobs.json on main
-// (via an auto-merged seed PR), so Pages serves it same-origin — no auth and no CORS needed.
-// The scheduled scan publishes its snapshot to this branch every hour (and opens
-// a PR to main). Read the deployed same-origin copy first; fall back to the branch
-// file (raw GitHub allows CORS) when the deployed copy is missing or stale.
-const SCHEDULED_FEED_BRANCH_URL = 'https://raw.githubusercontent.com/gmphub/jobpilot/automation/scheduled-feed/public/automation/jobs.json';
-
-export interface ScheduledFeedHealth {
-  generatedAt?: string;
-  minScore?: number;
-  snapshotSource?: 'pages' | 'scheduled-feed-branch';
-  unknownRemoteCount?: number;
-  sources: { name: string; status: 'ok' | 'error'; count?: number; unknownRemoteCount?: number; emails?: number; entries?: number; message?: string }[];
-}
-
-let lastScheduledFeedHealth: ScheduledFeedHealth | undefined;
-
-export interface ScheduledFeedSnapshotCandidate {
-  source: 'pages' | 'scheduled-feed-branch';
-  data: { jobs?: ScheduledFeedJob[]; unknownRemoteJobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; unknownRemoteCount?: number; sources?: ScheduledFeedHealth['sources'] };
-}
-
-/** Choose the newest valid feed snapshot; a stale HTTP 200 must not beat newer data. */
-export function selectNewestScheduledSnapshot(candidates: Array<ScheduledFeedSnapshotCandidate | null>): ScheduledFeedSnapshotCandidate {
-  const valid = candidates.filter((candidate): candidate is ScheduledFeedSnapshotCandidate =>
-    Boolean(candidate && Array.isArray(candidate.data?.jobs)
-      && (candidate.data.unknownRemoteJobs === undefined || Array.isArray(candidate.data.unknownRemoteJobs))
-      && (candidate.data.sources === undefined || Array.isArray(candidate.data.sources)))
-  );
-  if (!valid.length) throw new Error('Neither the deployed Pages feed nor the scheduled-feed branch returned a valid jobs snapshot.');
-  const generatedTime = (value?: string) => {
-    const parsed = value ? Date.parse(value) : 0;
-    return Number.isFinite(parsed) ? parsed : 0;
-  };
-  return valid.reduce((newest, candidate) =>
-    generatedTime(candidate.data.generatedAt) > generatedTime(newest.data.generatedAt) ? candidate : newest
-  );
-}
-
-/** Health snapshot of the most recent scheduled-feed read (after scanSources). */
-export function getScheduledFeedHealth(): ScheduledFeedHealth | undefined {
-  return lastScheduledFeedHealth;
-}
-
-async function fetchScheduledFeed(): Promise<Job[]> {
-  if (typeof window === 'undefined') return [];
-  type Snapshot = { jobs?: ScheduledFeedJob[]; unknownRemoteJobs?: ScheduledFeedJob[]; generatedAt?: string; minScore?: number; unknownRemoteCount?: number; sources?: ScheduledFeedHealth['sources'] };
-  const baseUrl = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
-  const basePath = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const localUrl = new URL(`${basePath}automation/jobs.json`, window.location.origin).toString();
-  // A stale but valid Pages JSON must not mask a newer scheduled-feed branch snapshot.
-  // Read both candidates and select by generatedAt; never trust a 200 response alone.
-  const candidates = await Promise.all([
-    getJson<Snapshot>(localUrl, 'no-store').then((data) => ({ source: 'pages' as const, data })).catch(() => null),
-    getJson<Snapshot>(SCHEDULED_FEED_BRANCH_URL, 'no-store').then((data) => ({ source: 'scheduled-feed-branch' as const, data })).catch(() => null)
-  ]);
-  const selected = selectNewestScheduledSnapshot(candidates);
-  const data = selected.data;
-  lastScheduledFeedHealth = {
-    generatedAt: data.generatedAt,
-    minScore: data.minScore,
-    unknownRemoteCount: data.unknownRemoteCount ?? data.unknownRemoteJobs?.length ?? 0,
-    snapshotSource: selected.source,
-    sources: data.sources ?? []
-  };
-  return scheduledJobsFromSnapshot(data);
-}
-
-export function scheduledJobsFromSnapshot(data: ScheduledFeedSnapshotCandidate['data']): Job[] {
-  const feedJobs = [...(data.jobs ?? []), ...(data.unknownRemoteJobs ?? [])];
-  return feedJobs.flatMap((item, index) => {
-    if (!item || typeof item.title !== 'string' || !item.title.trim()
-      || typeof item.url !== 'string' || !item.url.trim()
-      || typeof item.description !== 'string' || !item.description.trim()) return [];
-    const id = item.id || item.url || String(index);
-    return [makeJob({
-      id: `scheduled:${id}`,
-      source: item.source || 'Scheduled feed',
-      sourceUrl: item.sourceUrl,
-      externalId: item.externalId || id,
-      title: item.title,
-      company: item.company || 'Scheduled feed listing',
-      companyLogo: item.companyLogo,
-      employmentType: item.employmentType,
-      location: item.location || 'Remote',
-      remoteScope: item.remoteScope,
-      remoteEvidence: item.remoteEvidence,
-      url: item.url,
-      description: item.description,
-      tags: item.tags ?? [],
-      salary: item.salary,
-      postedAt: item.postedAt,
-      active: item.active !== false
-    })];
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Adzuna (optional, personal job search). Credentials are the owner's own and
