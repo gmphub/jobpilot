@@ -6,6 +6,7 @@ import { agentQueue, type AgentPolicy, type AgentRow } from './agentQueue';
 import { agentHash, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
 import { availableJobs, rescoreJobs } from './scoring';
 import { posting } from './posting';
+import { scheduledEmployerUrl } from './verifiedEmployerLinks';
 import { findDuplicateApplication } from './applicationAssistant';
 import { applicationTargetUrl } from './selectedSubmission';
 import { scheduledJobsFromSnapshot } from './scheduledFeed';
@@ -124,6 +125,30 @@ export function recoverHistory(state: State, history: Job[], started: number) {
   return [...restored, ...matches(state, additions, started)];
 }
 
+function needsDestination(job: Job) {
+  return job.source === 'LinkedIn alert' && job.id.startsWith('scheduled:linkedin:') &&
+    !job.applyUrl && posting(job.url)?.site === 'linkedin';
+}
+
+// A second browser can publish a compact, link-only copy before the runner
+// has seen the employer posting. Keep the original queue entry for audit.
+// Only an exact employer match with a recorded application retires the warning.
+export function coveredAlerts(jobs: Job[], rows: AgentRow[]) {
+  const submitted = submittedVacancies(jobs);
+  const byId = new Map(jobs.map(j => [j.id,j]));
+  const covered = new Set<string>();
+  for (const row of rows) {
+    if (row.state !== 'blocked' || !row.reason.startsWith('Verify and save the exact employer link')) continue;
+    const job = byId.get(row.jobId);
+    if (!job || job.url !== row.url || job.title !== row.title || job.company !== row.company ||
+        !job.id.startsWith('scheduled:linkedin:')) continue;
+    const url = scheduledEmployerUrl({...job,id:job.id.slice('scheduled:'.length)});
+    const employer = url && posting(url);
+    if (employer && submitted.has(employer.key)) covered.add(row.key);
+  }
+  return covered;
+}
+
 async function catchUp(policy: AgentPolicy, assertActive: () => void) {
   const response = await fetch((import.meta.env?.BASE_URL ?? '/') + 'automation/history.json', {
     cache: 'no-store', signal: AbortSignal.timeout(15000)
@@ -135,6 +160,7 @@ async function catchUp(policy: AgentPolicy, assertActive: () => void) {
   const jobs = records.flatMap(({ first, job }) => scheduledJobsFromSnapshot({ generatedAt: first, jobs: [job] }));
   const additions = recoverHistory(state, jobs, policy.started);
   if (additions.length) state.upsertJobs(additions);
+  return jobs;
 }
 
 export function createDesk(uid: string, scan: () => Promise<void>, queue = agentQueue(firebaseDb,uid)) {
@@ -144,11 +170,13 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
   let nextScan = 0;
   let pendingHistory = false;
   let nextHistory = 0;
+  const waitingSince = new Map<string,number>();
+  let publishedWithoutLink = new Set<string>();
   let active: { task: AgentTask; version: string; generation:string } | undefined;
   const seen = new Set<string>();
   let warning = '';
   const stop = queue.watch((current, list) => {
-    if (policy?.generation !== current?.generation) { seen.clear(); nextScan = 0; }
+    if (policy?.generation !== current?.generation) { seen.clear(); waitingSince.clear(); publishedWithoutLink.clear(); nextScan = 0; }
     policy = current;
     rows = list;
   }, () => { stopped = true; warning = 'Queue access lost. Reload the runner.'; });
@@ -178,12 +206,26 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       // roles seen only during sleep. The normal app schedules its own scans.
       if (!useStore.getState().settings.scanOnOpen) await scan();
     }
+    // A compact LinkedIn row can arrive between history polls. Check the
+    // publication once immediately, without delaying unrelated tasks on repeats.
+    const now = Date.now();
+    for (const job of useStore.getState().jobs) {
+      if (job.status !== 'new' || !needsDestination(job) || Date.parse(firstSeen(job)) <= current.started ||
+          waitingSince.has(job.id) || publishedWithoutLink.has(job.id)) continue;
+      waitingSince.set(job.id, now);
+      pendingHistory = true;
+    }
     // Pick up new publications between full source scans.
     if (pendingHistory || Date.now() >= nextHistory) {
       // A successful scan sets Firebase to 'saving'. Defer history until the
       // next synced poll instead of losing catch-up for this whole interval.
       if (!ready(uid) || policy?.generation !== current.generation) return;
-      try { await catchUp(current,assertActive); warning = ''; }
+      try {
+        const published = await catchUp(current,assertActive);
+        if (policy?.generation !== current.generation) return;
+        publishedWithoutLink = new Set(published.filter(needsDestination).map(j=>j.id));
+        warning = '';
+      }
       catch {
         if (!ready(uid)) return;
         warning = 'Catch-up unavailable. Retrying in 5 minutes.';
@@ -194,10 +236,14 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     }
     const state = useStore.getState();
     for (const job of matches(state,state.jobs,current.started)) {
+      // A stale Pages edge can lag the feed. Give it one regular refresh
+      // before falling back to destination review. Never send to a raw alert.
+      if (needsDestination(job) && !publishedWithoutLink.has(job.id) &&
+          now - (waitingSince.get(job.id) ?? now) < 5 * 60_000) continue;
       const url = applicationTargetUrl(job);
       const key = await vacancyKey(url);
       if (seen.has(key) || rows.some(r => r.key === key ||
-        (r.jobId === job.id && ['preparing','reserved','uncertain','confirmed','review'].includes(r.state)))) continue;
+        (r.jobId === job.id && ['preparing','reserved','uncertain','confirmed','review','excluded'].includes(r.state)))) continue;
       assertActive();
       await queue.enqueue({key,jobId:job.id,title:job.title,company:job.company,url,discovered:Date.parse(firstSeen(job))});
       seen.add(key);
