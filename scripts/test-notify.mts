@@ -175,6 +175,49 @@ assert.equal(JSON.parse(tg[0].init.body).chat_id, '42');
 assert.equal(JSON.parse(tg[0].init.body).disable_web_page_preview, true);
 assert.ok(calls.some((c) => c.url === 'https://ntfy.sh/topic-xyz'));
 
+// Instant LinkedIn alerts replace only the LinkedIn portion of ntfy's job digest.
+const instantEnv = { ...env, NTFY_LINKEDIN_INSTANT: 'true' };
+const instantJobs = [
+  li('Remote, Europe'),
+  job('linkedin:1234567', 79, { remoteScope: 'worldwide' }),
+  job('by-url', 78, { remoteScope: 'worldwide', url: 'https://www.linkedin.com/jobs/view/2345678/?trk=email' }),
+  job('by-slug', 77, { remoteScope: 'worldwide', url: 'https://it.linkedin.com/comm/jobs/view/designer-3456789' })
+];
+const otherJob = job('other', 70, { remoteScope: 'worldwide', url: 'https://example.test/?ref=https://www.linkedin.com/jobs/view/4567890' });
+const mixedJobs = [...instantJobs, otherJob];
+const digestTime = new Date('2026-12-15T07:10:00Z');
+const mixed = { current: { ...feed, jobs: mixedJobs }, previous: { jobs: previous }, now: digestTime, fetchImpl: ok, log: quiet };
+calls.length = 0;
+r = await n.runNotify({ ...mixed, env: instantEnv });
+assert.deepEqual(r.sent, ['telegram', 'ntfy']);
+assert.equal(r.newCount, mixedJobs.length);
+assert.equal(r.digestText, n.formatDigest(mixedJobs, { now: digestTime }));
+assert.equal(r.markdown, n.digestMarkdown(mixedJobs, { now: digestTime }), 'email still includes all jobs');
+assert.equal(JSON.parse(calls[0].init.body).text, 'JobPilot digest\n\n' + r.digestText);
+assert.equal(calls[1].init.body, n.formatDigest([otherJob], { now: digestTime }), 'ntfy count and numbering reflect only the remaining jobs');
+
+for (const normalEnv of [env, { ...env, NTFY_LINKEDIN_INSTANT: 'false' }]) {
+  calls.length = 0;
+  r = await n.runNotify({ ...mixed, env: normalEnv });
+  assert.equal(calls[1].init.body, r.digestText, 'without instant alerts ntfy receives the full digest');
+}
+
+// Even a forced run suppresses an empty ntfy job digest, while preserving token warnings.
+calls.length = 0;
+r = await n.runNotify({ ...mixed, current: { ...feed, jobs: instantJobs }, env: instantEnv, force: true, now: new Date('2026-12-19T02:25:00Z') });
+assert.equal(r.due, true);
+assert.equal(r.newCount, instantJobs.length);
+assert.match(r.markdown, /4 new matches/);
+assert.deepEqual(r.sent, ['telegram', 'telegram:alert', 'ntfy:alert']);
+assert.equal(calls.length, 3);
+assert.equal(calls[2].init.headers.Title, 'JobPilot: LinkedIn token expiring');
+
+calls.length = 0;
+r = await n.runNotify({ ...mixed, current: { jobs: instantJobs }, env: { NTFY_TOPIC: 't', NTFY_LINKEDIN_INSTANT: 'true' } });
+assert.equal(r.newCount, instantJobs.length);
+assert.deepEqual(r.sent, []);
+assert.equal(calls.length, 0, 'no empty ntfy notification for a LinkedIn-only digest');
+
 // Nothing new: no digest, no spam; alert still goes (it is separately conditional)
 calls.length = 0;
 r = await n.runNotify({ current: feed, previous: feed, env, now: new Date('2026-12-15T07:10:00Z'), fetchImpl: ok, log: quiet });

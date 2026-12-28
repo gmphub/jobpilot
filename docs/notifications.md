@@ -79,3 +79,21 @@ cron alone no longer guarantees a fresh feed.
 ## Note on `docs/patches/workflows-notify-and-autodraft.patch`
 That patch was the temporary CI wiring (it needed a token with the `workflow` scope).
 It is **already applied and merged** — `git apply` now fails, so the file is kept only as history. Edit the workflows directly.
+
+## 5. Immediate LinkedIn alerts on ntfy
+
+`linkedin-instant.yml` reads LinkedIn job-alert mail through the existing read-only Gmail integration every five minutes and after a published feed update. Delivery begins as soon as the check identifies a new matching posting. LinkedIn email delivery and GitHub scheduling can delay detection. The scan covers the same three-day Gmail window as the importer, excluding Spam and Trash. It does not crawl LinkedIn, run applications or change the feed.
+
+The check uses JobPilot's target titles, remote rules and 40-point scan threshold. It labels uncertain country eligibility and skips explicit exclusions. Each notification includes the company, role, location and direct posting link. Only the ntfy job digest omits LinkedIn while this mode is active. Email, Telegram, health alerts and other jobs retain their existing settings.
+
+### Activate once
+
+1. Configure the existing Gmail secrets and set the Actions secret `LINKEDIN_NTFY_TOPIC` to the subscribed topic. Keep it private.
+2. From a complete, trusted main checkout, set `START_UTC` to the desired activation timestamp in ISO 8601 format. Run `node --input-type=module -e "import {seed} from './scripts/linkedin-ledger.mjs'; seed(process.env.START_UTC)"`. This creates a separate `automation/linkedin-notifications` branch with fingerprints of existing LinkedIn posting IDs from both feed groups. It refuses to overwrite an existing ledger.
+3. Set the repository variable `LINKEDIN_INSTANT` to `true`. Dispatch the workflow on main with `verify=true` to send a labelled installation check. Dispatch again and confirm that the second run sends nothing for the same input. A scheduled check never creates a test message.
+4. An optional Mac fallback runs `node scripts/linkedin-heartbeat.mjs --watch /absolute/path/to/runner-status.json` with an authenticated GitHub CLI. It requests a check if five minutes have elapsed and none is in progress. Run one instance alongside the dedicated runner.
+5. To disable, set the variable to `false` and stop the optional watcher. Keep the ledger for reactivation.
+
+### Delivery and recovery
+
+A posting keeps the same fingerprint across title edits, repeat emails and tracking links. A new LinkedIn posting ID counts as a separate opening. The workflow records a claim before publishing and saves acceptance before advancing. A conflicting Git update aborts the writer. Explicit rejections retry on subsequent scans. Uncertain outcomes are reconciled against ntfy history. A recent missing receipt can retry with the same sequence ID after two minutes if the cache check succeeds. Unresolved claims over an hour old require inspection and are never blindly replayed. A failed workflow reports aggregate counts without publishing email content, topic names or vacancy links to the Actions log.
