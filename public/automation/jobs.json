@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-27T23:47:37.920Z",
+  "generatedAt": "2026-12-28T02:25:35.164Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 214,
+  "fetched": 212,
   "eligible": 5,
   "unknownRemoteCandidates": 19,
   "unknownRemoteCount": 19,
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 8,
+      "count": 7,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -49,7 +49,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 1,
+      "count": 0,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
