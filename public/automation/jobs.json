@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-28T16:30:48.765Z",
+  "generatedAt": "2026-12-28T16:42:24.468Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 218,
-  "eligible": 8,
-  "unknownRemoteCandidates": 22,
-  "unknownRemoteCount": 22,
-  "count": 8,
+  "fetched": 217,
+  "eligible": 9,
+  "unknownRemoteCandidates": 19,
+  "unknownRemoteCount": 19,
+  "count": 9,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 15,
-      "entries": 49,
-      "count": 49,
+      "emails": 14,
+      "entries": 43,
+      "count": 43,
       "visibleCount": 1,
-      "unknownRemoteCount": 4
+      "unknownRemoteCount": 2
     },
     {
       "name": "Curated verified listings",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 2,
-      "visibleCount": 2,
+      "count": 3,
+      "visibleCount": 3,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 124,
       "visibleCount": 2,
-      "unknownRemoteCount": 18
+      "unknownRemoteCount": 17
     }
   ],
   "jobs": [
@@ -195,6 +195,38 @@
         "compliance"
       ],
       "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Product Designer - January 2027",
+      "company": "SafetyWing",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027?utm_source=api",
+      "postedAt": "2026-12-25T21:37:20.000Z",
+      "expiresAt": "2027-02-23T21:37:19.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "Interaction-Designer",
+        "Design"
+      ],
+      "description": "At SafetyWing , we’re building a global social safety net for remote workers—simple health, insurance, and retirement products designed to replace national welfare systems. Our mission is to remove geographical borders as a barrier to equal opportunity and freedom for everyone. If we succeed, we believe this will be one of the most important tasks of our time.\n As the Product Designer at SafetyWing , you will drive the design and development of our products. Your role extends beyond crafting exceptional designs; it's about adding depth and meaning to the experience while maintaining our core values.\n 👨‍🎤 As our Product Designer, you will:\n \n• Lead product design initiatives from conception to final execution\n\n• Drive continuous improvements in our design processes, proposing strategies to elevate the quality of outputs\n\n• Ensure consistency in design outputs by collaborating closely with product managers, other designers and engineers\n\n• Drive the evolution and adherence to SafetyWing 's design system\n\n• Present product design ideas to cross-functional teams and senior leadership\n\n 🧪 We are looking for someone who:\n \n• Has advanced product design experience demonstrated through a portfolio of impactful design solutions\n\n• Has experience designing user experiences within insurance, finance or other compliance regulated sectors\n\n• Designs beyond the screen, considering dependencies, user flows, and long-term product architecture to create coherent and scalable solutions\n\n• Is proficient in using design and prototyping tools such as Figma and is committed to continuous learning of new features\n\n• Has experience conducting usability testing\n\n• Can communicate design ideas clearly and champion design principles across diverse audiences, including design and non-design stakeholders\n\n• Can think beyond the immediate design task and understand the bigger business and product strategy\n\n 😀 We like to work with people who:\n \n• Want to help build a global social safety net on the internet\n\n• Think for themselves instead of copying others\n\n• Are willing to try new things, even with the risk of failure\n\n• Are intellectually curious and open to new ideas\n\n• Are creative and bold in the face of any problems\n\n• Have strong integrity and do the right thing\n\n 🧘 What we offer:\n \n• Fully remote work environment – work from anywhere globally\n\n• Competitive compensation and equity compensation\n\n• A minimum of four weeks of vacation per year\n\n• A personal development budget\n\n• Premium health insurance that travels with you\n\n• Travel insurance any time you travel outside of your home country\n\n• New laptop, office allowance and more!\n\n• Multiple team gatherings per year in amazing locations - our previous meetups were in Argentina, Iceland and Vietnam\n\n 🚀 We look forward to hearing from you!\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
+      "score": 81,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo",
@@ -449,53 +481,6 @@
         "AI-assisted learning",
         "learning",
         "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4505216698",
-      "source": "LinkedIn alert",
-      "title": "Instructional Designer",
-      "company": "Excelsior University",
-      "location": "Albany, NY (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4505216698",
-      "postedAt": "2026-12-25T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Instructional Designer at Excelsior University in Albany, NY (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 78,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
-      "id": "linkedin:4428304793",
-      "source": "LinkedIn alert",
-      "title": "Elementary School Literacy Curriculum Writer Consultant",
-      "company": "Zeta Charter Schools",
-      "location": "New York, NY (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4428304793",
-      "postedAt": "2026-12-25T16:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Elementary School Literacy Curriculum Writer Consultant at Zeta Charter Schools in New York, NY (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 74,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "Curriculum design",
-        "AI-assisted learning",
-        "curriculum"
       ],
       "missingKeywords": []
     },
@@ -822,33 +807,6 @@
         "remote"
       ],
       "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:safetywing:643904",
-      "externalId": "safetywing:643904",
-      "source": "UX Jobs",
-      "title": "Product Designer - January 2027",
-      "company": "SafetyWing",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/safetywing.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-january-2027-safetywing-lcu21m/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-24T10:50:54.543Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
