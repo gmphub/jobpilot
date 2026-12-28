@@ -38,6 +38,7 @@ type Snapshot = {
 type Command = {mode: 'read'} | {mode: Action['kind']; token: string} |
   {mode: 'search'; token: string; index: number; query: string} |
   {mode: 'fill'; token: string; index: number; answer: AgentValue};
+export type FormTransport = (command: Command) => Promise<Snapshot | boolean | undefined>;
 type RunnerWindow = Window & {
   runnerTabId: () => Promise<number>;
   runnerCommand: (arg: {tabId: number; command: Command}) => Promise<Snapshot | boolean | undefined>;
@@ -200,9 +201,9 @@ function signature(snap: Snapshot) {
   return JSON.stringify([snap.url,snap.title,snap.actions.map(a => a.kind),snap.fields.map(f => [f.label,f.kind])]);
 }
 
-/** One dedicated tab per vacancy. All access to employer DOM goes through the
- * isolated extension, never a globally exposed page callback. */
-export async function runAgentForm(page: Page, options: Options): Promise<Result> {
+/** One dedicated tab per vacancy. The default extension and the optional cloud
+ * transport both run inspection in an isolated world, without page callbacks. */
+export async function runAgentForm(page: Page, options: Options, transport?: FormTransport): Promise<Result> {
   let consolePage: Page | undefined;
   let reserved = false;
   try {
@@ -210,13 +211,16 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
     if (page.url() !== 'about:blank' || !sameOrigin(options.url, origin))
       return blocked('A new runner tab and a secure employer URL are required.');
     await options.guard();
-    await page.goto(bridge, {timeout: 5000});
-    const tabId = await page.evaluate(() => (window as unknown as RunnerWindow).runnerTabId());
-    if (!Number.isInteger(tabId)) return blocked('Cannot bind the application tab.');
-    consolePage = await page.context().newPage();
-    await consolePage.goto(bridge, {timeout: 5000});
-    const control = await consolePage.evaluateHandle(() => (window as unknown as RunnerWindow).runnerCommand);
-    const send = (command: Command) => control.evaluate((fn,args) => fn(args), {tabId,command});
+    let send = transport;
+    if (!send) {
+      await page.goto(bridge, {timeout: 5000});
+      const tabId = await page.evaluate(() => (window as unknown as RunnerWindow).runnerTabId());
+      if (!Number.isInteger(tabId)) return blocked('Cannot bind the application tab.');
+      consolePage = await page.context().newPage();
+      await consolePage.goto(bridge, {timeout: 5000});
+      const control = await consolePage.evaluateHandle(() => (window as unknown as RunnerWindow).runnerCommand);
+      send = command => control.evaluate((fn,args) => fn(args), {tabId,command});
+    }
     const read = async () => {
       if (!sameOrigin(page.url(), origin)) throw Error('Employer changed');
       const snap = await send({mode:'read'});

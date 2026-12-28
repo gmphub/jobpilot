@@ -156,7 +156,7 @@ export async function letterEvidence(materials: AgentMaterials): Promise<number[
   return selected?.map(i => candidates[i].index);
 }
 
-async function professionalAnswer(field: AgentField, q: string, m: AgentMaterials) {
+async function professionalAnswer(field: AgentField, q: string, m: AgentMaterials, offline = false) {
   if (!['textarea', 'text'].includes(field.kind) || field.options.length || field.label.length > 450 ||
       /^(?:have|do|did|can|are|will|would|is|was|were) you\b/.test(q) ||
       sensitive.test(q) || instructions.test(q) || /\b(?:years?|months?|how many|degree|licen[cs]e|certifi\w*|education|how long|minimum|maximum)\b/.test(q) ||
@@ -174,6 +174,9 @@ async function professionalAnswer(field: AgentField, q: string, m: AgentMaterial
     return general || (terms.length > 0 && terms.every(term => words.has(term)));
   }).slice(0, 6);
   if (!facts.length) return;
+  // The hosted worker has no model or external AI service. Use only a
+  // verbatim CV example that passed the same question and evidence checks.
+  if (offline) return facts[0];
   const content = JSON.stringify({ question: field.label, facts, maxCharacters: field.maxLength });
   const cloud = approvedCloud();
   let selected = await chooseEvidence(content, facts.length);
@@ -193,7 +196,8 @@ export function canReviewProcessing(field: Pick<AgentField, 'kind' | 'label' | '
 /** The review key is issued by the bridge and binds the exact question, choices and page. */
 export async function resolveAgentField(
   field: AgentField, materials: AgentMaterials, answers: Record<string, string>,
-  letter: () => Promise<{text: string; file: AgentFile}>
+  letter: () => Promise<{text: string; file: AgentFile}>,
+  confirmedEnvelope?: unknown
 ): Promise<AgentValue | undefined> {
   if (canReviewProcessing(field)) {
     const reviewed = Object.hasOwn(answers, field.id) ? answers[field.id] : undefined;
@@ -212,8 +216,8 @@ export async function resolveAgentField(
   let answer = Object.hasOwn(answers, field.id) ? answers[field.id]?.trim() : undefined;
   if (!answer && cover && ['textarea', 'text'].includes(field.kind)) answer = (await letter()).text;
   answer ||= workAnswer(field.label.replace(/[\s*]+(?:\(required\)|required)\s*$/i, ''), materials) ||
-    confirmedAnswer(field, q, materials) || knownAnswer(q, materials);
-  if (!answer) answer = await professionalAnswer(field, q, materials);
+    confirmedAnswer(field, q, materials, confirmedEnvelope) || knownAnswer(q, materials);
+  if (!answer) answer = await professionalAnswer(field, q, materials, confirmedEnvelope !== undefined);
   // Some forms count punctuation against the character limit. Keep the two facts intact.
   if (field.maxLength !== undefined && answer && answer.length > field.maxLength &&
       !Object.hasOwn(answers, field.id) && materials.profile.city && materials.profile.province &&

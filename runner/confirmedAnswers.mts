@@ -30,6 +30,22 @@ const validField = ([key, value]: [string, unknown]) => {
 };
 const same = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
+export function validateFacts(data: unknown, email: string): Facts | undefined {
+  if (!isRecord(data) || Object.keys(data).length !== 4 || data.version !== 1 ||
+      typeof data.email !== 'string' || !same(data.email, email) ||
+      typeof data.confirmedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(data.confirmedAt) ||
+      !isRecord(data.answers) || !Object.entries(data.answers).every(validField)) return;
+  const date = new Date(data.confirmedAt);
+  const iso = data.confirmedAt.includes('.') ? data.confirmedAt : data.confirmedAt.slice(0, -1) + '.000Z';
+  const now = Date.now();
+  if (!Number.isFinite(date.getTime()) || date.toISOString() !== iso || date.getTime() > now) return;
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() + 1);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0); // February 29 to February 28
+  if (date.getTime() <= now) return;
+  return data.answers as Facts;
+}
+
 function load(email: string): Facts | undefined {
   const path = process.env.JOBPILOT_ANSWER_FILE;
   if (!path || !isAbsolute(path) || !process.getuid || !constants.O_NOFOLLOW) return;
@@ -41,19 +57,7 @@ function load(email: string): Facts | undefined {
       if (!file.isFile() || file.nlink !== 1 || file.uid !== process.getuid() ||
           (file.mode & 0o7777) !== 0o600 || file.size > 32768) return;
       const data: unknown = JSON.parse(readFileSync(fd, 'utf8'));
-      if (!isRecord(data) || Object.keys(data).length !== 4 || data.version !== 1 ||
-          typeof data.email !== 'string' || !same(data.email, email) ||
-          typeof data.confirmedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(data.confirmedAt) ||
-          !isRecord(data.answers) || !Object.entries(data.answers).every(validField)) return;
-      const date = new Date(data.confirmedAt);
-      const iso = data.confirmedAt.includes('.') ? data.confirmedAt : data.confirmedAt.slice(0, -1) + '.000Z';
-      const now = Date.now();
-      if (date.toISOString() !== iso || date.getTime() > now) return;
-      const month = date.getUTCMonth();
-      date.setUTCFullYear(date.getUTCFullYear() + 1);
-      if (date.getUTCMonth() !== month) date.setUTCDate(0); // February 29 to February 28
-      if (date.getTime() <= now) return;
-      return data.answers as Facts;
+      return validateFacts(data, email);
     } finally { closeSync(fd); }
   } catch {
     // Invalid local configuration must never leak to the browser or logs.
@@ -88,9 +92,9 @@ function placeholder(field: AgentField, a: Facts, equity: boolean) {
 }
 
 /** Reuse only specific confirmed facts with the same meaning and scope. No model sees the file. */
-export function confirmedAnswer(field: AgentField, q: string, m: AgentMaterials): string | undefined {
+export function confirmedAnswer(field: AgentField, q: string, m: AgentMaterials, confirmedEnvelope?: unknown): string | undefined {
   if (!['text', 'textarea', 'select', 'number', 'radio', 'combobox'].includes(field.kind)) return;
-  const a = load(m.profile.email);
+  const a = confirmedEnvelope === undefined ? load(m.profile.email) : validateFacts(confirmedEnvelope, m.profile.email);
   if (!a) return;
   const s = q.replace(/^please /, '');
   if (/^(?:share |enter |provide )?(?:what (?:are|is) )?(?:your )?(?:expected |desired |target )?(?:annual |monthly )?(?:base )?(?:salary|pay|compensation)(?: expectations?| expected| desired)?(?: (?:in )?(?:usd|eur|gbp))?$/.test(s) &&

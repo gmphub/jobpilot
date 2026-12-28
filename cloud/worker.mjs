@@ -1,0 +1,219 @@
+import { DurableObject } from 'cloudflare:workers';
+import { launch, limits } from '@cloudflare/playwright';
+import { OWNER_UIDS } from '../src/lib/access';
+import { validateFacts } from '../runner/confirmedAnswers.mts';
+import { deskSource, inspectSource } from './dist/payload.mjs';
+import { openDesk } from './workspace.mjs';
+import { processDesk } from './run.mts';
+import { deliverFirst, storageLedger, readFirstRest } from './notice/first.mjs';
+import { activity, budget, canLaunch, checkQueue, fingerprint, free, refresh, slot, ceiling } from './schedule.mjs';
+
+const feedURL='https://gmphub.github.io/jobpilot/automation/history.json';
+const commands=['check','install','probe','enable','pause','tick','notify','status'];
+const encode = value => new TextEncoder().encode(value);
+const privateHeaders={'cache-control':'private, no-store','x-content-type-options':'nosniff'};
+const pilot = env => env.PILOT.get(env.PILOT.idFromName('primary'));
+function authorized(req,secret) {
+  if(!/^[a-f0-9]{64}$/.test(secret??''))return false;
+  const actual=encode(req.headers.get('authorization')||'');
+  const expected=encode('Bearer '+secret);
+  return actual.length===expected.length && crypto.subtle.timingSafeEqual(actual,expected);
+}
+export default {
+  async fetch(req,env) {
+    const path=new URL(req.url).pathname.slice(1);
+    if(req.method!=='POST' || !commands.includes(path) || !authorized(req,env.CONTROL))
+      return new Response(null,{status:404,headers:privateHeaders});
+    try {
+      let body;
+      if(path==='install'){
+        const length=Number(req.headers.get('content-length'));
+        if(!(length>0 && length<=44000))throw Error();
+        body=await req.json();
+      }
+      const result=await pilot(env).execute(path,body);
+      return Response.json(result,{headers:privateHeaders});
+    } catch {return Response.json({error:'unavailable'},{status:503,headers:privateHeaders});}
+  },
+  scheduled(_event,env,ctx) {
+    ctx.waitUntil(pilot(env).execute('cron'));
+  }
+};
+
+// One actor shares the browser budget, a single publisher and the run lock.
+// Applicant configuration is encrypted separately from operational counters.
+export class Daily extends DurableObject {
+  busy=false;
+  get store(){return this.ctx.storage;}
+  async key() {
+    const raw=await crypto.subtle.digest('SHA-256',encode('JobPilot daily v1/'+this.env.CONTROL));
+    return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+  }
+  async save(cfg){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const box=await crypto.subtle.encrypt({name:'AES-GCM',iv},await this.key(),encode(JSON.stringify(cfg)));
+    await this.store.put('credentials',{iv,box});
+  }
+  async load(){
+    const {iv,box}=await this.store.get('credentials');
+    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv},await this.key(),box);
+    return JSON.parse(new TextDecoder().decode(data));
+  }
+  async status(){
+    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition']);
+    return {revision:this.env.REVISION,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
+      probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),
+      notification:storageLedger(this.store).status(),seconds:Math.ceil(budget(state.get('budget'),Date.now()).spent/1000),
+      busy:this.busy};
+  }
+  async execute(command,body) {
+    if(command==='status'||this.busy)return this.status();
+    this.busy=true;
+    let stage='start', extra={};
+    try {
+      const now=Date.now();
+      if(command==='cron')await this.store.put('chronology',now);
+      const enabled=await this.store.get('enabled');
+      if(command==='pause')await this.store.put('enabled',false);
+      else if(command==='check'||command==='install') {
+        stage='limits';
+        const info=await limits(this.env.BROWSER);
+        extra={free:free(info),available:canLaunch(info)};
+        if(command==='install'){
+          stage='configuration';
+          if(!extra.free || enabled || await this.store.get('installed') ||
+            body?.uid!==OWNER_UIDS[0] || body.projectId!=='jobpilot-14bc5' ||
+            !/^[-A-Za-z0-9_]{1,64}$/.test(body.topic) || !validateFacts(body.answers,body.answers?.email))throw Error();
+          stage='authentication';
+          const token=await refresh(body);
+          stage='authorization';
+          const grant=await checkQueue({...body,idToken:token.idToken});
+          if(!grant.enabled)throw Error();
+          await this.save({...body,refreshToken:token.refreshToken});
+          await this.store.put('installed',true);
+        }
+      } else if(command==='enable'){
+        stage='probe-required';
+        const proof=await this.store.get('probe');
+        if(!proof || proof.revision!==this.env.REVISION || now-proof.at>900000)throw Error();
+        await this.store.put('enabled',true);
+      } else if(enabled || command==='probe') {
+        stage='session';
+        const cfg=await this.load();
+        stage='authentication';
+        const token=await refresh(cfg);
+        if(token.refreshToken!==cfg.refreshToken)await this.save({...cfg,refreshToken:token.refreshToken});
+        const {uid,started,projectId}=cfg;
+        const auth={uid,started,projectId,ownerUid:uid,idToken:token.idToken};
+        const ledger=storageLedger(this.store);
+        const notify=async()=>{
+          if(ledger.status()==='accepted')return false;
+          const first=await readFirstRest(auth);
+          if(first?.verified && enabled)await deliverFirst({first,topic:cfg.topic,ledger});
+          return !!first?.receipt && !first.inPipeline;
+        };
+        stage='receipt';
+        const reconcile=await notify();
+        if(command!=='notify'){
+          stage='authorization';
+          const queue=await checkQueue(auth);
+          let last={at:now,action:'paused'};
+          if(queue.enabled){
+            stage='history';
+            const feed=await fetch(feedURL,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+            if(!feed.ok)throw Error();
+            const text=await feed.text();
+            if(text.length>10000000)throw Error();
+            const changed=await fingerprint(activity(JSON.parse(text),started,now));
+            const previous=await this.store.get('processed');
+            const probe=command==='probe';
+            last.action='idle';
+            if(probe || reconcile || previous?.history!==changed ||
+                (queue.pending && previous?.deferred!==queue.signature)) {
+              stage='limits';
+              const info=await limits(this.env.BROWSER);
+              const remaining=budget(await this.store.get('budget'),Date.now());
+              if(!free(info))throw Error();
+              if(!remaining.available || (info.usedBrowserTimeSeconds??0)*1000+slot>ceiling)last.action='daily-limit';
+              else if(!canLaunch(info))last.action='browser-busy';
+              else {
+                const session={uid,started,idToken:auth.idToken};
+                const setStage=name=>{stage=name;};
+                const result=await this.browse({remaining,session,answers:cfg.answers,text,probe,setStage});
+                last={at:now,action:probe?'probe':'run',...result};
+                if(probe && result.complete)await this.store.put('probe',{at:Date.now(),revision:this.env.REVISION});
+                if(!probe){
+                  stage='receipt';
+                  await notify();
+                  if(result.complete || result.deferred>0){
+                    const deferred=result.deferred>0 ? await checkQueue(auth) : undefined;
+                    // Defer only unsupported leases. Newly queued/reviewed work
+                    // must still wake the worker on the next pass.
+                    if(result.complete || (deferred && deferred.preparing===result.deferred && !deferred.pending))
+                      await this.store.put('processed',{history:changed,deferred:deferred?.leases});
+                  }
+                }
+              }
+            }
+          }
+          await this.store.put('last',last);
+        }
+      }
+      await this.store.put('condition','ok');
+    }catch{
+      extra={error:stage};
+      await this.store.put('condition',stage);
+    }finally{this.busy=false;}
+    return {...await this.status(),...extra};
+  }
+  async browse({remaining,session,answers,text,probe,setStage}){
+    const begin=Date.now();
+    const {day,spent}=remaining;
+    await this.store.put('budget',{day,spent:spent+slot});
+    await this.store.sync();
+    setStage('launch');
+    let browser,timer,expired=false;
+    const run=async()=>{
+      browser=await launch(this.env.BROWSER,{keep_alive:10000,recording:false});
+      if(expired){await browser.close();throw Error();}
+      setStage('workspace');
+      const desk=await openDesk(browser,session,deskSource,text);
+      const h=desk.initial;
+      if(!h.ready || !h.enabled || !h.synced || !h.hydrated || !h.scope || h.warning)throw Error();
+      if(probe){
+        // Verify isolated-world support in a blank second context. Do not visit
+        // a real employer, claim a role, or even call the desk's next method.
+        setStage('isolation');
+        const context=await browser.newContext({serviceWorkers:'block',acceptDownloads:false});
+        const page=await context.newPage();
+        const cdp=await context.newCDPSession(page);
+        await cdp.send('Runtime.enable');
+        const {frameTree}=await cdp.send('Page.getFrameTree');
+        const {executionContextId}=await cdp.send('Page.createIsolatedWorld',{
+          frameId:frameTree.frame.id,worldName:'jobpilot-check'
+        });
+        const {result}=await cdp.send('Runtime.evaluate',{contextId:executionContextId,
+          expression:'typeof ('+inspectSource+') === "function" && location.href === "about:blank"'});
+        if(result.value!==true)throw Error();
+        await context.close();
+        return {complete:true,pending:h.pending,blocked:h.blocked,confirmed:h.confirmed};
+      }
+      setStage('processing');
+      return processDesk(desk,browser,inspectSource,answers,begin+60000);
+    };
+    try{
+      return await Promise.race([run(),new Promise((_,reject)=>{
+        timer=setTimeout(()=>{expired=true;reject(Error());},65000);
+      })]);
+    }finally{
+      clearTimeout(timer);
+      if(browser){
+        const closed=await browser.close().then(()=>true,()=>false);
+        if(closed && !expired){
+          const elapsed=Date.now()-begin;
+          await this.store.put('budget',{day,spent:spent+Math.max(15000,elapsed+10000)});
+        }
+      }
+    }
+  }
+}
