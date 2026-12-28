@@ -1,6 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {appendFileSync,readFileSync,lstatSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {validateHimalayas} from './validate-himalayas.mjs';
 import {validateFeed} from './validate-feed.mjs';
 
 const base=process.env.BASE_SHA;
@@ -10,9 +11,15 @@ const files=git('diff','--no-renames','--name-only','-z',base,'HEAD').split('\0'
 const path='public/automation/jobs.json';
 const digest='public/automation/last-digest-jobs.json';
 const meta='public/automation/last-digest.json';
-const onlyFeed=files.includes(path) && files.every(f=>[path,digest,meta].includes(f));
+const himalayas='public/automation/himalayas.json';
+const snapshots=[path,digest,meta,himalayas];
+const onlyFeed=files.includes(path) && files.every(f=>snapshots.includes(f));
+if(files.includes(himalayas)){
+  assert(lstatSync(himalayas).isFile());
+  validateHimalayas(JSON.parse(readFileSync(himalayas,'utf8')));
+}
 if(files.includes(path)){
-  for(const file of files.filter(f=>[path,digest,meta].includes(f))) assert(lstatSync(file).isFile());
+  for(const file of files.filter(f=>snapshots.includes(f))) assert(lstatSync(file).isFile());
   const read=f=>JSON.parse(readFileSync(f,'utf8'));
   const current=read(path);
   validateFeed(current,JSON.parse(git('show',base+':'+path)));

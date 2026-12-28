@@ -14,7 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 // GENERATED_RULES
 const {fetchLinkedInAlertJobs, linkedInConfigFromEnv} = rules;
 export const {scheduledEmployerUrl, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
@@ -135,44 +135,48 @@ const norm = (value = '') => {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 };
 
+// Keep a single durable, public, role-filtered snapshot for all JobPilot
+// clients. A downloaded scanner can also resume from its own output folder.
+export async function himalayasSnapshot(options = {}) {
+  return rules.scanHimalayas({...options,relevant,strip});
+}
+
+export function himalayasJobs(snapshot) {
+  return snapshot.jobs.map(item => {
+    const restrictions=item.locationRestrictions;
+    const geo=classifyHimalayasRestrictions(restrictions);
+    return {
+      id: 'himalayas:'+item.guid,source:'Himalayas',sourceUrl:'https://himalayas.app',
+      title:item.title, company:item.companyName,
+      location:restrictions.length ? restrictions.join(', ') : 'Worldwide, remote',
+      url:item.applicationLink,
+      salary:item.minSalary && item.maxSalary ? (item.currency || 'USD')+' '+item.minSalary+'–'+item.maxSalary : undefined,
+      postedAt:item.pubDate ? new Date(item.pubDate*1000).toISOString() : undefined,
+      expiresAt:item.expiryDate ? new Date(item.expiryDate*1000).toISOString() : undefined,
+      tags:[...item.categories,...item.parentCategories].filter(t=>t.length<=60).slice(0,10),
+      description:item.description.slice(0,4000),remoteScope:geo.scope,remoteEvidence:geo.evidence
+    };
+  });
+}
 async function himalayas() {
-  // Himalayas' `q=` is a literal phrase filter; these are the phrases with real yield.
-  const terms = ['learning design', 'learning content', 'training design', 'instructional design', 'learning and development', 'lxd'];
-  const seen = new Set();
-  const jobs = [];
-  for (const term of terms) {
-    const data = await getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(term)}&country=IT&page=1`);
-    for (const item of data.jobs ?? []) {
-      const id = item.guid || item.applicationLink || item.title;
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      if (item.expiryDate && new Date(item.expiryDate).getTime() <= Date.now()) continue;
-      if (!relevant(item.title)) continue;
-      const description = strip(item.description ?? '');
-      const salary = item.minSalary && item.maxSalary
-        ? `${item.currency ?? 'USD'} ${item.minSalary}–${item.maxSalary}`
-        : undefined;
-      const restrictions = item.locationRestrictions ?? [];
-      const geo = classifyHimalayasRestrictions(restrictions);
-      const location = restrictions.length ? restrictions.join(', ') : 'Worldwide, remote';
-      jobs.push({
-        id: `himalayas:${id}`,
-        source: 'Himalayas',
-        sourceUrl: 'https://himalayas.app',
-        title: item.title,
-        company: item.companyName ?? 'Himalayas listing',
-        location,
-        url: item.applicationLink || item.guid,
-        salary,
-        postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : undefined,
-        tags: [...(item.categories ?? []), ...(item.parentCategories ?? [])].filter((t) => typeof t === 'string' && t.length <= 60).slice(0, 10),
-        description: description.slice(0, 4000),
-        remoteScope: geo.scope,
-        remoteEvidence: geo.evidence
-      });
-    }
+  const local=path.join(OUT_DIR,'himalayas.json');
+  const sibling=fileURLToPath(new URL('./himalayas.json',import.meta.url));
+  let previous;
+  for(const file of [local,sibling]){
+    if(!fs.existsSync(file))continue;
+    const data=JSON.parse(fs.readFileSync(file,'utf8'));
+    if(!previous || Date.parse(data.checkedAt)>Date.parse(previous.checkedAt))previous=data;
   }
-  return jobs;
+  const snapshot=await himalayasSnapshot({previous});
+  fs.mkdirSync(OUT_DIR,{recursive:true});
+  fs.writeFileSync(local,JSON.stringify(snapshot,null,2)+'\n');
+  console.log('Himalayas: %d requests, %d rows checked, %d active relevant jobs, %s',
+    snapshot.requests,snapshot.received,snapshot.jobs.length,snapshot.status);
+  const jobs=himalayasJobs(snapshot);
+  const message=snapshot.status==='ok' ? undefined :
+    snapshot.reason==='rate-limit' ? 'Rate limited until '+snapshot.retryAt+'. Retained unexpired listings.' :
+    'Incomplete response. Retained unexpired listings.';
+  return {jobs,message};
 }
 
 // The digest has no access to the user's Firestore profile (PII never leaves
@@ -462,7 +466,11 @@ async function main() {
   ];
   const sourceResults = await Promise.all(tasks.map(async (task) => {
     try {
-      return { name: task.name, status: 'ok', jobs: await task.run() };
+      const result=await task.run();
+      if(Array.isArray(result))return { name: task.name, status: 'ok', jobs: result };
+      const {jobs,message}=result;
+      if(message)errors.push(task.name+': '+message);
+      return {name:task.name,status:message?'error':'ok',message,jobs};
     } catch (error) {
       const message = error?.message ?? String(error);
       errors.push(task.name + ': ' + message);

@@ -12,6 +12,7 @@ const result=await build({
       if(id.endsWith('scanner-entry'))return `
         export {scoreJob,detectRemoteScope,italyRemoteEligibility} from './src/lib/scoring';
         export {isRelevantTitle,classifyHimalayasRestrictions,classifyJobicyGeo} from './src/lib/sourceRules';
+        export {scanHimalayas} from './scripts/himalayas.mjs';
         export {scheduledEmployerUrl} from './src/lib/verifiedEmployerLinks';
         export {filterLinkedIn} from './scripts/linkedin-filter.mjs';
         export {enrichLinkedInMatches} from './scripts/linkedin-destinations.mjs';

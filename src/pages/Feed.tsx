@@ -1,7 +1,7 @@
 import { fitOrder } from '../lib/fitOrder';
 import { SOURCE_DIRECTORY as importDirectory } from '../lib/sourceCatalog';
-import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState, competencyLevel, seniorityCategory, type SeniorityCategory } from '../components/JobRow';
@@ -16,6 +16,7 @@ import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '.
 import { feedDestination } from '../lib/jobLinks';
 import { stripHtml } from '../lib/text';
 import { useScan } from '../hooks/useScan';
+import { ApplicationInbox } from '../hooks/useApplicationInbox';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import type { Job, NotRelevantReason, OpportunityChannel, RemoteScope } from '../types';
 
@@ -100,6 +101,7 @@ export function Feed() {
     [jobs, lastScan]
   );
 
+  const inbox = useContext(ApplicationInbox);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = availableJobs(jobs, profile, irrelevantFeedback, {
@@ -115,12 +117,13 @@ export function Feed() {
       if (seniority.length && !seniority.includes(seniorityCategory(job.title))) return false;
       return true;
     });
-    return list.sort((a, b) =>
+    list.sort((a, b) =>
       sort === 'score'
         ? fitOrder(a, b)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
-  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote, channel]);
+    return inbox.select(list, showClosed);
+  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote, channel, inbox]);
 
   const toggleSelect = (id: string) => {
     setSelected((current) => {
@@ -169,6 +172,12 @@ export function Feed() {
         </div>
       </header>
 
+      {workspaceReady && channel === 'employment' && (inbox.summary || inbox.unavailable) && (
+        <p className="small mb-16">
+          <Link className="section-link" to="/automation">Automation ↗</Link>{' '}
+          {inbox.unavailable ? 'Queue unavailable. Check your application history before applying.' : inbox.summary}
+        </p>
+      )}
       <div className="filter-bar">
         <div className="row" style={{ flex: 1, minWidth: 220 }}>
           <Search size={15} className="muted" />
@@ -290,7 +299,7 @@ export function Feed() {
           ) : jobs.length ? (
             <EmptyState
               title="No roles match these filters"
-              text="Loosen the score floor or the remote scope. If the desk is still empty, scan again or import a posting from a specialist board."
+              text={channel === 'employment' && inbox.summary ? 'Open Automation to review pending applications, or adjust your filters.' : 'Adjust the score or location filters, or import a posting from a specialist board.'}
             />
           ) : (
             <EmptyState

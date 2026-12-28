@@ -14,6 +14,14 @@ export function posting(url: string) {
     const u = new URL(url);
     if (u.protocol !== 'https:' || u.username || u.password || u.port) return;
     const path = u.pathname.replace(/\/$/, '');
+    // Board aliases and referral parameters share a vacancy, but a board
+    // URL alone is never permission to send applicant details.
+    if (u.host === 'himalayas.app' && /^\/companies\/[\w.-]+\/jobs\/[\w.-]+$/.test(path))
+      return {site:'himalayas', key:u.host+path};
+    if (u.host === 'jobs.uxjobs.io' && /^\/jobs\/[\w.-]+-[a-z0-9]{6,}$/i.test(path))
+      return {site:'uxjobs', key:u.host+path};
+    if (/^[a-z0-9-]+\.bamboohr\.com$/.test(u.host) && /^\/careers\/\d+(?:\/apply)?$/.test(path))
+      return {site:'bamboohr', key:u.host+path.replace(/\/apply$/, '')};
     if (u.hostname === 'weworkremotely.com' && /^\/remote-jobs\/[a-z0-9-]+$/.test(path))
       return { site: 'wwr', key: 'wwr' + path };
     if (['www.linkedin.com', 'linkedin.com'].includes(u.hostname)) {

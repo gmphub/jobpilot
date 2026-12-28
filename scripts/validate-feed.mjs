@@ -3,7 +3,7 @@ import { scheduledEmployerUrl } from '../public/automation/scan.mjs';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const allowedJob = new Set(('active applyUrl company companyLogo curatedExpiresAt curatedVerifiedAt description employmentType externalId id location matchedKeywords missingKeywords postedAt remoteEvidence remoteScope salary score source sourceUrl tags title url verdict').split(' '));
+const allowedJob = new Set(('active applyUrl company companyLogo curatedExpiresAt curatedVerifiedAt description employmentType expiresAt externalId id location matchedKeywords missingKeywords postedAt remoteEvidence remoteScope salary score source sourceUrl tags title url verdict').split(' '));
 const allowedSource = new Set('count emails entries name status unknownRemoteCount visibleCount message'.split(' '));
 const counts = ['fetched','eligible','unknownRemoteCandidates','unknownRemoteCount','count','sourceErrorCount'];
 const allowedRoot = new Set([...counts,'generatedAt','minScore','sourceErrors','sources','jobs','unknownRemoteJobs']);
@@ -36,6 +36,7 @@ export function validateFeed(feed, previous, now=Date.now()) {
   assert(Array.isArray(feed.unknownRemoteJobs) && feed.unknownRemoteCount===feed.unknownRemoteJobs.length && feed.unknownRemoteCount<=feed.unknownRemoteCandidates);
   for (const job of [...feed.jobs,...feed.unknownRemoteJobs]) {
     fields(job,allowedJob);
+    if ('expiresAt' in job) assert(job.source==='Himalayas' && typeof job.expiresAt==='string' && Number.isFinite(Date.parse(job.expiresAt)), 'Invalid listing expiry');
     if ('applyUrl' in job) assert(scheduledEmployerUrl(job), 'Unverified scheduled employer link');
     for(const k of ['title','description','source','url']) assert(typeof job[k]==='string' && job[k].trim(),k);
     assert(['https:','http:'].includes(new URL(job.url).protocol));

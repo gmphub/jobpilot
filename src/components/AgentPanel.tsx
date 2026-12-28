@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { firebaseAuth, firebaseDb } from '../lib/firebase';
 import { agentQueue, type AgentPolicy, type AgentRow } from '../lib/agentQueue';
 import { isOwner } from '../lib/access';
-import { coveredAlerts, filterKey, ready } from '../lib/agentDesk';
+import { resolvedAlerts, filterKey, ready } from '../lib/agentDesk';
 import { useStore } from '../store/useStore';
 import './agentPanel.css';
 
@@ -78,8 +78,8 @@ export function AgentPanel() {
   const active = !!policy?.enabled;
   const same = policy?.uid === uid && policy.filterKey === scope;
   const jobs = useStore(s => s.jobs);
-  const covered = useMemo(() => coveredAlerts(jobs,rows),[jobs,rows]);
-  const current = rows.filter(r=>r.started===policy?.started && r.uid===policy.uid && !covered.has(r.key));
+  const resolved = useMemo(() => resolvedAlerts(jobs,rows),[jobs,rows]);
+  const current = rows.filter(r=>r.started===policy?.started && r.uid===policy.uid && !resolved.has(r.key));
   const deadlines = useMemo(() => new Map(jobs.map(j => [j.id,closingDate(j.description || '')])),[jobs]);
   const review = current.filter(r => ['review','blocked'].includes(r.state) && r.uid === uid)
     .sort((a,b) => (deadlines.get(a.jobId) ?? '9999').localeCompare(deadlines.get(b.jobId) ?? '9999') ||
@@ -126,8 +126,9 @@ export function AgentPanel() {
     {!review.length && <span className="hint">{snapshot?'No pending questions for this account.':'Waiting for the private queue.'}</span>}
     {review.map(row => <Review key={row.key+row.updated} row={row} deadline={deadlines.get(row.jobId)} allowed={permitted}
       submit={answers => run(async () => {
+        const state = useStore.getState();
+        if (resolvedAlerts(state.jobs,[row]).has(row.key)) throw Error('Vacancy no longer needs review.');
         if (row.state === 'blocked' && row.reason.startsWith('Verify and save the exact employer link')) {
-          const state = useStore.getState();
           const job = state.jobs.find(j=>j.id===row.jobId);
           if (!job || job.url !== row.url || job.applyUrl || !ready(uid)) throw Error('Destination changed.');
           state.updateJob(job.id,{applyUrl:row.url,applicationUpdatedAt:new Date().toISOString()});
@@ -137,6 +138,12 @@ export function AgentPanel() {
     {locked.map(row => <div key={row.key} className="agent-review" role="status"><strong>{label[row.state]} · {row.company} · {row.title}</strong>
       <p className="small">Check the employer receipt before taking any action. JobPilot will not retry this attempt.</p></div>)}
     {rows.length>0 && <details><summary>Application history · {rows.length}</summary>
-      {rows.slice().reverse().map(r=><p className="small" key={r.key}><strong>{covered.has(r.key) ? 'Already applied' : label[r.state]}</strong> · {r.company} · {r.title}<br/>{covered.has(r.key) ? 'The employer posting is already in your application history.' : r.reason}</p>)}</details>}
+      {rows.slice().reverse().map(row => {
+        const resolution = resolved.get(row.key);
+        const title = resolution === 'applied' ? 'Already applied' : resolution === 'dismissed' ? 'Dismissed' : label[row.state];
+        const detail = resolution === 'applied' ? 'The employer posting is already in your application history.' :
+          resolution === 'dismissed' ? 'Original queue status · ' + label[row.state] + '. ' + row.reason : row.reason;
+        return <p className="small" key={row.key}><strong>{title}</strong> · {row.company} · {row.title}<br/>{detail}</p>;
+      })}</details>}
   </section>;
 }

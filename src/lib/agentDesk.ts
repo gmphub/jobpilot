@@ -3,7 +3,7 @@ import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
 import { agentQueue, claimable, type AgentPolicy, type AgentRow } from './agentQueue';
-import { agentHash, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
+import { agentHash, dismissalKeys, wasDismissed, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
 import { availableJobs, rescoreJobs } from './scoring';
 import { posting } from './posting';
 import { scheduledEmployerUrl } from './verifiedEmployerLinks';
@@ -44,8 +44,9 @@ export function matches(state: State, jobs: Job[], started: number) {
   // matches() is also called with a single job. Compare against the entire
   // workspace, including applications confirmed manually before discovery.
   const submitted = submittedVacancies(state.jobs);
+  const dismissed = dismissalKeys(state.jobs);
   return availableJobs(rescoreJobs(jobs.filter(j =>
-    j.status === 'new' && !j.applicationUrl && !j.manualImportAt && !!j.firstSeenAt && !isSubmitted(j,submitted) &&
+    j.status === 'new' && !j.applicationUrl && !j.manualImportAt && !!j.firstSeenAt && !wasDismissed(j,dismissed) && !isSubmitted(j,submitted) &&
     settings.enabledSources[j.source] !== false &&
     Date.parse(firstSeen(j)) > started && Date.parse(firstSeen(j)) <= Date.now()
   ), profile, { remoteOnly: profile.remoteOnly }), profile, irrelevantFeedback,
@@ -130,23 +131,69 @@ function needsDestination(job: Job) {
     !job.applyUrl && posting(job.url)?.site === 'linkedin';
 }
 
-// A second browser can publish a compact, link-only copy before the runner
-// has seen the employer posting. Keep the original queue entry for audit.
-// Only an exact employer match with a recorded application retires the warning.
-export function coveredAlerts(jobs: Job[], rows: AgentRow[]) {
+// A second browser can publish a compact LinkedIn alert before the runner
+// sees its employer link. Keep the queue record and distinguish evidence of
+// an application from a dismissal of this one original posting.
+export function resolvedAlerts(jobs: Job[], rows: AgentRow[]) {
   const submitted = submittedVacancies(jobs);
   const byId = new Map(jobs.map(j => [j.id,j]));
-  const covered = new Set<string>();
+  const resolved = new Map<string, 'applied' | 'dismissed'>();
   for (const row of rows) {
-    if (row.state !== 'blocked' || !row.reason.startsWith('Verify and save the exact employer link')) continue;
+    if (!['blocked','review','queued','preparing'].includes(row.state)) continue;
     const job = byId.get(row.jobId);
-    if (!job || job.url !== row.url || job.title !== row.title || job.company !== row.company ||
-        !job.id.startsWith('scheduled:linkedin:')) continue;
-    const url = scheduledEmployerUrl({...job,id:job.id.slice('scheduled:'.length)});
-    const employer = url && posting(url);
-    if (employer && submitted.has(employer.key)) covered.add(row.key);
+    if (!job || job.title !== row.title || job.company !== row.company) continue;
+    if (row.state === 'blocked' && row.reason.startsWith('Verify and save the exact employer link') &&
+        job.url === row.url && job.id.startsWith('scheduled:linkedin:')) {
+      const url = scheduledEmployerUrl({...job,id:job.id.slice('scheduled:'.length)});
+      const employer = url && posting(url);
+      if (employer && submitted.has(employer.key)) {
+        resolved.set(row.key, 'applied');
+        continue;
+      }
+    }
+    if (job.status === 'dismissed' && !job.applicationUrl &&
+        (job.url === row.url || applicationTargetUrl(job) === row.url)) {
+      resolved.set(row.key, 'dismissed');
+    }
   }
-  return covered;
+  return resolved;
+}
+
+// Scheduler counts use only the keys. Never infer a submission from this set.
+export function coveredAlerts(jobs: Job[], rows: AgentRow[]) {
+  return new Set(resolvedAlerts(jobs,rows).keys());
+}
+
+// A separate manual batch can also reserve a posting as "excluded". Only
+// explicit final outcomes from the form runner describe an ineligible role.
+const postingExclusions = new Set([
+  'The vacancy has closed.',
+  'Posting no longer available.',
+  'The employer excludes applicants in Italy or requires on-site attendance.',
+  'The required residence choices exclude Italy.'
+]);
+
+function reconcileExclusion(state: State, rows: AgentRow[], policy: AgentPolicy) {
+  for (const row of rows) {
+    if (row.state !== 'excluded' || row.uid !== policy.uid || row.started !== policy.started ||
+        !postingExclusions.has(row.reason) || !(row.discovered > policy.started && row.updated >= row.discovered)) continue;
+    const job = state.jobs.find(j => j.id === row.jobId);
+    if (!job || job.status !== 'new' || job.applicationUrl || job.manualImportAt || job.applicationDraftId ||
+        job.company !== row.company || job.title !== row.title || applicationTargetUrl(job) !== row.url ||
+        !(Date.parse(firstSeen(job)) <= row.discovered) ||
+        (job.userStateUpdatedAt && !(Date.parse(job.userStateUpdatedAt) < row.updated))) continue;
+    if (rows.some(other => other.jobId === row.jobId &&
+      ['reserved','uncertain','confirmed'].includes(other.state))) continue;
+    // Do not create relevance feedback: the next requisition with this title
+    // and employer may be eligible. The queue retains the exact outcome.
+    state.updateJob(job.id, {
+      status: 'dismissed',
+      timeline: [...job.timeline, {id: row.key + '-excluded', date: new Date(row.updated).toISOString(),
+        label: 'Excluded · ' + row.reason}]
+    });
+    return true;
+  }
+  return false;
 }
 
 async function catchUp(policy: AgentPolicy, assertActive: () => void) {
@@ -268,7 +315,9 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       warning = 'Filters or applicant changed. Pause and authorize the new scope.';
       return null;
     }
+    if (stopped || !ready(uid) || !policy?.enabled || policy.generation !== current.generation) return null;
     active = undefined;
+    if (reconcileExclusion(useStore.getState(), rows, current)) return null;
     await discover(current);
     if (!ready(uid)) return null;
     for (const row of rows) {

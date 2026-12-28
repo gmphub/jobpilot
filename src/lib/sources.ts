@@ -3,7 +3,7 @@ import type { Job, RemoteScope, Settings } from '../types';
 import { classifyJobicyGeo, classifyHimalayasRestrictions, hasOffFamilyTitle, isRelevantTitle } from './sourceRules';
 export { classifyJobicyGeo, classifyHimalayasRestrictions, isRelevantTitle } from './sourceRules';
 import { detectRemoteScope } from './scoring';
-import { roleKey } from './vacancy';
+import { earlier, roleKey } from './vacancy';
 import { normalize, stripHtml } from './text';
 
 interface SourceResult {
@@ -147,6 +147,27 @@ interface HimalayasRelayJob {
   guid: string;
 }
 
+interface HimalayasSnapshot {
+  jobs: HimalayasRelayJob[];
+  status?: string;
+  reason?: string;
+  fetchedAt?: string | null;
+  retryAt?: string;
+}
+
+function himalayasMessage({status, reason, fetchedAt, retryAt}: HimalayasSnapshot) {
+  if (!reason && status === 'partial') return 'Himalayas rate limit reached. Results may be incomplete.';
+  const detail = reason === 'rate-limit' ? 'Himalayas rate limit reached.' :
+    reason === 'invalid' ? 'Himalayas returned an invalid response.' :
+    reason === 'stale' ? 'The Himalayas snapshot is out of date.' :
+    'Himalayas is temporarily unavailable.';
+  const time = (iso?: string | null) => iso && Number.isFinite(Date.parse(iso))
+    ? new Date(iso).toISOString().slice(0, 19).replace('T', ' ') + ' UTC' : '';
+  const last = time(fetchedAt), retry = time(retryAt);
+  return [detail, 'Results may be incomplete.', last && 'Last snapshot at ' + last + '.',
+    retry && 'Retry after ' + retry + '.'].filter(Boolean).join(' ');
+}
+
 interface ElearningRelayJob {
   id: number | string;
   uid?: string;
@@ -195,7 +216,8 @@ interface SiteRelayJob {
 }
 
 function unixDate(value?: number): string | undefined {
-  return typeof value === 'number' ? new Date(value * 1000).toISOString() : undefined;
+  const date = typeof value === 'number' ? new Date(value * 1000) : undefined;
+  return date && Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
 }
 
 function salaryRange(min?: number | null, max?: number | null, currency?: string | null, description?: string | null): string | undefined {
@@ -226,13 +248,16 @@ export function resolveRelayBase(proxyUrl: string, browser = typeof window !== '
 
 async function fetchRelay<T>(path: string, terms: string[], proxyUrl = ''): Promise<T> {
   const query = terms.map((term) => `term=${encodeURIComponent(term)}`).join('&');
-  // The relay spaces up to six Himalayas queries and backs off on HTTP 429.
+  // Allow time for the shared Himalayas snapshot to refresh.
   return getJson<T>(`${resolveRelayBase(proxyUrl)}/api/relay/${path}?${query}`, 'default', path === 'himalayas' ? 35000 : undefined);
 }
 
 export async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<SourceResult> {
-  const data = await fetchRelay<{ jobs: HimalayasRelayJob[]; status?: string }>('himalayas', terms, proxyUrl);
-  const jobs = (data.jobs ?? []).flatMap((item, index) => {
+  const data = await fetchRelay<HimalayasSnapshot>('himalayas', terms, proxyUrl);
+  if (!Array.isArray(data?.jobs)) return {
+    name: 'Himalayas', jobs: [], status: 'error', message: himalayasMessage({ jobs: [], reason: 'invalid' })
+  };
+  const jobs = data.jobs.flatMap((item, index) => {
     const restrictions = (item.locationRestrictions ?? []).filter(Boolean);
     const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
     const geo = classifyHimalayasRestrictions(restrictions);
@@ -240,6 +265,7 @@ export async function fetchHimalayas(terms: string[], proxyUrl: string): Promise
     const remoteEvidence = geo.evidence;
     const url = item.applicationLink || item.guid;
     if (!item.title || !item.description || !url) return [];
+    const expiresAt = unixDate(item.expiryDate);
     return [makeJob({
       id: `himalayas:${item.guid || url || index}`,
       source: 'Himalayas',
@@ -257,12 +283,13 @@ export async function fetchHimalayas(terms: string[], proxyUrl: string): Promise
       salary: salaryRange(item.minSalary, item.maxSalary, item.currency),
       employmentType: item.employmentType,
       postedAt: unixDate(item.pubDate),
-      active: !item.expiryDate || item.expiryDate * 1000 > Date.now()
+      ...(expiresAt ? {expiresAt} : {}),
+      active: item.expiryDate == null || (!!expiresAt && item.expiryDate * 1000 > Date.now())
     })];
   });
   // Keep the usable subset, but never treat missing results as closed listings.
-  return data.status === 'partial'
-    ? { name: 'Himalayas', jobs, status: 'error', message: 'Himalayas rate limit reached. Results may be incomplete.' }
+  return data.status === 'partial' || data.status === 'error'
+    ? { name: 'Himalayas', jobs, status: 'error', message: himalayasMessage(data) }
     : { name: 'Himalayas', jobs, status: 'ok' };
 }
 
@@ -751,11 +778,24 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   return results;
 }
 
-export function dedupeJobs(jobs: Job[]): Job[] {
-  const seen = new Map<string, Job>();
+type SourceJob = Job & { expiresAt?: string };
+
+export function dedupeJobs(jobs: SourceJob[]): Job[] {
+  const seen = new Map<string, SourceJob>();
   for (const job of jobs) {
     const key = roleKey(job);
-    if (!seen.has(key)) seen.set(key, job);
+    const previous = seen.get(key);
+    if (!previous) seen.set(key, job);
+    else if (previous.source === 'Himalayas' && job.source === 'Himalayas') {
+      // The scheduled ID has a prefix. Keep one identity, the earliest
+      // observation and any explicit expiration from either copy.
+      const expiresAt = [previous.expiresAt, job.expiresAt].filter(Boolean).sort()[0];
+      seen.set(key, {
+        ...previous, firstSeenAt: earlier(previous, job),
+        ...(expiresAt ? { expiresAt } : {}),
+        active: previous.active !== false && job.active !== false
+      });
+    }
   }
   return [...seen.values()];
 }

@@ -43,7 +43,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Validate approved feed
-        run: node scripts/validate-feed.mjs public/automation/jobs.json
+        run: |
+          node scripts/validate-feed.mjs public/automation/jobs.json
+          node scripts/validate-himalayas.mjs public/automation/himalayas.json
 
       - name: Build production bundle
         run: pnpm build && node scripts/agent-history.mjs
@@ -52,6 +54,7 @@ jobs:
         run: |
           test -s dist/index.html
           cmp public/automation/jobs.json dist/automation/jobs.json
+          cmp public/automation/himalayas.json dist/automation/himalayas.json
           cmp .github/workflows/job-scan.yml dist/automation/job-scan.yml
 
       - name: Upload Pages artifact
@@ -81,7 +84,7 @@ jobs:
         env:
           SITE: ${{ steps.deployment.outputs.page_url }}
         run: |
-          for name in jobs.json job-scan.yml scan.mjs n8n-workflow.json; do
+          for name in jobs.json himalayas.json job-scan.yml scan.mjs n8n-workflow.json; do
             expected="public/automation/$name"
             for attempt in {1..6}; do
               if curl --silent --show-error --fail --max-time 10 \

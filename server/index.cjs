@@ -101,32 +101,6 @@ function uniqueById(items) {
   return [...seen.values()];
 }
 
-async function fetchHimalayas(terms) {
-  const cacheKey = `himalayas:${terms.join('|')}`;
-  return cached(cacheKey, async () => {
-    const jobs = [];
-    for (const term of terms) {
-      // Himalayas exposes explicit filters for worldwide jobs and jobs that
-      // permit a given country. Query both so the client does not need to
-      // discard a broad corpus dominated by country-locked listings.
-      for (const filter of [{ worldwide: 'true' }, { country: 'it' }]) {
-        for (let page = 1; page <= 3; page += 1) {
-          const query = new URLSearchParams({ q: term, ...filter, page: String(page) });
-          const data = await fetchJson(`https://himalayas.app/jobs/api/search?${query}`);
-          const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
-          jobs.push(...pageJobs);
-          if (!pageJobs.length || pageJobs.length < 20) break;
-        }
-      }
-    }
-    return {
-      source: 'Himalayas',
-      fetchedAt: new Date().toISOString(),
-      jobs: uniqueById(jobs).slice(0, 180)
-    };
-  });
-}
-
 function elearningQuery(term, page) {
   return new URLSearchParams({
     company: 'all',
@@ -356,7 +330,10 @@ function serveStatic(req, res) {
 }
 
 async function handleRelay(requestUrl) {
-  if (requestUrl.pathname === '/api/relay/himalayas') return fetchHimalayas(termsFrom(requestUrl));
+  if (requestUrl.pathname === '/api/relay/himalayas') {
+    const { fetchHimalayasSnapshot } = await import('../worker/himalayas-snapshot.mjs');
+    return fetchHimalayasSnapshot();
+  }
   if (requestUrl.pathname === '/api/relay/elearning-industry') return fetchElearningIndustry(termsFrom(requestUrl));
   if (requestUrl.pathname === '/api/relay/higheredjobs') return fetchHigherEdJobs();
   if (requestUrl.pathname === '/api/relay/tes') return fetchTes(termsFrom(requestUrl));

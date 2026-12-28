@@ -1,4 +1,4 @@
-import { isSubmitted, submittedVacancies } from './vacancy';
+import { dismissalKeys, wasDismissed, isSubmitted, submittedVacancies } from './vacancy';
 import { feedDestination } from './jobLinks';
 import {
   COMPETENCY_TAXONOMY,
@@ -388,11 +388,13 @@ export function availableJobs(
   options: { includeClosed?: boolean; includeCountryLimited?: boolean; includeUnknownRemote?: boolean; minScore?: number; channel?: 'employment' | 'freelance' } = {}
 ): Job[] {
   const submitted = submittedVacancies(jobs);
+  const dismissed = dismissalKeys(jobs);
   return jobs.filter((job) => {
     // Legacy records default to employment. Freelance opportunities are opt-in
     // to their own channel and can never inflate permanent-job counts.
     if ((job.opportunityChannel ?? 'employment') !== (options.channel ?? 'employment')) return false;
     if (job.active === false) return false;
+    if (job.source === 'Himalayas' && job.expiresAt && !(Date.parse(job.expiresAt) > Date.now())) return false;
     // A high keyword score must not turn an unrelated job family into a match.
     // The title must first fit the owner's explicit target titles or the curated
     // LXD/Instructional Design title patterns.
@@ -400,6 +402,7 @@ export function availableJobs(
     if ((job.score?.total ?? 0) < (options.minScore ?? 0)) return false;
     if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
     if (!feedDestination(job) || isSubmitted(job, submitted)) return false;
+    if (!options.includeClosed && wasDismissed(job,dismissed)) return false;
     const eligibility = italyRemoteEligibility(job);
     if (!eligibility.eligible) {
       const unknownRemoteAllowed = eligibility.reason === 'unknown: remote geography not stated' && options.includeUnknownRemote !== false;

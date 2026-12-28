@@ -11,6 +11,7 @@ on:
       - 'public/automation/scan.mjs'
       - 'public/automation/curated-jobs.json'
       - 'worker/relay.mjs'
+      - 'worker/himalayas-snapshot.mjs'
       - 'worker/aquent.mjs'
   schedule:
     # Every hour, UTC. Adjust to your own rhythm.
@@ -107,6 +108,7 @@ jobs:
         run: |
           node public/automation/scan.mjs --out data
           node scripts/validate-feed.mjs data/jobs.json
+          node scripts/validate-himalayas.mjs data/himalayas.json
           echo "jobs_count=$(jq '.jobs | length' data/jobs.json)" >> "$GITHUB_OUTPUT"
           echo "eligible_count=$(jq '.eligible // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
           echo "unknown_remote_count=$(jq '.unknownRemoteCount // 0' data/jobs.json)" >> "$GITHUB_OUTPUT"
@@ -192,6 +194,7 @@ jobs:
           GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
         run: |
           cp data/jobs.json /tmp/jobs.json.new
+          cp data/himalayas.json /tmp/himalayas.json.new
           : "${GH_TOKEN:?SCHEDULED_FEED_TOKEN is required to trigger protected PR checks}"
           gh auth setup-git --hostname github.com
           git config user.name "github-actions[bot]"
@@ -200,6 +203,7 @@ jobs:
           git checkout -B automation/scheduled-feed origin/main
           mkdir -p public/automation
           cp /tmp/jobs.json.new public/automation/jobs.json
+          cp /tmp/himalayas.json.new public/automation/himalayas.json
           # Commit the exact snapshot the last digest diffed against, so tomorrow's digest
           # diffs against it instead of git history (no overlapping windows).
           [ -f data/last-digest-jobs.json ] && cp data/last-digest-jobs.json public/automation/last-digest-jobs.json || true
@@ -207,7 +211,7 @@ jobs:
           # Nothing to publish only when the feed AND the digest snapshot are both unchanged. A
           # digest-only day (no new jobs) must still commit its snapshot, otherwise the next
           # day diffs against a stale one and re-announces the same roles.
-          git add public/automation/jobs.json
+          git add public/automation/jobs.json public/automation/himalayas.json
           [ -f public/automation/last-digest-jobs.json ] && git add public/automation/last-digest-jobs.json || true
           [ -f public/automation/last-digest.json ] && git add public/automation/last-digest.json || true
           if git diff --cached --quiet; then
@@ -288,6 +292,7 @@ jobs:
           name: jobpilot-jobs
           path: |
             data/jobs.json
+            data/himalayas.json
             data/digest.md
             data/notify.md
           retention-days: 30

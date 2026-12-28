@@ -12,6 +12,25 @@ export function roleKey(job: Job) {
   return JSON.stringify([normalize(job.company), normalize(job.title), key]);
 }
 
+// A board and its scheduled copy may have different IDs. Only suppress a
+// dismissed requisition, never another opening with the same title.
+export function dismissalKeys(jobs: Job[]) {
+  const keys = new Set<string>();
+  for (const job of jobs) {
+    if (job.status !== 'dismissed' || job.applicationUrl || job.opportunityChannel === 'freelance') continue;
+    keys.add(roleKey(job));
+    for (const url of [job.url,job.applyUrl]) {
+      const known = url && posting(url);
+      if (known) keys.add(known.key);
+    }
+  }
+  return keys;
+}
+export function wasDismissed(job: Job, keys: Set<string>) {
+  if (!keys.size || job.manualImportAt || job.opportunityChannel === 'freelance') return false;
+  return keys.has(roleKey(job)) || isSubmitted(job,keys);
+}
+
 export function firstSeen(job: Job) {
   return job.firstSeenAt ?? job.fetchedAt;
 }
