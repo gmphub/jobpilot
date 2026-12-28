@@ -1,0 +1,137 @@
+// Run from the repository root with only a fresh loopback Firestore emulator:
+// firebase emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx cloud/test-desk.mts"
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { chromium } from 'playwright';
+import { OWNER_UIDS } from '../src/lib/access.ts';
+import type {} from './desk.ts';
+
+const address = process.env.FIRESTORE_EMULATOR_HOST;
+assert.ok(address && /^127\.0\.0\.1:\d+$/.test(address), 'Use a fresh loopback emulator');
+const project = 'demo-jobpilot';
+const uid = OWNER_UIDS[0];
+const home = 'https://gmphub.github.io/jobpilot/';
+const port = Number(address.split(':')[1]);
+const bundle = await build({
+  bundle:true, write:false, platform:'browser', format:'iife', target:'es2022',
+  define:{
+    'process.env.NODE_ENV':'"production"',
+    'import.meta.env':JSON.stringify({BASE_URL:'/jobpilot/', VITE_FIREBASE_API_KEY:'synthetic',
+      VITE_FIREBASE_PROJECT_ID:project, VITE_FIREBASE_AUTH_DOMAIN:'fixture.invalid'})
+  },
+  stdin:{resolveDir:process.cwd(),contents:`
+    import './cloud/desk.ts';
+    import {connectFirestoreEmulator,doc,setDoc} from 'firebase/firestore';
+    import {firebaseDb} from './src/lib/firebase.ts';
+    import {agentQueue} from './src/lib/agentQueue.ts';
+    import {filterKey} from './src/lib/agentDesk.ts';
+    import {useStore} from './src/store/useStore.ts';
+    import {buildBackupPayload} from './src/lib/backup.ts';
+    import {OWNER_UIDS} from './src/lib/access.ts';
+    const owner=OWNER_UIDS[0];
+    connectFirestoreEmulator(firebaseDb,'127.0.0.1',${port},{mockUserToken:{sub:owner}});
+    const queue=agentQueue(firebaseDb,owner);
+    window.testGrant=async()=>{
+      const initial=useStore.getState();
+      initial.mergeRemoteState({jobs:[],cvs:[],profile:{...initial.profile,name:'Desk fixture',
+        email:'user@desk.invalid',targetTitles:['Instructional Designer'],excludeKeywords:[]},
+        settings:{...initial.settings,scanOnOpen:false,minScore:0}});
+      await setDoc(doc(firebaseDb,'users',owner,'workspace','main'),
+        {version:2,state:buildBackupPayload({sync:true})});
+      await queue.enable(await filterKey(useStore.getState()));
+      return (await queue.policy()).started;
+    };
+    window.testPause=()=>queue.pause();
+  `}
+});
+declare global {
+  interface Window {
+    testGrant: () => Promise<number>;
+    testPause: () => Promise<void>;
+  }
+}
+const browser = await chromium.launch({channel:'chromium',headless:true,
+  args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+const errors:string[] = [];
+let history=0;
+let authRequests=0;
+let accepted=true;
+const token = (overrides:Record<string,unknown>={}) => {
+  const now=Math.floor(Date.now()/1000);
+  const encode=(payload:object)=>Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return [encode({alg:'none',typ:'JWT'}),encode({iss:'https://securetoken.google.com/'+project,
+    aud:project,sub:uid,user_id:uid,iat:now,auth_time:now,exp:now+3600,
+    firebase:{sign_in_provider:'custom'},...overrides}),''].join('.');
+};
+const fresh = async () => {
+  const page=await browser.newPage({serviceWorkers:'block'});
+  await page.context().grantPermissions(['local-network-access'],{origin:home});
+  await page.route(/^https?:/, async route=>{
+    const req=route.request(), url = new URL(req.url());
+    if (url.origin==='http://'+address) return route.continue();
+    if (url.href===home) return route.fulfill({contentType:'text/html; charset=utf-8',body:'<script src="desk.js"></script>'});
+    if (url.href===home+'desk.js') return route.fulfill({contentType:'application/javascript; charset=utf-8',body:bundle.outputFiles[0].text});
+    if (url.origin==='https://identitytoolkit.googleapis.com' && url.pathname==='/v1/accounts:lookup' &&
+        url.searchParams.get('key')==='synthetic') {
+      authRequests++;
+      if (!accepted) return route.fulfill({status:400,json:{error:{message:'INVALID_ID_TOKEN'}}});
+      return route.fulfill({json:{users:[{localId:uid,email:'user@desk.invalid',emailVerified:true,
+        providerUserInfo:[{providerId:'google.com',rawId:'synthetic'}]}]}});
+    }
+    if (url.href===home+'automation/history.json') {
+      history++;
+      return route.fulfill({json:[{first:new Date().toISOString(),job:{id:'linkedin:9994001',source:'LinkedIn alert',
+        title:'Instructional Designer',company:'Example School',url:'https://www.linkedin.com/jobs/view/9994001',
+        description:'Remote worldwide. Design online learning materials.',remoteScope:'worldwide',location:'Remote'}}]});
+    }
+    errors.push(url.origin+url.pathname);
+    return route.abort();
+  });
+  page.on('pageerror', e=>errors.push(e.message.slice(0,160)));
+  await page.goto(home);
+  assert.deepEqual(errors,[]);
+  return page;
+};
+try {
+  const page = await fresh();
+  const started=await page.evaluate(()=>window.testGrant());
+  const credentials={idToken:token(),uid,started:new Date(started).toISOString()};
+  const ok=await page.evaluate(s=>window.cloudDesk.start(s),credentials);
+  assert.ok(ok.ready && ok.synced && ok.hydrated && ok.scope && ok.enabled);
+  assert.equal(ok.pending,0);
+  assert.ok(authRequests>0);
+  assert.equal(await page.evaluate(()=>sessionStorage.length),0);
+  assert.ok(!JSON.stringify(ok).includes(credentials.idToken));
+  await assert.rejects(page.evaluate(s=>window.cloudDesk.start(s),credentials), /Invalid desk context/);
+  for(let i=0;i<36;i++){
+    const status=await page.evaluate(async()=>{
+      if(await window.jobPilotAgent!.next()) throw Error('Unexpected employer task');
+      return window.cloudDesk.health();
+    });
+    if(status.blocked===1)break;
+    await page.waitForTimeout(100);
+  }
+  assert.equal((await page.evaluate(()=>window.cloudDesk.health())).blocked,1);
+  assert.equal(history,1);
+  await page.evaluate(()=>window.testPause());
+  await page.waitForFunction(async()=>!(await window.cloudDesk.health()).enabled);
+  assert.equal((await page.evaluate(()=>window.cloudDesk.health())).ready,false);
+  assert.equal(await page.evaluate(()=>window.jobPilotAgent!.next()),null);
+  for(const [input,stage] of [
+    [{...credentials,uid:'unknown'},'authentication'],
+    [{...credentials,idToken:token({aud:'another-project'})},'authentication'],
+    [{...credentials,idToken:token({exp:1})},'authentication'],
+    [{...credentials,started:0},'authorization'],
+    [credentials,'authentication']
+  ] as const){
+    const test=await fresh();
+    if (input===credentials) accepted=false;
+    await assert.rejects(test.evaluate(s=>window.cloudDesk.start(s),input),new RegExp('failed at '+stage));
+    assert.deepEqual(await test.evaluate(()=>[sessionStorage.length,!!window.jobPilotAgent]),[0,false]);
+    await test.close();
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Isolated cloud desk passed temporary sign-in, scope, sync, history, blocked review, pause and rejection tests.');
+} finally {
+  await browser.close();
+}

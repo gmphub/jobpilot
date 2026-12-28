@@ -1,0 +1,50 @@
+# JobPilot scheduled browser
+
+The hourly feed and LinkedIn notifications run independently. A five-minute
+Worker alarm checks published history, the current user grant, the Firestore
+queue and the first employer receipt. A change can start one disposable
+browser. An idle check consumes no browser session. Only an exact employer
+acknowledgement, matching queue record and persisted Pipeline card qualify
+for the first ntfy notification. A SQLite claim prevents simultaneous sends.
+An ambiguous response is reconciled using ntfy history.
+
+The worker launches only with the documented free concurrency limit, no
+active browser and available capacity. A durable UTC budget reserves 90
+seconds before each launch against a 540-second daily ceiling. An interrupted
+run forfeits its slot. A session closes after work, with a 65-second watchdog
+and 10-second idle expiry. See [Browser Run limits](https://developers.cloudflare.com/browser-run/limits/).
+This is periodic automation with limited browser time. New work can wait for
+the next allowance or for the desktop extension.
+
+The private desk runs in a separate context from each application. It has
+only a short-lived Firebase ID token. The browser never sees the refresh
+token, notification destination or complete private answer envelope. A
+trusted, isolated bridge handles canonical employer URLs. Unknown required
+questions stay in review. Unsupported pages can be picked up on the Mac
+after the preparation lease expires. Both runners use the same transaction
+before submission. Reserved or uncertain submissions cannot be retried.
+A desktop session and a scheduled run can coexist.
+
+## Validation and release
+
+Install the regular project dependencies and Chromium, then run
+
+```sh
+npm ci --prefix cloud --ignore-scripts
+node cloud/build-desk.mjs
+node --test cloud/test-schedule.mjs cloud/notice/test-first.mjs
+pnpm exec tsx scripts/test-cloud-bridge.mts
+pnpm exec tsx cloud/test-run.mts
+firebase emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx cloud/test-desk.mts"
+npx --yes wrangler@4.151.3 deploy --config cloud/wrangler.toml --minify --dry-run
+```
+
+Dispatch the daily Worker workflow only on tested main. A fresh installation
+is disabled. Keep the control secret in a private credential store. It
+protects the operator endpoints and encrypts the stored configuration.
+The private operator verifies the revision and free binding, installs a
+dedicated scoped session once, runs a non-submitting browser probe, then
+enables scheduling. Confirm a subsequent cron timestamp and the queue state.
+Never commit user configuration or include it in workflow inputs.
+Use the normal JobPilot pause control to suspend applications everywhere.
+Pausing only the Worker leaves the desktop runner independent.

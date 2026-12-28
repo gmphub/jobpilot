@@ -1,0 +1,102 @@
+name: Deploy JobPilot daily Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: cloudflare-daily-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_WRITE_LOGS: 'false'
+    steps:
+      - name: Require passing main quality gates for this exact revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/quality-gates.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&per_page=1" |
+            jq -e --arg sha "$GITHUB_SHA" '.workflow_runs[0] |
+              .head_sha == $sha and .head_branch == "main" and .event == "push" and .conclusion == "success"' >/dev/null ||
+            { echo "::error::This revision needs a successful Quality gates push run on main."; exit 1; }
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+          run_install: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install locked dependencies and build the private browser payload
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          npm ci --prefix cloud --ignore-scripts
+          node cloud/build-desk.mjs
+          test -s cloud/dist/payload.mjs
+
+      - name: Test isolated browser, forms and notification delivery with fixtures
+        run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          pnpm exec playwright install --with-deps chromium
+          npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx cloud/test-desk.mts"
+          pnpm exec tsx scripts/test-cloud-bridge.mts
+          pnpm exec tsx cloud/test-run.mts
+          node --test cloud/test-schedule.mjs cloud/notice/test-first.mjs
+
+      - name: Check deployment target and bundle without credentials
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          with open('cloud/wrangler.toml', 'rb') as f:
+              config = tomllib.load(f)
+          if (config['name'] != 'jobpilot-daily' or config['workers_dev'] is not True
+                  or config['preview_urls'] is not False or config['observability']['enabled'] is not False):
+              raise SystemExit('Unexpected daily Worker target, previews or logging settings')
+          PY
+          npx --yes wrangler@4.151.3 deploy --config cloud/wrangler.toml --minify \
+            --var "REVISION:$GITHUB_SHA" --upload-source-maps=false --dry-run
+
+      - name: Deploy with the control secret in the same version
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CONTROL: ${{ secrets.JOBPILOT_CLOUD_CONTROL }}
+          npm_config_offline: 'true'
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" || ! "$CONTROL" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "::error::Cloudflare credentials and a valid JOBPILOT_CLOUD_CONTROL are required."
+            exit 1
+          fi
+          umask 077
+          private=$(mktemp -d "$RUNNER_TEMP/jobpilot.XXXXXXXX")
+          trap 'rm -f -- "$private/deploy.log" "$private/secrets.json" && rmdir "$private"' EXIT
+          jq -n '{CONTROL: env.CONTROL}' > "$private/secrets.json"
+          unset CONTROL
+          npx --yes wrangler@4.151.3 deploy --config cloud/wrangler.toml --minify \
+            --var "REVISION:$GITHUB_SHA" --upload-source-maps=false \
+            --secrets-file "$private/secrets.json" >"$private/deploy.log" 2>&1 || {
+              # Only fixed error categories and numeric Cloudflare API codes.
+              grep -Eo '\[code: [0-9]+\]' "$private/deploy.log" | sort -u || true
+              for category in 'Authentication error' 'permission denied' 'startup time' 'not enabled' 'cache mode'; do
+                if grep -Fqi "$category" "$private/deploy.log"; then echo "$category"; fi
+              done
+              echo "::error::Daily Worker deployment failed. Private Wrangler output suppressed."
+              exit 1
+            }
