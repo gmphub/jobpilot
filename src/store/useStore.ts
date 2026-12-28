@@ -6,7 +6,7 @@ import { browserWorkspaceStorage } from '../lib/localWorkspace';
 import type { AppState, ApplicationDraft, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs } from '../lib/sources';
 import { isExcludedByFeedback, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
-import { normalize } from '../lib/text';
+import { roleKey, earlier, firstSeen } from '../lib/vacancy';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
 import type { BatchApproval, BatchExecutionItem, StoredApplicationBatch } from '../lib/batchApproval';
@@ -101,13 +101,17 @@ export const useStore = create<Store>()(
         let updated = 0;
         for (const job of scored) {
           if (removedIds.has(job.id)) continue;
-          const roleKey = `${normalize(job.company)}|${normalize(job.title)}`;
-          const previous = existing.get(job.id) ?? [...existing.values()].find((item) => `${normalize(item.company)}|${normalize(item.title)}` === roleKey);
+          const key = roleKey(job);
+          const previous = existing.get(job.id) ?? [...existing.values()].find((item) => roleKey(item) === key);
           if (previous) {
-            if (previous.id !== job.id) existing.delete(previous.id);
-            existing.set(job.id, {
+            // Even a 'new' role may already be awaiting answers in the private queue.
+            // Keep its workspace ID stable and track the board's ID for activity checks.
+            existing.set(previous.id, {
               ...previous,
               ...job,
+              id: previous.id,
+              latestSourceId: job.id === previous.id ? job.latestSourceId : job.id,
+              firstSeenAt: earlier(previous, job),
               ...(previous.capturedDescriptionAt && previous.description ? {
                 description:previous.description,remoteEvidence:previous.remoteEvidence,remoteScope:previous.remoteScope,score:previous.score
               }:{}),
@@ -130,7 +134,7 @@ export const useStore = create<Store>()(
             });
             updated += 1;
           } else {
-            existing.set(job.id, job);
+            existing.set(job.id, { ...job, firstSeenAt: firstSeen(job) });
             added += 1;
           }
         }
@@ -153,7 +157,7 @@ export const useStore = create<Store>()(
           return {
             jobs: state.jobs.map((job) => {
               const activeIds = sourceIds.get(job.source);
-              return activeIds ? { ...job, active: activeIds.has(job.id) } : job;
+              return activeIds ? { ...job, active: activeIds.has(job.latestSourceId ?? job.id) || activeIds.has(job.id) } : job;
             })
           };
         }),
@@ -486,7 +490,8 @@ export const useStore = create<Store>()(
             state: 'approved',
             updatedAt: at,
             evidence: [...draft.evidence, {
-              id: evidenceId, kind: 'decision', source: 'user-entered', confidence: 'high',
+              id: current.receiptId ? `batch-retry:${id}:${jobId}:${current.receiptId}` : evidenceId,
+              kind: 'decision', source: 'user-entered', confidence: 'high',
               capturedAt: at, label: 'Owner verified no employer submission and authorized retry', value: message, reference: manifestItem.employerUrl
             }]
           };

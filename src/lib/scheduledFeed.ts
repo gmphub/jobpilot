@@ -86,6 +86,7 @@ export function scheduledJobsFromSnapshot(data: ScheduledFeedSnapshotCandidate['
     const id = item.id || item.url || String(index);
     return [makeJob({
       id: `scheduled:${id}`,
+      firstSeenAt: data.generatedAt,
       source: item.source || 'Scheduled feed',
       sourceUrl: item.sourceUrl,
       externalId: item.externalId || id,

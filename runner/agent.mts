@@ -1,0 +1,89 @@
+import { chromium, type Page } from 'playwright';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { agentBridgeReady, runAgentForm } from './agentForms.mts';
+import { letterEvidence, resolveAgentField } from './agentAnswers.mts';
+import { JOBPILOT_HOME } from './launcher.mts';
+import type { AgentTask } from '../src/lib/agentDesk';
+import type { AgentValue } from '../src/lib/agentTypes';
+
+const extension = fileURLToPath(new URL('../edge-autofill/runner-bridge',import.meta.url));
+export const agentArgs = ['--disable-extensions-except='+extension,'--load-extension='+extension];
+
+async function trustedDesk(desk:Page) {
+  if (!desk.url().startsWith(JOBPILOT_HOME)) throw Error('Return to the JobPilot workspace.');
+  // A handle belongs to this document only. Never transfer an application to
+  // a replacement window, a login redirect, or a stale signed-out session.
+  return desk.evaluateHandle(home => {
+    if (!location.href.startsWith(home)) throw Error('Unexpected runner page.');
+    return window.jobPilotAgent;
+  },JOBPILOT_HOME);
+}
+
+export async function processNext(desk:Page) {
+  const handle = await trustedDesk(desk);
+  let page: Page | undefined;
+  try {
+    const next:AgentTask|null = await handle.evaluate(api => api?.next() ?? null);
+    if (!next) return false;
+    const {key,token,url,title,company,materials,answers} = next;
+    const attempt = {key,token};
+    const guard = () => handle.evaluate((api, a) => api!.guard(a.key,a.token),attempt);
+    const reserve = () => handle.evaluate((api,a) => api!.reserve(a.key,a.token),attempt);
+    let letter:ReturnType<NonNullable<Window['jobPilotAgent']>['letter']> | undefined;
+    const fetchLetter = () => letter ??= (async () => {
+      const indices = await letterEvidence(materials);
+      return handle.evaluate((api,a) => api!.letter(a.key,a.token,a.indices),{...attempt,indices});
+    })();
+    const values = new Map<string,AgentValue|undefined>();
+    page = await desk.context().newPage();
+    const outcome = await runAgentForm(page,{url,title,company,guard,reserve,
+      applicant:{email:materials.profile.email,cvSha256:materials.cv.sha256},
+      resolve:async field => {
+      if (!values.has(field.id)) {
+        await guard();
+        values.set(field.id, await resolveAgentField(field, materials, answers, fetchLetter));
+      }
+      return values.get(field.id);
+    }});
+    await handle.evaluate((api,a) => api!.finish(a.key,a.token,a.outcome),{...attempt,outcome});
+    return true;
+  } finally {
+    await handle.dispose().catch(()=>{});
+    await page?.close().catch(()=>{});
+  }
+}
+
+async function start() {
+  const profile = resolve(process.env.JOBPILOT_AGENT_PROFILE || join(homedir(),'.cache/jobpilot-agent'));
+  const browser = await chromium.launchPersistentContext(profile,{
+    channel:'chromium',headless:false,args:agentArgs,serviceWorkers:'block',acceptDownloads:false
+  });
+  try {
+    if (!await agentBridgeReady(browser)) throw Error('Could not load the dedicated JobPilot extension.');
+    const desk = await browser.newPage();
+    await desk.addInitScript(home=>{
+      if (location.href.startsWith(home) && window.top === window)
+        Object.defineProperty(window,'jobPilotRunner',{value:true});
+    },JOBPILOT_HOME);
+    await desk.goto(JOBPILOT_HOME,{waitUntil:'domcontentloaded'});
+    console.log('Dedicated application runner ready. Sign in, then open Automation to check the current policy. Close this window to stop this runner.');
+    let lastFailure = 0;
+    while (!desk.isClosed()) {
+      try {
+        const busy = await processNext(desk);
+        await desk.waitForTimeout(busy ? 1000 : 10000);
+      } catch {
+        if (desk.isClosed()) break;
+        if (Date.now()-lastFailure>60000) {
+          lastFailure = Date.now();
+          console.warn('Check the workspace, connection or authorization. Reserved attempts will not be repeated.');
+        }
+        await desk.waitForTimeout(10000).catch(()=>{});
+      }
+    }
+  } finally { await browser.close().catch(()=>{}); }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  start().catch(()=>{console.error('Cannot open the dedicated application runner. Check Chromium installation, connection and profile availability.');process.exitCode=1;});

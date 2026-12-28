@@ -109,6 +109,19 @@ export function Layout() {
     return () => window.removeEventListener('jobpilot:local-save-status', refresh);
   }, []);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  useEffect(() => {
+    if (!firebaseUser || !window.jobPilotRunner) return;
+    let disposed = false;
+    void import('../lib/agentDesk').then(({ createDesk }) => {
+      if (!disposed) window.jobPilotAgent = createDesk(firebaseUser.uid, () => run(true));
+    });
+    return () => {
+      disposed = true;
+      window.jobPilotAgent?.stop();
+      delete window.jobPilotAgent;
+    };
+  }, [firebaseUser, run]);
+
   const [firebaseBusy, setFirebaseBusy] = useState(false);
   const [firebaseStatus, setFirebaseStatus] = useState<{ status: string; message?: string; at?: string }>({ status: 'signed-out' });
 

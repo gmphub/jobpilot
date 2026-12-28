@@ -706,7 +706,7 @@ async function handOver(
   note?: string,
   batchAuthorization?: BatchSubmissionAuthorization,
   stillSelected: () => Promise<boolean> = async () => true,
-  verifyBatchBeforeSubmit: () => Promise<boolean> = async () => true
+  verifyBatchBeforeSubmit: () => Promise<boolean> = async () => false
 ): Promise<Receipt> {
   // Another process may have reserved this posting while this one was preparing it.
   if (existsSync(lock))
@@ -823,7 +823,7 @@ async function handOver(
     const targetKey = posting(s.url)?.key;
     const liveKey = posting(page.url())?.key;
     const bodyText = norm(await page.locator('body').innerText().catch(() => ''));
-    if (!targetKey || liveKey !== targetKey || !await stillSelected() || !await verifyBatchBeforeSubmit()) {
+    if (!targetKey || liveKey !== targetKey || !await stillSelected()) {
       const stopped = receiptFor(s, 'blocked', 'The approved posting or live owner workspace changed before final submission. Nothing sent; review the batch again.');
       saveReceipt(directory, stopped);
       return stopped;
@@ -855,8 +855,31 @@ async function handOver(
       saveReceipt(directory, held);
       return held;
     }
+    // Only the local lock holder can take the cross-device reservation.
+    // The verifier includes document hashes, live approval and the Firestore transaction.
+    // A denied transaction is safe to stop here. Never erase a remote reservation.
+    const allowed = await verifyBatchBeforeSubmit().catch(() => false);
+    if (!allowed) {
+      try {
+        const marker = JSON.parse(readFileSync(lock, 'utf8'));
+        if (marker.selectionId === s.id && marker.pid === process.pid && marker.state === 'in-flight') unlinkSync(lock);
+      } catch { /* An unreadable marker must remain for manual reconciliation. */ }
+      const stopped = receiptFor(s, 'blocked', 'Could not verify or reserve the approved application. No final click was issued by this runner. Check other attempts before retrying.');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
     autoLockOwned = true;
     lockOwned = true;
+    // The workspace and page can change while the network check is in flight.
+    if (!await stillSelected().catch(() => false) || posting(page.url())?.key !== targetKey ||
+        !await button.isEnabled().catch(() => false) || !await button.isVisible().catch(() => false) ||
+        await submit.count().catch(() => 0) !== 1 || await atInterview(page).catch(() => true) ||
+        CHALLENGE_TEXT.test(norm(await page.locator('body').innerText().catch(() => 'captcha')))) {
+      const stopped = receiptFor(s, 'uncertain', 'The page or approval changed during reservation. Verify the employer record before any retry.');
+      markLockFinished('uncertain');
+      saveReceipt(directory, stopped);
+      return stopped;
+    }
     ownerSubmitClick = true;
     possibleSend = true;
     try {

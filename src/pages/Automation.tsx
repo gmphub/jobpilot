@@ -1,3 +1,4 @@
+import { AgentPanel } from '../components/AgentPanel';
 import { Download, Play } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useScan } from '../hooks/useScan';
@@ -30,6 +31,8 @@ export function Automation() {
           </button>
         </div>
       </header>
+
+      <AgentPanel />
 
       {lastScan ? (
         <div className="card card-pad mb-16">

@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { OWNER_UIDS } from '../src/lib/access.ts';
+import { makeJob } from '../src/lib/sourceJob.ts';
+import type { Job } from '../src/types';
+import type { AgentPolicy, AgentRow } from '../src/lib/agentQueue.ts';
+
+// In-memory browser and queue. Never initialize real authentication, read a real
+// workspace or request a real vacancy. Exercise the actual scan, store and desk glue.
+const uid = OWNER_UIDS[0];
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === './firebase') return { shortCircuit:true,
+      url:'data:text/javascript,export const firebaseAuth={currentUser:{uid:"'+uid+'"}},firebaseDb={};' };
+    return next(specifier, context);
+  }
+});
+const browser = {
+  localStorage:{ getItem:()=>null, setItem:()=>{}, removeItem:()=>{} },
+  __jobPilotWorkspaceHydrated:true, __jobPilotFirebaseStatus:'synced'
+};
+Object.assign(globalThis, { window:browser });
+Object.defineProperty(navigator, 'onLine', { value:true });
+const { useStore } = await import('../src/store/useStore.ts');
+const { leanJobsForSync } = await import('../src/lib/backup.ts');
+const { createDesk, filterKey, matches, queuedVacancy, recoverHistory } = await import('../src/lib/agentDesk.ts');
+const { getState } = useStore;
+const started = Date.parse('2026-01-01T10:00:00Z');
+const first = '2026-01-01T11:00:00.000Z';
+const scheduled = makeJob({
+  id:'scheduled:one', firstSeenAt:first, title:'Instructional Designer', company:'Classroom',
+  source:'Sample', externalId:'1', location:'Remote', remoteScope:'worldwide',
+  url:'https://jobs.lever.co/classroom/one', description:'Remote worldwide. Design online learning materials.'
+});
+const live = { ...scheduled, id:'live:one', firstSeenAt:undefined, fetchedAt:'2026-01-02T10:00:00.000Z' };
+const other = { ...live, id:'live:two', url:'https://jobs.lever.co/classroom/two', externalId:'2' };
+const queued = { ...scheduled, jobId:scheduled.id };
+
+getState().updateSettings({ minScore:0, scanOnOpen:false });
+getState().upsertJobs([scheduled]);
+getState().upsertJobs([live,other]);
+getState().syncSourceActivity({Sample:[live.id,other.id]});
+const pending = queuedVacancy(getState(),queued);
+assert.equal(pending?.id, scheduled.id, 'Daily Review must keep the original workspace reference');
+assert.equal(pending?.firstSeenAt, first);
+assert.equal(pending?.active,true);
+assert.equal(getState().jobs.length,2,'two requisitions sharing a title must survive');
+getState().syncSourceActivity({Sample:[other.id]});
+assert.equal(queuedVacancy(getState(),queued)?.active,false);
+getState().upsertJobs([scheduled]);
+getState().syncSourceActivity({Sample:[scheduled.id]});
+assert.equal(queuedVacancy(getState(),queued)?.active,true);
+
+useStore.setState({jobs:[]});
+getState().upsertJobs([{...live,url:'https://example.test/jobs?position=1'}, {...other,url:'https://example.test/jobs?position=2'}]);
+assert.equal(getState().jobs.length,2,'unknown query parameters can be requisition IDs');
+useStore.setState({jobs:[live,other]});
+assert.equal(queuedVacancy(getState(),queued)?.id,live.id, 'an old swapped reference resolves uniquely');
+assert.equal(queuedVacancy({...getState(),deletedJobIds:[scheduled.id]},queued),undefined);
+assert.equal(queuedVacancy({...getState(),jobs:[live,{...live,id:'copy'}]},queued),undefined);
+assert.equal(queuedVacancy({...getState(),jobs:[other]},queued),undefined);
+
+useStore.setState({jobs:[]});
+getState().mergeRemoteState({jobs:leanJobsForSync([{...live,firstSeenAt:first}])});
+assert.equal(getState().jobs[0].description,'');
+getState().upsertJobs(recoverHistory(getState(),[scheduled],started));
+const restored = getState().jobs[0];
+assert.equal(restored.id,live.id);
+assert.equal(restored.description,scheduled.description);
+assert.equal(restored.fetchedAt,live.fetchedAt);
+assert.equal(matches(getState(),[restored],started).length,1);
+for (const patch of [{active:false},{status:'dismissed' as const},{status:'applied' as const},{manualImportAt:first}]) {
+  const prior: Job = {...restored,description:'',...patch};
+  assert.deepEqual(recoverHistory({...getState(),jobs:[prior]},[scheduled],started),[]);
+}
+getState().upsertJobs(recoverHistory(getState(),[{...scheduled,firstSeenAt:'2025-12-30T00:00:00.000Z'}],started));
+assert.equal(matches(getState(),getState().jobs,started).length,0,'older public evidence predates authorization');
+
+useStore.setState({jobs:[]});
+const policy: AgentPolicy = {enabled:true,uid,started,filterKey:await filterKey(getState()),generation:'fixture'};
+const events: string[] = [];
+globalThis.fetch = async url => {
+  assert.equal(url,'/automation/history.json');
+  events.push('history');
+  return Response.json([{first,job:{ ...scheduled,id:'one' }}]);
+};
+const desk = createDesk(uid, async () => {
+  events.push('scan');
+  getState().syncSourceActivity({Sample:[]});
+  browser.__jobPilotFirebaseStatus = 'saving';
+}, {
+  watch(callback:(p:AgentPolicy,rows:AgentRow[])=>void) { callback(policy,[]); return () => {}; },
+  async enqueue(row:AgentRow) { events.push('queued:'+row.jobId); }
+} as unknown as Parameters<typeof createDesk>[2]);
+await desk.next();
+assert.deepEqual(events,['scan']);
+browser.__jobPilotFirebaseStatus = 'synced';
+await desk.next();
+await desk.next();
+desk.stop();
+assert.deepEqual(events,['scan','history','queued:scheduled:one'],'wake must recover while scanOnOpen is off and sync is delayed');
+console.log('Agent recovery passed stable IDs, activity, unique posting lookup, compact records, activation and wake ordering.');

@@ -1,5 +1,8 @@
 # GMP JobPilot
 
+[Automatic applications and Daily Review](docs/automatic-applications.md) · Separate runner, disabled until explicitly authorized.
+
+
 A local-first job-search workspace for fully remote Learning Experience Design (LXD) and Instructional Design (ID) roles. It monitors public job sources, scores every listing against a master CV, tailors applications and tracks the pipeline. The app requires the owner’s Google sign-in and keeps a local working copy.
 
 Built for a Europe-based, fully remote Learning Experience Design search — local-first, private by default, and explicit about everything your data does and does not leave the device.

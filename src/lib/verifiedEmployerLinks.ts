@@ -99,7 +99,7 @@ function canonicalAtsSite(url: URL): 'greenhouse' | 'lever' | 'ashby' | undefine
  * "Meta" must never claim "metabase", nor "Code" claim "codepath". Generic slugs (`jobs`, `careers`,
  * `apply`) are rejected as well.
  */
-function slugMatchesCompany(url: URL, company: string): boolean {
+export function slugMatchesCompany(url: URL, company: string): boolean {
   let slug: string;
   try {
     slug = decodeURIComponent(url.pathname.split('/').filter(Boolean)[0] ?? '').toLowerCase();

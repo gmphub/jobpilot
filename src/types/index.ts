@@ -309,6 +309,10 @@ export interface Job {
   salary?: string;
   employmentType?: string;
   postedAt?: string;
+  /** First observation survives refreshes and sync. */
+  firstSeenAt?: string;
+  /** A source may refresh a scheduled listing under a different ID. */
+  latestSourceId?: string;
   fetchedAt: string;
   status: JobStatus;
   score?: ScoreResult;

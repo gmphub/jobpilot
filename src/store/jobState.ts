@@ -1,3 +1,4 @@
+import { earlier } from '../lib/vacancy';
 import type { Job } from '../types';
 import { isAutoDraftEvent, letterWinner, withLetterBookkeeping } from '../lib/autoDraft';
 
@@ -41,7 +42,7 @@ export function hydrateSyncedJob(job: Job): Job {
 export function mergeJobState(local: Job, remote: Job): Job {
   const source = (remote.fetchedAt ?? '') >= (local.fetchedAt ?? '') ? remote : local;
   const user = jobChangedAt(remote) >= jobChangedAt(local) ? remote : local;
-  const merged = { ...local };
+  const merged: Job = { ...local, ...(local.firstSeenAt || remote.firstSeenAt ? { firstSeenAt: earlier(local, remote) } : {}) };
   // A compact record from an older client can carry an empty source ID.
   merged.externalId = source.externalId || local.externalId || remote.externalId || '';
   for (const field of SOURCE_JOB_FIELDS) {

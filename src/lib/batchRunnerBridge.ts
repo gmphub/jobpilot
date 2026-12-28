@@ -1,4 +1,6 @@
-import { firebaseAuth } from './firebase';
+import { agentQueue } from './agentQueue';
+import { vacancyKey } from './vacancy';
+import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { useStore } from '../store/useStore';
 import { downloadCv } from './cvStorage';
@@ -229,6 +231,19 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
       const tailored = await verifyApprovedTailored(job, cv, draft.tailoredApproval);
       if (!tailored.ok || tailored.sha256 !== item.tailoredCvSha256) return false;
     }
+    // Serialize the two automatic sending paths without granting either one
+    // the other's permission. A lost response must leave the reservation intact.
+    const key = await vacancyKey(item.employerUrl);
+    const latest = useStore.getState();
+    if (!isRunnerBatchLive(batchId,jobId,digest) || firebaseAuth.currentUser?.uid !== ownerId ||
+        latest.applicationDrafts[draft.id] !== draft || latest.jobs.find(j => j.id === jobId) !== job ||
+        latest.cvs.find(c => c.id === cv.id) !== cv || latest.settings !== state.settings) return false;
+    // An explicit owner reconciliation can replace only the exact old batch
+    // receipt. An automatic application reservation can never be replaced.
+    const prefix = `batch-retry:${batchId}:${jobId}:`;
+    const cleared = draft.evidence.filter(e => e.id.startsWith(prefix) && e.kind === 'decision' &&
+      e.source === 'user-entered' && e.reference === item.employerUrl).map(e => e.id.slice(prefix.length));
+    await agentQueue(firebaseDb,ownerId).reserveLegacy(key, selectionId, cleared);
     return true;
   } catch {
     return false;

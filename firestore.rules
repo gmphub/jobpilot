@@ -2,11 +2,123 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Only the two authorized accounts can read or write the shared workspace.
-    // Everyone else (any other Google account) is denied, so strangers cannot spend this project's quota.
-    match /users/xjND75zaEMUIOCMZKmkhV3TrnJL2/workspace/main {
-      allow read, write: if request.auth != null
+    function member() {
+      return request.auth != null
         && request.auth.uid in ['xjND75zaEMUIOCMZKmkhV3TrnJL2', 'xjFpVGP3mkQxSLCaDB129iWwUWv1'];
+    }
+
+    match /users/xjND75zaEMUIOCMZKmkhV3TrnJL2/workspace/main {
+      allow read, write: if member();
+    }
+
+    // Both owners share one applicant. Queue state is separate from the
+    // debounced workspace. No rule grants deletion or overwriting a send.
+    match /users/xjND75zaEMUIOCMZKmkhV3TrnJL2/agent/policy {
+      function base() {
+        return /databases/$(database)/documents/users/xjND75zaEMUIOCMZKmkhV3TrnJL2/agent/policy;
+      }
+      function activation(p) {
+        return p.keys().hasOnly(['enabled', 'uid', 'filterKey', 'generation', 'started'])
+          && p.enabled == true && p.uid == request.auth.uid
+          && p.filterKey is string && p.filterKey.size() > 0 && p.filterKey.size() <= 256
+          && p.generation is string && p.generation.size() == 36;
+      }
+      function reactivate(old, p) {
+        return !old.enabled && activation(p) && p.generation != old.generation
+          && p.started == ((old.uid == p.uid && old.filterKey == p.filterKey) ? old.started : request.time);
+      }
+      function paused(old, p) {
+        return old.enabled && p.enabled == false && p.diff(old).affectedKeys().hasOnly(['enabled']);
+      }
+      allow get: if member();
+      allow create: if member() && activation(request.resource.data) && request.resource.data.started == request.time;
+      allow update: if member() && (paused(resource.data, request.resource.data) ||
+        reactivate(resource.data, request.resource.data));
+
+      match /legacy/{key} {
+        function unclaimed() {
+          let path = /databases/$(database)/documents/users/xjND75zaEMUIOCMZKmkhV3TrnJL2/agent/policy/queue/$(key);
+          return !existsAfter(path) || getAfter(path).data.state == 'excluded';
+        }
+        function validLegacy(r) {
+          return r.keys().hasOnly(['selectionId','uid','reserved','replaces'])
+            && r.uid == request.auth.uid && r.reserved == request.time
+            && r.selectionId is string && r.selectionId.size() > 0 && r.selectionId.size() <= 512;
+        }
+        allow get: if member();
+        allow create: if member() && key.matches('[A-Za-z0-9_-]{1,256}') && validLegacy(request.resource.data)
+          && !('replaces' in request.resource.data) && unclaimed();
+        // Compare and swap only the same owner's reconciled batch receipt.
+        // Never unlock a vacancy. A competing or stale retry cannot win twice.
+        allow update: if member() && resource.data.uid == request.auth.uid &&
+          validLegacy(request.resource.data) && request.resource.data.replaces == resource.data.selectionId &&
+          request.resource.data.selectionId != resource.data.selectionId && unclaimed();
+      }
+
+      match /queue/{key} {
+        function active(row) {
+          let p = getAfter(base()).data;
+          return p.enabled && p.uid == request.auth.uid && row.started == p.started &&
+            !existsAfter(/databases/$(database)/documents/users/xjND75zaEMUIOCMZKmkhV3TrnJL2/agent/policy/legacy/$(key));
+        }
+        function vacant(row) {
+          return row.token == '' && row.leaseSeconds == 0 && row.reason == '' && row.questions == [] && row.questionIds == [];
+        }
+        function newJob(r) {
+          return key.matches('[A-Za-z0-9_-]{1,256}') && key == r.key && r.uid == request.auth.uid
+            && r.keys().hasOnly(['key','jobId','title','company','url','discovered','uid','started',
+              'generation','state','reason','questions','questionIds','answers','updated','token','leaseSeconds'])
+            && r.state == 'queued' && r.answers == {} && vacant(r)
+            && r.jobId is string && r.company is string && r.title is string && r.url is string
+            && r.discovered is int && r.updated == request.time && r.discovered <= request.time.toMillis()
+            && active(r) && r.discovered > r.started.toMillis() && r.generation == getAfter(base()).data.generation;
+        }
+        function validLease(old) {
+          return old.state == 'preparing' && old.generation == getAfter(base()).data.generation
+            && old.updated + duration.value(old.leaseSeconds, 's') > request.time;
+        }
+        function claim(old, r, changed) {
+          return (old.state == 'queued' || (old.state == 'preparing' && !validLease(old)))
+            && r.state == 'preparing' && r.generation == getAfter(base()).data.generation
+            && r.token is string && r.token.size() == 36 && r.token != old.token
+            && r.leaseSeconds is int && r.leaseSeconds > 0 && r.leaseSeconds <= 300
+            && changed.hasOnly(['state','generation','token','leaseSeconds','updated']);
+        }
+        function prepare(old, r, changed) {
+          return validLease(old) && (
+            (r.state in ['preparing','reserved'] && changed.hasOnly(['state','updated'])) ||
+            (r.state in ['blocked','excluded','review'] && r.reason is string
+              && changed.hasOnly(['state','reason','questions','questionIds','updated'])
+              && r.questionIds is list && r.questions is list && r.questionIds.size() == r.questions.size()
+              && r.questions.size() <= 50 && (r.state == 'review') == (r.questions.size() > 0))
+          );
+        }
+        function answered(old, r, changed) {
+          return old.state in ['review','blocked'] && r.state == 'queued' && vacant(r)
+            && changed.hasOnly(['state','token','leaseSeconds','answers','questions','questionIds','reason','updated'])
+            && r.answers is map && r.answers.diff(old.answers).removedKeys().size() == 0
+            && r.answers.diff(old.answers).affectedKeys().hasOnly(old.questionIds)
+            && r.answers.keys().hasAll(old.questionIds);
+        }
+        function legacyWins(old, r, changed) {
+          let path = /databases/$(database)/documents/users/xjND75zaEMUIOCMZKmkhV3TrnJL2/agent/policy/legacy/$(key);
+          return r.state == 'excluded' && old.state in ['queued','review','blocked']
+            && changed.hasOnly(['state','reason','questions','questionIds','updated'])
+            && r.updated == request.time && r.reason is string && r.questions == [] && r.questionIds == []
+            && !exists(path) && existsAfter(path) && getAfter(path).data.uid == request.auth.uid;
+        }
+        function transition(old, r) {
+          let changed = r.diff(old).affectedKeys();
+          return legacyWins(old,r,changed) || (old.uid == request.auth.uid && r.updated == request.time && (
+            (old.state in ['reserved','uncertain'] && r.state in ['uncertain','confirmed']
+              && old.state != r.state && r.reason is string && changed.hasOnly(['state','reason','updated'])) ||
+            (active(old) && (claim(old,r,changed) || prepare(old,r,changed) || answered(old,r,changed)))
+          ));
+        }
+        allow read: if member();
+        allow create: if member() && newJob(request.resource.data);
+        allow update: if member() && transition(resource.data, request.resource.data);
+      }
     }
   }
 }
