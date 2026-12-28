@@ -31,6 +31,27 @@ export function vacancyIdentity(raw: string): string {
   } catch { return ''; }
 }
 
+// Employer posting identity survives /application, referral links and
+// redistribution through different job boards. A title alone is not an ID.
+export function submittedVacancies(jobs: Job[]) {
+  const submitted = new Set<string>();
+  for (const job of jobs) {
+    if (!job.applicationUrl && !['applied', 'interview', 'offer', 'rejected'].includes(job.status)) continue;
+    for (const raw of [job.applicationUrl, job.applyUrl, job.url]) {
+      const known = raw && posting(raw);
+      if (known) submitted.add(known.key);
+    }
+  }
+  return submitted;
+}
+
+export function isSubmitted(job: Job, submitted: Set<string>) {
+  return [job.url,job.applyUrl].some(raw => {
+    const known = raw && posting(raw);
+    return known ? submitted.has(known.key) : false;
+  });
+}
+
 export async function agentHash(value: string) {
   const data = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(data), b => b.toString(16).padStart(2, '0')).join('');

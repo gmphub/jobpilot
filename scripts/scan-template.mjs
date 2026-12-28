@@ -17,7 +17,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 // GENERATED_RULES
 const {fetchLinkedInAlertJobs, linkedInConfigFromEnv} = rules;
-export const {classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
+export const {scheduledEmployerUrl, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
 export const relevant = (title = '') => rules.isRelevantTitle(title);
 function eligibility(job) {
   const {description = '', location = ''} = job;
@@ -352,10 +352,29 @@ async function arbeitnow() {
   return jobs;
 }
 
-function dedupe(jobs) {
+export function linkedinMatches(jobs, minScore = DEFAULT_MIN_SCORE) {
+  return rules.filterLinkedIn(jobs, minScore, { detectScope, isItalyEligibleRemote, isUnknownRemoteCandidate, relevant, scoreJob });
+}
+
+export async function linkedInFeedJobs(rawJobs, existingJobs, minScore = DEFAULT_MIN_SCORE, fetchImpl = fetch) {
+  const matches = linkedinMatches(rawJobs, minScore);
+  const enriched = await rules.enrichLinkedInMatches(matches, { existingJobs, detectScope, fetchImpl });
+  return enriched.map(job => {
+    if (!job.applyUrl) return job;
+    // Open the actual Ashby application. The stable posting identity omits this suffix.
+    const applyUrl = job.applyUrl.replace(/^(https:\/\/jobs\.ashbyhq\.com\/[\w.-]+\/[\w-]+)\/?$/, '$1/application');
+    return { ...job, applyUrl };
+  });
+}
+
+// Preserve distinct requisitions and unmatched regional variants until the employer
+// destination is known. A rejected or metadata-only copy must never hide a verified one.
+export function dedupe(jobs) {
   const seen = new Set();
   return jobs.filter((job) => {
-    const key = `${norm(job.company)}|${norm(job.title)}`;
+    const key = job.source === 'LinkedIn alert'
+      ? 'linkedin:' + (job.applyUrl || job.url)
+      : `${norm(job.company)}|${norm(job.title)}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -458,11 +477,9 @@ async function main() {
   if (linkedInConfig) {
     try {
       const result = await fetchLinkedInAlertJobs(linkedInConfig);
-      for (const job of result.jobs) {
-        if (!relevant(job.title)) continue;
-        const scope = detectScope(job.description ?? '', job.location);
-        jobs.push({ ...job, remoteScope: scope.scope, remoteEvidence: scope.evidence });
-      }
+      const linkedIn = await linkedInFeedJobs(result.jobs, jobs, MIN_SCORE);
+      jobs.push(...linkedIn);
+      console.log('LinkedIn candidates: %d, verified employer links: %d', linkedIn.length, linkedIn.filter(j => j.applyUrl).length);
       console.log('LinkedIn alerts: ' + result.stats.messages + ' emails -> ' + result.stats.entries + ' unique jobs.');
       linkedInHealth = { name: 'LinkedIn alert', status: 'ok', emails: result.stats.messages, entries: result.stats.entries };
     } catch (error) {

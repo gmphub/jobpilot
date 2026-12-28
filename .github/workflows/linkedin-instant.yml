@@ -18,6 +18,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write # dispatch job-scan.yml for new matches received since the last feed
 
 jobs:
   notify:
@@ -38,11 +39,15 @@ jobs:
           GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
           LINKEDIN_NTFY_TOPIC: ${{ secrets.LINKEDIN_NTFY_TOPIC }}
           VERIFY: ${{ inputs.verify }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "$VERIFY" = "true" ]; then
             node scripts/linkedin-instant.mjs --verify
-          else
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # A feed publication must never trigger another feed publication.
             node scripts/linkedin-instant.mjs
+          else
+            node scripts/linkedin-instant.mjs --refresh-feed
           fi

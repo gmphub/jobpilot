@@ -1,4 +1,5 @@
 import type { Job, RemoteScope } from '../types';
+import { scheduledEmployerUrl } from './verifiedEmployerLinks';
 import { getJson, makeJob } from './sourceJob';
 
 interface ScheduledFeedJob {
@@ -13,6 +14,7 @@ interface ScheduledFeedJob {
   location?: string;
   description?: string;
   url?: string;
+  applyUrl?: string;
   tags?: string[];
   remoteScope?: RemoteScope;
   remoteEvidence?: string;
@@ -98,6 +100,7 @@ export function scheduledJobsFromSnapshot(data: ScheduledFeedSnapshotCandidate['
       remoteScope: item.remoteScope,
       remoteEvidence: item.remoteEvidence,
       url: item.url,
+      applyUrl: scheduledEmployerUrl(item),
       description: item.description,
       tags: item.tags ?? [],
       salary: item.salary,

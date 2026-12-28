@@ -1,3 +1,4 @@
+import { isSubmitted, submittedVacancies } from './vacancy';
 import { feedDestination } from './jobLinks';
 import {
   COMPETENCY_TAXONOMY,
@@ -386,6 +387,7 @@ export function availableJobs(
   feedback: RelevanceFeedback[],
   options: { includeClosed?: boolean; includeCountryLimited?: boolean; includeUnknownRemote?: boolean; minScore?: number; channel?: 'employment' | 'freelance' } = {}
 ): Job[] {
+  const submitted = submittedVacancies(jobs);
   return jobs.filter((job) => {
     // Legacy records default to employment. Freelance opportunities are opt-in
     // to their own channel and can never inflate permanent-job counts.
@@ -397,7 +399,7 @@ export function availableJobs(
     if (titleMatchScore(job.title, profile.targetTitles).value < 0.6) return false;
     if ((job.score?.total ?? 0) < (options.minScore ?? 0)) return false;
     if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
-    if (!feedDestination(job)) return false;
+    if (!feedDestination(job) || isSubmitted(job, submitted)) return false;
     const eligibility = italyRemoteEligibility(job);
     if (!eligibility.eligible) {
       const unknownRemoteAllowed = eligibility.reason === 'unknown: remote geography not stated' && options.includeUnknownRemote !== false;

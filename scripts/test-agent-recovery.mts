@@ -100,3 +100,29 @@ await desk.next();
 desk.stop();
 assert.deepEqual(events,['scan','history','queued:scheduled:one'],'wake must recover while scanOnOpen is off and sync is delayed');
 console.log('Agent recovery passed stable IDs, activity, unique posting lookup, compact records, activation and wake ordering.');
+
+const { scheduledJobsFromSnapshot } = await import('../src/lib/scheduledFeed.ts');
+const target = 'https://jobs.ashbyhq.com/classroom/48cd80dc-7855-4262-824e-2d8e07433df7/application';
+const alert = (id:number, applyUrl = target) => ({
+  id:'linkedin:'+id, source:'LinkedIn alert', url:'https://www.linkedin.com/jobs/view/'+id,
+  company:'Classroom', title:'Instructional Designer', remoteScope:'worldwide' as const,
+  location:'Remote', description:scheduled.description, applyUrl
+});
+const [germany,spain,wrong,spoof,otherRole] = scheduledJobsFromSnapshot({generatedAt:first, jobs:[
+  alert(9001001),alert(9001002),alert(9001003,target.replace('classroom','unrelated')),
+  {...alert(9001004),id:'linkedin:9001005'}, alert(9001006,target.replace('48cd80dc','48cd80dd'))
+]});
+assert.equal(germany.applyUrl,target);
+assert.equal(spain.applyUrl,target);
+assert.equal(wrong.applyUrl,undefined);
+assert.equal(spoof.applyUrl,undefined);
+useStore.setState({jobs:[{...germany,applyUrl:undefined,description:'Short alert'}]});
+getState().upsertJobs(recoverHistory(getState(),[germany],started));
+assert.equal(getState().jobs.length,1);
+assert.equal(getState().jobs[0].applyUrl,target);
+assert.equal(getState().jobs[0].description,scheduled.description);
+const receipt:Job = {...live,status:'applied',applicationUrl:target.replace('/application','')+'?utm_source=board'};
+useStore.setState({jobs:[germany,spain,receipt,otherRole]});
+assert.equal(matches(getState(),[spain],started).length,0);
+assert.deepEqual(matches(getState(),getState().jobs,started).map(j=>j.id),[otherRole.id]);
+console.log('Scheduled employer URLs, late enrichment, submitted aliases and separate requisitions passed.');

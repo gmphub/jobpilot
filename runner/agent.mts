@@ -41,11 +41,13 @@ export async function processNext(desk:Page) {
     const outcome = await runAgentForm(page,{url,title,company,guard,reserve,
       applicant:{email:materials.profile.email,cvSha256:materials.cv.sha256},
       resolve:async field => {
-      if (!values.has(field.id)) {
+      const cacheKey = JSON.stringify([field.id, field.label, field.kind, field.options, field.min,
+        field.max, field.maxLength, field.employmentCountry, field.required]);
+      if (!values.has(cacheKey)) {
         await guard();
-        values.set(field.id, await resolveAgentField(field, materials, answers, fetchLetter));
+        values.set(cacheKey, await resolveAgentField(field, materials, answers, fetchLetter));
       }
-      return values.get(field.id);
+      return values.get(cacheKey);
     }});
     await handle.evaluate((api,a) => api!.finish(a.key,a.token,a.outcome),{...attempt,outcome});
     return true;

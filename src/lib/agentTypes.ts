@@ -10,6 +10,10 @@ export interface AgentField extends AgentQuestion {
   kind: string;
   required: boolean;
   maxLength?: number;
+  min?: number;
+  max?: number;
+  /** Only a country explicitly selected in the same employment form. */
+  employmentCountry?: string;
 }
 
 export interface AgentFile {

@@ -62,7 +62,8 @@ const context = await chromium.launchPersistentContext(dir,{channel:'chromium',h
 const sends:string[]=[];
 const errors:string[]=[];
 const stamp = Date.now();
-const paths = [stamp,stamp+1].map(n=>'https://jobs.lever.co/classroom/'+n);
+const paths = ['https://jobs.ashbyhq.com/classroom/93251e59-459e-4e06-9cbf-708efc8b504b/application',
+  'https://jobs.ashbyhq.com/classroom/93251e59-459e-4e06-9cbf-708efc8b504a/application'];
 let first='';
 try {
   assert.ok(await agentBridgeReady(context));
@@ -72,8 +73,9 @@ try {
     if (url===JOBPILOT_HOME) return route.fulfill({contentType:'text/html',body:
       '<style>'+css.source+'</style><main style="max-width:760px;margin:12px auto"></main><script type=module src="app.js"></script>'});
     if (url===JOBPILOT_HOME+'app.js') return route.fulfill({contentType:'application/javascript',body:entry.code});
-    if (url===JOBPILOT_HOME+'automation/history.json') return route.fulfill({json:paths.map((url,i)=>({
+    if (url===JOBPILOT_HOME+'automation/history.json') return route.fulfill({json:[...paths,paths[1]].map((url,i)=>({
       first, job:{title:'Instructional Designer',company:'Classroom',id:'case'+i,source:'Fixture',url,
+        ...(i ? {id:'linkedin:'+(stamp+i),source:'LinkedIn alert',url:'https://www.linkedin.com/jobs/view/'+(stamp+i),applyUrl:url} : {}),
         remoteScope:'worldwide',location:'Remote',description:'Worldwide remote. Design interactive learning experiences and instructional design courses. Apply by 2099-12-01.'}
     }))});
     if (paths.includes(url)) {
@@ -139,10 +141,12 @@ try {
   await visible('Daily Review · 0');
   for(let i=0;i<7;i++){
     await processNext(desk);
-    if(await desk.evaluate(()=>window.state().jobs.every(j=>j.status==='applied'))) break;
+    if(await desk.evaluate(()=>window.state().jobs.filter(j=>j.status==='applied').length===2)) break;
     await desk.waitForTimeout(150);
   }
   assert.deepEqual(sends,[paths[1],paths[0]]);
+  assert.equal(await desk.evaluate(()=>window.state().jobs.filter(j=>j.source==='LinkedIn alert').length),2);
+  assert.equal(await desk.evaluate(()=>window.state().jobs.filter(j=>j.source==='LinkedIn alert' && j.status==='applied').length),1);
   assert.equal(await desk.evaluate(()=>window.state().jobs.filter(j=>j.status==='applied').length),2);
   assert.equal(await processNext(desk),false);
   await desk.getByRole('button',{name:'Pause automatic applications'}).click();
@@ -150,7 +154,7 @@ try {
   await desk.reload();
   await visible('Paused');
   assert.deepEqual(errors,[]);
-  console.log('Isolated Chromium + Firestore + MV3: off, wake, two matching jobs, required question, pause, resume, two exact sends and receipts, paused after reload.');
+  console.log('Isolated Chromium + Firestore + MV3: off, wake, two jobs including two regional LinkedIn aliases, required question, pause, resume, two exact sends and receipts, paused after reload.');
 } finally {
   await context.close();
   await rm(dir,{recursive:true,force:true});

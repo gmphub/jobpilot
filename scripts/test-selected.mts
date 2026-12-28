@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { build } from 'vite';
 import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
@@ -868,7 +869,7 @@ try {
         ownerWindow.kill('SIGTERM');
       });
     }
-    rmSync(attachProfile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    await rm(attachProfile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     rmSync(receiptsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
   console.log('Attached mode: one window, forms as new tabs, stops at Submit, and the window stays open.');
