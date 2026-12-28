@@ -225,12 +225,13 @@ export function resolveRelayBase(proxyUrl: string, browser = typeof window !== '
 
 async function fetchRelay<T>(path: string, terms: string[], proxyUrl = ''): Promise<T> {
   const query = terms.map((term) => `term=${encodeURIComponent(term)}`).join('&');
-  return getJson<T>(`${resolveRelayBase(proxyUrl)}/api/relay/${path}?${query}`);
+  // The relay spaces up to six Himalayas queries and backs off on HTTP 429.
+  return getJson<T>(`${resolveRelayBase(proxyUrl)}/api/relay/${path}?${query}`, 'default', path === 'himalayas' ? 35000 : undefined);
 }
 
-async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]> {
-  const data = await fetchRelay<{ jobs: HimalayasRelayJob[] }>('himalayas', terms, proxyUrl);
-  return (data.jobs ?? []).flatMap((item, index) => {
+export async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<SourceResult> {
+  const data = await fetchRelay<{ jobs: HimalayasRelayJob[]; status?: string }>('himalayas', terms, proxyUrl);
+  const jobs = (data.jobs ?? []).flatMap((item, index) => {
     const restrictions = (item.locationRestrictions ?? []).filter(Boolean);
     const location = restrictions.length ? restrictions.join(', ') : 'Worldwide';
     const geo = classifyHimalayasRestrictions(restrictions);
@@ -258,6 +259,10 @@ async function fetchHimalayas(terms: string[], proxyUrl: string): Promise<Job[]>
       active: !item.expiryDate || item.expiryDate * 1000 > Date.now()
     })];
   });
+  // Keep the usable subset, but never treat missing results as closed listings.
+  return data.status === 'partial'
+    ? { name: 'Himalayas', jobs, status: 'error', message: 'Himalayas rate limit reached. Results may be incomplete.' }
+    : { name: 'Himalayas', jobs, status: 'ok' };
 }
 
 async function fetchElearningIndustry(terms: string[], proxyUrl: string): Promise<Job[]> {
@@ -704,7 +709,7 @@ export async function fetchAdzuna(terms: string[], now = Date.now()): Promise<Jo
 }
 
 export async function scanSources(settings: Settings): Promise<SourceResult[]> {
-  const tasks: { name: string; run: () => Promise<Job[]> }[] = [];
+  const tasks: { name: string; run: () => Promise<Job[] | SourceResult> }[] = [];
   const terms = settings.searchTerms.length ? settings.searchTerms : ROLE_TERMS;
   if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(terms) });
   if (settings.enabledSources.Jobicy !== false) tasks.push({ name: 'Jobicy', run: fetchJobicy });
@@ -730,6 +735,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
     tasks.map(async (task) => {
       try {
         const jobs = await task.run();
+        if (!Array.isArray(jobs)) return jobs;
         return { name: task.name, jobs, status: 'ok' as const };
       } catch (error) {
         return {

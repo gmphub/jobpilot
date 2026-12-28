@@ -63,7 +63,7 @@ export function buildScanSourceRows(results: ScanTaskResult[], retained: Job[], 
       const name = job.source || result.name;
       fetchedBySource.set(name, (fetchedBySource.get(name) ?? 0) + 1);
     }
-    for (const [name, count] of fetchedBySource) add({ name, status: 'ok', count });
+    for (const [name, count] of fetchedBySource) add({ name, status: result.status, count, message: result.message });
   }
 
   for (const source of feedSources) {
@@ -153,6 +153,9 @@ export function useScan() {
           activity[source].push(job.id);
         }
       }
+      // A scheduled listing can share its label with a degraded live adapter.
+      // Its smaller set of IDs is not an authoritative list of active roles.
+      for (const result of results) if (result.status === 'error') delete activity[result.name];
       syncSourceActivity(activity);
       const retained = availableJobs(
         useStore.getState().jobs,

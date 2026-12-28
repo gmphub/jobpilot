@@ -68,3 +68,29 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Check out the published revision
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify the live snapshot and Automation downloads
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for name in jobs.json job-scan.yml scan.mjs n8n-workflow.json; do
+            expected="public/automation/$name"
+            for attempt in {1..6}; do
+              if curl --silent --show-error --fail --max-time 10 \
+                "${SITE%/}/automation/$name?revision=$GITHUB_SHA" -o "$RUNNER_TEMP/$name" &&
+                cmp -s "$expected" "$RUNNER_TEMP/$name"; then
+                echo "Verified $name against $GITHUB_SHA"
+                break
+              fi
+              if [ "$attempt" -eq 6 ]; then
+                echo "::error::Public $name does not match the deployed revision"
+                exit 1
+              fi
+              sleep 5
+            done
+          done

@@ -42,7 +42,7 @@ pnpm build      # type-check and produce dist/
 pnpm typecheck  # TypeScript only
 ```
 
-Run `pnpm test` for the quality suite including Chromium fixtures. Install the matching browser first with `pnpm exec playwright install chromium`. Individual groups include `test:feed`, `test:core`, `test:runner` (runner typecheck) and `test:browser` (build first). The source health check requires network access.
+Run `pnpm test` for the quality suite including Chromium fixtures. Install the matching browser first with `pnpm exec playwright install chromium`. Individual groups include `test:feed`, `test:core`, `test:runner` (runner typecheck) and `test:browser` (build first). The source health check requires network access. With Firebase CLI and Java installed, run `pnpm run test:firebase` separately. It starts clean local demo emulators so the permissions fixture cannot overwrite the sync fixture.
 
 Edit scanner adapters in `scripts/scan-template.mjs`, policies in `src/lib/sourceRules.ts` and `src/lib/scoring.ts`, and the workflow in `.github/workflows/job-scan.yml`. Run `pnpm generate:automation` to update both downloads. CI checks the generated files. Feed-only PRs must advance the timestamp, pass snapshot validation, app logic, persistence, typechecks and build. Any other path requires the full suite.
 

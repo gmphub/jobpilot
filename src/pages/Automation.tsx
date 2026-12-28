@@ -21,7 +21,7 @@ export function Automation() {
           </h1>
           <p className="page-lede">
             JobPilot is local-first, so unattended monitoring needs a runner you own. Two are supplied: an n8n workflow
-            for a no-code routine and a GitHub Action that scans, scores and publishes a digest every hour.
+            for a no-code routine and a GitHub Action that scans hourly and prepares a daily digest.
           </p>
         </div>
         <div className="head-actions">
@@ -82,7 +82,7 @@ Env:    DIGEST_EMAIL=you@example.com
 Edit:   Filter node → score floor (default 40)`}
             </div>
             <div className="row wrap">
-              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/n8n-workflow.json`} download>
+              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/n8n-workflow.json`} download="n8n-workflow.json">
                 <Download size={14} /> Download workflow
               </a>
               <a className="btn btn-ghost" href="https://docs.n8n.io/" target="_blank" rel="noreferrer">
@@ -111,10 +111,10 @@ public/automation/scan.mjs
 → data/digest.md  (run summary)`}
             </div>
             <div className="row wrap">
-              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/job-scan.yml`} download>
+              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/job-scan.yml`} download="job-scan.yml">
                 <Download size={14} /> Workflow YAML
               </a>
-              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/scan.mjs`} download>
+              <a className="btn btn-ghost" href={`${import.meta.env.BASE_URL}automation/scan.mjs`} download="scan.mjs">
                 <Download size={14} /> Scan script
               </a>
             </div>
@@ -158,9 +158,9 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
         </div>
         <div className="card card-pad">
           <p className="small muted mb-16">
-            The scheduled snapshot is published to this repository automatically, so the feed is read from that
-            snapshot (with a same-origin fallback) with no clicks and no external dependency. If it ever looks stale,
-            force a refresh from the header, and the Action publishes the next snapshot on its hourly run.
+            Scan now checks the latest published snapshot and your enabled sources. The UTC time above
+            shows when GitHub generated the snapshot. Pending changes appear only after validation,
+            merge and deployment.
           </p>
         </div>
       </section>
