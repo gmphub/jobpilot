@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activity, budget, canLaunch, ceiling, checkQueue, free, refresh, slot} from './schedule.mjs';
+import {activity, budget, canLaunch, ceiling, checkQueue, free, refresh, slot, desktopRoute, handoff, needsBrowser, nextAlarm} from './schedule.mjs';
 
 const now=Date.parse('2026-03-01T04:30:00Z'),started=new Date(now-300000).toISOString();
 const info={maxConcurrentSessions:4,allowedBrowserAcquisitions:1,activeSessions:[],usedBrowserTimeSeconds:0};
@@ -55,4 +55,73 @@ test('paused, stale, pending and leased queue states',async()=>{
   assert.equal(result.pending,1);
   assert.equal(result.preparing,1);
   assert.notEqual(result.signature,result.leases);
+});
+
+const pending={enabled:true,pending:1,expired:0,signature:'fresh'};
+const {day}=budget(null,now);
+const midnight=(day+1)*86400000;
+const route=(spent,used,when=now,queue=pending)=>handoff(when,{day,spent},
+  {...info,usedBrowserTimeSeconds:used},'4',queue);
+
+test('one slot left stays in cloud, either meter can exhaust the last safe slot',()=>{
+  assert.equal(route(450000,450).macRequired,false);
+  for(const record of [route(450001,0),route(0,450.001),route(ceiling,0)]){
+    assert.equal(record.reason,'daily-limit');
+    assert.equal(record.macRequired,true);
+    assert.deepEqual(desktopRoute(record,now),{mode:'all',reason:'daily-limit',validUntil:now+100000});
+    assert.equal(desktopRoute(record,now+100000),null);
+  }
+  const busy={...info,allowedBrowserAcquisitions:0,activeSessions:[{}]};
+  assert.equal(handoff(now,null,busy,'4',pending).macRequired,false);
+  for(const record of [route(ceiling,0,now,{enabled:false}),route(-1,500),
+      handoff(now,null,info,'3',pending),handoff(now,null,null,'4',pending)]){
+    assert.equal(record.macRequired,false);
+    assert.equal(desktopRoute(record,now).mode,'standby');
+  }
+});
+
+test('midnight cuts off desktop claims even across sleep and wakes cloud immediately',()=>{
+  assert.equal(nextAlarm(now,false),now+300000);
+  assert.equal(nextAlarm(now,true),now+10000);
+  assert.equal(nextAlarm(midnight-200000,false),midnight+1000);
+  const end=route(ceiling,450,midnight-15000);
+  assert.equal(Date.parse(end.until),midnight);
+  assert.equal(desktopRoute(end,midnight-1).mode,'all');
+  assert.equal(desktopRoute(end,midnight),null);
+  assert.equal(desktopRoute(end,midnight+3600000),null);
+  assert.equal(route(ceiling,0,midnight).reason,'cloud');
+  assert.equal(route(0,0,midnight-slot).reason,'midnight');
+  assert.equal(route(0,0,midnight-slot,{...pending,pending:0}).macRequired,false);
+});
+
+test('stale or contradictory replies never grant desktop access to fresh work',()=>{
+  const ready=route(ceiling,0);
+  for(const record of [null,{}, {mode:'all'}, {...ready,macRequired:false}, {...ready,applicationEnabled:false},
+    {...ready,reason:'other'}, {...ready,reason:'cloud'}, {...ready,at:'bad'},
+    {...ready,until:new Date(now+100001).toISOString()}])
+    assert.equal(desktopRoute(record,now),null);
+  const overlap={...route(0,500,midnight-1000),until:new Date(midnight+1000).toISOString()};
+  assert.equal(desktopRoute(overlap,midnight-1),null);
+  assert.equal(desktopRoute(ready,now-1),null);
+});
+
+test('expired preparations can wake the Mac and retry on the next cloud day',async()=>{
+  const session={uid:'a',started,projectId:'demo',idToken:'demo'};
+  const fields={uid:{stringValue:'a'},started:{timestampValue:started},enabled:{booleanValue:true}};
+  const row=state=>({document:{name:'row-'+state,fields:{...fields,state:{stringValue:state},
+    updated:{timestampValue:new Date(Date.now()-180000).toISOString()},leaseSeconds:{integerValue:'120'}}}});
+  const queue=await checkQueue(session,async url=>Response.json(url.endsWith(':runQuery')?
+    ['preparing','reserved','uncertain','confirmed'].map(row):{fields}));
+  assert.equal(queue.expired,1);
+  assert.equal(queue.pending,1);
+  assert.equal(queue.signature,queue.leases);
+  const recovery=route(0,0,now,queue);
+  assert.equal(recovery.macRequired,true);
+  assert.equal(desktopRoute(recovery,now).mode,'standby');
+  const previous={history:'a',deferred:queue.leases,day};
+  assert.equal(needsBrowser(previous,'a',queue,now),false);
+  assert.equal(needsBrowser(previous,'a',queue,midnight),true);
+  assert.equal(needsBrowser(previous,'a',pending,now),true);
+  assert.equal(needsBrowser(previous,'b',{pending:0},now),true);
+  assert.equal(needsBrowser(previous,'a',{pending:0},midnight),false);
 });

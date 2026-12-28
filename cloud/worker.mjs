@@ -6,10 +6,10 @@ import { deskSource, inspectSource } from './dist/payload.mjs';
 import { openDesk } from './workspace.mjs';
 import { processDesk } from './run.mts';
 import { deliverFirst, storageLedger, readFirstRest } from './notice/first.mjs';
-import { activity, budget, canLaunch, checkQueue, fingerprint, free, refresh, slot, ceiling } from './schedule.mjs';
+import { activity, budget, canLaunch, checkQueue, fingerprint, free, refresh, handoff, needsBrowser, nextAlarm, slot, withinAllowance } from './schedule.mjs';
 
 const feedURL='https://gmphub.github.io/jobpilot/automation/history.json';
-const commands=['check','install','probe','enable','pause','tick','notify','status'];
+const commands=['check','install','probe','enable','pause','tick','notify','status','route'];
 const encode = value => new TextEncoder().encode(value);
 const privateHeaders={'cache-control':'private, no-store','x-content-type-options':'nosniff'};
 const pilot = env => env.PILOT.get(env.PILOT.idFromName('primary'));
@@ -60,12 +60,14 @@ export class Daily extends DurableObject {
     // Arm the next check before processing. An interrupted application run
     // must not stop subsequent receipt checks or bypass the reservation.
     if(!await this.store.get('enabled'))return;
-    await this.store.setAlarm(Date.now()+300000);
+    await this.store.setAlarm(nextAlarm(Date.now(),this.busy));
     if(!await this.store.get('enabled')){
       await this.store.deleteAlarm();
       return;
     }
-    await this.execute('cron');
+    const result=await this.execute('cron');
+    // A Mac route poll may have acquired the actor while we were arming.
+    if(result.busy && await this.store.get('enabled'))await this.store.setAlarm(nextAlarm(Date.now(),true));
   }
   async status(){
     const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition']);
@@ -76,7 +78,8 @@ export class Daily extends DurableObject {
       busy:this.busy};
   }
   async execute(command,body) {
-    if(command==='status'||this.busy)return this.status();
+    if(command==='status')return this.status();
+    if(this.busy)return {...await this.status(),busy:true};
     this.busy=true;
     let stage='start', extra={};
     try {
@@ -85,7 +88,9 @@ export class Daily extends DurableObject {
       if(command==='probe')await this.store.delete('probe');
       if(command==='cron')await this.store.put('chronology',now);
       const enabled=await this.store.get('enabled');
-      if(command==='pause'){
+      if(command==='route' && !enabled){
+        extra.handoff=handoff(now,null,null,verifiedMax,{enabled:false});
+      }else if(command==='pause'){
         await this.store.put('enabled',false);
         await this.store.deleteAlarm();
       }
@@ -130,6 +135,17 @@ export class Daily extends DurableObject {
         if(token.refreshToken!==cfg.refreshToken)await this.save({...cfg,refreshToken:token.refreshToken});
         const {uid,started,projectId}=cfg;
         const auth={uid,started,projectId,ownerUid:uid,idToken:token.idToken};
+        if(command==='route'){
+          stage='authorization';
+          const queue=await checkQueue(auth);
+          stage='limits';
+          // Start the TTL before sampling, so a response spanning midnight
+          // can never authorize a new day with the previous day's meter.
+          const sampledAt=Date.now();
+          const info=queue.enabled ? await limits(this.env.BROWSER) : null;
+          const previous=await this.store.get('budget');
+          return {...await this.status(),busy:false,handoff:handoff(sampledAt,previous,info,verifiedMax,queue)};
+        }
         const ledger=storageLedger(this.store);
         const notify=async()=>{
           if(ledger.status()==='accepted')return false;
@@ -153,13 +169,14 @@ export class Daily extends DurableObject {
             const previous=await this.store.get('processed');
             const probe=command==='probe';
             last.action='idle';
-            if(probe || reconcile || previous?.history!==changed ||
-                (queue.pending && previous?.deferred!==queue.signature)) {
+            if(probe || reconcile || needsBrowser(previous,changed,queue,now)) {
               stage='limits';
               const info=await limits(this.env.BROWSER);
-              const remaining=budget(await this.store.get('budget'),Date.now());
+              const previousBudget=await this.store.get('budget');
+              const launchAt=Date.now();
+              const remaining=budget(previousBudget,launchAt);
               if(!free(info,verifiedMax))throw Error();
-              if(!remaining.available || (info.usedBrowserTimeSeconds??0)*1000+slot>ceiling)last.action='daily-limit';
+              if(!remaining.available || !withinAllowance(info))last.action='daily-limit';
               else if(!canLaunch(info,verifiedMax))last.action='browser-busy';
               else {
                 const session={uid,started,idToken:auth.idToken};
@@ -175,7 +192,7 @@ export class Daily extends DurableObject {
                     // Defer only unsupported leases. Newly queued/reviewed work
                     // must still wake the worker on the next pass.
                     if(result.complete || (deferred && deferred.preparing===result.deferred && !deferred.pending))
-                      await this.store.put('processed',{history:changed,deferred:deferred?.leases});
+                      await this.store.put('processed',{history:changed,deferred:deferred?.leases,day:remaining.day});
                   }
                 }
               }
@@ -184,10 +201,10 @@ export class Daily extends DurableObject {
           await this.store.put('last',last);
         }
       }
-      await this.store.put('condition','ok');
+      if(command!=='route')await this.store.put('condition','ok');
     }catch{
       extra={error:stage};
-      await this.store.put('condition',stage);
+      if(command!=='route')await this.store.put('condition',stage);
     }finally{this.busy=false;}
     return {...await this.status(),...extra};
   }

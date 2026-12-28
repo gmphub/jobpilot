@@ -5,7 +5,7 @@ import {
   connectFirestoreEmulator, deleteDoc, disableNetwork, doc, enableNetwork, getDocFromServer, getFirestore, serverTimestamp,
   setDoc, setLogLevel, updateDoc
 } from 'firebase/firestore';
-import { agentQueue } from '../src/lib/agentQueue.ts';
+import { agentQueue, claimable } from '../src/lib/agentQueue.ts';
 import { OWNER_UIDS } from '../src/lib/access.ts';
 
 const address = process.env.FIRESTORE_EMULATOR_HOST;
@@ -72,11 +72,18 @@ try {
   const first = vacancy('one');
   await Promise.all([a.enqueue(first), b.enqueue(first)]);
   await observed;
+  const queued = (await a.get('one'))!;
+  const midnight = Date.parse('2026-03-02T00:00:00Z');
+  assert.equal(claimable(queued,policy.generation,midnight,midnight-1),true);
+  assert.equal(claimable(queued,policy.generation,midnight,midnight),false);
+  assert.equal(claimable(queued,policy.generation,midnight,midnight+1000),false);
+  for (const until of [0,Date.now(),NaN,Infinity])
+    assert.equal(await b.claim('one',120,until),null,'No fresh claim without a live handoff');
   await assert.rejects(secondAccount.q.claim('one'), /authorization/);
   await assert.rejects(agentQueue(secondAccount.db, owner).claim('one'), denied);
   await assert.rejects(updateDoc(row('one'), { state: 'reserved', updated: serverTimestamp() }), denied);
   await assert.rejects(updateDoc(row('one'), { url: 'https://other.invalid/', updated: serverTimestamp() }), denied);
-  const claims = await Promise.all([a.claim('one'), b.claim('one')]);
+  const claims = await Promise.all([a.claim('one'), b.claim('one',120,Date.now()+60_000)]);
   const token = claims[0] ?? claims[1];
   assert.ok(token);
   assert.equal(claims.filter(Boolean).length, 1);
@@ -86,16 +93,19 @@ try {
   const attempts = await Promise.allSettled([a.reserve('one', token), b.reserve('one', token)]);
   assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1);
   assert.equal(await b.claim('one'), null, 'A crashed runner must never repeat an attempt.');
+  assert.equal(await b.claim('one',120,0), null);
   await assert.rejects(b.answer('one', {}));
   await assert.rejects(updateDoc(row('one'), { state:'queued', updated: serverTimestamp() }), denied);
   await assert.rejects(deleteDoc(row('one')), denied);
   await a.finish('one', token, { state: 'uncertain', reason: 'lost connection' });
   assert.equal(await a.claim('one'), null);
+  assert.equal(await b.claim('one',120,Date.now()+60_000),null);
   await assert.rejects(b.reserveLegacy('one', 'batch'), /attempt exists/);
   await a.pause();
   await b.finish('one', token, { state: 'confirmed', reason: 'verified receipt' });
   assert.equal((await a.get('one'))?.state, 'confirmed');
   await a.enable('filters');
+  assert.equal(await b.claim('one',120,0),null);
   assert.equal((await a.policy())?.started, policy.started);
   await assert.rejects(b.reserveLegacy('one', 'batch'), /attempt exists/);
 
@@ -103,26 +113,32 @@ try {
   const two = await a.claim('two', 1);
   assert.ok(two);
   assert.equal(await b.claim('two'), null);
+  assert.equal(await b.claim('two',120,0),null,'An active preparation is still owned');
   await sleep(1100);
   await assert.rejects(a.reserve('two', two), /expired/);
-  const takeover = await b.claim('two');
+  const recover = await Promise.all([a.claim('two',120,0),b.claim('two',120,Date.now()-1)]);
+  assert.equal(recover.filter(Boolean).length,1,'Only one standby device can recover an expired lease');
+  const takeover = recover[0] ?? recover[1];
   assert.ok(takeover && takeover !== two);
   await assert.rejects(a.check('two', two), /expired/);
   await secondAccount.q.pause();
   await assert.rejects(b.reserve('two', takeover), /paused/);
   await b.enable('filters');
   await assert.rejects(b.reserve('two', takeover), /expired/);
+  assert.equal(await a.claim('two',120,0),null,'Standby requires time expiry even after a grant change');
   const fresh = await b.claim('two');
   assert.ok(fresh);
   await b.finish('two', fresh, { state:'review', reason:'required', questions:[
     { id:'choice', label:'Select an answer', options:['Yes','No'] }
   ] });
+  assert.equal(await a.claim('two',120,0),null);
   await assert.rejects(a.answer('two',{ unrelated:'Yes' }), /required/);
   await assert.rejects(a.answer('two',{ choice:'Unknown' }), /required/);
   await assert.rejects(updateDoc(row('two'), { state:'queued', reason:'', questions:[], questionIds:[],
     answers:{ unrelated:'Yes' }, leaseSeconds:0, token:'', updated:serverTimestamp() }), denied);
   await a.answer('two',{ choice:'No' });
-  const resumed = await a.claim('two');
+  assert.equal(await b.claim('two',120,0),null,'Review answers requeue fresh work for the cloud');
+  const resumed = await a.claim('two',120,Date.now()+60_000);
   assert.ok(resumed);
   assert.deepEqual((await b.get('two'))?.answers, { choice:'No' });
   await a.finish('two', resumed, { state:'blocked', reason:'login' });

@@ -54,6 +54,14 @@ function toRow(data: StoredRow): AgentRow {
     leaseUntil: row.state === 'preparing' ? updated.toMillis() + leaseSeconds * 1000 : 0 };
 }
 
+// Undefined is the normal runner. A desktop in standby (zero or an expired
+// handoff) can recover an expired preparation, never a fresh or requeued job.
+export function claimable(row: AgentRow, generation: string, validUntil?: number, now = Date.now()) {
+  const fresh = validUntil === undefined || (Number.isSafeInteger(validUntil) && now < validUntil);
+  return (fresh && row.state === 'queued') || (row.state === 'preparing' &&
+    (row.leaseUntil <= now || (fresh && row.generation !== generation)));
+}
+
 function checkQuestions(questions: AgentQuestion[]) {
   if (questions.length === 0 || questions.length > 50 || new Set(questions.map(q => q.id)).size !== questions.length ||
     questions.some(q => !q.id || q.id.length > 512 || Object.hasOwn(Object.prototype, q.id) ||
@@ -156,16 +164,17 @@ export function agentQueue(db: Firestore, uid: string) {
         throw error;
       });
     },
-    async claim(key: string, leaseSeconds = 120): Promise<string | null> {
+    async claim(key: string, leaseSeconds = 120, validUntil?: number): Promise<string | null> {
       const target = ref(key);
       const token = crypto.randomUUID();
       return runTransaction(db, async tx => {
         const row = (await tx.get(target)).data() as StoredRow | undefined;
         if (!row) return null;
         const policy = await authorized(tx, row);
-        if (row.state !== 'queued' && !(row.state === 'preparing' &&
-          (row.generation !== policy.generation || toRow(row).leaseUntil <= Date.now()))) return null;
         if ((await tx.get(legacy(key))).exists()) return null;
+        // Check the server row after every awaited read, including on retries.
+        // Discovery, contention or sleep can outlast the quota handoff.
+        if (!claimable(toRow(row), policy.generation, validUntil)) return null;
         tx.update(target, { state: 'preparing', token, generation: policy.generation,
           leaseSeconds, updated: serverTimestamp() });
         return token;
