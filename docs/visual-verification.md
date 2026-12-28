@@ -27,6 +27,7 @@ Done = somebody opened the running app and **saw** the expected behavior with th
 ## Register
 
 | Date | Change (PR/commit) | What must be seen in the real app | Status | Notes |
+| 2026-12-28 | Automatic applications and Daily Review | Check Automation in a signed-in published session, confirm Off and reload. Exercise activation, review, pause, simulated send and receipt only with test data. | PENDING | Controlled Chromium and Firestore emulator verified two isolated submissions and no duplicates. Live activation requires separate user action. |
 | 2026-12-28 | #532 feed publication and downloads | Reload the published app, check the last scan source and timestamp, and download all three Automation files under /jobpilot/. | PARTIAL | Codex, 2026-12-28. Signed-in Edge showed Published snapshot, 06:14 UTC, score floor 40 and Synced after reload. All three live assets matched 61b441b. JSON and scanner saved in Edge. YAML save in Edge unconfirmed. Chromium verified all three files locally. |
 | 2026-12-28 | Automation source health | Check how an incomplete Himalayas search is reported and confirm published workflow download. | PENDING | Tested partial and complete responses with controlled fixtures. |
 | 2026-12-26 | Contact fill and EdTech | Check role selection in Edge, contact updates on an employer form, field status in Apply, original posting links and source labels. | PENDING | Owner session and extension installation required. No submission. |

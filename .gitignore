@@ -19,3 +19,8 @@ data/
 *.orig
 *~
 .wrangler/
+
+# Local automation verification
+firestore-debug.log
+firebase-debug.log
+artifacts/agent-*.png

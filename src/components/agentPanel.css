@@ -1,0 +1,11 @@
+.agent-panel { display:grid; gap:14px; overflow-wrap:anywhere; }
+.agent-panel .row-between { gap:8px; }
+.agent-panel p { margin:6px 0; }
+.agent-panel summary { cursor:pointer; font-weight:600; font-size:14px; }
+.agent-panel details[open] summary { margin-bottom:12px; }
+.agent-stats { display:flex; flex-wrap:wrap; gap:8px 20px; font-size:13px; padding:12px 0; border-block:1px solid currentColor; border-color:color-mix(in srgb,currentColor 15%,transparent); }
+.agent-stats strong { font-variant-numeric:tabular-nums; }
+.agent-review { display:grid; gap:8px; min-width:0; border-left:3px solid #d99054; padding:6px 14px; }
+.agent-review .input { min-width:0; max-width:100%; }
+.agent-review .btn { justify-self:start; }
+.agent-panel button { white-space: normal; }

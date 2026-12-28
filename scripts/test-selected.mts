@@ -841,7 +841,14 @@ try {
     else process.env.JOBPILOT_CDP_ENDPOINT = previousEndpoint;
     if (previousProfile === undefined) delete process.env.JOBPILOT_PROFILE;
     else process.env.JOBPILOT_PROFILE = previousProfile;
-    ownerWindow.kill('SIGKILL');
+    // Chromium can still be flushing its Network directory after kill() returns.
+    if (ownerWindow.exitCode === null && ownerWindow.signalCode === null) {
+      await new Promise<void>(done => {
+        const force = setTimeout(() => ownerWindow.kill('SIGKILL'), 5000);
+        ownerWindow.once('exit', () => { clearTimeout(force); done(); });
+        ownerWindow.kill('SIGTERM');
+      });
+    }
     rmSync(attachProfile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     rmSync(receiptsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
