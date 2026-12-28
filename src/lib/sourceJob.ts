@@ -4,9 +4,9 @@ import { detectRemoteScope } from './scoring';
 
 const TIMEOUT_MS = 18_000;
 
-export async function getJson<T>(url: string, cache: RequestCache = 'default'): Promise<T> {
+export async function getJson<T>(url: string, cache: RequestCache = 'default', timeoutMs = TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, { signal: controller.signal, cache, headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

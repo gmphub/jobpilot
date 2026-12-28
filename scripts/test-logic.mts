@@ -764,3 +764,20 @@ assert.equal(qualityWorkflow.split('pnpm run test:batch').length - 1, 1,
   'immutable batch tests execute once in quality gates');
 assert.ok(jobScanWorkflow.includes('Snapshot PR was not merged; the feed is not published to main'),
   'a scan cannot report successful publication while its snapshot PR remains unmerged');
+
+{
+  const { fetchHimalayas } = await import('../src/lib/sources.ts');
+  const { buildScanSourceRows } = await import('../src/hooks/useScan.ts');
+  const original = globalThis.fetch;
+  try {
+    for (const partial of [true, false]) {
+      const jobs = [{ title: 'Learning designer', description: 'Remote role', applicationLink: 'https://example.test/role' }];
+      globalThis.fetch = async () => Response.json({ jobs, status: partial ? 'partial' : 'ok' });
+      const result = await fetchHimalayas(['design'], 'https://fixture.test');
+      assert.equal(result.jobs.length, 1);
+      const [row] = buildScanSourceRows([result],result.jobs);
+      assert.equal(row.status, partial ? 'error' : 'ok');
+      if (partial) assert.match(row.message ?? '',/rate limit/);
+    }
+  } finally { globalThis.fetch = original; }
+}
