@@ -2,7 +2,7 @@ import { useStore } from '../store/useStore';
 import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
-import { agentQueue, type AgentPolicy, type AgentRow } from './agentQueue';
+import { agentQueue, claimable, type AgentPolicy, type AgentRow } from './agentQueue';
 import { agentHash, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
 import { availableJobs, rescoreJobs } from './scoring';
 import { posting } from './posting';
@@ -249,61 +249,63 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       seen.add(key);
     }
   }
+  async function next(validUntil?: number): Promise<AgentTask | null> {
+    // Restore a confirmed receipt if the app crashed between queue commit and workspace sync.
+    if (stopped || !ready(uid)) return null;
+    const state = useStore.getState();
+    for (const row of rows) {
+      if (row.state !== 'confirmed' || row.uid !== uid) continue;
+      const job = queuedVacancy(state,row);
+      if (job && job.status === 'new' && !job.applicationUrl &&
+          (!job.userStateUpdatedAt || Date.parse(job.userStateUpdatedAt) < row.updated)) {
+        state.markJobApplied(job.id, {applicationUrl:row.url, at:new Date(row.updated).toISOString()});
+        return null;
+      }
+    }
+    if (!policy?.enabled || policy.uid !== uid) { warning = ''; return null; }
+    const current = policy;
+    if (await filterKey(state) !== current.filterKey) {
+      warning = 'Filters or applicant changed. Pause and authorize the new scope.';
+      return null;
+    }
+    active = undefined;
+    await discover(current);
+    if (!ready(uid)) return null;
+    for (const row of rows) {
+      if (row.uid !== uid || row.started !== current.started ||
+          !claimable(row,current.generation,validUntil)) continue;
+      assertActive();
+      const token = await queue.claim(row.key,undefined,validUntil);
+      if (!token) continue;
+      try {
+        const claimed = await queue.get(row.key);
+        if (!claimed || claimed.uid !== uid || claimed.started !== current.started ||
+            claimed.state !== 'preparing' || claimed.token !== token) throw Error('Stale claim.');
+        const fresh = useStore.getState();
+        const job = queuedVacancy(fresh,claimed);
+        if (!job || applicationTargetUrl(job) !== row.url || job.title !== row.title || job.company !== row.company ||
+            await vacancyKey(row.url) !== row.key || !matches(fresh,[job],current.started).length) {
+          throw Error('Job changed, closed or no longer matches. Verify the posting.');
+        }
+        const reason = preflight(job,fresh);
+        if (reason) throw Error(reason);
+        const {agentMaterials} = await import('./agentMaterials');
+        const materials = await agentMaterials(job,fresh.profile,fresh.cvs,fresh.settings);
+        const task = {key:row.key,token,url:row.url,title:job.title,company:job.company,answers:claimed.answers,materials};
+        active = {task,version:await inputVersion(fresh,job),generation:current.generation};
+        return task;
+      } catch (e) {
+        await queue.finish(row.key,token,{state:'blocked',reason:e instanceof Error ? e.message.slice(0,240) : 'Preparation failed.'});
+      }
+    }
+    return null;
+  }
   return {
     stop() { stopped = true; stop(); active = undefined; },
     status() { return warning; },
-    async next(): Promise<AgentTask | null> {
-      // Restore a confirmed receipt if the app crashed between queue commit and workspace sync.
-      if (stopped || !ready(uid)) return null;
-      const state = useStore.getState();
-      for (const row of rows) {
-        if (row.state !== 'confirmed' || row.uid !== uid) continue;
-        const job = queuedVacancy(state,row);
-        if (job && job.status === 'new' && !job.applicationUrl &&
-            (!job.userStateUpdatedAt || Date.parse(job.userStateUpdatedAt) < row.updated)) {
-          state.markJobApplied(job.id, {applicationUrl:row.url, at:new Date(row.updated).toISOString()});
-          return null;
-        }
-      }
-      if (!policy?.enabled || policy.uid !== uid) { warning = ''; return null; }
-      const current = policy;
-      if (await filterKey(state) !== current.filterKey) {
-        warning = 'Filters or applicant changed. Pause and authorize the new scope.';
-        return null;
-      }
-      active = undefined;
-      await discover(current);
-      if (!ready(uid)) return null;
-      for (const row of rows) {
-        if (row.uid !== uid || row.started !== current.started ||
-            !(row.state === 'queued' || (row.state === 'preparing' &&
-              (row.leaseUntil < Date.now() || row.generation !== current.generation)))) continue;
-        assertActive();
-        const token = await queue.claim(row.key);
-        if (!token) continue;
-        try {
-          const claimed = await queue.get(row.key);
-          if (!claimed || claimed.uid !== uid || claimed.started !== current.started ||
-              claimed.state !== 'preparing' || claimed.token !== token) throw Error('Stale claim.');
-          const fresh = useStore.getState();
-          const job = queuedVacancy(fresh,claimed);
-          if (!job || applicationTargetUrl(job) !== row.url || job.title !== row.title || job.company !== row.company ||
-              await vacancyKey(row.url) !== row.key || !matches(fresh,[job],current.started).length) {
-            throw Error('Job changed, closed or no longer matches. Verify the posting.');
-          }
-          const reason = preflight(job,fresh);
-          if (reason) throw Error(reason);
-          const {agentMaterials} = await import('./agentMaterials');
-          const materials = await agentMaterials(job,fresh.profile,fresh.cvs,fresh.settings);
-          const task = {key:row.key,token,url:row.url,title:job.title,company:job.company,answers:claimed.answers,materials};
-          active = {task,version:await inputVersion(fresh,job),generation:current.generation};
-          return task;
-        } catch (e) {
-          await queue.finish(row.key,token,{state:'blocked',reason:e instanceof Error ? e.message.slice(0,240) : 'Preparation failed.'});
-        }
-      }
-      return null;
-    },
+    next: () => next(),
+    nextDeferred: () => next(0),
+    nextUntil: (validUntil: number) => next(validUntil ?? 0),
     async guard(key:string,token:string) {
       await checkInputs(key,token);
       await queue.check(key,token);

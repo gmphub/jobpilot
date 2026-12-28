@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { OWNER_UIDS } from '../src/lib/access.ts';
+import { processNext } from '../runner/agent.mts';
 import type {} from './desk.ts';
 
 const address = process.env.FIRESTORE_EMULATOR_HOST;
@@ -103,6 +104,24 @@ try {
   assert.equal(await page.evaluate(()=>sessionStorage.length),0);
   assert.ok(!JSON.stringify(ok).includes(credentials.idToken));
   await assert.rejects(page.evaluate(s=>window.cloudDesk.start(s),credentials), /Invalid desk context/);
+  // The Mac keeps discovering work in standby. Only a cloud or quota
+  // handoff claim may convert the raw LinkedIn alert to a review hold.
+  for(let i=0;i<36;i++){
+    assert.equal(await processNext(page,'standby'),false);
+    if((await page.evaluate(()=>window.cloudDesk.health())).queued===1)break;
+    await page.waitForTimeout(100);
+  }
+  assert.equal((await page.evaluate(()=>window.cloudDesk.health())).queued,1);
+  assert.equal(await processNext(page,'all',Date.now()-1),false);
+  assert.equal((await page.evaluate(()=>window.cloudDesk.health())).queued,1);
+  await page.evaluate(async () => {
+    const api=window.jobPilotAgent!;
+    // Simulate a slow discovery before the claim loop sees the queued row.
+    const until=Date.now()+10;
+    await new Promise(resolve=>setTimeout(resolve,30));
+    if(await api.nextUntil(until))throw Error('Claimed after handoff expiry');
+  });
+  assert.equal((await page.evaluate(()=>window.cloudDesk.health())).queued,1);
   for(let i=0;i<36;i++){
     const status=await page.evaluate(async()=>{
       if(await window.jobPilotAgent!.next()) throw Error('Unexpected employer task');
@@ -117,6 +136,27 @@ try {
   await page.waitForFunction(async()=>!(await window.cloudDesk.health()).enabled);
   assert.equal((await page.evaluate(()=>window.cloudDesk.health())).ready,false);
   assert.equal(await page.evaluate(()=>window.jobPilotAgent!.next()),null);
+  // Even a caller-supplied handoff longer than a day is fenced at the next
+  // UTC reset. The caller can still finish its already-owned attempt.
+  await page.evaluate(()=>{
+    const api=window.jobPilotAgent!;
+    api.nextUntil=async expiry=>{ document.title=String(expiry); return null; };
+  });
+  const before=Date.now();
+  assert.equal(await processNext(page,'all',before+2*86400000),false);
+  const midnight=Number(await page.title());
+  assert.ok(midnight>before && midnight<=Date.now()+86400000 && midnight%86400000===0);
+  await page.evaluate(()=>{
+    // A cached client has no handoff methods. Falling back to its unbounded
+    // next() is unsafe even when the Mac's handoff is currently valid.
+    const api=window.jobPilotAgent!;
+    Reflect.deleteProperty(api,'nextUntil');
+    Reflect.deleteProperty(api,'nextDeferred');
+    api.next=async()=>{throw Error('Attempted an unbounded claim');};
+  });
+  assert.equal(await processNext(page,'standby'),false);
+  assert.equal(await processNext(page,'all',Date.now()+60_000),false);
+  await assert.rejects(processNext(page),/Attempted an unbounded claim/,'The original runner still calls next()');
   for(const [input,stage] of [
     [{...credentials,uid:'unknown'},'authentication'],
     [{...credentials,idToken:token({aud:'another-project'})},'authentication'],

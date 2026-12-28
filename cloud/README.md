@@ -16,8 +16,21 @@ browser. Recheck the plan before changing the deployment target or tier. A durab
 seconds before each launch against a 540-second daily ceiling. An interrupted
 run forfeits its slot. A session closes after work, with a 65-second watchdog
 and 10-second idle expiry. See [Browser Run limits](https://developers.cloudflare.com/browser-run/limits/).
-This is periodic automation with limited browser time. New work can wait for
-the next allowance or for the desktop extension.
+The operator's logged-in Mac polls authenticated `POST /route` every minute
+while awake. This check uses no browser session. It verifies the active grant,
+the free binding, the provider meter and the durable budget. A full handoff
+requires that another safe slot cannot fit. This can happen with up to 90
+seconds left. A busy browser alone does not trigger a handoff. The desktop
+keeps discovering jobs and reconciling receipts while in standby. It may
+recover expired preparations in either mode.
+
+A handoff lasts at most 100 seconds and ends by midnight UTC. The Mac passes
+its deadline to `processNext`, which requires a compatible desk and rechecks
+the deadline in the claim transaction. An application already claimed can
+finish after the cutoff. The next cloud check is scheduled at the UTC day
+boundary. Queued work survives sleep and the cloud revisits expired deferred
+preparations on the next day. When neither browser is available, a listing
+can still close before it is processed.
 
 The private desk runs in a separate context from each application. It has
 only a short-lived Firebase ID token. The browser never sees the refresh

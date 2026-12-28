@@ -21,11 +21,20 @@ async function trustedDesk(desk:Page) {
   },JOBPILOT_HOME);
 }
 
-export async function processNext(desk:Page) {
+export async function processNext(desk:Page, mode: 'all' | 'standby' = 'all', validUntil?: number) {
+  const midnight = (Math.floor(Date.now()/86400000)+1)*86400000;
+  const until = mode !== 'all' ? 0 : validUntil === undefined ? undefined :
+    Number.isSafeInteger(validUntil) ? Math.min(validUntil,midnight) : 0;
   const handle = await trustedDesk(desk);
   let page: Page | undefined;
   try {
-    const next:AgentTask|null = await handle.evaluate(api => api?.next() ?? null);
+    // Older clients may ignore arguments to next(). Require explicit support
+    // for a time-limited claim, even when the handoff is valid right now.
+    const next:AgentTask|null = await handle.evaluate((api,expiry) => {
+      if (expiry === undefined) return api?.next() ?? null;
+      if (expiry <= Date.now()) return api?.nextDeferred?.() ?? null;
+      return api?.nextUntil?.(expiry) ?? null;
+    },until);
     if (!next) return false;
     const {key,token,url,title,company,materials,answers} = next;
     const attempt = {key,token};
