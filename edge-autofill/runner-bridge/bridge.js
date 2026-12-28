@@ -25,31 +25,111 @@ async function inspect(cmd) {
     .map(id => document.getElementById(id)?.innerText || '').join(' ')) ||
     clean(el.getAttribute('aria-label')) || [...(el.labels || [])].map(labelText).join(' ');
   const actionText = el => clean(el.innerText || el.value || labels(el));
+  const container = '.ashby-application-form-field-entry,.form-group,.field,[data-field],fieldset';
+  const marker = el => el && (el.matches('[aria-required=true],[data-required=true],.required,[class*="_required_"]') ||
+    /[*✱]/.test(getComputedStyle(el, '::after').content));
   const controls = all('input:not([type=hidden],[type=submit],[type=button],[type=reset]),select,textarea')
     .filter(el => visible(el) || el.required || el.getAttribute('aria-required') === 'true' ||
       (el.type === 'checkbox' && el.checked) ||
-      (el.type === 'file' && (el.files.length || [...el.labels].some(visible))));
+      (el.type === 'radio' && [...el.labels].some(visible)) ||
+      (el.type === 'file' && (el.files.length || [...el.labels].some(visible) || el.closest(container))));
   const elements = [];
   const files = [];
   const fields = [];
   const seen = new Set();
+  const owned = new Set();
+  let unbound = false;
+  // A pair of buttons may back one hidden checkbox. Only explicit non-submitting
+  // controls with an observable mutually exclusive selection are actionable.
+  for (const box of all('[role=group],[role=radiogroup]').filter(visible)) {
+    const radio = box.matches('[role=radiogroup]');
+    const group = [...box.querySelectorAll('button,[role=radio]')].filter(visible);
+    if (!radio && !group.some(x => x.hasAttribute('aria-pressed') || /^(yes|no)$/i.test(actionText(x)))) continue;
+    if (radio && box.querySelector('input[type=radio]')) continue;
+    const attr = radio ? 'aria-checked' : 'aria-pressed';
+    const title = box.closest(container)?.querySelector('.ashby-application-form-question-title,legend,.label,label');
+    const name = labels(box) || title?.innerText;
+    const choices = group.map(actionText);
+    const form = box.closest('form');
+    if (!name || group.length < 2 || new Set(choices).size !== group.length ||
+      (!radio && choices.map(x=>x.toLowerCase()).sort().join() !== 'no,yes') ||
+      group.some(x => !x.matches('button[type=button]') || x.form !== form || !/^(?:false|true)$/.test(x.getAttribute(attr)) ||
+        x.matches('[formaction],[formmethod],[formtarget],[formenctype],[formnovalidate]') ||
+        (!radio && x.dataset.option && x.dataset.option.toLowerCase() !== actionText(x).toLowerCase())) ||
+      group.filter(x=>x.getAttribute(attr)==='true').length > 1) {
+      unbound = true;
+      continue;
+    }
+    const backing = [...box.querySelectorAll('input[type=checkbox]')];
+    if (backing.length > 1 || backing.some(x => visible(x) || x.form !== form || x.labels?.length)) {
+      unbound = true;
+      continue;
+    }
+    backing.forEach(x => seen.add(x));
+    owned.add(box);
+    const required = !!(marker(box) || marker(title) || marker(box.closest(container)) || backing[0]?.required ||
+      /[*✱]|\brequired\b/i.test(name.replace(/not required/gi,'')));
+    const selected = group.find(x=>x.getAttribute(attr)==='true');
+    const enabled = group.filter(x=>!x.matches(':disabled,[aria-disabled=true]'));
+    // An introductory heading alone is not the whole question. Include
+    // adjacent disclosure text so reviewed answers bind its exact scope.
+    const extra = title && (box.closest(container)?.querySelector('.ashby-application-form-question-description') ||
+      (/disclosure|consent/i.test(name) && box.closest(container)?.querySelector('p')));
+    const label = clean(name.replace(/\s*[*✱]+\s*$/, ''));
+    const detail = clean(extra?.innerText);
+    elements.push({el:group[0],choices:enabled});
+    files.push(undefined);
+    fields.push({
+      label:detail && !label.includes(detail) ? label+' '+detail : label, required, kind:'radio', value:selected ? actionText(selected) : '',
+      options:enabled.map(actionText), invalid:box.matches('[aria-invalid=true]') ||
+        (!!backing[0]?.checked && (!selected || /^no$/i.test(actionText(selected)))), credential:false,
+      unsupported:!enabled.length, form:form?.action || '', target:form?.target || ''
+    });
+  }
   for (const el of controls) {
     if (seen.has(el)) continue;
     const select = el.tagName === 'SELECT';
     const radio = el.type === 'radio';
-    const kind = select ? 'select' : el.type;
+    const combo = !select && el.matches('input[role=combobox]');
+    const kind = select ? 'select' : combo ? 'combobox' : el.type;
+    const box = el.closest(container);
+    const radioBox = radio ? el.closest('[role=radiogroup],fieldset') : null;
     const group = radio && el.name ? controls.filter(x => x.type === 'radio' &&
       x.name === el.name && x.form === el.form) : [el];
     group.forEach(x => seen.add(x));
-    const box = el.closest('fieldset,[role=radiogroup],.field,.form-group');
-    const legend = box?.querySelector('legend,[role=heading],.label,label:not(:has(input,select,textarea))');
-    const prompt = radio ? (box && (labels(box) || legend?.innerText)) : labels(el);
-    const raw = clean(prompt || legend?.innerText || el.placeholder || el.name || el.id);
-    const required = group.some(x => x.required || x.getAttribute('aria-required') === 'true') ||
-      box?.getAttribute('aria-required') === 'true' || /\*|\brequired\b/i.test(raw.replace(/not required/gi, ''));
+    const legend = box?.querySelector('.ashby-application-form-question-title,legend,[role=heading],.label,label:not(:has(input,select,textarea))') ||
+      radioBox?.querySelector('legend,[role=heading],.label') ||
+      (combo && el.parentElement?.parentElement?.querySelectorAll('input[role=combobox]').length===1
+        ? el.parentElement.parentElement.querySelector('label:not(:has(input))') : null);
+    const prompt = radio ? ((radioBox && labels(radioBox)) || (box && labels(box)) || legend?.innerText) :
+      labels(el) || legend?.innerText;
+    const raw = clean(prompt || el.placeholder || el.name || el.id);
+    const required = !!(group.some(x => x.required || marker(x) || [...(x.labels || [])].some(marker)) || marker(box) || marker(radioBox) || marker(legend) ||
+      /[*✱]|\brequired\b/i.test(raw.replace(/not required/gi, '')));
+    // An open list may be portalled outside the form. Require its explicit
+    // ownership or a unique list in this control's own field container.
+    let list;
+    if (combo && el.getAttribute('aria-expanded') !== 'false') {
+      const id = el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
+      let lists = id ? all('[role=listbox]').filter(x=>x.id===id) :
+        box?.querySelectorAll('input[role=combobox]').length===1 ? [...box.querySelectorAll('[role=listbox]')] : [];
+      // A portal without aria-controls is safe only when this focus opened
+      // the sole visible list and no other input claims ownership.
+      if (!id && !lists.length && globalThis.jobpilotSearch===el && document.activeElement===el &&
+          el.getAttribute('aria-expanded')==='true' && all('[role=combobox][aria-expanded=true]').length===1) {
+        lists = all('[role=listbox]').filter(visible);
+        if (lists.length===1 && lists[0].id && all('[aria-controls],[aria-owns]').some(x=>
+          [x.getAttribute('aria-controls'),x.getAttribute('aria-owns')].includes(lists[0].id))) lists=[];
+      }
+      if (lists.length===1 && visible(lists[0]) && !owned.has(lists[0])) {
+        list=lists[0];
+        owned.add(list);
+      }
+    }
     const choices = select ? [...el.options].filter(o => o.value && !o.matches(':disabled')) :
-      radio ? group.filter(x => !x.matches(':disabled')) : [];
-    const option = x => clean(select ? x.label : labels(x) || x.value);
+      radio ? group.filter(x => !x.matches(':disabled')) :
+      list ? [...list.querySelectorAll('[role=option]')].filter(x=>visible(x) && !x.matches(':disabled,[aria-disabled=true]')) : [];
+    const option = x => clean(combo ? x.innerText : select ? x.label : labels(x) || x.value);
     const file = el.files?.[0];
     const value = select ? (el.value ? option(el.selectedOptions[0]) : '') :
       radio ? group.filter(x => x.checked).map(option).join('') :
@@ -59,12 +139,17 @@ async function inspect(cmd) {
     elements.push({ el, choices });
     files.push(file);
     fields.push({
-      label: clean(raw.replace(/\s*\*+\s*$/, '')), required, kind, value,
-      credential: kind === 'password' || el.autocomplete === 'one-time-code',
+      label: clean(raw.replace(/\s*[*✱]+\s*$/, '')), required, kind, value,
+      credential: el.type === 'password' || el.autocomplete === 'one-time-code',
       options: choices.map(option), maxLength: el.maxLength >= 0 ? el.maxLength : undefined,
+      min: kind==='number' && el.min && Number.isFinite(+el.min) ? +el.min : undefined,
+      max: kind==='number' && el.max && Number.isFinite(+el.max) ? +el.max : undefined,
       invalid: group.some(x => x.validity?.valid === false || x.getAttribute('aria-invalid') === 'true'),
-      unsupported: group.every(x => x.matches(':disabled') || x.readOnly) || !!el.multiple ||
-        (kind !== 'file' && !visible(el)) || el.getAttribute('role') === 'combobox' || (radio && !prompt),
+      unsupported: group.every(x => x.matches(':disabled,[aria-disabled=true]') || (x.readOnly && !combo)) || !!el.multiple ||
+        (kind !== 'file' && !visible(el) && !(radio && [...el.labels].some(visible))) ||
+        (radio && (!prompt || group.some(x=>x.closest(container)!==box))) ||
+        (combo && (!prompt || !['text','search'].includes(el.type) || choices.some(x=>
+          x.closest('a,button:not([type=button]),[formaction]') || x.querySelector('a,button,input,textarea,select')))),
       form: el.form?.action || '', target: el.form?.target || ''
     });
   }
@@ -81,29 +166,34 @@ async function inspect(cmd) {
     // Seal navigation safety with the snapshot so a late type change also stops the click.
     const navigation = el.matches('a[href]') || (el.matches('button,input') && el.type === 'button' &&
       !el.matches('[formaction],[formmethod],[formtarget],[formenctype],[formnovalidate]'));
-    return [{ el, action: { kind, text, disabled: el.matches(':disabled,[aria-disabled=true]'),
+    const uploading = elements.some(x => x.el.type === 'file' && x.el.files?.length &&
+      (x.el.closest(container)?.matches('[aria-busy=true]') ||
+        [...(x.el.closest(container)?.querySelectorAll('[role=progressbar],[aria-busy=true]') || [])].some(visible)));
+    return [{ el, action: { kind, text, disabled: uploading || el.matches(':disabled,[aria-disabled=true]'),
       link: el.tagName === 'A', ambiguousNext: kind === 'next' && !navigation,
       url: el.href || (el.hasAttribute('formaction') && el.formAction) || el.form?.action || location.href,
       target: el.target || el.formTarget || el.form?.target || document.querySelector('base[target]')?.target || '',
-      wrongForm: elements.some(x => x.el.form !== el.form) }}];
+      wrongForm: elements.some((x,i) => x.el.form !== el.form && !(fields[i].kind==='file' &&
+        !fields[i].required && !fields[i].value && /^autofill (?:from|with) (?:your )?(?:resume|cv)$/i.test(fields[i].label))) }}];
   });
   const snapshot = {
     url: location.href, title: document.title, text: document.body.innerText.slice(0, 100000),
-    unsupported: all('iframe,[contenteditable=true],[role=listbox],[role=radiogroup]:not(:has(input[type=radio])),[role=checkbox]:not(input),[role=combobox]:not(input,select)')
-      .some(el => visible(el) && (el.tagName !== 'IFRAME' || el.clientHeight > 120 || /captcha/i.test(el.src + el.title))),
+    unsupported: unbound || all('iframe,[contenteditable=true],[role=listbox],[role=radiogroup]:not(:has(input[type=radio])),[role=checkbox]:not(input),[role=combobox]:not(input,select)')
+      .some(el => !owned.has(el) && visible(el) && (el.tagName !== 'IFRAME' || el.clientHeight > 120 || /captcha/i.test(el.src + el.title))),
     overflow: document.body.innerText.length > 100000,
     fields, actions: candidates.map(x => x.action)
   };
   // Seal both visible labels and their underlying values, plus hidden form
   // controls (e.g. requisition IDs). Only the isolated world holds this data.
-  const bindings = elements.map(({el,choices}) => [el.name, choices.map(x => x.value)]);
-  const hidden = all('input[type=hidden]').map(el => [el.name, el.value]);
+  const bindings = elements.map(({el,choices}) => [el.id, el.name, el.getAttribute('aria-controls'),
+    choices.map(x => [x.id,x.value,x.getAttribute('data-option'),x.getAttribute('data-value')])]);
+  const hidden = all('input[type=hidden],input[type=checkbox]').map(el => [el.name, el.value, el.checked]);
   const serial = JSON.stringify([snapshot, bindings, hidden]);
   const previous = globalThis.jobpilotRead;
   delete globalThis.jobpilotRead;
   if (cmd.mode === 'read') {
     const token = crypto.randomUUID();
-    globalThis.jobpilotRead = { token, serial, files };
+    globalThis.jobpilotRead = { token, serial, files, elements, candidates };
     for (const [i, file] of files.entries()) {
       if (!file || file.size > 12 * 1024 * 1024) continue;
       const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
@@ -112,7 +202,24 @@ async function inspect(cmd) {
     return { ...snapshot, token };
   }
   if (!previous || previous.token !== cmd.token || previous.serial !== serial ||
-      files.some((file, i) => previous.files[i] !== file)) return false;
+      files.some((file, i) => previous.files[i] !== file) ||
+      elements.some(({el,choices},i) => el!==previous.elements[i].el ||
+        choices.some((option,j)=>option!==previous.elements[i].choices[j])) ||
+      candidates.some(({el},i)=>el!==previous.candidates[i].el)) return false;
+  if (cmd.mode === 'search') {
+    const field = fields[cmd.index];
+    if (field?.kind !== 'combobox' || !field.required || field.unsupported || field.value ||
+      typeof cmd.query !== 'string') return false;
+    const {el} = elements[cmd.index];
+    globalThis.jobpilotSearch = el;
+    el.focus({preventScroll:true});
+    if (cmd.query && !el.readOnly) {
+      el.value = cmd.query;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    el.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',code:'ArrowDown',bubbles:true,cancelable:true}));
+    return true;
+  }
   if (cmd.mode === 'fill') {
     const field = fields[cmd.index];
     if (!field?.required || field.unsupported) return false;
@@ -125,10 +232,20 @@ async function inspect(cmd) {
         answer.name, {type: 'application/pdf'}));
       el.files = transfer.files;
     } else if (typeof answer !== 'string' || !answer.trim()) return false;
-    else if (field.kind === 'radio' || field.kind === 'select') {
+    else if (['radio','select','combobox'].includes(field.kind)) {
       const match = field.options.indexOf(answer);
       if (match < 0 || field.options.lastIndexOf(answer) !== match) return false;
-      if (field.kind === 'radio') { choices[match].click(); return true; }
+      if (field.kind !== 'select') {
+        choices[match].click();
+        if (field.kind === 'combobox') {
+          delete globalThis.jobpilotSearch;
+          // Do not mistake the typed search query for a committed option.
+          await new Promise(done=>setTimeout(done,75));
+          if (el.getAttribute('aria-expanded')==='true' || visible(choices[match])) return false;
+          if (document.activeElement===el) el.blur();
+        }
+        return true;
+      }
       el.selectedIndex = choices[match].index;
     } else if (['text', 'tel', 'number', 'email', 'date', 'url', 'textarea'].includes(field.kind)) {
       el.value = answer;

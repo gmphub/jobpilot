@@ -15,11 +15,23 @@ Keep the Mac awake, signed in and connected. This runner uses its own profile at
 
 The runner uses new employment matches from the active sources and the minimum score. Unknown remote geography alone is allowed. Existing applications, discarded entries, saved pipeline jobs, manual drafts, active batch work, explicit exclusions and Rise are protected. New roles start at activation. Resuming the same scope includes qualifying roles seen while paused. If scope or account changes, pause and review the new scope before enabling it. Old attempts stay in history.
 
-The browser polls the queue while awake. Discovery runs roughly every 30 minutes. Pages publishes a separate history of up to seven days of validated public feed snapshots, limited to 256 revisions within the deployment checkout. Closed listings and jobs a scanner never saw can be missed. The queue is private. Feed fields never include private profile information or application answers.
+The browser polls the queue while awake. Full discovery runs roughly every 30 minutes. The desk checks published history every five minutes between scans. Pages publishes a separate history of up to seven days of validated public feed snapshots, limited to 256 revisions within the deployment checkout. Closed listings and jobs a scanner never saw can be missed. The queue is private. Feed fields never include private profile information or application answers.
 
 JobPilot checks employer identity separately from interpreting form fields. Trusted direct links can proceed. An unverified destination requires you to check that exact link before sharing data. Recognition is conservative. Conflicting identities, unrecognized controls, embedded applications, cross-site redirects, logins, challenges, personal declarations and assessments stop that vacancy. A changed form is read again. Do not use a confirmation for a listing aggregator as permission to disclose personal information.
 
 A verified profile and matching CV are required. The runner checks actual PDF bytes and treats a required letter as a separate attachment or text field. Optional letters stay blank. For required letters, the local model may select examples from the verified CV. If unavailable, the letter uses the existing job-specific ranking. Ollama can select relevant statements from saved experience. Only supported facts can be used. Ambiguous years, credentials and other missing mandatory answers enter **Daily Review**. The private list on Automation shows the form step and prioritizes vacancies with a recognizable closing date in the description. Unknown dates follow in discovery order. Answer once for that vacancy and use **Save answers and resume**. Reopening checks the question, options and page again. No daily email is sent.
+
+## LinkedIn alerts and duplicate prevention
+
+Fresh matching alert email can request a feed refresh independently of notification delivery. This uses the regular scan with the digest override off. Publication does not dispatch a second scan. The scheduled scan remains the fallback if a scan is already running or mail arrives late.
+
+The scanner checks public Ashby, Lever and Greenhouse boards for exact, unique matches. A bounded group of employers rotates hourly. Ambiguous results or unavailable boards leave the original alert unresolved. A later verified destination can complete a new alert without overwriting an owner's saved link. The desk uses the employer requisition ID across regional copies and checks existing Pipeline records before opening a form. A submission reservation survives a restart. Missing confirmation leaves the attempt locked for receipt review.
+
+## Optional private answers
+
+Set `JOBPILOT_ANSWER_FILE` in the dedicated runner process to an absolute path outside the repository. On macOS and Linux, use a private directory and a single regular file owned by the runner user with mode `0600`. Keep the file off the public feed and out of shared folders. The file is local plaintext. Its four JSON keys are `version` (1), `email` (the applicant's profile address), `confirmedAt` (UTC ISO timestamp) and `answers` (a subset of the typed facts in `runner/confirmedAnswers.mts`). See `scripts/test-agent-reuse.mts` for synthetic examples. Reconfirm after a change or one year. Invalid, stale or mismatched files are ignored.
+
+Only required fields with a recognized meaning can reuse a saved fact. Work permission and sponsorship depend on the jurisdiction. A reason for applying stays with its original job. A required yes/no question limited to processing this application can use an explicit answer in Daily Review for the exact question and vacancy. General consents, declarations and interview terms are never inferred from another application.
 
 ## Optional cloud drafting
 

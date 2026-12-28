@@ -4,6 +4,7 @@ import type { AgentField, AgentQuestion, AgentValue } from '../src/lib/agentType
 import { italyRemoteEligibility } from '../src/lib/scoring';
 import { vacancyIdentity } from '../src/lib/vacancy';
 import { posting } from '../src/lib/posting';
+import { canReviewProcessing } from './agentAnswers.mts';
 
 const bridge = 'chrome-extension://nikeaokajaccfjjbipodehfmneokdgmn/bridge.html';
 
@@ -35,6 +36,7 @@ type Snapshot = {
   fields: Control[]; actions: Action[];
 };
 type Command = {mode: 'read'} | {mode: Action['kind']; token: string} |
+  {mode: 'search'; token: string; index: number; query: string} |
   {mode: 'fill'; token: string; index: number; answer: AgentValue};
 type RunnerWindow = Window & {
   runnerTabId: () => Promise<number>;
@@ -66,6 +68,7 @@ const sameOrigin = (value: string, origin: string) => {
     (url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname)));
 };
 const receipt = (snap: Snapshot) => snap.text.split('\n').map(line => line.trim()).find(line =>
+  /^your application was successfully submitted\. we['’]ll contact you if there are next steps\.$/i.test(line) ||
   /^(?:thank you for applying|thanks for applying|we(?:'ve| have) received your application|(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?|candidatura (?:inviata|ricevuta))[.!]?$/i.test(line));
 const personal = /\b(?:i (?:agree|accept|acknowledge|certify|consent|understand|declare|attest|confirm)|signature|attest|certify|agree|acknowledge|attestation|consent|privacy policy|terms (?:of use|and conditions)|captcha|sign here|assessment|security code|one.time (?:password|code)|password|passcode|ssn|passport|social security|bank|credit card|national id|tax id)\b/i;
 
@@ -103,14 +106,29 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   if (snap.overflow || snap.unsupported ||
       /checking your browser|verify (?:that )?you are human|are you a robot|sign in to (?:apply|continue)|complete (?:the |this )?assessment|enter (?:the )?verification code/i.test(snap.text))
     return blocked('Review a browser challenge, embedded form or unsupported control.');
-  if (declaresConsent(snap.text))
+  // Only an exact, standalone, single-application question can be reviewed
+  // separately. Any surrounding terms or declaration still stop the run.
+  const processing = new Set(snap.fields.filter(canReviewProcessing).map(f=>f.label));
+  const declarations = snap.text.split('\n').filter(line=>
+    !processing.has(line.trim().replace(/\s*[*✱]+$/, '').replace(/\s+/g,' '))).join('\n');
+  if (declaresConsent(declarations))
     return blocked('Submission includes a personal declaration or consent.');
   const content = ' ' + plain(snap.title + '\n' + snap.text) + ' ';
   if (![options.title, options.company].every(s => plain(s) && content.includes(' ' + plain(s) + ' ')))
     return blocked('Cannot verify the employer and vacancy on this page.');
   // Remove only the work-permission question stem. The same line can also
   // contain an explicit hiring restriction, even after the question mark.
-  const prose = snap.text.replace(/\b(?:are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible)|do you (?:currently )?have (?:the )?(?:right|permission)) to work in\b/gi, '');
+  let prose = snap.text.replace(/\b(?:are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible)|do you (?:currently )?have (?:the )?(?:right|permission)) to work in\b/gi, '');
+  // A prior-experience question is not an on-site requirement. Remove only
+  // its own title and explicit history choices, never nearby employer terms.
+  for (const f of snap.fields) {
+    if (f.kind !== 'radio' || !/^have you (?:previously |ever )?worked in a remote or hybrid environment\??$/i.test(f.label)) continue;
+    prose = prose.replace(f.label, '');
+    for (const choice of f.options) {
+      if (/^(?:yes|no)[, ]+(?:fully |only )?(?:hybrid|in office|in person|on[- ]?site)$/i.test(choice))
+        prose = prose.replace(choice, '');
+    }
+  }
   const geo = italyRemoteEligibility({ title:options.title, description:prose, location:'', remoteEvidence:'', remoteScope:'unknown' });
   if (geo.reason === 'excludes Italy' || geo.reason === 'onsite' || geo.reason.startsWith('country-limited:'))
     return {state:'excluded', reason:'The employer excludes applicants in Italy or requires on-site attendance.'};
@@ -128,9 +146,9 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   for (const field of snap.fields) {
     if ((field.form && (!sameOrigin(field.form, origin) || targetsOtherJob(field.form,options.url))) || (field.target && field.target !== '_self'))
       return blocked('The form has an unexpected destination.');
-    if (field.credential || (field.required && (personal.test(field.label) || field.kind === 'checkbox')))
+    if (field.credential || (field.required && ((personal.test(field.label) && !canReviewProcessing(field)) || field.kind === 'checkbox')))
       return blocked('This step needs personal confirmation or sign-in.');
-    if (field.required && (!field.label || field.unsupported || !['text','textarea','url','email','tel','date','number','select','radio','file'].includes(field.kind)))
+    if (field.required && (!field.label || field.unsupported || !['text','textarea','url','email','tel','date','number','select','radio','file','combobox'].includes(field.kind)))
       return blocked('A required field cannot be safely identified or edited.');
     if (!field.required && field.value)
       return blocked('Review prefilled personal information or consent.');
@@ -141,9 +159,10 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
 }
 
 function question(f: Control, step: number, snap: Snapshot): AgentField {
-  const {kind,label,required,options,maxLength} = f;
+  const {kind,label,required,options,maxLength,min,max} = f;
   const scope = [vacancyIdentity(snap.url), step, snap.title, kind, label, options];
-  return {id:createHash('sha256').update(JSON.stringify(scope)).digest('hex'),kind,label,required,options,maxLength};
+  if (min != null || max != null) scope.push(JSON.stringify([min,max]));
+  return {id:createHash('sha256').update(JSON.stringify(scope)).digest('hex'),kind,label,required,options,maxLength,min,max};
 }
 
 // Equivalent municipality/province formatting only. Never remove digits or
@@ -157,8 +176,10 @@ function validAnswer(field: AgentField, value: AgentValue) {
   if (typeof value !== 'string')
     return field.kind === 'file' && value.base64.startsWith('JVBERi0') && /^[^/\\\0]+\.pdf$/i.test(value.name) &&
       createHash('sha256').update(Buffer.from(value.base64,'base64')).digest('hex') === value.sha256;
+  if (field.kind === 'number' && (!Number.isFinite(Number(value)) ||
+      (field.min != null && Number(value)<field.min) || (field.max != null && Number(value)>field.max))) return false;
   return field.kind !== 'file' && !!value.trim() && (field.maxLength == null || value.length <= field.maxLength) &&
-    (!['select','radio'].includes(field.kind) || field.options.filter(o => o === value).length === 1);
+    ((!['select','radio'].includes(field.kind) && !field.options.length) || field.options.filter(o => o === value).length === 1);
 }
 
 const accepted = (field: Control, answer: AgentValue) => !field.invalid && (typeof answer === 'string'
@@ -214,18 +235,33 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
     }
     let step = 0;
     let verifiedOnPriorStep = false;
+    let disabledSince = 0;
     const values = new Map<string,AgentValue>();
     const written = new Set<string>();
     for (let iterations = 0; iterations < 100 && step < 12; iterations++) {
       const hold = checkPage(snap, options, origin);
       if (hold) return hold;
       let applicantVerified: boolean = verifiedOnPriorStep;
+      // Only a single, required employment-country field in this verified form
+      // supplies jurisdiction. Residence and citizenship cannot substitute.
+      const countries = snap.fields.filter(f => f.required && /^select your country of employment$/i.test(f.label));
+      const country = countries.length === 1 ? countries[0] : undefined;
+      let employmentCountry: string | undefined;
+      if (country) {
+        const field = question(country,step,snap);
+        const answer = values.get(field.id) ?? await options.resolve(field);
+        if (typeof answer === 'string' && validAnswer(field,answer) && (!country.value || accepted(country,answer))) {
+          employmentCountry = answer;
+          values.set(field.id, answer);
+        }
+      }
       const seen = new Set<string>();
       const questions: AgentQuestion[] = [];
       let fill: {index:number;answer:AgentValue;id:string} | undefined;
       for (const [index, raw] of snap.fields.entries()) {
         if (!raw.required) continue;
         const field = question(raw,step,snap);
+        if (employmentCountry && country !== raw) field.employmentCountry = employmentCountry;
         if (seen.has(field.id)) return blocked('Cannot distinguish two identical required questions.');
         seen.add(field.id);
         let answer = values.get(field.id) ?? await options.resolve(field);
@@ -247,6 +283,15 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
           continue;
         }
         if (written.has(field.id)) {
+          // A portal may reject a zero amount without publishing min=1. Ask
+          // the normal resolver again, keeping the reviewed answer's identity.
+          if (field.kind==='number' && raw.invalid && typeof answer==='string' && /^0+$/.test(answer) &&
+              (field.min == null || field.min===0) && validAnswer(field,'1') &&
+              await options.resolve({...field,min:1})==='1') {
+            values.set(field.id,'1');
+            fill ??= {index,answer:'1',id:field.id};
+            continue;
+          }
           // A native pattern or custom validation may prohibit punctuation.
           const retry = typeof answer === 'string' ? compactCity(field, answer) : undefined;
           if (raw.invalid && retry && validAnswer(field, retry)) {
@@ -258,11 +303,47 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
         }
         if (raw.value && !['select','radio'].includes(raw.kind))
           return blocked('A prefilled value differs from the intended answer.');
-        fill ??= {index,answer,id:field.id};
+        if (!fill || raw===country) fill = {index,answer,id:field.id};
       }
       if (questions.length) return {state:'review',reason:'Answer these required questions in Daily Review.',questions};
       if (fill) {
         await options.guard();
+        const raw = snap.fields[fill.index];
+        if (raw.kind === 'combobox' && typeof fill.answer === 'string') {
+          // Find the options through the bound input only. Reject changed
+          // fields, redirected forms, and non-unique or unverified selections.
+          const city = /\b(?:city|location|town|municipality)\b/i.test(raw.label);
+          const query = city ? fill.answer.split(',')[0].trim().replace(/ \([A-Z]{2}\)$/, '') : fill.answer;
+          if (await send({mode:'search',token:snap.token,index:fill.index,query}) !== true)
+            return blocked('The choice field changed before searching.');
+          let expanded: Snapshot | undefined;
+          for (let i=0;i<20;i++) {
+            await page.waitForTimeout(125);
+            const current = await read();
+            if (current.fields[fill.index]?.options.length) { expanded = current; break; }
+          }
+          if (!expanded || expanded.url !== snap.url || signature(expanded)!==signature(snap) ||
+              JSON.stringify(expanded.actions)!==JSON.stringify(snap.actions))
+            return blocked('Cannot verify a unique choice list for this question.');
+          const hold = checkPage(expanded, options, origin);
+          if (hold) return hold;
+          const field = question(expanded.fields[fill.index],step,expanded);
+          if (raw !== country) field.employmentCountry = employmentCountry;
+          // A reviewed literal can match a newly opened option exactly. A
+          // longer place name needs its own independent evidence or review.
+          const selected = validAnswer(field,fill.answer) ? fill.answer : await options.resolve(field);
+          if (typeof selected !== 'string' || !validAnswer(field,selected)) {
+            return {state:'review',reason:'Choose a verified answer in Daily Review.',questions:[
+              {id:field.id,label:field.label,options:field.options,step:step+1}
+            ]};
+          }
+          if (raw === country && plain(selected)!==plain(fill.answer))
+            return blocked('The employment country selection changed.');
+          fill.answer = selected;
+          values.set(fill.id,selected);
+          snap = expanded;
+          await options.guard();
+        }
         if (await send({mode:'fill',token:snap.token,index:fill.index,answer:fill.answer}) !== true)
           return blocked('Form changed before writing. Review the current fields.');
         written.add(fill.id);
@@ -276,7 +357,16 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
       }
 
       const action = snap.actions[0];
-      if (action.disabled) return blocked('The application action is disabled.');
+      if (action.disabled) {
+        // Upload/validation callbacks often re-enable Submit asynchronously.
+        // Re-run the entire read-back rather than clicking a stale action.
+        disabledSince ||= Date.now();
+        if (Date.now()-disabledSince >= 4000) return blocked('The application action is disabled.');
+        await page.waitForTimeout(250);
+        snap=await read();
+        continue;
+      }
+      disabledSince = 0;
       if (action.kind === 'submit') {
         if (!applicantVerified) return blocked('No applicant email or CV was verified.');
         await options.guard();
@@ -289,9 +379,9 @@ export async function runAgentForm(page: Page, options: Options): Promise<Result
           await page.waitForTimeout(200);
           const after = await read().catch(() => undefined);
           if (!after) continue;
-          if (!sameOrigin(after.url,origin)) return uncertain;
+          if (!sameOrigin(after.url,origin) || targetsOtherJob(after.url,options.url)) return uncertain;
           const proof = receipt(after);
-          if (proof && !after.actions.some(a => a.kind === 'submit')) return {state:'confirmed',reason:proof};
+          if (proof && !after.overflow && !after.unsupported && !after.actions.some(a => a.kind === 'submit')) return {state:'confirmed',reason:proof};
         }
         return uncertain;
       }

@@ -126,7 +126,11 @@ export const useStore = create<Store>()(
               selectedCvId: previous.selectedCvId,
               applicationDraftId: previous.applicationDraftId,
               applicationUrl: previous.applicationUrl,
-              applyUrl: previous.applyUrl,
+              // Owner destinations outrank enrichment. An unchanged, still-new alert
+              // can gain a verified destination after the metadata-only first scan.
+              applyUrl: previous.applyUrl ?? (previous.status === 'new' && previous.url === job.url &&
+                !previous.applicationUrl && previous.title === job.title && previous.company === job.company
+                ? job.applyUrl : undefined),
               timeline: previous.timeline,
               contacts: previous.contacts,
               userStateUpdatedAt: previous.userStateUpdatedAt,

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { deliver } from './linkedin-instant.mjs';
+import { deliver, refreshFeed } from './linkedin-instant.mjs';
 import { fingerprint, ledger, seed } from './linkedin-ledger.mjs';
 
 const now = Date.parse('2026-01-03T08:05:00Z');
@@ -13,6 +13,43 @@ const job = (id, age = 0) => ({
   postedAt: new Date(now - age).toISOString()
 });
 const topic = 'mock-topic';
+const age = ms => new Date(now - ms).toISOString();
+const feed = { generatedAt: age(900_000), jobs: [job(100000)], unknownRemoteJobs: [job(100001)] };
+const recent = [job(100002, 120_000),job(100003, 60_000),job(100003, 60_000)];
+const list = ['run','list','--workflow','job-scan.yml','--branch','main','--limit','100','--json','status,createdAt'];
+const dispatch = ['workflow','run','job-scan.yml','--ref','main','-f','force_digest=false'];
+const runInfo = (ms, status = 'completed') => ({createdAt:age(ms), status});
+const calls = [];
+const refresh = (jobs, runs, snapshot = feed) => {
+  calls.length = 0;
+  return refreshFeed({jobs, feed:snapshot, now, run:async args => {
+    calls.push(args);
+    if (runs === 'offline') throw Error('unavailable');
+    return JSON.stringify(runs);
+  }});
+};
+await refresh([job(100000),job(100001),job(100004,900_000),job(100005,-1),{...job(100006),postedAt:'invalid'}],[]);
+assert.deepEqual(calls, []);
+await refresh([job(100007,3_600_000)], [], {...feed,generatedAt:age(7_200_000)});
+assert.deepEqual(calls, []);
+await refresh(recent,[runInfo(300_000)]);
+assert.deepEqual(calls,[list,dispatch]); // one batch even with multiple matches
+await refresh(recent,[]);
+assert.deepEqual(calls,[list,dispatch]);
+for (const status of ['in_progress','queued','waiting','pending','requested']) {
+  await refresh(recent,[runInfo(300_000),runInfo(600_000,status)]);
+  assert.deepEqual(calls,[list]);
+}
+await refresh(recent,[runInfo(299_999)]);
+assert.deepEqual(calls,[list]);
+await refresh([job(100002,600_000)],[runInfo(400_000)]); // prior dispatch covered this alert
+assert.deepEqual(calls,[list]);
+await assert.rejects(refresh(recent,'offline'));
+await assert.rejects(refresh(recent,[{status:'completed',createdAt:'bad'}]));
+await assert.rejects(refresh(recent,[],{...feed,generatedAt:age(-1)}));
+await assert.rejects(refresh([{...job(100008),url:'https://example.invalid/'}],[]));
+console.log('LinkedIn refresh passed freshness, throttle, dispatch and active scan checks.');
+
 const history = [];
 let attempts = 0;
 async function request(url, options) {

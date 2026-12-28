@@ -112,6 +112,22 @@ export function slugMatchesCompany(url: URL, company: string): boolean {
   return slugKey === companyKey;
 }
 
+/** A feed may supply only a canonical, employer-bound ATS posting, never an arbitrary redirect. */
+export function scheduledEmployerUrl(item: {
+  id?: string; source?: string; company?: string; url?: string; applyUrl?: string;
+}): string | undefined {
+  if (item.source !== 'LinkedIn alert' || !item.company || typeof item.applyUrl !== 'string') return;
+  const id = /^https:\/\/www\.linkedin\.com\/jobs\/view\/(\d{6,16})\/?$/.exec(item.url ?? '')?.[1];
+  if (!id || item.id !== 'linkedin:' + id) return;
+  try {
+    const target = new URL(item.applyUrl);
+    const site = canonicalAtsSite(target);
+    if (!site || target.href !== item.applyUrl || !slugMatchesCompany(target,item.company)) return;
+    if (site === 'ashby' && !/\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\/application)?$/i.test(target.pathname)) return;
+    return target.href;
+  } catch { return; }
+}
+
 interface LinkContext {
   url: string;
   /**

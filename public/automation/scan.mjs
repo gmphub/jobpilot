@@ -18,6 +18,120 @@ import { pathToFileURL } from 'node:url';
 // Generated with pnpm generate:automation. Edit scripts/scan-template.mjs and src/lib.
 var rules = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+	// src/lib/text.ts
+	function stripHtml(html) {
+		if (!html) return "";
+		return html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<\/(p|div|li|h[1-6]|br)>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<li[^>]*>/gi, "• ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+	}
+	/** Single-line plain text for evidence snippets: no tags, and no half tag left by cutting a sentence at a "." inside a URL. */
+	function plainEvidence(value) {
+		if (!value) return "";
+		return stripHtml(value).replace(/<[^>]*$/, "").replace(/\s+/g, " ").trim();
+	}
+	function normalize(value) {
+		return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'").replace(/[“”]/g, "\"");
+	}
+	function tokenize(value) {
+		return normalize(value).replace(/[^a-z0-9+#./\s-]/g, " ").split(/\s+/).filter((t) => t.length > 1);
+	}
+	var STOPWORDS = new Set("a an and are as at be been being but by can could do does for from had has have he her his i if in into is it its job just like may more most must my no not of on one or our out over own said she should so some such than that the their them then there these they this those to too up us very was we were what when where which while who why will with would you your".split(" "));
+	function keywordsFromText(text, limit = 40) {
+		const counts = /* @__PURE__ */ new Map();
+		for (const token of tokenize(text)) {
+			if (token.length < 3 || STOPWORDS.has(token)) continue;
+			counts.set(token, (counts.get(token) ?? 0) + 1);
+		}
+		return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([word]) => word);
+	}
+	function includesPhrase(haystack, phrase) {
+		const h = ` ${normalize(haystack).replace(/[^a-z0-9+#./\s-]/g, " ").replace(/\s+/g, " ")} `;
+		const p = ` ${normalize(phrase).replace(/[^a-z0-9+#./\s-]/g, " ").replace(/\s+/g, " ")} `;
+		return h.includes(p);
+	}
+	function unique(items) {
+		return [...new Set(items)];
+	}
+	function parseDate(value) {
+		if (!value) return void 0;
+		const date = new Date(value);
+		return Number.isNaN(date.getTime()) ? void 0 : date;
+	}
+	function daysAgo(value) {
+		const date = parseDate(value);
+		if (!date) return void 0;
+		return Math.max(0, Math.floor((Date.now() - date.getTime()) / 864e5));
+	}
+	function sentenceAround(text, index) {
+		const start = Math.max(0, text.lastIndexOf(".", index) + 1);
+		const end = text.indexOf(".", index);
+		return text.slice(start, end === -1 ? Math.min(text.length, index + 160) : end + 1).trim().replace(/\s+/g, " ");
+	}
+	// src/lib/verifiedEmployerLinks.ts
+	/** Text used only for conservative identity comparisons: lowercase, ASCII letters/digits, single spaces. */
+	function normWords(value) {
+		return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+	}
+	function compact$1(value) {
+		return normWords(value).replace(/\s+/g, "");
+	}
+	var GENERIC_SLUGS = /* @__PURE__ */ new Set([
+		"jobs",
+		"job",
+		"careers",
+		"career",
+		"apply",
+		"board",
+		"boards",
+		"www",
+		"en",
+		"us",
+		"uk"
+	]);
+	/**
+	* Canonical direct ATS hosts only. Branded wrappers such as veriff.com cannot be verified from
+	* arbitrary description HTML without loading the page, so they stay in the exact registry above.
+	*/
+	function canonicalAtsSite(url) {
+		const host = url.hostname.toLowerCase();
+		const path = url.pathname.replace(/\/$/, "");
+		if (!(url.protocol === "https:" && !url.username && !url.password && !url.port && !url.search && !url.hash)) return void 0;
+		if (/^(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io$/.test(host) && /^\/[\w.-]+\/jobs\/\d+$/.test(path)) return "greenhouse";
+		if (/^jobs(?:\.eu)?\.lever\.co$/.test(host) && /^\/[\w.-]+\/[\w-]+(?:\/apply)?$/.test(path)) return "lever";
+		if (host === "jobs.ashbyhq.com" && /^\/[\w.-]+\/[\w-]+(?:\/application)?$/.test(path)) return "ashby";
+	}
+	/**
+	* A candidate URL is attributable to this employer only when the first path segment is the
+	* employer's exact normalized slug on the canonical ATS host. Prefix/suffix matches are rejected:
+	* "Meta" must never claim "metabase", nor "Code" claim "codepath". Generic slugs (`jobs`, `careers`,
+	* `apply`) are rejected as well.
+	*/
+	function slugMatchesCompany(url, company) {
+		let slug;
+		try {
+			slug = decodeURIComponent(url.pathname.split("/").filter(Boolean)[0] ?? "").toLowerCase();
+		} catch {
+			return false;
+		}
+		const slugKey = compact$1(slug);
+		const companyKey = compact$1(company);
+		if (!slugKey || !companyKey || slugKey.length < 3 || GENERIC_SLUGS.has(slugKey)) return false;
+		return slugKey === companyKey;
+	}
+	/** A feed may supply only a canonical, employer-bound ATS posting, never an arbitrary redirect. */
+	function scheduledEmployerUrl(item) {
+		if (item.source !== "LinkedIn alert" || !item.company || typeof item.applyUrl !== "string") return;
+		const id = /^https:\/\/www\.linkedin\.com\/jobs\/view\/(\d{6,16})\/?$/.exec(item.url ?? "")?.[1];
+		if (!id || item.id !== "linkedin:" + id) return;
+		try {
+			const target = new URL(item.applyUrl);
+			const site = canonicalAtsSite(target);
+			if (!site || target.href !== item.applyUrl || !slugMatchesCompany(target, item.company)) return;
+			if (site === "ashby" && !/\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\/application)?$/i.test(target.pathname)) return;
+			return target.href;
+		} catch {
+			return;
+		}
+	}
 	// src/lib/constants.ts
 	var TARGET_TITLE_PATTERNS = [
 		"learning experience designer",
@@ -701,54 +815,6 @@ var rules = (function(exports) {
 			label: "In person"
 		}
 	];
-	// src/lib/text.ts
-	function stripHtml(html) {
-		if (!html) return "";
-		return html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<\/(p|div|li|h[1-6]|br)>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<li[^>]*>/gi, "• ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-	}
-	/** Single-line plain text for evidence snippets: no tags, and no half tag left by cutting a sentence at a "." inside a URL. */
-	function plainEvidence(value) {
-		if (!value) return "";
-		return stripHtml(value).replace(/<[^>]*$/, "").replace(/\s+/g, " ").trim();
-	}
-	function normalize(value) {
-		return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'").replace(/[“”]/g, "\"");
-	}
-	function tokenize(value) {
-		return normalize(value).replace(/[^a-z0-9+#./\s-]/g, " ").split(/\s+/).filter((t) => t.length > 1);
-	}
-	var STOPWORDS = new Set("a an and are as at be been being but by can could do does for from had has have he her his i if in into is it its job just like may more most must my no not of on one or our out over own said she should so some such than that the their them then there these they this those to too up us very was we were what when where which while who why will with would you your".split(" "));
-	function keywordsFromText(text, limit = 40) {
-		const counts = /* @__PURE__ */ new Map();
-		for (const token of tokenize(text)) {
-			if (token.length < 3 || STOPWORDS.has(token)) continue;
-			counts.set(token, (counts.get(token) ?? 0) + 1);
-		}
-		return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([word]) => word);
-	}
-	function includesPhrase(haystack, phrase) {
-		const h = ` ${normalize(haystack).replace(/[^a-z0-9+#./\s-]/g, " ").replace(/\s+/g, " ")} `;
-		const p = ` ${normalize(phrase).replace(/[^a-z0-9+#./\s-]/g, " ").replace(/\s+/g, " ")} `;
-		return h.includes(p);
-	}
-	function unique(items) {
-		return [...new Set(items)];
-	}
-	function parseDate(value) {
-		if (!value) return void 0;
-		const date = new Date(value);
-		return Number.isNaN(date.getTime()) ? void 0 : date;
-	}
-	function daysAgo(value) {
-		const date = parseDate(value);
-		if (!date) return void 0;
-		return Math.max(0, Math.floor((Date.now() - date.getTime()) / 864e5));
-	}
-	function sentenceAround(text, index) {
-		const start = Math.max(0, text.lastIndexOf(".", index) + 1);
-		const end = text.indexOf(".", index);
-		return text.slice(start, end === -1 ? Math.min(text.length, index + 160) : end + 1).trim().replace(/\s+/g, " ");
-	}
 	// src/lib/scoring.ts
 	var JOB_BOILERPLATE = new Set("team teams role roles work working company companies candidate candidates job jobs apply application applications experience years year people help helping join looking look including include includes plus etc via per across within using use used new well also strong excellent good great ability able want wants need needs must required requirements responsibilities preferred qualifications benefits salary remote fully".split(" "));
 	function evidenceFrom(text, location, pattern, fallback) {
@@ -1649,19 +1715,316 @@ var rules = (function(exports) {
 			stats
 		};
 	}
+	// scripts/linkedin-filter.mjs
+	function posting$1(raw) {
+		try {
+			const url = new URL(raw);
+			if (!/^(?:https?:)$/.test(url.protocol) || url.username || url.password || url.port || !/(^|\.)linkedin\.com$/i.test(url.hostname)) return;
+			return canonicalJobUrl(url.origin + url.pathname);
+		} catch {
+			return;
+		}
+	}
+	var remote = /\b(?:remote|work from (?:home|anywhere)|home[- ]based|distributed team)\b/i;
+	var localOnly = /\b(?:austria|belgium|bulgaria|croatia|cyprus|czechia|czech republic|denmark|estonia|finland|france|germany|greece|hungary|iceland|ireland|latvia|lithuania|luxembourg|malta|netherlands|norway|poland|portugal|romania|slovakia|slovenia|spain|sweden|switzerland|ukraine|uk|united kingdom|usa?|united states|canada|australia|india)\s*[- ]\s*only\b/i;
+	/** Shared notification and feed candidates. An unknown remote geography is not proof of eligibility. */
+	function filterLinkedIn(jobs, minScore, { detectScope, isItalyEligibleRemote, isUnknownRemoteCandidate, relevant, scoreJob }) {
+		const floor = Number.isFinite(minScore) ? minScore : 40;
+		const matches = /* @__PURE__ */ new Map();
+		for (const raw of jobs) {
+			if (!raw || raw.active === false || raw.source && raw.source !== "LinkedIn alert" || ["onsite", "country"].includes(raw.remoteScope)) continue;
+			const link = posting$1(raw.url);
+			const title = String(raw.title ?? "").trim();
+			if (!link || !relevant(title)) continue;
+			const location = String(raw.location ?? "").trim();
+			const description = String(raw.description ?? "").trim();
+			const detail = /^LinkedIn job alert match\b/i.test(description) ? "" : description;
+			const evidence = [
+				title,
+				location,
+				detail
+			].join("\n");
+			if (!remote.test(evidence) || localOnly.test(evidence) || /\b(?:no|excluding|except) (?:italy|italia)\b/i.test(evidence)) continue;
+			const scope = detectScope(detail || (remote.test(title) ? "Remote" : ""), location);
+			const geo = {
+				title,
+				location,
+				description: detail,
+				remoteScope: scope.scope,
+				remoteEvidence: scope.evidence
+			};
+			if (!isItalyEligibleRemote(geo) && !isUnknownRemoteCandidate(geo)) continue;
+			const job = {
+				...raw,
+				...geo,
+				id: "linkedin:" + link.id,
+				url: link.url,
+				source: SOURCE_NAME,
+				company: String(raw.company ?? "").trim() || "Unknown company",
+				description,
+				tags: Array.isArray(raw.tags) ? raw.tags : []
+			};
+			const scored = {
+				...job,
+				...scoreJob(job)
+			};
+			if (scored.score >= floor && (!matches.has(link.id) || matches.get(link.id).score < scored.score)) matches.set(link.id, scored);
+		}
+		return [...matches.values()].sort((a, b) => b.score - a.score);
+	}
+	// scripts/linkedin-destinations.mjs
+	var trmIds = /* @__PURE__ */ new Set(["4474110967", "4474117585"]);
+	var trmTitle = "Instructional Designer, OSINT Training – TRM Academy";
+	var trm = "https://jobs.ashbyhq.com/trm-labs/7299a0d3-527f-4119-8d6a-7b64a020b169";
+	var uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+	var norm = (value) => typeof value === "string" ? value.normalize("NFKC").replace(/[‐‑‒–—−]/g, "-").replace(/\s+/g, " ").trim().toLowerCase() : "";
+	var compact = (value) => value.replace(/[ ._-]/g, "");
+	var words = (s) => norm(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+	var boards = {
+		ashby: (tenant) => "https://api.ashbyhq.com/posting-api/job-board/" + tenant,
+		lever: (tenant) => "https://api.lever.co/v0/postings/" + tenant + "?mode=json",
+		leverEU: (tenant) => "https://api.eu.lever.co/v0/postings/" + tenant + "?mode=json",
+		greenhouse: (tenant) => "https://boards-api.greenhouse.io/v1/boards/" + tenant + "/jobs?content=true"
+	};
+	function posting(url) {
+		const match = /^https:\/\/(jobs\.ashbyhq\.com|jobs(?:\.eu)?\.lever\.co|(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io)\/([a-zA-Z0-9_-]{3,63})\/(.+)$/.exec(url);
+		if (!match) return;
+		const [, host, tenant, tail] = match;
+		const id = tail.replace(/^jobs\//, "").split("/")[0];
+		const base = "https://" + host + "/" + tenant + "/";
+		if (host.endsWith("greenhouse.io")) {
+			if (/^\d+$/.test(id) && url === base + "jobs/" + id) return {
+				site: "greenhouse",
+				tenant,
+				id,
+				url
+			};
+		} else if (uuid.test(id)) {
+			const site = host === "jobs.ashbyhq.com" ? "ashby" : host === "jobs.eu.lever.co" ? "leverEU" : "lever";
+			if (url === base + id || url === base + id + (site === "ashby" ? "/application" : "/apply")) return {
+				site,
+				tenant,
+				id,
+				url: base + id
+			};
+		}
+	}
+	function identity(job, existingJobs) {
+		const match = /^https:\/\/www\.linkedin\.com\/jobs\/view\/(\d{6,16})\/?$/.exec(job?.url);
+		if (!match || job.id !== "linkedin:" + match[1] || job.source !== "LinkedIn alert" || job.externalId != null && String(job.externalId) !== match[1] || job.active === false) return;
+		const title = norm(job.title), company = norm(job.company), key = compact(company);
+		if (!title || !/^[a-z0-9]{3,63}$/.test(key) || /^(unknown(company)?|jobs?|careers?|boards?|apply|www|en|linkedin|company)$/.test(key)) return;
+		let target;
+		if (trmIds.has(match[1])) {
+			if (company !== "trm labs" || title !== norm(trmTitle)) return;
+			target = posting(trm);
+		}
+		for (const other of existingJobs) {
+			if (other?.active === false || norm(other?.company) !== company || norm(other?.title) !== title) continue;
+			const ats = posting(other.applyUrl || other.url);
+			if (!ats || compact(ats.tenant.toLowerCase()) !== key) continue;
+			if (target && target.url !== ats.url) return;
+			target = ats;
+		}
+		const slug = company.replace(/[ ._-]+/g, "-").replace(/^-|-$/g, "");
+		return {
+			title,
+			company,
+			target,
+			slugs: [.../* @__PURE__ */ new Set([slug, key])]
+		};
+	}
+	async function boardJobs(url, site, request, timeoutMs) {
+		const response = await request(url, {
+			credentials: "omit",
+			redirect: "error",
+			signal: AbortSignal.timeout(timeoutMs)
+		});
+		if (response.redirected || response.url && response.url !== url) throw Error("Unexpected board");
+		if (response.status === 404) return [];
+		if (!response.ok || !/^application\/json\b/i.test(response.headers.get("content-type"))) throw Error("Board unavailable");
+		const decoder = new TextDecoder();
+		let bytes = 0, text = "";
+		for await (const chunk of response.body) {
+			bytes += chunk.byteLength;
+			if (bytes > 8e6) throw Error("Oversized board");
+			text += decoder.decode(chunk, { stream: true });
+		}
+		const data = JSON.parse(text + decoder.decode());
+		const jobs = site.startsWith("lever") ? data : data.jobs;
+		if (!Array.isArray(jobs)) throw Error("Malformed board");
+		return jobs.filter((j) => j && (site !== "ashby" || j.isListed === true));
+	}
+	function plain(html = "") {
+		const entities = {
+			amp: "&",
+			lt: "<",
+			gt: ">",
+			nbsp: " ",
+			quot: "\"",
+			apos: "'",
+			ndash: "–",
+			mdash: "—"
+		};
+		const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (original, entity) => {
+			if (!entity.startsWith("#")) return entities[entity] ?? original;
+			const code = /^#x/i.test(entity) ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+			return code >= 32 && code <= 1114111 ? String.fromCodePoint(code) : " ";
+		});
+		return decode(decode(html)).replace(/<\/?(?:p|li|br|h[1-6]|div)\b[^>]*>/gi, "\n").replace(/<[^>]*>/g, " ").replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+	}
+	function fields(site, job) {
+		if (site === "ashby") return {
+			url: job.jobUrl,
+			company: job.companyName,
+			description: job.descriptionPlain,
+			locations: [job.location, ...(job.secondaryLocations ?? []).map((s) => s.location)],
+			work: norm(job.workplaceType)
+		};
+		if (site === "greenhouse") {
+			const location = job.location?.name;
+			const work = /\bhybrid\b|\bon[- ]?site\b/i.test(location) ? "onsite" : /\bremote\b/i.test(location) ? "remote" : "";
+			return {
+				url: job.absolute_url,
+				company: job.company_name,
+				description: plain(job.content),
+				locations: [location],
+				work
+			};
+		}
+		return {
+			url: job.hostedUrl,
+			company: job.companyName,
+			description: [
+				job.descriptionPlain,
+				...(job.lists ?? []).flatMap((l) => [l.text, plain(l.content)]),
+				job.additionalPlain
+			].filter(Boolean).join("\n\n"),
+			locations: [job.categories?.location, ...job.categories?.allLocations ?? []],
+			work: norm(job.workplaceType)
+		};
+	}
+	function verified(rows, { company, target }, original) {
+		if (rows.length !== 1) return;
+		const { site, tenant, job } = rows[0];
+		const info = fields(site, job);
+		const post = posting(info.url);
+		if (!post || post.site !== site || post.tenant !== tenant || post.id !== String(job.id) || post.url !== info.url || target && target.url !== post.url || job.applyUrl && posting(job.applyUrl)?.url !== post.url || original.applyUrl && posting(original.applyUrl)?.url !== post.url || job.active === false || job.isListed === false || job.application_deadline && !(Date.parse(job.application_deadline) > Date.now()) || typeof info.description !== "string" || !info.description.trim() || typeof info.locations[0] !== "string" || !info.locations[0].trim()) return;
+		if (info.company ? norm(info.company) !== company : !target && !(" " + words(info.description) + " ").includes(" " + words(company) + " ")) return;
+		if (info.work === "remote" && job.isRemote === false) return;
+		return info;
+	}
+	function details(post, detectScope) {
+		const places = post.locations.filter((s) => typeof s === "string" && s.trim()).map((s) => s.trim());
+		let description = post.description.trim();
+		if (post.work !== "remote") {
+			if (![
+				"hybrid",
+				"onsite",
+				"on-site"
+			].includes(post.work)) return;
+			return {
+				location: places[0],
+				description,
+				remoteScope: "onsite",
+				remoteEvidence: post.work
+			};
+		}
+		if (/^\s*-?\s*Onsite\. This is a distributed role with no onsite requirement\.\s*$/im.test(description)) description = description.replace(/^HOURS, TRAVEL, AND ONSITE$/im, "HOURS, TRAVEL, AND ATTENDANCE").replace(/Onsite\. This is a distributed role with no onsite requirement\./i, "This is a distributed role with no requirement to attend an office.");
+		const eligible = places.find((p) => /^(?:remote\s*[-–·,:(]\s*)?(?:emea|eu|europe|european union|italy|italia|worldwide|global)(?:\)|\s*\(remote\))?$/i.test(p));
+		const place = eligible || places[0];
+		const location = /\bremote\b/i.test(place) ? place : "Remote – " + place;
+		const scope = detectScope?.(description, location);
+		if (["country", "onsite"].includes(scope?.scope)) return {
+			location,
+			description,
+			remoteScope: scope.scope,
+			remoteEvidence: scope.evidence
+		};
+		const remoteScope = eligible ? /worldwide|global/i.test(eligible) ? "worldwide" : "region" : /^remote$/i.test(place) ? "unknown" : "country";
+		return {
+			location,
+			description,
+			remoteScope,
+			remoteEvidence: "Employer lists " + location + "."
+		};
+	}
+	function rotate(items, count, hour) {
+		if (!items.length) return items;
+		const start = hour % items.length;
+		return items.slice(start).concat(items.slice(0, start)).slice(0, count);
+	}
+	async function enrichLinkedInMatches(jobs, { existingJobs = [], fetchImpl = globalThis.fetch, timeoutMs = 5e3, detectScope, now = Date.now() } = {}) {
+		const result = jobs.slice();
+		const candidates = jobs.map((job, i) => ({
+			i,
+			...identity(job, existingJobs)
+		})).filter((c) => c.title);
+		const hour = Math.floor(now / 36e5);
+		const selected = rotate([...new Set(candidates.filter((c) => !c.target).map((c) => c.company))], 4, hour);
+		const lookups = /* @__PURE__ */ new Map();
+		function add(site, tenant) {
+			const url = boards[site](tenant);
+			if (!lookups.has(url)) lookups.set(url, {
+				site,
+				tenant,
+				url
+			});
+			return lookups.get(url);
+		}
+		for (const c of candidates) if (c.target) c.lookups = [add(c.target.site, c.target.tenant)];
+		for (const company of selected) for (const c of candidates) if (!c.target && company === c.company) c.lookups = c.slugs.flatMap((tenant) => Object.keys(boards).map((site) => add(site, tenant)));
+		const queue = lookups.values();
+		const deadline = Date.now() + 15e3;
+		async function worker() {
+			for (const item of queue) {
+				const remaining = deadline - Date.now();
+				if (remaining <= 0) return;
+				try {
+					item.rows = await boardJobs(item.url, item.site, fetchImpl, Math.min(remaining, timeoutMs));
+				} catch {}
+			}
+		}
+		await Promise.all([
+			worker(),
+			worker(),
+			worker(),
+			worker()
+		]);
+		for (const c of candidates) {
+			if (!c.lookups?.every((l) => l.rows)) continue;
+			try {
+				const post = verified(c.lookups.flatMap((l) => l.rows.filter((r) => norm(l.site.startsWith("lever") ? r.text : r.title) === c.title).map((job) => ({
+					site: l.site,
+					tenant: l.tenant,
+					job
+				}))), c, jobs[c.i]);
+				const info = post && details(post, detectScope);
+				if (info) result[c.i] = {
+					...jobs[c.i],
+					...info,
+					applyUrl: post.url
+				};
+			} catch {}
+		}
+		return result;
+	}
 	exports.classifyHimalayasRestrictions = classifyHimalayasRestrictions;
 	exports.classifyJobicyGeo = classifyJobicyGeo;
 	exports.detectRemoteScope = detectRemoteScope;
+	exports.enrichLinkedInMatches = enrichLinkedInMatches;
 	exports.fetchLinkedInAlertJobs = fetchLinkedInAlertJobs;
+	exports.filterLinkedIn = filterLinkedIn;
 	exports.isRelevantTitle = isRelevantTitle;
 	exports.italyRemoteEligibility = italyRemoteEligibility;
 	exports.linkedInConfigFromEnv = linkedInConfigFromEnv;
+	exports.scheduledEmployerUrl = scheduledEmployerUrl;
 	exports.scoreJob = scoreJob;
 	return exports;
 })({});
 
 const {fetchLinkedInAlertJobs, linkedInConfigFromEnv} = rules;
-export const {classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
+export const {scheduledEmployerUrl, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
 export const relevant = (title = '') => rules.isRelevantTitle(title);
 function eligibility(job) {
   const {description = '', location = ''} = job;
@@ -1996,10 +2359,29 @@ async function arbeitnow() {
   return jobs;
 }
 
-function dedupe(jobs) {
+export function linkedinMatches(jobs, minScore = DEFAULT_MIN_SCORE) {
+  return rules.filterLinkedIn(jobs, minScore, { detectScope, isItalyEligibleRemote, isUnknownRemoteCandidate, relevant, scoreJob });
+}
+
+export async function linkedInFeedJobs(rawJobs, existingJobs, minScore = DEFAULT_MIN_SCORE, fetchImpl = fetch) {
+  const matches = linkedinMatches(rawJobs, minScore);
+  const enriched = await rules.enrichLinkedInMatches(matches, { existingJobs, detectScope, fetchImpl });
+  return enriched.map(job => {
+    if (!job.applyUrl) return job;
+    // Open the actual Ashby application. The stable posting identity omits this suffix.
+    const applyUrl = job.applyUrl.replace(/^(https:\/\/jobs\.ashbyhq\.com\/[\w.-]+\/[\w-]+)\/?$/, '$1/application');
+    return { ...job, applyUrl };
+  });
+}
+
+// Preserve distinct requisitions and unmatched regional variants until the employer
+// destination is known. A rejected or metadata-only copy must never hide a verified one.
+export function dedupe(jobs) {
   const seen = new Set();
   return jobs.filter((job) => {
-    const key = `${norm(job.company)}|${norm(job.title)}`;
+    const key = job.source === 'LinkedIn alert'
+      ? 'linkedin:' + (job.applyUrl || job.url)
+      : `${norm(job.company)}|${norm(job.title)}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -2102,11 +2484,9 @@ async function main() {
   if (linkedInConfig) {
     try {
       const result = await fetchLinkedInAlertJobs(linkedInConfig);
-      for (const job of result.jobs) {
-        if (!relevant(job.title)) continue;
-        const scope = detectScope(job.description ?? '', job.location);
-        jobs.push({ ...job, remoteScope: scope.scope, remoteEvidence: scope.evidence });
-      }
+      const linkedIn = await linkedInFeedJobs(result.jobs, jobs, MIN_SCORE);
+      jobs.push(...linkedIn);
+      console.log('LinkedIn candidates: %d, verified employer links: %d', linkedIn.length, linkedIn.filter(j => j.applyUrl).length);
       console.log('LinkedIn alerts: ' + result.stats.messages + ' emails -> ' + result.stats.entries + ' unique jobs.');
       linkedInHealth = { name: 'LinkedIn alert', status: 'ok', emails: result.stats.messages, entries: result.stats.entries };
     } catch (error) {

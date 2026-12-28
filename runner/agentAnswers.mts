@@ -1,3 +1,4 @@
+import { confirmedAnswer } from './confirmedAnswers.mts';
 import type { AgentMaterials } from '../src/lib/agentMaterials';
 import type { AgentField, AgentFile, AgentValue } from '../src/lib/agentTypes';
 
@@ -180,14 +181,27 @@ async function professionalAnswer(field: AgentField, q: string, m: AgentMaterial
   if (selected) return selected.map(i => facts[i]).join(' ');
 }
 
+/** Allow a required one-application processing question into Daily Review.
+ * Only the user's exact answer to this vacancy and control can be returned. */
+export function canReviewProcessing(field: Pick<AgentField, 'kind' | 'label' | 'options' | 'required'>) {
+  if (!field.required || !['radio', 'select'].includes(field.kind) || field.options.length !== 2 ||
+      !field.options.some(o => /^yes$/i.test(o)) || !field.options.some(o => /^no$/i.test(o))) return false;
+  const label = field.label.trim().replace(/\s+/g, ' ');
+  return /^do you consent to (?:(?:us |our )?processing|(?:the |our )?processing of) your (?:personal )?data for (?:the purpose of )?this (?:job )?application(?: only)?\??(?: ?(?:\*|\(required\)))?$/i.test(label);
+}
+
 /** The review key is issued by the bridge and binds the exact question, choices and page. */
 export async function resolveAgentField(
   field: AgentField, materials: AgentMaterials, answers: Record<string, string>,
   letter: () => Promise<{text: string; file: AgentFile}>
 ): Promise<AgentValue | undefined> {
+  if (canReviewProcessing(field)) {
+    const reviewed = Object.hasOwn(answers, field.id) ? answers[field.id] : undefined;
+    return reviewed && field.options.includes(reviewed) ? reviewed : undefined;
+  }
   const q = normalize(field.label).replace(/\brequired$/, '').trim();
   if (!field.required || !q || /\b(?:not required|optional)\b/.test(q) || personalAction.test(q) || instructions.test(q) ||
-      !['text', 'textarea', 'select', 'radio', 'number', 'url', 'tel', 'email', 'date', 'file'].includes(field.kind)) return;
+      !['text', 'textarea', 'select', 'radio', 'number', 'url', 'tel', 'email', 'date', 'file', 'combobox'].includes(field.kind)) return;
   const document = q.replace(/^(?:please |your |upload |attach |add |a |provide )+/, '').replace(/(?: pdf| file| pdf only)$/, '');
   const cover = /^(?:cover ?letter|letter of motivation|motivation letter|lettera di presentazione)$/.test(document);
   if (field.kind === 'file') {
@@ -197,7 +211,8 @@ export async function resolveAgentField(
   }
   let answer = Object.hasOwn(answers, field.id) ? answers[field.id]?.trim() : undefined;
   if (!answer && cover && ['textarea', 'text'].includes(field.kind)) answer = (await letter()).text;
-  answer ||= knownAnswer(q, materials) || workAnswer(field.label.replace(/[\s*]+(?:\(required\)|required)\s*$/i, ''), materials);
+  answer ||= workAnswer(field.label.replace(/[\s*]+(?:\(required\)|required)\s*$/i, ''), materials) ||
+    confirmedAnswer(field, q, materials) || knownAnswer(q, materials);
   if (!answer) answer = await professionalAnswer(field, q, materials);
   // Some forms count punctuation against the character limit. Keep the two facts intact.
   if (field.maxLength !== undefined && answer && answer.length > field.maxLength &&

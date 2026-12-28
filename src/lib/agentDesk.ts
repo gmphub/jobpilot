@@ -3,7 +3,7 @@ import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
 import { agentQueue, type AgentPolicy, type AgentRow } from './agentQueue';
-import { agentHash, destinationProblem, earlier, firstSeen, roleKey, vacancyIdentity, vacancyKey } from './vacancy';
+import { agentHash, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
 import { availableJobs, rescoreJobs } from './scoring';
 import { posting } from './posting';
 import { findDuplicateApplication } from './applicationAssistant';
@@ -40,8 +40,11 @@ export function ready(uid: string) {
 
 export function matches(state: State, jobs: Job[], started: number) {
   const { profile, settings, irrelevantFeedback } = state;
+  // matches() is also called with a single job. Compare against the entire
+  // workspace, including applications confirmed manually before discovery.
+  const submitted = submittedVacancies(state.jobs);
   return availableJobs(rescoreJobs(jobs.filter(j =>
-    j.status === 'new' && !j.applicationUrl && !j.manualImportAt && !!j.firstSeenAt &&
+    j.status === 'new' && !j.applicationUrl && !j.manualImportAt && !!j.firstSeenAt && !isSubmitted(j,submitted) &&
     settings.enabledSources[j.source] !== false &&
     Date.parse(firstSeen(j)) > started && Date.parse(firstSeen(j)) <= Date.now()
   ), profile, { remoteOnly: profile.remoteOnly }), profile, irrelevantFeedback,
@@ -106,10 +109,14 @@ export function recoverHistory(state: State, history: Job[], started: number) {
     // The compact Firebase projection omits descriptions. Recover the missing
     // evidence without changing the latest source, destination or owner data.
     const firstSeenAt = earlier(existing, job);
-    const needsText = !existing.description?.trim() && !!job.description?.trim();
-    if (needsText || existing.firstSeenAt !== firstSeenAt) {
-      restored.push({ ...existing, firstSeenAt, ...(needsText ? {
-        description: job.description, remoteEvidence: existing.remoteEvidence || job.remoteEvidence,
+    const upgrade = !existing.applyUrl && !!job.applyUrl && !existing.capturedDescriptionAt &&
+      existing.url === job.url && existing.title === job.title && existing.company === job.company;
+    const needsText = (!existing.description?.trim() || upgrade) && !!job.description?.trim();
+    if (needsText || upgrade || existing.firstSeenAt !== firstSeenAt) {
+      restored.push({ ...existing, firstSeenAt, ...(upgrade ? {
+        applyUrl: job.applyUrl, location: job.location, remoteScope: job.remoteScope, remoteEvidence: job.remoteEvidence
+      } : {}), ...(needsText ? {
+        description: job.description, remoteEvidence: upgrade ? job.remoteEvidence : existing.remoteEvidence || job.remoteEvidence,
         tags: existing.tags?.length ? existing.tags : job.tags
       } : {}) });
     }
@@ -136,6 +143,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
   let stopped = false;
   let nextScan = 0;
   let pendingHistory = false;
+  let nextHistory = 0;
   let active: { task: AgentTask; version: string; generation:string } | undefined;
   const seen = new Set<string>();
   let warning = '';
@@ -170,15 +178,17 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       // roles seen only during sleep. The normal app schedules its own scans.
       if (!useStore.getState().settings.scanOnOpen) await scan();
     }
-    if (pendingHistory) {
+    // Pick up new publications between full source scans.
+    if (pendingHistory || Date.now() >= nextHistory) {
       // A successful scan sets Firebase to 'saving'. Defer history until the
       // next synced poll instead of losing catch-up for this whole interval.
       if (!ready(uid) || policy?.generation !== current.generation) return;
-      try { await catchUp(current,assertActive); }
+      try { await catchUp(current,assertActive); warning = ''; }
       catch {
         if (!ready(uid)) return;
-        warning = 'Catch-up unavailable. Retrying in 30 minutes.';
+        warning = 'Catch-up unavailable. Retrying in 5 minutes.';
       }
+      nextHistory = Date.now() + 5 * 60_000;
       pendingHistory = false;
       return;
     }
@@ -186,7 +196,8 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     for (const job of matches(state,state.jobs,current.started)) {
       const url = applicationTargetUrl(job);
       const key = await vacancyKey(url);
-      if (seen.has(key) || rows.some(r => r.key === key)) continue;
+      if (seen.has(key) || rows.some(r => r.key === key ||
+        (r.jobId === job.id && ['preparing','reserved','uncertain','confirmed','review'].includes(r.state)))) continue;
       assertActive();
       await queue.enqueue({key,jobId:job.id,title:job.title,company:job.company,url,discovered:Date.parse(firstSeen(job))});
       seen.add(key);
