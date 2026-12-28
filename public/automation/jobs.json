@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T14:18:39.867Z",
+  "generatedAt": "2026-12-28T15:21:53.602Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
@@ -13,8 +13,8 @@
       "name": "LinkedIn alert",
       "status": "ok",
       "emails": 15,
-      "entries": 50,
-      "count": 50,
+      "entries": 49,
+      "count": 49,
       "visibleCount": 1,
       "unknownRemoteCount": 4
     },
@@ -49,14 +49,14 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 0,
+      "count": 1,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 19,
+      "count": 18,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
