@@ -16,6 +16,7 @@
  * Channels (all optional, silently skipped when unset):
  *   Telegram  TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID
  *   ntfy      NTFY_TOPIC            (use a long random topic; ntfy topics are not authenticated)
+ *             NTFY_LINKEDIN_INSTANT=true omits LinkedIn jobs from this channel's daily digest.
  *
  * Writes data/notify.md (digest body for the optional email step) and, when a token
  * alert is active, data/alert.json. Prints GITHUB_OUTPUT-style lines when GITHUB_OUTPUT is set.
@@ -305,13 +306,18 @@ export function channelWarnings(env = process.env) {
   return warnings;
 }
 
-async function broadcast(channels, { title, text, priority, tags }, fetchImpl, log) {
+function isLinkedInPosting(job) {
+  return /^linkedin(?: alert)?$/i.test(job.source) || /^linkedin:/i.test(job.id) ||
+    /^https?:\/\/(?:[a-z0-9-]+\.)*linkedin\.com\/(?:comm\/)?jobs\/view\/[^/?#\s]+/i.test(job.url);
+}
+
+async function broadcast(channels, { title, text, ntfyText = text, priority, tags }, fetchImpl, log) {
   const sent = [];
   for (const [name, send] of [
     ['telegram', () => sendTelegram(channels.telegram, `${title}\n\n${text}`, fetchImpl)],
-    ['ntfy', () => sendNtfy(channels.ntfy, { title, text, priority, tags }, fetchImpl)]
+    ['ntfy', () => sendNtfy(channels.ntfy, { title, text: ntfyText, priority, tags }, fetchImpl)]
   ]) {
-    if (!channels[name]) continue;
+    if (!channels[name] || (name === 'ntfy' && !ntfyText)) continue;
     try {
       await send();
       sent.push(name);
@@ -360,10 +366,18 @@ export async function runNotify({ current, previous, previousUnreadable = false,
     const jobs = newJobsSince((current?.jobs ?? []).filter(eligibleForDigest), previous?.jobs ?? [], minScore);
     result.newCount = jobs.length;
     if (jobs.length) {
-      result.digestText = formatDigest(jobs, { minScore, firstRun, now });
-      result.markdown = digestMarkdown(jobs, { minScore, firstRun, now });
+      const options = { minScore, firstRun, now };
+      result.digestText = formatDigest(jobs, options);
+      result.markdown = digestMarkdown(jobs, options);
       if (dryRun) log(`[dry-run] digest:\n${result.digestText}`);
-      else result.sent.push(...(await broadcast(channels, { title: 'JobPilot digest', text: result.digestText, priority: 'default', tags: 'briefcase' }, fetchImpl, log)));
+      else {
+        let ntfyText = result.digestText;
+        if (channels.ntfy && env.NTFY_LINKEDIN_INSTANT === 'true') {
+          const remaining = jobs.filter((job) => !isLinkedInPosting(job));
+          ntfyText = remaining.length ? formatDigest(remaining, options) : '';
+        }
+        result.sent.push(...(await broadcast(channels, { title: 'JobPilot digest', text: result.digestText, ntfyText, priority: 'default', tags: 'briefcase' }, fetchImpl, log)));
+      }
     } else {
       log('No new jobs above the threshold; no digest sent.');
     }

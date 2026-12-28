@@ -157,6 +157,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_LINKEDIN_INSTANT: ${{ vars.LINKEDIN_INSTANT }}
           NOTIFY_MIN_SCORE: ${{ vars.NOTIFY_MIN_SCORE }}
           DIGEST_HOUR_UTC: ${{ vars.DIGEST_HOUR_UTC }}
           GMAIL_OAUTH_MODE: ${{ vars.GMAIL_OAUTH_MODE }}
