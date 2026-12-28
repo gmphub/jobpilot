@@ -36,11 +36,12 @@ The alert email has no job description, so scoring leans on title/company/locati
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `GMAIL_ALERT_QUERY` | `(label:linkedin-jobs OR from:linkedin.com) newer_than:3d` | Gmail search used to find alert emails — **local runs only**; the workflows do not forward it |
+| `GMAIL_ALERT_QUERY` | `LinkedIn job alerts from the last 3 days` | Gmail search used to find alert emails — **local runs only**; the workflows do not forward it |
 | `GMAIL_ALERT_DAYS` | `3` | Lookback when the default query is used (max 30) |
 
-A Gmail filter that labels alerts `linkedin-jobs` is optional; the `from:linkedin.com` fallback finds them anyway,
-and the importer ignores any message whose sender is not `@linkedin.com`.
+The default search accepts `jobalerts-noreply@linkedin.com` with any subject, including just a role and company.
+For other LinkedIn senders, the subject must contain “job alert”, “job recommendations”, “vagas” or
+“oportunidades de emprego”. The importer also checks the sender domain before reading job links.
 
 ## Safety notes
 - The token is read-only (`gmail.readonly`): it cannot send, modify or delete mail.

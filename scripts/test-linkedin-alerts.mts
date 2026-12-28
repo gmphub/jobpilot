@@ -119,7 +119,9 @@ assert.ok(sparse.title && sparse.company && sparse.description, 'sparse entries 
 // --- config -----------------------------------------------------------------
 assert.equal(li.linkedInConfigFromEnv({}), null);
 assert.equal(li.linkedInConfigFromEnv({ GMAIL_CLIENT_ID: 'a', GMAIL_CLIENT_SECRET: 'b' }), null);
-const config = li.linkedInConfigFromEnv({ GMAIL_CLIENT_ID: 'a', GMAIL_CLIENT_SECRET: 'b', GMAIL_REFRESH_TOKEN: 'c', GMAIL_ALERT_DAYS: '99' });
+const gmailEnv = { GMAIL_CLIENT_ID: 'a', GMAIL_CLIENT_SECRET: 'b', GMAIL_REFRESH_TOKEN: 'c' };
+const config = li.linkedInConfigFromEnv({ ...gmailEnv, GMAIL_ALERT_DAYS: '99' });
+assert.equal(li.linkedInConfigFromEnv({ ...gmailEnv, GMAIL_ALERT_QUERY: 'label:custom' }).query, 'label:custom');
 assert.match(config.query, /newer_than:30d/, 'lookback is capped at 30 days');
 assert.match(config.query, /subject:\"job alert\"/, 'default query targets job-alert messages rather than all LinkedIn social digests');
 
@@ -130,7 +132,10 @@ const messages: Record<string, any> = {
     internalDate: String(Date.parse('2026-12-14T08:00:00Z')),
     payload: {
       mimeType: 'multipart/alternative',
-      headers: [{ name: 'From', value: 'LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>' }],
+      headers: [
+        { name: 'From', value: 'LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>' },
+        { name: 'Subject', value: 'Remote Instructor at Example Inc' }
+      ],
       parts: [
         { mimeType: 'text/plain', body: { data: b64(textBody) } },
         { mimeType: 'multipart/related', parts: [{ mimeType: 'text/html', body: { data: b64(htmlBody) } }] }
@@ -160,16 +165,15 @@ const fakeFetch = async (url: any, init: any = {}) => {
   assert.equal(init.headers.Authorization, 'Bearer tok');
   if (href.includes('/messages?')) {
     const query = new URL(href).searchParams.get('q');
-    assert.match(String(query), /newer_than:3d/);
+    // Gmail's braces form an OR group. A title-only email must qualify by its sender alone,
+    // with the domain and time window still required for every alternative.
+    assert.equal(query, 'from:(linkedin.com) {from:jobalerts-noreply@linkedin.com subject:"job alert" subject:"job recommendations" subject:"vagas" subject:"oportunidades de emprego"} newer_than:3d');
     return json({ messages: [{ id: 'm1' }, { id: 'm2' }, { id: 'm3' }] });
   }
   const id = href.split('/messages/')[1].split('?')[0];
   return json(messages[id]);
 };
-const result = await li.fetchLinkedInAlertJobs(
-  li.linkedInConfigFromEnv({ GMAIL_CLIENT_ID: 'a', GMAIL_CLIENT_SECRET: 'b', GMAIL_REFRESH_TOKEN: 'c' }),
-  fakeFetch
-);
+const result = await li.fetchLinkedInAlertJobs(li.linkedInConfigFromEnv(gmailEnv), fakeFetch);
 assert.equal(result.stats.messages, 3);
 assert.equal(result.stats.skippedSender, 1);
 assert.equal(result.jobs.length, 2, 'duplicates across emails and the foreign sender are dropped');

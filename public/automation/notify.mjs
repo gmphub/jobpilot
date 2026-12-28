@@ -173,7 +173,9 @@ export function digestDue(now = new Date(), hourUtc = 7, force = false, lastDige
 
 /** DIGEST_HOUR_UTC must be a real UTC hour; anything else falls back to 07. */
 export function digestHourUtc(env = process.env) {
-  const parsed = Number(env.DIGEST_HOUR_UTC);
+  const raw = String(env.DIGEST_HOUR_UTC ?? '').trim();
+  if (!raw) return 7;
+  const parsed = Number(raw);
   return Number.isInteger(parsed) && parsed >= 0 && parsed <= 23 ? parsed : 7;
 }
 
