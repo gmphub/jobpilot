@@ -1,5 +1,5 @@
 import type { Job } from '../types';
-import { posting } from './posting';
+import { applicationBoardKey, posting } from './posting';
 import { normalize } from './text';
 import { employerApplicationTargetUrl, verifiedEmployerApplicationUrl, slugMatchesCompany } from './verifiedEmployerLinks';
 
@@ -50,6 +50,10 @@ export function vacancyIdentity(raw: string): string {
   } catch { return ''; }
 }
 
+function submittedKey(raw?: string) {
+  return raw && (posting(raw)?.key ?? applicationBoardKey(raw));
+}
+
 // Employer posting identity survives /application, referral links and
 // redistribution through different job boards. A title alone is not an ID.
 export function submittedVacancies(jobs: Job[]) {
@@ -57,8 +61,12 @@ export function submittedVacancies(jobs: Job[]) {
   for (const job of jobs) {
     if (!job.applicationUrl && !['applied', 'interview', 'offer', 'rejected'].includes(job.status)) continue;
     for (const raw of [job.applicationUrl, job.applyUrl, job.url]) {
-      const known = raw && posting(raw);
-      if (known) submitted.add(known.key);
+      const key = submittedKey(raw);
+      if (key) submitted.add(key);
+    }
+    for (const alias of Array.isArray(job.applicationAliases) ? job.applicationAliases : []) {
+      const key = applicationBoardKey(alias);
+      if (key) submitted.add(key);
     }
   }
   return submitted;
@@ -66,8 +74,8 @@ export function submittedVacancies(jobs: Job[]) {
 
 export function isSubmitted(job: Job, submitted: Set<string>) {
   return [job.url,job.applyUrl].some(raw => {
-    const known = raw && posting(raw);
-    return known ? submitted.has(known.key) : false;
+    const key = submittedKey(raw);
+    return !!key && submitted.has(key);
   });
 }
 

@@ -44,6 +44,9 @@ export function mergeJobState(local: Job, remote: Job): Job {
   const source = (remote.fetchedAt ?? '') >= (local.fetchedAt ?? '') ? remote : local;
   const user = jobChangedAt(remote) >= jobChangedAt(local) ? remote : local;
   const merged: Job = { ...local, ...(local.firstSeenAt || remote.firstSeenAt ? { firstSeenAt: earlier(local, remote) } : {}) };
+  // Older clients omit aliases even on newer edits. Honor an explicit owner clear ([]).
+  const aliases = user.applicationAliases ?? local.applicationAliases ?? remote.applicationAliases;
+  if (aliases) merged.applicationAliases = aliases;
   // A compact record from an older client can carry an empty source ID.
   merged.externalId = source.externalId || local.externalId || remote.externalId || '';
   for (const field of SOURCE_JOB_FIELDS) {

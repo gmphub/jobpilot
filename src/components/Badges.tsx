@@ -27,3 +27,7 @@ const SCOPE_LABEL: Record<RemoteScope, string> = {
 export function ScopeTag({ scope }: { scope: RemoteScope }) {
   return <span className={`scope ${scope}`}>{SCOPE_LABEL[scope]}</span>;
 }
+
+export function AppliedTotal({ count }: { count: number }) {
+  return <span className="applied-total" aria-label="Applied total">{count} Applied</span>;
+}

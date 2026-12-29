@@ -20,7 +20,7 @@ const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'i
  */
 const FEED_JOB_FIELDS = [
   'id', 'title', 'company', 'source', 'sourceUrl', 'url', 'status', 'firstSeenAt', 'fetchedAt', 'expiresAt', 'userStateUpdatedAt',
-  'opportunityChannel','applicationUrl','applicationUpdatedAt','active', 'employmentType', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
+  'opportunityChannel','applicationUrl','applicationAliases','applicationUpdatedAt','active', 'employmentType', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
   'externalId', 'applicationDraftId', 'selectedCvId'
 ] as const;
 

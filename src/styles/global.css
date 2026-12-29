@@ -353,6 +353,16 @@ ol {
   font-size: 14.5px;
 }
 
+.applied-total {
+  align-self: center;
+  color: var(--sage);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-right: 6px;
+}
+
 .head-actions {
   display: flex;
   gap: 8px;

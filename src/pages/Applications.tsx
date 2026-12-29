@@ -1,10 +1,10 @@
-import { useContext, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, NavLink, useMatch } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight, History, Search, SlidersHorizontal } from 'lucide-react';
-import { StatusPill } from '../components/Badges';
+import { AppliedTotal, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
-import { ApplicationInbox } from '../hooks/useApplicationInbox';
-import { applicationHistory, type HistoryEntry } from '../lib/applicationHistory';
+import { useApplications } from '../hooks/useApplicationInbox';
+import type { HistoryEntry } from '../lib/applicationHistory';
 import { jobSearchPreferences, levelChoices, titleChoices, typeChoices } from '../lib/jobSearch';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import { useStore } from '../store/useStore';
@@ -179,9 +179,7 @@ function ApplySettings({ ready }: { ready: boolean }) {
 
 export function Applications() {
   const settings = useMatch('/applications/settings');
-  const jobs = useStore(state => state.jobs);
-  const inbox = useContext(ApplicationInbox);
-  const entries = useMemo(() => inbox.history ?? applicationHistory(jobs), [jobs, inbox.history]);
+  const { history: entries, appliedCount } = useApplications();
   const gate = useWorkspaceHydration(false);
   return <div className="page applications">
     <header className="page-head">
@@ -191,7 +189,10 @@ export function Applications() {
         <p className="page-lede">{settings ? 'Choose which matches appear on Dashboard and Job Feed and qualify for automatic submission.' :
           'Review past applications, newest first. Select a role to see its timeline.'}</p>
       </div>
-      <div className="head-actions"><Link className="btn btn-ghost" to="/pipeline">View Pipeline <ArrowUpRight size={14} /></Link></div>
+      <div className="head-actions">
+        {!settings && gate.state !== 'loading' && <AppliedTotal count={appliedCount} />}
+        <Link className="btn btn-ghost" to="/pipeline">View Pipeline <ArrowUpRight size={14} /></Link>
+      </div>
     </header>
     <nav className="applications-tabs" aria-label="Applications">
       <NavLink end to="/applications"><History size={16} aria-hidden="true" />History</NavLink>

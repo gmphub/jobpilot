@@ -1,7 +1,7 @@
 import type { Job } from '../types';
 import type { AgentRow } from './agentQueue';
 import { safeListingUrl } from './jobLinks';
-import { posting } from './posting';
+import { applicationBoardKey, posting } from './posting';
 import { normalize } from './text';
 
 export type HistoryEntry = {
@@ -68,20 +68,23 @@ function entryDate(job: Job): Pick<HistoryEntry, 'date' | 'dateKind'> {
 
 function identity(job: Job, link: string | undefined, aliases: Map<string, string | null>) {
   const sent = link && posting(link);
-  const board = posting(job.url);
   // Explicit employer links can join a historical board record to a direct
   // application. Never collapse distinct ATS requisitions by a shared title.
   const employer = sent && !boards.has(sent.site) ? sent :
     (sent || !job.applicationUrl || job.applicationUrl === job.url) && job.applyUrl && posting(job.applyUrl);
   if (employer && !boards.has(employer.site)) {
-    if (board && boards.has(board.site)) {
+    for (const url of [job.url, ...(Array.isArray(job.applicationAliases) ? job.applicationAliases : [])]) {
+      const key = applicationBoardKey(url);
+      if (!key) continue;
       // Only a one-to-one mapping can join an older, board-only record.
-      const prior = aliases.get(board.key);
-      aliases.set(board.key, prior === undefined || prior === employer.key ? employer.key : null);
+      const prior = aliases.get(key);
+      aliases.set(key, prior === undefined || prior === employer.key ? employer.key : null);
     }
     return employer.key;
   }
   if (sent) return sent.key;
+  const board = link && applicationBoardKey(link);
+  if (board) return board;
   // On unknown sites even a query or fragment may identify the opening.
   return link ? JSON.stringify([normalize(job.company), normalize(job.title), link, job.url]) : JSON.stringify([job.id]);
 }
@@ -90,35 +93,62 @@ const strength = { recorded: 0, assisted: 1, automated: 2 };
 const precision = { unknown: 0, recorded: 1, applied: 2 };
 const time = (entry: HistoryEntry) => entry.date ? Date.parse(entry.date) : -Infinity;
 
-/** Read-only employment history. Supply only the signed-in owner's authorized
- * queue rows. Private row contents and unconfirmed attempts stay out of the result. */
-export function applicationHistory(jobs: Job[], rows: AgentRow[] = []): HistoryEntry[] {
+const hasHistory = (job: Job) => stages.has(job.status) || !!job.applicationUrl?.trim();
+const preparing = (job: Job) => job.status === 'saved' || job.status === 'tailoring';
+const edited = (job: Job) => Date.parse(job.userStateUpdatedAt ?? '') || 0;
+
+function combineOpening(group: HistoryEntry[]): HistoryEntry {
+  if (group.length === 1) return group[0];
+  // A reimported bookmark cannot override an existing submission.
+  const recorded = group.filter(e => hasHistory(e.job));
+  const copies = recorded.length ? recorded : group;
+  copies.sort((a, b) => edited(b.job) - edited(a.job) ||
+    strength[b.evidence] - strength[a.evidence] ||
+    Number(stages.has(b.job.status)) - Number(stages.has(a.job.status)) ||
+    a.job.id.localeCompare(b.job.id));
+  const current = copies[0];
+  const best = copies.reduce((a, b) => strength[b.evidence] > strength[a.evidence] ? b : a);
+  const first = copies.reduce((a, b) => precision[b.dateKind] > precision[a.dateKind] ||
+    (b.dateKind === a.dateKind && time(b) < time(a)) ? b : a);
+  return {
+    ...current, link: best.link ?? current.link, recordCount: copies.length,
+    date: first.date, dateKind: first.dateKind, evidence: best.evidence
+  };
+}
+
+/** One opening per employment application, regardless of feed or route.
+ * The latest explicit stage edit wins. Keep the best evidence and earliest
+ * application date independently, even if they belong to an older copy.
+ * Pass only the signed-in owner's queue rows. Their private contents stay out of the result. */
+export function applicationView(jobs: Job[], rows: AgentRow[] = []) {
   const verified = verifiedRows(jobs, rows);
   const aliases = new Map<string, string | null>();
   const entries: [string, HistoryEntry][] = [];
   for (const job of jobs) {
-    if (job.opportunityChannel === 'freelance' || (!stages.has(job.status) && !job.applicationUrl?.trim())) continue;
+    if (job.opportunityChannel === 'freelance' || (!hasHistory(job) && !preparing(job))) continue;
     const link = safeListingUrl(job.applicationUrl) ?? safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url);
     const key = identity(job, link, aliases);
     const evidence = assisted(job) ? 'assisted' : verified.get(job) ?? 'recorded';
     entries.push([key, { job, link, evidence, recordCount: 1, ...entryDate(job) }]);
   }
-  const byOpening = new Map<string, HistoryEntry>();
+  const byOpening = new Map<string, HistoryEntry[]>();
   for (const [identityKey, entry] of entries) {
-    const { job } = entry;
     const key = aliases.get(identityKey) ?? identityKey;
-    const prior = byOpening.get(key);
-    if (!prior) {
-      byOpening.set(key, entry);
-      continue;
-    }
-    const stronger = strength[entry.evidence] - strength[prior.evidence] ||
-      Number(stages.has(job.status)) - Number(stages.has(prior.job.status)) ||
-      (Date.parse(job.userStateUpdatedAt ?? '') || 0) - (Date.parse(prior.job.userStateUpdatedAt ?? '') || 0) ||
-      prior.job.id.localeCompare(job.id);
-    const first = precision[entry.dateKind] > precision[prior.dateKind] ||
-      (entry.dateKind === prior.dateKind && time(entry) < time(prior)) ? entry : prior;
-    byOpening.set(key, { ...(stronger > 0 ? entry : prior), recordCount: prior.recordCount + 1, date: first.date, dateKind: first.dateKind });
+    const group = byOpening.get(key);
+    if (group) group.push(entry);
+    else byOpening.set(key, [entry]);
   }
-  return [...byOpening.values()].sort((a,b) => time(b) - time(a) || a.job.id.localeCompare(b.job.id));
+  const openings = [...byOpening.values()].map(combineOpening);
+  const history = openings.filter(e => hasHistory(e.job))
+    .sort((a,b) => time(b) - time(a) || a.job.id.localeCompare(b.job.id));
+  const pipeline = openings.map(e => e.job).filter(job => stages.has(job.status) || preparing(job));
+  return {
+    history, pipeline, active: pipeline.filter(job => job.status !== 'rejected'),
+    appliedCount: history.filter(e => e.job.status === 'applied').length,
+    byId: new Map(history.map(entry => [entry.job.id, entry]))
+  };
+}
+
+export function applicationHistory(jobs: Job[], rows: AgentRow[] = []): HistoryEntry[] {
+  return applicationView(jobs, rows).history;
 }

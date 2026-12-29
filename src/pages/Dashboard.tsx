@@ -5,7 +5,7 @@ import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { JobRow, EmptyState } from '../components/JobRow';
 import { useScan } from '../hooks/useScan';
-import { ApplicationInbox } from '../hooks/useApplicationInbox';
+import { ApplicationInbox, useApplications } from '../hooks/useApplicationInbox';
 import { formatDistanceToNow } from 'date-fns';
 import { availableJobs } from '../lib/scoring';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
@@ -35,9 +35,8 @@ export function Dashboard() {
   }, [open]);
   const previews=open.filter(job=>!job.description?.trim() || /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description));
   const strong = open.filter((job) => !previews.includes(job) && (job.score?.total ?? 0) >= 80);
-  const employmentJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === 'employment');
-  const pipeline = employmentJobs.filter((job) => ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status));
-  const interviews = employmentJobs.filter((job) => job.status === 'interview');
+  const { active: pipeline, history, appliedCount } = useApplications();
+  const interviews = pipeline.filter((job) => job.status === 'interview');
   const top = [...open].sort(fitOrder).slice(0, 5);
 
   const endOfToday = new Date().setHours(23, 59, 59, 999);
@@ -98,12 +97,12 @@ export function Dashboard() {
         <div className="stat">
           <div className="stat-value">{workspaceReady ? pipeline.length : '—'}</div>
           <div className="stat-label">In pipeline</div>
-          <div className="stat-note">{employmentJobs.filter((job) => job.status === 'applied').length} currently awaiting a response · {employmentJobs.filter(j=>j.timeline?.some(e=>e.id.endsWith('-applied') || /^Application sent/.test(e.label))).length} with application history</div>
+          <div className="stat-note">{appliedCount} currently awaiting a response · {history.length} with application history</div>
         </div>
         <div className="stat">
           <div className="stat-value">{workspaceReady ? interviews.length : '—'}</div>
           <div className="stat-label">Interviews</div>
-          <div className="stat-note">{employmentJobs.filter((job) => job.status === 'offer').length} offers</div>
+          <div className="stat-note">{pipeline.filter((job) => job.status === 'offer').length} offers</div>
         </div>
         <Link className="stat" to="/freelance" style={{ textDecoration: 'none', color: 'inherit' }}>
           <div className="stat-value">{workspaceReady ? freelance.length : '—'}</div>

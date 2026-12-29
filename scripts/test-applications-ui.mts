@@ -15,6 +15,7 @@ const entry = `
   import { Layout } from './src/components/Layout';
   import { Toaster } from './src/components/Toast';
   import { Applications } from './src/pages/Applications';
+  import { Pipeline } from './src/pages/Pipeline';
   import { useStore } from './src/store/useStore';
 
   const state = useStore.getState();
@@ -56,6 +57,7 @@ const entry = `
   createRoot(document.getElementById('root')).render(
     h(BrowserRouter, { basename: '/jobpilot' },
       h(Routes, null, h(Route, { element: h(Layout) },
+        h(Route, { path: '/pipeline', element: h(Pipeline) }),
         h(Route, { path: '/applications', element: h(Applications) }),
         h(Route, { path: '/applications/settings', element: h(Applications) }))),
       h(Toaster)));
@@ -98,6 +100,7 @@ const screenshots = process.env.JOBPILOT_SCREENSHOTS;
 if (screenshots) await mkdir(screenshots, { recursive: true });
 const history = 'http://localhost/jobpilot/applications';
 const settings = history + '/settings';
+const pipeline = 'http://localhost/jobpilot/pipeline';
 const browser = await chromium.launch();
 try {
   for (const width of [1440, 390]) {
@@ -107,6 +110,7 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', route => {
       switch (route.request().url()) {
+        case pipeline:
         case history:
         case settings: return route.fulfill({ contentType: 'text/html', body: html });
         case 'http://localhost/fixture.js': return route.fulfill({ contentType: 'text/javascript', body: js.code });
@@ -131,10 +135,37 @@ try {
     }
     const table = page.getByRole('table', { name: 'Application history' });
     const rows = table.locator('tbody tr');
-    async function checkHistory() {
+    const activeCount = page.locator('a[href="/jobpilot/pipeline"] .nav-count');
+    const appliedCount = page.getByLabel('Applied total', { exact: true });
+    const column = (stage: string) => page.locator('.kanban-col').filter({
+      has: page.getByText(stage, { exact: true }).and(page.locator('.kanban-title'))
+    });
+    async function checkTotals(applied: number) {
+      assert.equal(await activeCount.textContent(), '3',
+        'active badge includes Saved, Applied and Interview without duplicates, rejected roles or proposals');
+      assert.equal((await appliedCount.textContent())?.replace(/\s+/g, ' ').trim(), applied + ' Applied',
+        'Applied total counts distinct openings in this stage across the full workspace');
+    }
+    async function checkPipeline(applied: number) {
+      await page.locator('.kanban').waitFor();
+      assert.equal(page.url(), pipeline);
+      const expected = {Saved: 1, Tailoring: 0, Applied: applied, Interview: 2 - applied, Offer: 0, Rejected: 1};
+      for (const [stage, count] of Object.entries(expected)) {
+        const group = column(stage);
+        assert.equal(await group.locator('.kanban-count').textContent(), String(count), stage + ' column total');
+        assert.equal(await group.getByRole('article').count(), count, stage + ' distinct cards');
+      }
+      assert.equal(await page.getByRole('article').filter({ hasText: 'Orchard Studios' }).count(), 1);
+      assert.equal(await column(applied ? 'Applied' : 'Interview').getByText('Orchard Studios').count(), 1);
+      await checkTotals(applied);
+    }
+    async function checkHistory(applied = 1) {
       await table.waitFor();
       assert.equal(page.url(), history);
+      await checkTotals(applied);
       assert.equal(await rows.count(), 3, 'one row per application, excluding saved jobs and proposals');
+      assert.equal(await rows.filter({ hasText:'Orchard Studios' }).locator('td[data-label="Stage"]').textContent(),
+        applied ? 'Applied' : 'Interview');
       assert.deepEqual(await rows.locator('th span').allTextContents(),
         ['Fern Academy', 'Rowan Learning', 'Orchard Studios'], 'newest first, regardless of search preferences');
       assert.deepEqual(await rows.locator('td[data-label="Method"]').allTextContents(),
@@ -152,12 +183,14 @@ try {
     await search.fill('rOwAn');
     assert.equal(await rows.count(), 1);
     assert.match(await rows.innerText(), /Instructional Designer/);
+    await checkTotals(1);
     await search.clear();
     await page.getByLabel('Stage', {exact:true}).selectOption({ label: 'Applied' });
     assert.equal(await rows.count(), 1);
     assert.match(await rows.innerText(), /Orchard Studios/);
     await search.fill('Rowan');
     assert.equal(await table.count(), 0, 'search intersects the selected stage');
+    await checkTotals(1);
     await page.getByRole('button', {name: 'Clear filters'}).click();
     await checkHistory();
 
@@ -217,9 +250,33 @@ try {
     assert.equal(await junior.isChecked(), false);
     await page.getByRole('link', {name:'History', exact:true}).click();
     await checkHistory();
+    await page.getByRole('link', {name:'View Pipeline', exact:true}).click();
+    await checkPipeline(1);
+    await inspect('pipeline');
+    await page.reload();
+    await checkPipeline(1);
+    const original = column('Applied').getByRole('article');
+    const destination = column('Interview');
+    if (width > 860) {
+      await original.dragTo(destination, {sourcePosition:{x:8,y:8}, targetPosition:{x:12,y:12}});
+    } else {
+      // These columns cannot fit side by side on a phone. Exercise the same
+      // React drag handlers without requiring native touch drag support.
+      await original.dispatchEvent('dragstart');
+      await destination.dispatchEvent('dragover');
+      await destination.dispatchEvent('drop');
+    }
+    await destination.getByText('Orchard Studios').waitFor();
+    await checkPipeline(0);
+    await page.reload();
+    await checkPipeline(0);
+    await page.getByRole('link', {name:'Application history', exact:true}).click();
+    await checkHistory(0);
+    await page.reload();
+    await checkHistory(0);
     assert.deepEqual(errors, []);
     await page.close();
-    console.log('Applications history, preferences and persistence passed at ' + width + 'px.');
+    console.log('Application history, Pipeline count parity, stage moves and preferences passed at ' + width + 'px.');
   }
 } finally {
   await browser.close();

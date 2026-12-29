@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { verifyFirst } from '../cloud/notice/first.mjs';
-import { applicationHistory } from '../src/lib/applicationHistory.ts';
+import { applicationHistory, applicationView } from '../src/lib/applicationHistory.ts';
 import type { AgentRow } from '../src/lib/agentQueue.ts';
 import type { Job } from '../src/types/index.ts';
 
@@ -74,6 +74,40 @@ assert.equal(applicationHistory([generic, { ...generic, id: 'another', url: link
 const unknown = ['?job=2','?job=3','#one','#two'].map((suffix, index) =>
   ({ ...job, id: String(index), applicationUrl: 'https://other.invalid/apply' + suffix }));
 assert.equal(applicationHistory(unknown).length, 4);
+
+// Copies must share one stage across both views, even if a stale browser
+// restores a board record after the employer application has progressed.
+const mirrorUrl = 'https://jobicy.com/jobs/12345-academy-designer';
+const original = { ...job, applicationAliases: [mirrorUrl], userStateUpdatedAt: date };
+const mirror: Job = {
+  ...job, id: 'alternate', url: mirrorUrl, applicationUrl: mirrorUrl + '?ref=email',
+  timeline: [{ ...event, date: later }], userStateUpdatedAt: later, status: 'interview'
+};
+const bookmark: Job = { ...base, id: 'bookmark', status: 'saved', userStateUpdatedAt: later };
+const draft: Job = { ...base, id: 'draft', status: 'tailoring', applyUrl: link + '4', url: board + '4' };
+const closed: Job = { ...job, id: 'closed', status: 'rejected', applicationUrl: link + '5', url: board + '5' };
+const proposal: Job = { ...job, id: 'project', opportunityChannel: 'freelance', applicationUrl: link + '6' };
+const mixed = [original, mirror, bookmark, draft, closed, proposal, second];
+for (const group of [mixed, [...mixed].reverse()]) {
+  const view = applicationView(group, [row]);
+  assert.equal(view.appliedCount, 1);
+  assert.deepEqual(view.pipeline.filter(j => j.status === 'applied'), [second]);
+  assert.deepEqual(view.history.filter(e => e.job.status === 'applied').map(e => e.job), [second]);
+  assert.deepEqual(view.active.map(j => j.id).sort(), [mirror.id, draft.id, second.id].sort());
+  assert.equal(view.history.length, 3);
+  assert.equal(view.byId.get(mirror.id)?.date, date, 'the first submission sets the date');
+  assert.equal(view.byId.get(mirror.id)?.evidence, 'automated', 'the original receipt survives a stage move');
+  assert.equal(view.byId.get(mirror.id)?.recordCount, 2, 'bookmarks do not inflate history');
+  assert.equal(view.byId.get(mirror.id)?.link, link, 'prefer the verified employer link');
+}
+assert.equal(applicationView([original, bookmark]).appliedCount, 1);
+assert.equal(applicationView([original, mirror, { ...second, applicationAliases: [mirrorUrl] }]).history.length, 3,
+  'an ambiguous board alias cannot merge distinct employer requisitions');
+assert.equal(applicationView([job, { ...job, id: 'scheduled:a' }]).appliedCount, 1);
+assert.equal(applicationView([draft, { ...draft, id: 'scheduled:draft' }]).active.length, 1);
+assert.equal(applicationView([draft]).history.length, 0);
+assert.equal(applicationView([proposal]).appliedCount, 0);
+assert.equal(applicationView([]).appliedCount, 0);
 
 for (const label of ['Assisted application. Employer receipt seen.', 'Sent. Submitted with assistance.']) {
   assert.equal(evidence({timeline:[event, { id:'receipt-confirmation', date, label }]}), 'assisted');

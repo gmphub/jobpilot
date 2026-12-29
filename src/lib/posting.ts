@@ -45,3 +45,13 @@ export function posting(url: string) {
     return;
   }
 }
+
+/** Board-only identity for application history and duplicate suppression.
+ * Jobicy is deliberately not a submission destination recognized by posting(). */
+export function applicationBoardKey(url: string): string | undefined {
+  if (typeof url !== 'string') return;
+  const listing = posting(url);
+  if (listing) return ['linkedin', 'wwr', 'himalayas', 'uxjobs'].includes(listing.site) ? listing.key : undefined;
+  const jobicy = /^https:\/\/jobicy\.com\/jobs\/(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*\/?(?:[?#]\S*)?$/i.exec(url);
+  if (jobicy) return 'jobicy/' + jobicy[1];
+}
