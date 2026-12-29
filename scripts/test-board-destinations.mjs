@@ -47,7 +47,7 @@ const run = async (jobs, pages = {}, options = {}) => {
     for (const key of new Headers(opts.headers).keys()) assert.equal(key,'accept');
     if (!Object.hasOwn(pages,url)) {
       // Only fixed catalogue endpoints may be tried after a failed public read.
-      assert.match(url, /^https:\/\/(?:api\.ashbyhq\.com\/posting-api\/job-board\/[\w-]+|api\.(?:eu\.)?lever\.co\/v0\/postings\/[\w-]+\?mode=json|boards-api\.greenhouse\.io\/v1\/boards\/[\w-]+\/jobs\?content=true)$/);
+      assert.match(url, /^https:\/\/(?:[a-z0-9-]+\.teamtailor\.com\/jobs|api\.ashbyhq\.com\/posting-api\/job-board\/[\w-]+|api\.(?:eu\.)?lever\.co\/v0\/postings\/[\w-]+\?mode=json|boards-api\.greenhouse\.io\/v1\/boards\/[\w-]+\/jobs\?content=true)$/);
     } else {
       assert.equal(opts.referrerPolicy,'no-referrer');
     }
@@ -164,6 +164,38 @@ const mismatchedCompany = {...him,company:'Brushyard East'};
 const mismatchedBoard = await run([mismatchedCompany],{[boardUrl]:'<h1>Sign in</h1>'});
 assert.ok(!mismatchedBoard.urls.includes(catalogue));
 assert.deepEqual(mismatchedBoard.output,[mismatchedCompany]);
+
+// A public Teamtailor catalogue can independently confirm a gated board.
+const site = 'https://brushyard.teamtailor.com';
+const url = site + '/jobs/3456789-illustration-designer';
+const form = url + '/applications/new';
+const role = {'@type':'JobPosting',title:him.title,directApply:true,description:copy,
+  hiringOrganization:{name:him.company,sameAs:site},identifier:{value:'3456789'},jobLocationType:'TELECOMMUTE'};
+const actionLink = '<a href="'+url+'"><span></span>'+him.title+'</a>';
+const detail = (patch={})=>'<script type="application/ld+json">'+JSON.stringify({...role,...patch})+'</script>'+
+  '<main data-careersite--jobs--form-overlay-job-id-value="3456789" data-careersite--jobs--form-overlay-job-application-url-value="'+form+'">'+
+  '<turbo-frame id="application_form" src="'+form+'"></turbo-frame></main>';
+const sitePages = {[boardUrl]:'<h1>Sign in</h1>',[catalogue]:{offers:[]},[site+'/jobs']:actionLink,[url]:detail()};
+const resolvedTeam = await run([him],sitePages);
+assert.equal(resolvedTeam.output[0].applyUrl,form);
+assert.deepEqual(resolvedTeam.urls,[boardUrl,catalogue,site+'/jobs',url]);
+for (const patch of [
+  {title:'Junior Illustrator'}, {identifier:{value:'9876543'}}, {directApply:false}, {description:'Other work'},
+  {hiringOrganization:{name:'Someone Else',sameAs:site}}, {hiringOrganization:{name:him.company,sameAs:site+'.invalid'}},
+  {validThrough:'2000-01-01'}, {jobLocationType:'ON_SITE'}, {description:copy+' Applicants must reside in the United States.'}
+]) assert.deepEqual((await run([him],{...sitePages,[url]:detail(patch)})).output,[him]);
+for (const content of [detail()+detail(), detail().replace('src="'+form,'src="'+url),
+  detail().replace('value="3456789"','value="3456780"'),detail().replace(form,form+'?next=offsite')])
+  assert.deepEqual((await run([him],{...sitePages,[url]:content})).output,[him]);
+for (const link of [actionLink+actionLink.replace('3456789','9999999'), actionLink.replace(site,'https://example.invalid'),
+  actionLink.replace('3456789','../elsewhere'), actionLink.replace(him.title,'Other opening')]) {
+  const miss = await run([him],{...sitePages,[site+'/jobs']:link});
+  assert.deepEqual(miss.output,[him]);
+  assert(!miss.urls.includes(url));
+}
+for (const bad of [form+'?next=elsewhere',form.replace('brushyard','brushyards'),url,
+  form.replace('illustration-designer','product-designer'),form.replace('.teamtailor.com','.teamtailor.com.invalid')])
+  assert.equal(scheduledEmployerUrl({...him,applyUrl:bad}),undefined);
 
 // Generic JobPosting data must identify one role, employer and application action.
 const generic = {...base,source:'Jobicy',sourceUrl:'https://jobicy.com',company:'Maple Dots',

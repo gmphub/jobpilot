@@ -1,7 +1,7 @@
 // Read public listings without credentials. The caller supplies public feed
 // records only. No queue, browser session, CV or applicant data is available.
 import { canonicalEmployerForm, publicBoardPage, scheduledEmployerUrl } from '../src/lib/verifiedEmployerLinks.ts';
-import { posting, applicationPortalKey } from '../src/lib/posting.ts';
+import { posting, applicationPortalKey, teamtailorHost } from '../src/lib/posting.ts';
 import { enrichBoardMatches } from './linkedin-destinations.mjs';
 
 const decode = value => String(value ?? '').replace(/&(?:amp|apos|quot|nbsp|ndash|mdash|#(?:\d+|x[\da-f]+));/gi, token => {
@@ -150,6 +150,49 @@ function fromOffers(job, offers, tenant) {
   return canonicalEmployerForm(job,offer.careers_apply_url);
 }
 
+// Read only the provider's public catalogue and a single canonical posting.
+// The numeric ID, title, hiring organization, copy and form must agree.
+async function careersForm(job, tenant, fetchOnce, now) {
+  const host = teamtailorHost(tenant);
+  if (!host) return;
+  const root = 'https://' + host;
+  const catalogue = await fetchOnce(root + '/jobs');
+  if (!catalogue) return;
+  const openings = new Map();
+  const content = catalogue.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+  for (const [,tag,label] of content.matchAll(/<a\b([^>]{1,4096})>([\s\S]{0,3000}?)<\/a>/gi)) {
+    if (!same(label,job.title)) continue;
+    const url = attr(tag,'href');
+    if (!url.startsWith(root+'/jobs/') || canonicalEmployerForm(job,url) !== url+'/applications/new') return;
+    openings.set(url, url.split('/jobs/')[1].split('-')[0]);
+  }
+  if (openings.size !== 1) return;
+  const [[url,id]] = openings;
+  const html = await fetchOnce(url);
+  if (!html) return;
+  const posts = [];
+  for (const [,tag,body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (attr(tag,'type').toLowerCase() !== 'application/ld+json') continue;
+    for (const entry of [JSON.parse(body)].flat()) {
+      for (const post of entry?.['@graph'] ?? [entry]) if (post?.['@type']==='JobPosting') posts.push(post);
+    }
+  }
+  const [p] = posts;
+  if (posts.length !== 1 || !same(p.title,job.title) || !same(p.hiringOrganization?.name,job.company) ||
+      p.hiringOrganization.sameAs !== root || p.directApply !== true || String(p.identifier?.value) !== id ||
+      (p.validThrough && !(Date.parse(p.validThrough) > now)) || p.jobLocationType !== 'TELECOMMUTE' ||
+      !sharedDescription(job.description,p.description) || restrictedToUS(p.description)) return;
+  const form = url+'/applications/new';
+  const page = html.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+  const main = [...page.matchAll(/<main\b([^>]*)>/gi)];
+  const frames = [...page.matchAll(/<turbo-frame\b([^>]*)>/gi)].filter(m=>attr(m[1],'id')==='application_form');
+  const attribute = 'data-careersite--jobs--form-overlay-job-';
+  if (main.length !== 1 || attr(main[0][1],attribute+'id-value') !== id ||
+      attr(main[0][1],attribute+'application-url-value') !== form ||
+      frames.length !== 1 || attr(frames[0][1],'src') !== form) return;
+  return form;
+}
+
 export async function resolveBoardDestinations(jobs, options = {}) {
   const { fetchImpl = globalThis.fetch, now = Date.now(), timeoutMs = 4500 } = options;
   const result = jobs.slice();
@@ -207,13 +250,26 @@ export async function resolveBoardDestinations(jobs, options = {}) {
         if (evidence.conflict) continue;
         if (evidence.restricted) { restrict(i); continue; }
         if (evidence.url) { save(i,evidence.url); continue; }
+        // Verified branded domains may serve job boards under any source.
+        // Never follow a redirect from the source or a provider tenant.
+        const company = text(job.company).replace(/[ .-]/g,'');
+        const host = teamtailorHost(company);
+        if (host && !host.endsWith('.teamtailor.com')) {
+          const form = await careersForm(job,company,fetchOnce,now);
+          if (form) { save(i,form); continue; }
+        }
         // Query a fixed ATS endpoint only for a company explicitly named
         // in the listing path. Never follow a signup or tracking redirect.
         const tenant = board && /^https:\/\/himalayas\.app\/companies\/([a-z0-9-]{3,63})\//.exec(board)?.[1];
         if (tenant && tenant.replace(/-/g,'') === text(job.company).replace(/[ .-]/g,'')) {
           const raw = await fetchOnce('https://' + tenant + '.recruitee.com/api/offers',true);
-          const form = raw && fromOffers(job,JSON.parse(raw).offers,tenant);
+          const offers = raw && JSON.parse(raw).offers;
+          const form = offers && fromOffers(job,offers,tenant);
           if (form) { save(i,form); continue; }
+          if (host?.endsWith('.teamtailor.com') && (!raw || (Array.isArray(offers) && !offers.length))) {
+            const team = await careersForm(job,tenant,fetchOnce,now);
+            if (team) { save(i,team); continue; }
+          }
         }
         fallback.push(i);
       } catch { /* Defer malformed or unreachable listings to the next scan. */ }

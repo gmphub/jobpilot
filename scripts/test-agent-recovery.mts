@@ -401,3 +401,52 @@ console.log('Board catch-up, owner and draft locks, stable ID, distinct employer
   assert.deepEqual(getState().jobs,before);
 }
 console.log('Public restrictions hold a cached application and preserve owner records and unrelated openings.');
+
+// Missing recipient text must not turn a board into a verified employer form.
+{
+  const {emailApplication} = await import('../src/lib/emailApplication.ts');
+  const board:Job = {...scheduled, id:'scheduled:sample:123', title:'Course editor', company:'Lesson Grove',
+    url:'https://example.com/jobs/course-editor', description:[
+      'How to apply', 'Email these to with "Course editor" as the subject.',
+      'Which course would you improve? How would you measure the result?',
+      'Your application comes by email to our hiring team.'
+    ].join('\n')};
+  const row:AgentRow = {...stale,jobId:board.id,title:board.title,company:board.company,url:board.url,questions:[]};
+  const before = structuredClone({row,board});
+  assert.deepEqual(emailApplication(row,board),{listing:board.url,subject:'Course editor'});
+  assert.deepEqual({row,board},before);
+  assert.match(preflight(board,{...getState(),jobs:[board]}) ?? '',/^Verify and save the exact employer link/);
+  assert.equal(resolvedAlerts([board],[row]).size,0);
+  assert.equal(resolvedAlerts([{...board,status:'dismissed'}],[row]).get(row.key),'dismissed');
+  assert.equal(resolvedAlerts([{...board,status:'applied',applicationUrl:board.url}],[row]).get(row.key),'applied');
+
+  const inspect = (description:string) => emailApplication(row,{...board,description});
+  assert.deepEqual(inspect('Email your CV to team@example.invalid with “Learning lead” as the subject line.'),
+    {listing:board.url,subject:'Learning lead'});
+  assert.deepEqual(inspect('Apply by email only.\nSubject: Course editor 42'),{listing:board.url,subject:'Course editor 42'});
+  assert.deepEqual(inspect('Never send money. Applications by email only, with the subject line "Course editor".'),
+    {listing:board.url,subject:'Course editor'});
+  assert.deepEqual(inspect('Submit your application via e-mail.'),{listing:board.url,subject:undefined});
+  for (const text of [
+    '', 'Email these to with "Feedback" as the subject.', 'Your application comes by email to our team.',
+    'We will confirm your application via email.', 'Email us for help completing your application.',
+    'To update your data, email our privacy team.', 'Do not apply by email.',
+    'Apply by email or use the online form.', 'Apply online. Email your CV to team@example.invalid if requested.',
+    'We do not accept applications by email.', 'An email address is required to apply.',
+    'You may apply by email or via our careers portal.', 'Email applications will not be accepted.'
+  ]) assert.equal(inspect(text),undefined,text);
+  for (const subject of [
+    'https://example.invalid/', 'team@example.invalid', '<b>Editor</b>', 'Editor\u202eabc',
+    'Editor\nBcc: other@example.invalid', 'x'.repeat(100), 'One\nSubject: Two'
+  ]) assert.deepEqual(inspect('Apply via email.\nSubject: '+subject),{listing:board.url,subject:undefined});
+  for (const url of ['mailto:team@example.invalid','http://example.test/jobs/editor','https://guest@example.test/job']) {
+    assert.equal(emailApplication({...row,url},{...board,url})?.listing,undefined);
+  }
+  for (const patch of [{jobId:'other'},{url:target},{title:'Tutor'},{company:'Other'},{reason:'Question pending'}])
+    assert.equal(emailApplication({...row,...patch},board),undefined);
+  for (const state of ['queued','review','reserved','uncertain','confirmed','excluded'] as const)
+    assert.equal(emailApplication({...row,state},board),undefined);
+  for (const patch of [{applyUrl:target},{applicationUrl:target},{description:''}])
+    assert.equal(emailApplication(row,{...board,...patch}),undefined);
+}
+console.log('Email-only review preserves the original listing, blocked state and manual outcomes without authorizing a form.');

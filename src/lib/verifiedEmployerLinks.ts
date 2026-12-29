@@ -1,5 +1,5 @@
 import type { Job } from '../types';
-import { applicationPortalKey, posting } from './posting';
+import { applicationPortalKey, posting, teamtailorHost } from './posting';
 
 /**
  * Explicitly verified source-to-employer mappings.
@@ -154,6 +154,12 @@ export function canonicalEmployerForm(item: Listing, raw: string): string | unde
     if (target.hostname.endsWith('.applytojob.com') && compact(owner) === company &&
         compact(parts[2]) === compact(item.title ?? '') && (!ux || (compact(ux[1]) === company && ux[2] === parts[1])))
       return target.href;
+    const tenant = target.hostname.endsWith('.teamtailor.com') ? owner : company;
+    if (compact(tenant) === company && teamtailorHost(tenant) === target.hostname) {
+      const match = /^\/jobs\/([1-9]\d{4,12})-([a-z0-9-]+)(?:\/applications\/new)?$/.exec(target.pathname);
+      if (!match || !item.title || compact(match[2]) !== compact(item.title) || (ux && ux[2] !== match[1])) return;
+      return target.origin + '/jobs/' + match[1] + '-' + match[2] + '/applications/new';
+    }
     if (target.hostname === 'jobs.dou.ua') {
       // DOU's company slug may include a region or legal suffix. Require
       // the board-supplied DOU vacancy number as independent evidence.

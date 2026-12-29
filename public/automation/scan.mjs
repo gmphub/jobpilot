@@ -71,6 +71,11 @@ var rules = (function(exports) {
 			return;
 		}
 	}
+	function teamtailorHost(tenant) {
+		if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(tenant) || /^(?:www|jobs?|careers?|apply|api|admin|support|app|company|unknown|remote|confidential)$/.test(tenant)) return;
+		if (tenant === "investengine") return "careers.investengine.com";
+		return tenant + ".teamtailor.com";
+	}
 	/** Identity only. This does not expand the runner's batch approval list. */
 	function applicationPortalKey(raw) {
 		if (typeof raw !== "string") return;
@@ -82,6 +87,8 @@ var rules = (function(exports) {
 			return;
 		}
 		const path = raw.split(/[?#]/, 1)[0].replace(/\/$/, "");
+		const career = /^https:\/\/([a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com)\/jobs\/([1-9]\d{4,12})-[a-z0-9]+(?:-[a-z0-9]+)*(?:\/applications\/new)?$/.exec(path);
+		if (career) return career[1] + "/jobs/" + career[2];
 		if (/^https:\/\/[a-z0-9-]+\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(path)) return path.slice(8).split("/").slice(0, 3).join("/");
 		if (/^https:\/\/jobs\.dou\.ua\/companies\/[a-z0-9-]+\/vacancies\/\d+$/.test(path)) return path.slice(8);
 		if (/^https:\/\/[a-z0-9-]+\.recruitee\.com\/o\/[a-z0-9-]+(?:\/c\/new)?$/.test(path)) return path.slice(8).replace(/\/c\/new$/, "");
@@ -214,6 +221,12 @@ var rules = (function(exports) {
 			const portal = applicationPortalKey(target.href);
 			if (!portal) return;
 			if (target.hostname.endsWith(".applytojob.com") && compact$1(owner) === company && compact$1(parts[2]) === compact$1(item.title ?? "") && (!ux || compact$1(ux[1]) === company && ux[2] === parts[1])) return target.href;
+			const tenant = target.hostname.endsWith(".teamtailor.com") ? owner : company;
+			if (compact$1(tenant) === company && teamtailorHost(tenant) === target.hostname) {
+				const match = /^\/jobs\/([1-9]\d{4,12})-([a-z0-9-]+)(?:\/applications\/new)?$/.exec(target.pathname);
+				if (!match || !item.title || compact$1(match[2]) !== compact$1(item.title) || ux && ux[2] !== match[1]) return;
+				return target.origin + "/jobs/" + match[1] + "-" + match[2] + "/applications/new";
+			}
 			if (target.hostname === "jobs.dou.ua") {
 				const slug = parts[1].split("-");
 				if (item.source === "UX Jobs" && ux?.[1] === "dou" && ux[2] === parts[3] && (compact$1(parts[1]) === company || company.length >= 5 && slug[0] === company && slug[1] === "ua")) return "https://" + portal + "/";
@@ -2585,6 +2598,39 @@ var rules = (function(exports) {
 		if (offer.status !== "published" || offer.close_at && !(Date.parse(offer.close_at) > Date.now()) || !offer.remote || offer.hybrid || offer.on_site || offer.careers_url !== base || offer.careers_apply_url !== base + "/c/new" || !sharedDescription(job.description, offer.description)) return;
 		return canonicalEmployerForm(job, offer.careers_apply_url);
 	}
+	async function careersForm(job, tenant, fetchOnce, now) {
+		const host = teamtailorHost(tenant);
+		if (!host) return;
+		const root = "https://" + host;
+		const catalogue = await fetchOnce(root + "/jobs");
+		if (!catalogue) return;
+		const openings = /* @__PURE__ */ new Map();
+		const content = catalogue.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+		for (const [, tag, label] of content.matchAll(/<a\b([^>]{1,4096})>([\s\S]{0,3000}?)<\/a>/gi)) {
+			if (!same(label, job.title)) continue;
+			const url = attr(tag, "href");
+			if (!url.startsWith(root + "/jobs/") || canonicalEmployerForm(job, url) !== url + "/applications/new") return;
+			openings.set(url, url.split("/jobs/")[1].split("-")[0]);
+		}
+		if (openings.size !== 1) return;
+		const [[url, id]] = openings;
+		const html = await fetchOnce(url);
+		if (!html) return;
+		const posts = [];
+		for (const [, tag, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+			if (attr(tag, "type").toLowerCase() !== "application/ld+json") continue;
+			for (const entry of [JSON.parse(body)].flat()) for (const post of entry?.["@graph"] ?? [entry]) if (post?.["@type"] === "JobPosting") posts.push(post);
+		}
+		const [p] = posts;
+		if (posts.length !== 1 || !same(p.title, job.title) || !same(p.hiringOrganization?.name, job.company) || p.hiringOrganization.sameAs !== root || p.directApply !== true || String(p.identifier?.value) !== id || p.validThrough && !(Date.parse(p.validThrough) > now) || p.jobLocationType !== "TELECOMMUTE" || !sharedDescription(job.description, p.description) || restrictedToUS(p.description)) return;
+		const form = url + "/applications/new";
+		const page = html.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+		const main = [...page.matchAll(/<main\b([^>]*)>/gi)];
+		const frames = [...page.matchAll(/<turbo-frame\b([^>]*)>/gi)].filter((m) => attr(m[1], "id") === "application_form");
+		const attribute = "data-careersite--jobs--form-overlay-job-";
+		if (main.length !== 1 || attr(main[0][1], attribute + "id-value") !== id || attr(main[0][1], attribute + "application-url-value") !== form || frames.length !== 1 || attr(frames[0][1], "src") !== form) return;
+		return form;
+	}
 	async function resolveBoardDestinations(jobs, options = {}) {
 		const { fetchImpl = globalThis.fetch, now = Date.now(), timeoutMs = 4500 } = options;
 		const result = jobs.slice();
@@ -2647,13 +2693,30 @@ var rules = (function(exports) {
 						save(i, evidence.url);
 						continue;
 					}
-					const tenant = board && /^https:\/\/himalayas\.app\/companies\/([a-z0-9-]{3,63})\//.exec(board)?.[1];
-					if (tenant && tenant.replace(/-/g, "") === text(job.company).replace(/[ .-]/g, "")) {
-						const raw = await fetchOnce("https://" + tenant + ".recruitee.com/api/offers", true);
-						const form = raw && fromOffers(job, JSON.parse(raw).offers, tenant);
+					const company = text(job.company).replace(/[ .-]/g, "");
+					const host = teamtailorHost(company);
+					if (host && !host.endsWith(".teamtailor.com")) {
+						const form = await careersForm(job, company, fetchOnce, now);
 						if (form) {
 							save(i, form);
 							continue;
+						}
+					}
+					const tenant = board && /^https:\/\/himalayas\.app\/companies\/([a-z0-9-]{3,63})\//.exec(board)?.[1];
+					if (tenant && tenant.replace(/-/g, "") === text(job.company).replace(/[ .-]/g, "")) {
+						const raw = await fetchOnce("https://" + tenant + ".recruitee.com/api/offers", true);
+						const offers = raw && JSON.parse(raw).offers;
+						const form = offers && fromOffers(job, offers, tenant);
+						if (form) {
+							save(i, form);
+							continue;
+						}
+						if (host?.endsWith(".teamtailor.com") && (!raw || Array.isArray(offers) && !offers.length)) {
+							const team = await careersForm(job, tenant, fetchOnce, now);
+							if (team) {
+								save(i, team);
+								continue;
+							}
 						}
 					}
 					fallback.push(i);
