@@ -30,7 +30,7 @@
     "test:core": "pnpm typecheck && pnpm run test:runner && pnpm run test:feed && pnpm run test:logic && pnpm run test:batch && pnpm run test:persistence && pnpm run test:cv && pnpm run test:linkedin && pnpm run test:ats",
     "test": "pnpm run test:core && pnpm build && pnpm run test:browser",
     "agent": "tsx runner/agent.mts",
-    "test:agent": "tsx scripts/test-application-history.mts && tsx scripts/test-application-preferences.mts && tsx scripts/test-job-search.mts && tsx scripts/test-application-inbox.mts && tsx scripts/test-agent-recovery.mts && tsx scripts/test-agent-answers.mts && tsx scripts/test-agent-forms.mts && tsx scripts/test-agent-reuse.mts && tsx scripts/test-agent-dynamic.mts"
+    "test:agent": "tsx scripts/test-application-history.mts && tsx scripts/test-application-preferences.mts && tsx scripts/test-job-search.mts && tsx scripts/test-application-inbox.mts && tsx scripts/test-agent-recovery.mts && tsx scripts/test-agent-answers.mts && tsx scripts/test-agent-forms.mts && tsx scripts/test-agent-reuse.mts && tsx scripts/test-agent-dynamic.mts && tsx scripts/test-agent-teamtailor.mts && tsx scripts/test-email-plan.mts && node --test scripts/test-connect-application-email.mjs && tsx scripts/test-application-email.mts"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.1",

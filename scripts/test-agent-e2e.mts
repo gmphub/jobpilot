@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
@@ -203,7 +203,80 @@ try {
   await desk.reload();
   await visible('Paused');
   assert.deepEqual(errors,[]);
-  console.log('Isolated Chromium + Firestore + MV3: off, wake, two regional LinkedIn aliases, required question, pause and resume, scheduled UX Jobs → BambooHR with one automatic send and confirmed Pipeline entry, paused after reload.');
+  // The runner uses Node fetch for mail, outside Chromium's network interception.
+  // Never fall through to the real network or use the owner's mailbox credentials.
+  const originalFetch = globalThis.fetch;
+  const previousMailFile = process.env.JOBPILOT_MAIL_FILE;
+  const previousAnswers = process.env.JOBPILOT_ANSWER_FILE;
+  const mailDir = join(dir,'mail-fixture');
+  await mkdir(mailDir,{mode:0o700});
+  const mailFile = join(mailDir,'gmail.json');
+  const email = 'sandy@sample.invalidmail';
+  await writeFile(mailFile,JSON.stringify({version:1,email,clientId:'fixture.apps.googleusercontent.com',
+    clientSecret:'fixture-secret',refreshToken:'fixture-refresh'}),{mode:0o600,flag:'wx'});
+  const mailJob = {...board,id:'fixture:mail:'+stamp,source:'Fixture',company:'Lumenleaf',
+    url:'https://careers.lumenleaf.example/jobs/designer-'+stamp,
+    description:board.description+' Email your CV to careers@lumenleaf.example with "Course designer" as the subject.'};
+  const messages:string[]=[];
+  const denied:string[]=[];
+  try {
+    process.env.JOBPILOT_MAIL_FILE = mailFile;
+    delete process.env.JOBPILOT_ANSWER_FILE;
+    globalThis.fetch = async (input,init) => {
+      const request = new Request(input,init);
+      if (request.url==='https://oauth2.googleapis.com/token' && request.method==='POST') {
+        return Response.json({access_token:'test-mail',token_type:'Bearer',expires_in:3600,
+          scope:'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.send'});
+      }
+      if (request.headers.get('authorization')==='Bearer test-mail') {
+        if (request.url==='https://openidconnect.googleapis.com/v1/userinfo' && request.method==='GET') {
+          return Response.json({email,email_verified:true,sub:'fixture'});
+        }
+        if (request.url==='https://gmail.googleapis.com/gmail/v1/users/me/messages/send' && request.method==='POST') {
+          const {raw} = await request.json() as {raw:string};
+          messages.push(Buffer.from(raw,'base64url').toString('utf8'));
+          return Response.json({id:'123a',labelIds:['SENT']});
+        }
+      }
+      denied.push(request.method+' '+new URL(request.url).origin);
+      throw new Error('Unexpected request in the isolated mail test.');
+    };
+    const mailFeed = {...feed,generatedAt:new Date().toISOString(),jobs:[mailJob],
+      sources:[{name:mailJob.source,status:'ok',count:1}]};
+    publication = buildHistory([feed,mailFeed,mailFeed]);
+    assert.equal(publication.length,2);
+    await desk.locator('summary').first().click();
+    await desk.getByRole('checkbox').check();
+    await desk.getByRole('button',{name:'Enable automatic submission'}).click();
+    await visible('Enabled');
+    for(let i=0;i<12;i++){
+      await processNext(desk);
+      if(await desk.evaluate(url=>window.state().jobs.some(j=>j.applicationUrl===url && j.status==='applied'),mailJob.url)) break;
+      await desk.waitForTimeout(150);
+    }
+    assert.equal(await processNext(desk),false);
+    assert.deepEqual(denied,[]);
+    assert.equal(messages.length,1);
+    const [mime] = messages;
+    assert.deepEqual(mime.match(/^(?:to|cc|bcc):[^\r\n]*/gim),['To: careers@lumenleaf.example']);
+    assert.match(mime,/^Content-Type: application\/pdf\b/im);
+    assert.match(mime,/^Content-Disposition: attachment\b/im);
+    assert.match(mime,/^JVBERi0/m);
+    assert.deepEqual(await desk.evaluate(url=>window.boardReceipt(url),mailJob.url),{
+      state:'confirmed',method:'automated',pipeline:[['scheduled:'+mailJob.id,'applied',mailJob.url]]
+    });
+    assert.deepEqual(sends,[paths[1],paths[0],form]);
+    await desk.getByRole('button',{name:'Pause automatic applications'}).click();
+    await visible('Paused');
+    assert.deepEqual(errors,[]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousMailFile===undefined) delete process.env.JOBPILOT_MAIL_FILE;
+    else process.env.JOBPILOT_MAIL_FILE = previousMailFile;
+    if (previousAnswers===undefined) delete process.env.JOBPILOT_ANSWER_FILE;
+    else process.env.JOBPILOT_ANSWER_FILE = previousAnswers;
+  }
+  console.log('Isolated Chromium + Firestore + MV3: off, wake, two regional LinkedIn aliases, required question, pause and resume, scheduled UX Jobs → BambooHR with one automatic send and confirmed Pipeline entry, paused after reload, and one mocked email submission with a PDF and automated Pipeline receipt.');
 } finally {
   await context.close();
   await rm(dir,{recursive:true,force:true});

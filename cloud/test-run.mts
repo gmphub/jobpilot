@@ -59,7 +59,8 @@ try {
     if (key === 'reconcile') { reconciled = true; unsynced = 1; return null; }
     if (!key) return null;
     pending++;
-    return {key,token:'private-token',title,company,url:keyUrl(key),answers:{},materials:{
+    return {key,token:'private-token',title,company,url:key === 'localForm' ? 'https://testacademy.teamtailor.com/jobs/123456-designer/applications/new' : keyUrl(key),
+      ...(key === 'mail' ? {email:{id:'fixture'}} : {}),answers:{},materials:{
       jobId:'fixture',cvAssetId:'asset',title,company,cv:{sha256:'test'},
       profile:{email,name:'Example Person',tools:[],skills:[]},evidence:[evidence]
     }};
@@ -102,6 +103,10 @@ try {
     assert.equal(browser.contexts().length,1);
     return summary;
   };
+  const local = await run(['mail','localForm']);
+  assert.equal(local.deferred,2);
+  assert.equal(local.processed,0);
+  assert.ok(calls.every(c => c === 'next') && !posts.length);
   const result = await run(['catchup','1001','1002','1003','1004','1007']);
   assert.deepEqual(result,{complete:true,processed:5,deferred:0,held:0,pending:0,confirmed:1,review:1,excluded:1,uncertain:1,blocked:1});
   assert.equal(reconciled,true);

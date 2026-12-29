@@ -26,7 +26,7 @@ function verifiedRows(jobs: Job[], rows: AgentRow[]) {
   for (const row of rows) {
     if (row.state !== 'confirmed' || !row.uid || !row.key || !row.jobId ||
         !row.title?.trim() || !row.company?.trim() || !safeListingUrl(row.url) ||
-        !(receipt.test(row.reason) || ashby.test(row.reason))) continue;
+        !(receipt.test(row.reason) || ashby.test(row.reason) || row.reason === 'Gmail confirmed dispatch of the application.')) continue;
     // Firestore timestamps can include fractional milliseconds.
     const at = Math.trunc(row.updated);
     if (!Number.isSafeInteger(at) || !Number.isSafeInteger(row.discovered) ||

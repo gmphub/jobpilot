@@ -17,6 +17,13 @@ const job={id:row.jobId,title:row.title,company:row.company,applicationUrl:row.u
   applicationUpdatedAt:'2026-03-01T10:14:00.456Z',status:'applied'};
 const inspect=(rows=[row],jobs=[job],override={})=>verifyFirst({policy,rows,jobs,uid,started,...override});
 const first=inspect();
+test('a provider dispatch requires the same Pipeline evidence and unattended attempt',()=>{
+  const mail={...row,reason:'Gmail confirmed dispatch of the application.'};
+  assert.ok(inspect([mail]).verified);
+  assert.equal(inspect([mail],[]).verified,false);
+  assert.equal(inspect([{...mail,answers:{recipient:'reviewed'}}]),null);
+  assert.equal(inspect([{...mail,reason:'Email sent'}]).verified,false);
+});
 const topic='jobpilot-fixture';
 test('exact employer receipt and Pipeline time, fallback ID, strict scope',()=>{
   assert.equal(first.verified,true);

@@ -8,6 +8,8 @@ import { availableJobs, isSearchMatch, rescoreJobs } from './scoring';
 import { jobSearchPreferences } from './jobSearch';
 import { applicationBoardKey, applicationPortalKey, posting } from './posting';
 import { findDuplicateApplication } from './applicationAssistant';
+import { byEmailOnly } from './emailApplication';
+import { normalize } from './text';
 import { applicationTargetUrl } from './selectedSubmission';
 import { scheduledJobsFromSnapshot } from './scheduledFeed';
 import type { Job } from '../types';
@@ -24,6 +26,7 @@ export interface AgentTask {
   company: string;
   answers: Record<string, string>;
   materials: AgentMaterials;
+  email?: {id:string; title:string; company:string; url:string; description:string};
 }
 
 export function filterKey({ profile, settings }: State) {
@@ -72,9 +75,23 @@ function postingIdentity(url: string) {
   if (key) return {site:key.split('/')[0], key};
 }
 
+// Only an explicit email application can replace a missing employer form.
+// Never override an unsafe destination, a known form or a deferred employer.
+function emailTarget(job: Job) {
+  if (job.applyUrl || job.applicationUrl || !job.description || applicationTargetUrl(job) !== job.url ||
+      !destinationProblem(job)?.startsWith(missingDestination) || !byEmailOnly(job.description)) return;
+  const {id,title,company,url,description} = job;
+  return {id,title,company,url,description};
+}
+
 export function preflight(job: Job, state: State) {
   const reason = destinationProblem(job);
-  if (reason) return reason;
+  const email = emailTarget(job);
+  if (reason && !email) return reason;
+  if (email && state.jobs.some(other => other.id !== job.id &&
+    normalize(job.company) === normalize(other.company) && normalize(job.title) === normalize(other.title) &&
+    (other.applicationUrl || ['applied','interview','offer','rejected'].includes(other.status) ||
+     manualApplicationOwns(other, state)))) return 'Check for an existing application.';
   const identity = vacancyIdentity(applicationTargetUrl(job));
   const known = postingIdentity(applicationTargetUrl(job));
   const history = state.jobs.filter(other => {
@@ -161,7 +178,7 @@ export function recoverHistory(state: State, history: Job[], started: number) {
 const missingDestination = 'Verify and save the exact employer link';
 
 function needsDestination(job: Job) {
-  return !job.applyUrl && destinationProblem(job)?.startsWith(missingDestination);
+  return !job.applyUrl && !emailTarget(job) && destinationProblem(job)?.startsWith(missingDestination);
 }
 
 // A blocked board URL is a permanent audit row. Only a separate, verified
@@ -425,7 +442,9 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
         if (reason) throw Error(reason);
         const {agentMaterials} = await import('./agentMaterials');
         const materials = await agentMaterials(job,fresh.profile,fresh.cvs,fresh.settings);
-        const task = {key:row.key,token,url:row.url,title:job.title,company:job.company,answers:claimed.answers,materials};
+        const email = emailTarget(job);
+        const task = {key:row.key,token,url:row.url,title:job.title,company:job.company,answers:claimed.answers,
+          materials,...(email ? {email} : {})};
         active = {task,version:await inputVersion(fresh,job),generation:current.generation};
         return task;
       } catch (e) {

@@ -28,9 +28,16 @@ async function inspect(cmd) {
   const container = '.ashby-application-form-field-entry,.form-group,.field,[data-field],fieldset';
   const marker = el => el && (el.matches('[aria-required=true],[data-required=true],.required,[class*="_required_"]') ||
     /[*✱]/.test(getComputedStyle(el, '::after').content));
+  // Teamtailor posts to a shared /applications endpoint. Verify the form's
+  // own job selector before exposing any special controls on this route.
+  const teamJob = /^https:\/\/(?:[a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com)\/jobs\/([1-9]\d{4,12})-[a-z0-9-]+\/applications\/new\/?$/.exec(location.href);
+  const team = teamJob && document.querySelector('form#job-application-form');
+  const consent = team?.querySelector('input[type=checkbox][name="candidate[consent_given]"]');
+  const resume = team?.querySelector('#upload_resume_field[data-controller~="forms--inputs--upload"]');
+  const isTeam = el => !!team && el.form === team;
   const controls = all('input:not([type=hidden],[type=submit],[type=button],[type=reset]),select,textarea')
     .filter(el => visible(el) || el.required || el.getAttribute('aria-required') === 'true' ||
-      (el.type === 'checkbox' && el.checked) ||
+      (el.type === 'checkbox' && (el.checked || isTeam(el))) ||
       (el.type === 'radio' && [...el.labels].some(visible)) ||
       (el.type === 'file' && (el.files.length || [...el.labels].some(visible) || el.closest(container))));
   const elements = [];
@@ -39,6 +46,21 @@ async function inspect(cmd) {
   const seen = new Set();
   const owned = new Set();
   let unbound = false;
+  if (team) {
+    const ids = [...team.elements].filter(el => /^candidate\[job_applications_attributes\]\[\d+\]\[job_id\]$/.test(el.name));
+    const checks = [...team.elements].filter(el => el.name === 'candidate[consent_given]');
+    const policy = consent?.labels[0];
+    const urls = policy?.querySelectorAll('a');
+    if (team.method !== 'post' || team.action !== location.origin + '/applications' ||
+        ids.length !== 1 || ids[0].name !== 'candidate[job_applications_attributes][0][job_id]' ||
+        ids[0].type !== 'hidden' || ids[0].value !== teamJob[1] ||
+        !consent || !isTeam(consent) || consent.id !== 'candidate_consent_given' || consent.value !== '1' ||
+        checks.length > 2 || checks.at(-1) !== consent ||
+        checks.some(el => el !== consent && (el.type !== 'hidden' || el.value !== '0')) ||
+        consent.labels.length !== 1 || !visible(policy) || urls.length !== 1 ||
+        !visible(urls[0]) || labelText(urls[0]) !== 'Privacy Policy' || urls[0].href !== location.origin + '/privacy-policy' ||
+        !policy.querySelector('[data-asterisk=true]') || !resume) unbound = true;
+  }
   // A pair of buttons may back one hidden checkbox. Only explicit non-submitting
   // controls with an observable mutually exclusive selection are actionable.
   for (const box of all('[role=group],[role=radiogroup]').filter(visible)) {
@@ -88,20 +110,37 @@ async function inspect(cmd) {
   }
   for (const el of controls) {
     if (seen.has(el)) continue;
+    // Ignore only the separate cookie settings, never alter those choices.
+    if (team && !el.form && !el.name && el.type === 'checkbox' &&
+        ((el.id === 'strictly_necessary' && el.disabled) || (el.id === 'analytics' && !el.checked))) continue;
+    if (resume?.contains(el) && el.name === 'candidate[resume_remote_url]' && !visible(el)) continue;
+    // A closed country-code button is part of the international phone
+    // input. Never touch the menu or accept a prefix that disagrees.
+    if (isTeam(el) && el.name === 'candidate[phone]' && el.type === 'tel' && el.matches('[data-controller~=phone-input]')) {
+      const button = el.closest('.iti')?.querySelector('button.iti__selected-country[type=button][role=combobox][aria-expanded=false]');
+      if (button && isTeam(button) && !button.matches('[formaction],[formmethod],[formtarget],[formenctype],[formnovalidate]')) {
+        const code = /\+\d{1,3}$/.exec(button.title)?.[0];
+        if (el.value && (!code || !el.value.startsWith(code))) unbound = true;
+        owned.add(button);
+      }
+    }
+    const teamLocation = isTeam(el) && el.type === 'checkbox' && el.name === 'candidate[location_ids][]';
+    const privacy = el === consent;
     const select = el.tagName === 'SELECT';
-    const radio = el.type === 'radio';
+    const radio = teamLocation || el.type === 'radio';
     const combo = !select && el.matches('input[role=combobox]');
-    const kind = select ? 'select' : combo ? 'combobox' : el.type;
+    const kind = privacy ? 'application-consent' : teamLocation ? 'radio' : select ? 'select' : combo ? 'combobox' : el.type;
     const box = el.closest(container);
     const radioBox = radio ? el.closest('[role=radiogroup],fieldset') : null;
-    const group = radio && el.name ? controls.filter(x => x.type === 'radio' &&
+    const group = radio && el.name ? controls.filter(x => x.type === el.type &&
       x.name === el.name && x.form === el.form) : [el];
     group.forEach(x => seen.add(x));
     const legend = box?.querySelector('.ashby-application-form-question-title,legend,[role=heading],.label,label:not(:has(input,select,textarea))') ||
       radioBox?.querySelector('legend,[role=heading],.label') ||
       (combo && el.parentElement?.parentElement?.querySelectorAll('input[role=combobox]').length===1
         ? el.parentElement.parentElement.querySelector('label:not(:has(input))') : null);
-    const prompt = radio ? ((radioBox && labels(radioBox)) || (box && labels(box)) || legend?.innerText) :
+    const prompt = isTeam(el) && radio && legend ? labelText(legend) :
+      isTeam(el) && el.labels?.length === 1 ? labelText(el.labels[0]) : radio ? ((radioBox && labels(radioBox)) || (box && labels(box)) || legend?.innerText) :
       labels(el) || legend?.innerText;
     const raw = clean(prompt || el.placeholder || el.name || el.id);
     const required = !!(group.some(x => x.required || marker(x) || [...(x.labels || [])].some(marker)) || marker(box) || marker(radioBox) || marker(legend) ||
@@ -130,28 +169,66 @@ async function inspect(cmd) {
       radio ? group.filter(x => !x.matches(':disabled')) :
       list ? [...list.querySelectorAll('[role=option]')].filter(x=>visible(x) && !x.matches(':disabled,[aria-disabled=true]')) : [];
     const option = x => clean(combo ? x.innerText : select ? x.label : labels(x) || x.value);
+    const label = isTeam(el) ? clean(raw.replace(/\s*\*\s*(?:Required\.?)?\s*$/i,'').replace(/^Required\.\s*/,''))
+      : clean(raw.replace(/\s*[*✱]+\s*$/, ''));
+    if (teamLocation && (label !== 'Locations' || !required || group.length !== 2 ||
+        choices.length !== 2 || choices.map(option).sort().join() !== 'Europe,London' ||
+        new Set(group.map(x => x.value)).size !== 2 || group.some(x => x.checked && option(x) !== 'Europe'))) unbound = true;
     const file = el.files?.[0];
     const value = select ? (el.value ? option(el.selectedOptions[0]) : '') :
       radio ? group.filter(x => x.checked).map(option).join('') :
+      privacy ? (el.checked ? 'Yes' : '') :
       kind === 'checkbox' ? (el.checked ? 'checked' : '') :
       kind === 'file' ? file?.name || '' :
       kind === 'password' || el.autocomplete === 'one-time-code' ? '' : el.value;
     elements.push({ el, choices });
     files.push(file);
     fields.push({
-      label: clean(raw.replace(/\s*[*✱]+\s*$/, '')), required, kind, value,
+      label, required, kind, value,
+      policyUrl: privacy ? el.labels[0]?.querySelector('a')?.href : undefined,
+      teamLocation: teamLocation || undefined,
       credential: el.type === 'password' || el.autocomplete === 'one-time-code',
-      options: choices.map(option), maxLength: el.maxLength >= 0 ? el.maxLength : undefined,
+      options: privacy ? ['Yes','No'] : choices.map(option), maxLength: el.maxLength >= 0 ? el.maxLength : undefined,
       min: kind==='number' && el.min && Number.isFinite(+el.min) ? +el.min : undefined,
       max: kind==='number' && el.max && Number.isFinite(+el.max) ? +el.max : undefined,
       invalid: group.some(x => x.validity?.valid === false || x.getAttribute('aria-invalid') === 'true'),
       unsupported: group.every(x => x.matches(':disabled,[aria-disabled=true]') || (x.readOnly && !combo)) || !!el.multiple ||
-        (kind !== 'file' && !visible(el) && !(radio && [...el.labels].some(visible))) ||
+        (kind !== 'file' && !visible(el) && !((radio || privacy) && [...el.labels].some(visible))) ||
         (radio && (!prompt || group.some(x=>x.closest(container)!==box))) ||
         (combo && (!prompt || !['text','search'].includes(el.type) || choices.some(x=>
           x.closest('a,button:not([type=button]),[formaction]') || x.querySelector('a,button,input,textarea,select')))),
       form: el.form?.action || '', target: el.form?.target || ''
     });
+  }
+
+  // Teamtailor's CV uploader is a Dropzone, separate from optional
+  // attachments. It emits a form-bound remote reference only after upload.
+  const uploadRef = () => {
+    const refs = [...team.elements].filter(x => x.name === 'candidate[resume_remote_url]');
+    const names = resume.querySelectorAll('[data-dz-name]');
+    if (refs.length !== 1 || names.length !== 1 || refs[0].disabled || !refs[0].value ||
+        !resume.contains(refs[0]) || !visible(names[0]) || resume.querySelector('.dz-error') ||
+        (!resume.querySelector('.dz-success') && !/^https:\/\//.test(refs[0].value))) return;
+    return {ref:refs[0].value, name:clean(names[0].textContent)};
+  };
+  if (resume) {
+    const triggers = resume.querySelectorAll('[data-forms--inputs--upload-target=trigger]');
+    const label = resume.querySelector('label[for=candidate_resume_remote_url]');
+    const saved = globalThis.jobpilotResume;
+    const proof = uploadRef();
+    const file = proof && saved?.owner === resume && proof.ref === saved.ref && proof.name === saved.file.name
+      ? saved.file : undefined;
+    if (triggers.length !== 1 || !label || !/^Upload CV\s*\*\s*Required$/.test(labelText(label)) ||
+        resume.getAttribute('data-forms--inputs--upload-max-files-value') !== '1' ||
+        resume.getAttribute('data-forms--inputs--upload-required-value') !== 'true' ||
+        (!file && (!visible(triggers[0]) || saved || resume.querySelector('[data-dz-name]') ||
+          [...team.elements].some(x => x.name === 'candidate[resume_remote_url]')))) unbound = true;
+    else {
+      elements.push({el:triggers[0],choices:[],upload:resume});
+      files.push(file);
+      fields.push({label:'Upload CV',kind:'file',required:true,value:file?.name || '',options:[],
+        invalid:false,credential:false,unsupported:false,form:team.action,target:team.target});
+    }
   }
 
   const buttons = all('button,input[type=submit],input[type=button],a[href],[role=button]').filter(visible);
@@ -173,7 +250,7 @@ async function inspect(cmd) {
       link: el.tagName === 'A', ambiguousNext: kind === 'next' && !navigation,
       url: el.href || (el.hasAttribute('formaction') && el.formAction) || el.form?.action || location.href,
       target: el.target || el.formTarget || el.form?.target || document.querySelector('base[target]')?.target || '',
-      wrongForm: elements.some((x,i) => x.el.form !== el.form && !(fields[i].kind==='file' &&
+      wrongForm: elements.some((x,i) => (x.upload ? team : x.el.form) !== el.form && !(fields[i].kind==='file' &&
         !fields[i].required && !fields[i].value && /^autofill (?:from|with) (?:your )?(?:resume|cv)$/i.test(fields[i].label))) }}];
   });
   const snapshot = {
@@ -230,9 +307,27 @@ async function inspect(cmd) {
       const transfer = new DataTransfer();
       transfer.items.add(new File([Uint8Array.from(atob(answer.base64), c => c.charCodeAt(0))],
         answer.name, {type: 'application/pdf'}));
+      if (elements[cmd.index].upload) {
+        const file = transfer.files[0];
+        el.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));
+        for (let i=0;i<60;i++) {
+          await new Promise(done=>setTimeout(done,150));
+          const proof = uploadRef();
+          if (proof?.name === file.name) {
+            globalThis.jobpilotResume = {owner:resume,file,ref:proof.ref};
+            return true;
+          }
+        }
+        return false;
+      }
       el.files = transfer.files;
     } else if (typeof answer !== 'string' || !answer.trim()) return false;
-    else if (['radio','select','combobox'].includes(field.kind)) {
+    else if (field.kind === 'application-consent') {
+      if (answer !== 'Yes' || el !== consent || el.checked || unbound) return false;
+      el.click();
+      return el.checked;
+    } else if (['radio','select','combobox'].includes(field.kind)) {
+      if (field.teamLocation && (answer !== 'Europe' || field.value || unbound)) return false;
       const match = field.options.indexOf(answer);
       if (match < 0 || field.options.lastIndexOf(answer) !== match) return false;
       if (field.kind !== 'select') {

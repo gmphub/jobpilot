@@ -8,6 +8,8 @@ const textKeys = [
   'preferredName', 'workCountry', 'location', 'fullLocation', 'workLocation',
   'citizenship', 'additionalCitizenship', 'mostRecentEmployer', 'currentEmployers',
   'currentLevel', 'noticeWeeks', 'preference', 'hours', 'remoteReason', 'outsideWork',
+  'progressSampleUrl', 'progressContribution', 'chartDesignExample', 'gbp1000Days',
+  'gbp2000Days', 'vacancyRecipient', 'recipientJobId',
   'reason', 'reasonJobId', 'timeline', 'timelineJobId', 'outcome'
 ] as const;
 const flagKeys = [
@@ -46,8 +48,11 @@ export function validateFacts(data: unknown, email: string): Facts | undefined {
   return data.answers as Facts;
 }
 
-function load(email: string): Facts | undefined {
-  const path = process.env.JOBPILOT_ANSWER_FILE;
+export function loadConfirmedFacts(email: string) {
+  return validateFacts(readPrivateJson(process.env.JOBPILOT_ANSWER_FILE), email);
+}
+
+export function readPrivateJson(path?: string): unknown {
   if (!path || !isAbsolute(path) || !process.getuid || !constants.O_NOFOLLOW) return;
   // Read only from a single-owner private file. Pin the descriptor across checks.
   try {
@@ -56,8 +61,7 @@ function load(email: string): Facts | undefined {
       const file = fstatSync(fd);
       if (!file.isFile() || file.nlink !== 1 || file.uid !== process.getuid() ||
           (file.mode & 0o7777) !== 0o600 || file.size > 32768) return;
-      const data: unknown = JSON.parse(readFileSync(fd, 'utf8'));
-      return validateFacts(data, email);
+      return JSON.parse(readFileSync(fd, 'utf8'));
     } finally { closeSync(fd); }
   } catch {
     // Invalid local configuration must never leak to the browser or logs.
@@ -94,7 +98,7 @@ function placeholder(field: AgentField, a: Facts, equity: boolean) {
 /** Reuse only specific confirmed facts with the same meaning and scope. No model sees the file. */
 export function confirmedAnswer(field: AgentField, q: string, m: AgentMaterials, confirmedEnvelope?: unknown): string | undefined {
   if (!['text', 'textarea', 'select', 'number', 'radio', 'combobox'].includes(field.kind)) return;
-  const a = confirmedEnvelope === undefined ? load(m.profile.email) : validateFacts(confirmedEnvelope, m.profile.email);
+  const a = confirmedEnvelope === undefined ? loadConfirmedFacts(m.profile.email) : validateFacts(confirmedEnvelope, m.profile.email);
   if (!a) return;
   const s = q.replace(/^please /, '');
   if (/^(?:share |enter |provide )?(?:what (?:are|is) )?(?:your )?(?:expected |desired |target )?(?:annual |monthly )?(?:base )?(?:salary|pay|compensation)(?: expectations?| expected| desired)?(?: (?:in )?(?:usd|eur|gbp))?$/.test(s) &&

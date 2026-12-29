@@ -1,3 +1,4 @@
+import { savedDesignAnswer } from './designAnswers.mts';
 import { confirmedAnswer } from './confirmedAnswers.mts';
 import type { AgentMaterials } from '../src/lib/agentMaterials';
 import type { AgentField, AgentFile, AgentValue } from '../src/lib/agentTypes';
@@ -193,12 +194,41 @@ export function canReviewProcessing(field: Pick<AgentField, 'kind' | 'label' | '
   return /^do you consent to (?:(?:us |our )?processing|(?:the |our )?processing of) your (?:personal )?data for (?:the purpose of )?this (?:job )?application(?: only)?\??(?: ?(?:\*|\(required\)))?$/i.test(label);
 }
 
+// The UK option must never be treated as authorisation to work there.
+// Resolve this two-region question only on the Europe branch of the form.
+function applicationAnswer(field: AgentField & { applicationRegion?: string; teamLocation?: boolean }, q: string, m: AgentMaterials, envelope?: unknown) {
+  if (q === 'what are your annual salary expectations in gbp gross per year') {
+    const value = confirmedAnswer(field, 'what are your annual salary expectations in gbp', m, envelope);
+    return value === '0' && field.kind === 'number' && (field.maxLength ?? 6) >= 6 ? '000000' : value;
+  }
+  if (q === 'please provide your portfolio link or upload your portfolio as an additional file' &&
+      ['text','url','textarea'].includes(field.kind) && !field.options.length &&
+      /^https:\/\/\S+$/i.test(m.profile.portfolio || '')) return m.profile.portfolio;
+  if (normalize(m.profile.country || '') !== 'italy' ||
+      (field.employmentCountry && normalize(field.employmentCountry) !== 'italy')) return;
+  if (field.teamLocation && q === 'locations' && field.kind === 'radio' && field.options.length === 2 &&
+      field.options.includes('Europe') && field.options.includes('London')) return 'Europe';
+  if (q === 'do you require visa sponsorship to work in the uk or in the european country where you are based' &&
+      field.applicationRegion === 'Europe' && field.kind === 'radio' && field.options.length === 2 &&
+      field.options.includes('Yes') && field.options.includes('No')) {
+    const italy = 'do you require visa sponsorship to work in italy';
+    const profile = workAnswer(italy, m);
+    const saved = confirmedAnswer(field, italy, m, envelope);
+    if (!profile || !saved || profile === saved) return profile || saved;
+  }
+}
+
 /** The review key is issued by the bridge and binds the exact question, choices and page. */
 export async function resolveAgentField(
   field: AgentField, materials: AgentMaterials, answers: Record<string, string>,
   letter: () => Promise<{text: string; file: AgentFile}>,
   confirmedEnvelope?: unknown
 ): Promise<AgentValue | undefined> {
+  if (field.kind === 'application-consent') {
+    if (!field.required || field.options.length !== 2 || !field.options.includes('Yes') || !field.options.includes('No')) return;
+    const reviewed = Object.hasOwn(answers, field.id) ? answers[field.id] : undefined;
+    return reviewed === 'Yes' || reviewed === 'No' ? reviewed : undefined;
+  }
   if (canReviewProcessing(field)) {
     const reviewed = Object.hasOwn(answers, field.id) ? answers[field.id] : undefined;
     return reviewed && field.options.includes(reviewed) ? reviewed : undefined;
@@ -216,7 +246,9 @@ export async function resolveAgentField(
   let answer = Object.hasOwn(answers, field.id) ? answers[field.id]?.trim() : undefined;
   if (!answer && cover && ['textarea', 'text'].includes(field.kind)) answer = (await letter()).text;
   answer ||= workAnswer(field.label.replace(/[\s*]+(?:\(required\)|required)\s*$/i, ''), materials) ||
+    applicationAnswer(field, q, materials, confirmedEnvelope) ||
     confirmedAnswer(field, q, materials, confirmedEnvelope) || knownAnswer(q, materials);
+  answer ||= savedDesignAnswer(field, materials, confirmedEnvelope);
   if (!answer) answer = await professionalAnswer(field, q, materials, confirmedEnvelope !== undefined);
   // Some forms count punctuation against the character limit. Keep the two facts intact.
   if (field.maxLength !== undefined && answer && answer.length > field.maxLength &&

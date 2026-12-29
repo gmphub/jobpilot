@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { agentBridgeReady, runAgentForm } from './agentForms.mts';
 import { letterEvidence, resolveAgentField } from './agentAnswers.mts';
+import { runEmailApplication } from './applicationEmail.mts';
 import { JOBPILOT_HOME } from './launcher.mts';
 import type { AgentTask } from '../src/lib/agentDesk';
 import type { AgentValue } from '../src/lib/agentTypes';
@@ -45,6 +46,11 @@ export async function processNext(desk:Page, mode: 'all' | 'standby' = 'all', va
       const indices = await letterEvidence(materials);
       return handle.evaluate((api,a) => api!.letter(a.key,a.token,a.indices),{...attempt,indices});
     })();
+    if (next.email) {
+      const outcome = await runEmailApplication(next,{guard,reserve,fetchLetter});
+      await handle.evaluate((api,a) => api!.finish(a.key,a.token,a.outcome),{...attempt,outcome});
+      return true;
+    }
     const values = new Map<string,AgentValue|undefined>();
     page = await desk.context().newPage();
     const outcome = await runAgentForm(page,{url,title,company,guard,reserve,
