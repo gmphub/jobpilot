@@ -142,6 +142,14 @@ export function resolvedAlerts(jobs: Job[], rows: AgentRow[]) {
     if (!['blocked','review','queued','preparing'].includes(row.state)) continue;
     const job = byId.get(row.jobId);
     if (!job || job.title !== row.title || job.company !== row.company) continue;
+    // The owner may have completed this exact application outside the runner.
+    // Hide its stale prompt without changing the queue or creating a receipt.
+    if ((row.state === 'blocked' || row.state === 'review') && job.applicationUrl &&
+        ['applied','interview','offer','rejected'].includes(job.status) &&
+        (row.url === job.url || row.url === job.applicationUrl)) {
+      resolved.set(row.key, 'applied');
+      continue;
+    }
     if (row.state === 'blocked' && row.reason.startsWith('Verify and save the exact employer link') &&
         job.url === row.url && job.id.startsWith('scheduled:linkedin:')) {
       const url = scheduledEmployerUrl({...job,id:job.id.slice('scheduled:'.length)});
