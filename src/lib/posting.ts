@@ -55,3 +55,28 @@ export function applicationBoardKey(url: string): string | undefined {
   const jobicy = /^https:\/\/jobicy\.com\/jobs\/(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*\/?(?:[?#]\S*)?$/i.exec(url);
   if (jobicy) return 'jobicy/' + jobicy[1];
 }
+
+/** Identity only. This does not expand the runner's batch approval list. */
+export function applicationPortalKey(raw: string): string | undefined {
+  if (typeof raw !== 'string') return;
+  // Do not collapse a different job selector or a form redirect into
+  // the approved posting merely because the path before it matches.
+  if (/[?#]/.test(raw)) {
+    try {
+      const url = new URL(raw);
+      if (url.hash && !['#app','#apply'].includes(url.hash)) return;
+      if ([...url.searchParams.keys()].some(k => !/^(?:utm_(?:source|medium|campaign|content|term)|ref|source)$/i.test(k))) return;
+    } catch { return; }
+  }
+  const path = raw.split(/[?#]/, 1)[0].replace(/\/$/, '');
+  if (/^https:\/\/[a-z0-9-]+\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(path))
+    return path.slice(8).split('/').slice(0,3).join('/');
+  if (/^https:\/\/jobs\.dou\.ua\/companies\/[a-z0-9-]+\/vacancies\/\d+$/.test(path))
+    return path.slice(8);
+  if (/^https:\/\/[a-z0-9-]+\.recruitee\.com\/o\/[a-z0-9-]+(?:\/c\/new)?$/.test(path))
+    return path.slice(8).replace(/\/c\/new$/, '');
+  if (/^https:\/\/apply\.workable\.com\/[a-z0-9-]+\/j\/[A-Za-z0-9]+(?:\/apply)?$/.test(path))
+    return path.slice(8).replace(/\/apply$/, '');
+  if (/^https:\/\/jobs\.smartrecruiters\.com\/[\w-]+\/\d{6,}-[\w-]+$/.test(path))
+    return path.slice(8).split(/-(?=[^/]+$)/)[0];
+}

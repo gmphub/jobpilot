@@ -7,6 +7,8 @@ import { build } from 'vite';
 import { processNext, agentArgs } from '../runner/agent.mts';
 import { agentBridgeReady } from '../runner/agentForms.mts';
 import { JOBPILOT_HOME } from '../runner/launcher.mts';
+import { resolveBoardDestinations } from '../public/automation/scan.mjs';
+import { buildHistory } from './agent-history.mjs';
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 assert.ok(host && /^127\.0\.0\.1:\d+$/.test(host),'Only use the loopback Firestore emulator');
@@ -15,7 +17,7 @@ const buildResult = await build({
   configFile:false, base:'/jobpilot/', logLevel:'error', plugins:[{
     name:'isolated-workspace',enforce:'pre',
     resolveId(id,importer) {
-      if (id === 'agent-fixture') return id;
+      if (id === 'agent-fixture' || id === 'demo-account') return id;
       if (importer && (id==='./firebase' || id==='../lib/firebase')) return 'demo-account';
     },
     load(id) {
@@ -34,6 +36,10 @@ const buildResult = await build({
         import {useStore} from './src/store/useStore';
         import {AgentPanel} from './src/components/AgentPanel';
         import {createDesk} from './src/lib/agentDesk';
+        import {agentQueue} from './src/lib/agentQueue';
+        import {applicationView} from './src/lib/applicationHistory';
+        import {firebaseDb} from 'demo-account';
+        import {vacancyKey} from './src/lib/vacancy';
         import {OWNER_UIDS} from './src/lib/access';
         import './src/styles/global.css';
         const profile={...useStore.getState().profile,name:'Sandy Blake',email:'sandy@sample.invalidmail',
@@ -47,6 +53,12 @@ const buildResult = await build({
         window.__jobPilotWorkspaceHydrated=true;
         window.jobPilotAgent=createDesk(OWNER_UIDS[0],async()=>{});
         window.state=useStore.getState;
+        window.boardReceipt=async url=>{
+          const row=await agentQueue(firebaseDb,OWNER_UIDS[0]).get(await vacancyKey(url));
+          const view=applicationView(window.state().jobs,[row]);
+          return {state:row.state,method:view.byId.get(row.jobId)?.evidence,
+            pipeline:view.pipeline.filter(j=>j.applicationUrl===url).map(j=>[j.id,j.status,j.url])};
+        };
         createRoot(document.querySelector('main')).render(h(AgentPanel));
       `;
     }
@@ -64,6 +76,11 @@ const errors:string[]=[];
 const stamp = Date.now();
 const paths = ['https://jobs.ashbyhq.com/classroom/93251e59-459e-4e06-9cbf-708efc8b504b/application',
   'https://jobs.ashbyhq.com/classroom/93251e59-459e-4e06-9cbf-708efc8b504a/application'];
+const board = {source:'UX Jobs',id:'UXJobs:inkverb:912',company:'Inkverb',title:'Instructional Designer',
+  url:'https://jobs.uxjobs.io/jobs/instructional-designer-inkverb-zz99zz/',score:80,remoteScope:'worldwide',
+  location:'Remote',description:'Worldwide remote. Design interactive learning experiences and instructional design courses.'};
+const form = 'https://inkverb.bamboohr.com/careers/912';
+let publication: ReturnType<typeof buildHistory> = [];
 let first='';
 try {
   assert.ok(await agentBridgeReady(context));
@@ -73,12 +90,12 @@ try {
     if (url===JOBPILOT_HOME) return route.fulfill({contentType:'text/html',body:
       '<style>'+css.source+'</style><main style="max-width:760px;margin:12px auto"></main><script type=module src="app.js"></script>'});
     if (url===JOBPILOT_HOME+'app.js') return route.fulfill({contentType:'application/javascript',body:entry.code});
-    if (url===JOBPILOT_HOME+'automation/history.json') return route.fulfill({json:[...paths,paths[1]].map((url,i)=>({
+    if (url===JOBPILOT_HOME+'automation/history.json') return route.fulfill({json:[...publication,...[...paths,paths[1]].map((url,i)=>({
       first, job:{title:'Instructional Designer',company:'Classroom',id:'case'+i,source:'Fixture',url,
         ...(i ? {id:'linkedin:'+(stamp+i),source:'LinkedIn alert',url:'https://www.linkedin.com/jobs/view/'+(stamp+i),applyUrl:url} : {}),
         remoteScope:'worldwide',location:'Remote',description:'Worldwide remote. Design interactive learning experiences and instructional design courses. Apply by 2099-12-01.'}
-    }))});
-    if (paths.includes(url)) {
+    }))]});
+    if (paths.includes(url) || url===form) {
       if (req.method()==='POST') {
         sends.push(url);
         const body = req.postDataBuffer()?.toString('latin1') ?? '';
@@ -86,7 +103,7 @@ try {
         if (url===paths[0]) assert.ok(body.includes('Forty'));
         return route.fulfill({contentType:'text/html',body:'<h1>Thank you for applying!</h1>'});
       }
-      return route.fulfill({contentType:'text/html',body:'<h1>Instructional Designer</h1><p>Classroom</p>'+
+      return route.fulfill({contentType:'text/html',body:'<h1>Instructional Designer</h1><p>'+(url===form?board.company:'Classroom')+'</p>'+
         '<form method="post" enctype="multipart/form-data"><label>Email<input type="email" name="email" required></label>'+
         (url===paths[0]?'<label>Preferred hours per week<input name="hours" required></label>':'')+
         '<label>CV<input type=file name=cv required></label><button>Submit application</button></form>'});
@@ -151,10 +168,42 @@ try {
   assert.equal(await processNext(desk),false);
   await desk.getByRole('button',{name:'Pause automatic applications'}).click();
   await visible('Paused');
+  // A new public listing arrives while paused. Only the scheduled scanner sees
+  // the board HTML; the agent must discover the verified URL through history.
+  assert.equal(await desk.evaluate(()=>window.state().jobs.some(j=>j.source==='UX Jobs')),false);
+  const reads:string[]=[];
+  const jobs=await resolveBoardDestinations([board],{fetchImpl:async(url:string)=>{
+    reads.push(url);
+    return new Response('<h1>Instructional Designer</h1><a data-company="Inkverb" href="'+form+'?utm_source=uxjobs">Apply on BambooHR</a>',
+      {headers:{'Content-Type':'text/html'}});
+  }});
+  assert.deepEqual(reads,[board.url]);
+  assert.deepEqual(jobs,[{...board,applyUrl:form}]);
+  const feed={generatedAt:new Date().toISOString(),minScore:40,fetched:1,eligible:1,count:1,jobs,
+    sources:[{name:board.source,status:'ok',count:1}],sourceErrors:[],sourceErrorCount:0,
+    unknownRemoteCandidates:0,unknownRemoteCount:0,unknownRemoteJobs:[]};
+  publication=buildHistory([feed,feed]);
+  assert.equal(publication.length,1);
+  await desk.locator('summary').first().click();
+  await desk.getByRole('checkbox').check();
+  await desk.getByRole('button',{name:'Enable automatic submission'}).click();
+  await visible('Enabled');
+  for(let i=0;i<12;i++){
+    await processNext(desk);
+    if(await desk.evaluate(url=>window.state().jobs.some(j=>j.applicationUrl===url && j.status==='applied'),form)) break;
+    await desk.waitForTimeout(150);
+  }
+  assert.equal(await processNext(desk),false);
+  assert.deepEqual(sends,[paths[1],paths[0],form]);
+  assert.deepEqual(await desk.evaluate(url=>window.boardReceipt(url),form),{
+    state:'confirmed',method:'automated',pipeline:[['scheduled:'+board.id,'applied',board.url]]
+  });
+  await desk.getByRole('button',{name:'Pause automatic applications'}).click();
+  await visible('Paused');
   await desk.reload();
   await visible('Paused');
   assert.deepEqual(errors,[]);
-  console.log('Isolated Chromium + Firestore + MV3: off, wake, two jobs including two regional LinkedIn aliases, required question, pause, resume, two exact sends and receipts, paused after reload.');
+  console.log('Isolated Chromium + Firestore + MV3: off, wake, two regional LinkedIn aliases, required question, pause and resume, scheduled UX Jobs → BambooHR with one automatic send and confirmed Pipeline entry, paused after reload.');
 } finally {
   await context.close();
   await rm(dir,{recursive:true,force:true});

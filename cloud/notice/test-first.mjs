@@ -9,7 +9,7 @@ globalThis.fetch=async()=>{throw Error('Network disabled for tests')};
 const started='2026-03-01T10:00:00.123Z';
 const uid='testUser', ownerUid='sharedOwner';
 const policy={enabled:true,uid,started};
-const row={uid,started,key:'requisition1',jobId:'scheduled:learn:777',state:'confirmed',
+const row={uid,started,answers:{},key:'requisition1',jobId:'scheduled:learn:777',state:'confirmed',
   url:'https://example.invalid/opening',company:'Learning Co',title:'Designer',
   updated:'2026-03-01T10:14:00.456385Z',discovered:Date.parse(started)+30,
   reason:'Your application was successfully submitted. We’ll contact you if there are next steps.'};
@@ -80,16 +80,24 @@ function database({queue=[row],jobs=[job],version=3,changed=false,corrupt=false}
     const {from,where,select}=JSON.parse(params.body).structuredQuery;
     assert.deepEqual(from,[{collectionId:'queue'}]);
     assert.ok(!select.fields.some(f=>['token','questions','answers'].includes(f.fieldPath)));
-    const {field,op,value}=where.fieldFilter;
+    const filters=where.compositeFilter?.filters;
+    const {field,op,value}=filters?.[0].fieldFilter ?? where.fieldFilter;
+    if(field.fieldPath==='state'){
+      assert.equal(where.compositeFilter.op,'AND');
+      assert.deepEqual(filters.slice(1),[
+        {fieldFilter:{field:{fieldPath:'answers'},op:'EQUAL',value:{mapValue:{fields:{}}}}}
+      ]);
+    } else assert.equal(filters,undefined);
     assert.equal(op,'EQUAL');
     calls.push(field.fieldPath);
-    const matches=queue.filter(q=>q[field.fieldPath]===value.stringValue);
+    const matches=queue.filter(q=>q[field.fieldPath]===value.stringValue &&
+      (!filters || (q.answers && !Object.keys(q.answers).length)));
     if(!matches.length)return Response.json([{readTime:started}]);
     return Response.json(matches.map(q=>{
-      const fields=encode(q).mapValue.fields;
+      const fields=encode(Object.fromEntries(select.fields.map(({fieldPath})=>[fieldPath,q[fieldPath]]))).mapValue.fields;
       fields.started={timestampValue:q.started};
       fields.updated={timestampValue:q.updated};
-      return {document:{fields,name:'queue/'+q.key}};
+      return {document:{fields,name:'queue/'+q.key,updateTime:q.updated}};
     }));
   };
   return {calls,options:{ownerUid,uid,projectId:'example-project',idToken:token,started,request:rest}};
@@ -110,6 +118,26 @@ test('REST selects confirmed rows only, validates scope and decodes compact work
   for(const opts of [{jobs:[]},{queue:[row,{...row,key:'second',state:'reserved'}]}])
     assert.equal((await readFirstRest(database(opts).options)).verified,false);
   await assert.rejects(readFirstRest({...options,request:async()=>{throw Error('private-detail');}}),e=>!e.message.includes('private-detail'));
+});
+test('Daily Review cannot consume the first unattended alert or hide a duplicate',async()=>{
+  for(const answers of [undefined,null,[],false,'',{followup:'reviewed'}])
+    assert.equal(inspect([{...row,answers}]),null);
+  const assisted={...row,answers:{followup:'reviewed'},key:'assisted',url:row.url+'2',
+    updated:'2026-03-01T10:13:00.456385Z'};
+  const {calls,options}=database({queue:[assisted]});
+  assert.equal(await readFirstRest(options),null);
+  assert.deepEqual(calls,['policy','state']);
+  assert.deepEqual(inspect([assisted,row]),first);
+  assert.deepEqual(await readFirstRest(database({queue:[assisted,row]}).options),first);
+  assert.equal((await readFirstRest(database({queue:[{...assisted,url:row.url},row]}).options)).verified,false);
+  const {options:check}=database({});
+  await assert.rejects(readFirstRest({...check,request:async(url,params)=>{
+    const response=await check.request(url,params);
+    if(!params.body || !JSON.parse(params.body).structuredQuery.where.fieldFilter)return response;
+    const result=await response.json();
+    result[0].document.updateTime='2026-03-01T11:14:00Z';
+    return Response.json(result);
+  }}),/Unable to verify/);
 });
 function sqlite(t){
   const db=new DatabaseSync(':memory:');

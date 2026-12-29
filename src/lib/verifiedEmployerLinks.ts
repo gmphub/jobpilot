@@ -1,5 +1,5 @@
 import type { Job } from '../types';
-import { posting } from './posting';
+import { applicationPortalKey, posting } from './posting';
 
 /**
  * Explicitly verified source-to-employer mappings.
@@ -112,17 +112,126 @@ export function slugMatchesCompany(url: URL, company: string): boolean {
   return slugKey === companyKey;
 }
 
-/** A feed may supply only a canonical, employer-bound ATS posting, never an arbitrary redirect. */
-export function scheduledEmployerUrl(item: {
-  id?: string; source?: string; company?: string; url?: string; applyUrl?: string;
-}): string | undefined {
-  if (item.source !== 'LinkedIn alert' || !item.company || typeof item.applyUrl !== 'string') return;
+type Listing = {
+  id?: string; source?: string; externalId?: string; title?: string;
+  company?: string; url?: string; applyUrl?: string;
+};
+
+const genericTenant = /^(?:jobs?|careers?|apply|boards?|www|en|us|unknown(?:company)?|company|linkedin|remote|confidential)$/;
+
+/** Check the identity again at import. A board URL, referral or a login URL
+ * never becomes an employer form just because its host is familiar. */
+export function canonicalEmployerForm(item: Listing, raw: string): string | undefined {
+  if (typeof item.company !== 'string' || typeof raw !== 'string' || raw.length > 1024 ||
+      !/^https:\/\//.test(raw) || /[\s\\%]/.test(raw.split('?')[0])) return;
+  const company = compact(item.company);
+  if (company.length < 3 || genericTenant.test(company)) return;
+  try {
+    const target = new URL(raw);
+    if (target.href !== raw || target.username || target.password || target.port ||
+        (target.hash && target.hash !== '#apply' && target.hash !== '#app')) return;
+    for (const [key, val] of target.searchParams) {
+      if (!/^(?:utm_(?:source|medium|campaign|content|term)|gh_src|source|ref|lever-source)$/i.test(key) ||
+          !/^[\w .-]{0,100}$/.test(val)) return;
+    }
+    target.search = '';
+    target.hash = '';
+    const parts = target.pathname.split('/').filter(Boolean);
+    const id = item.id?.replace(/^scheduled:/, '');
+    const ux = id?.match(/^UXJobs:([\w.-]+):([\w-]+)$/i);
+    const owner = target.hostname.split('.')[0];
+    const site = canonicalAtsSite(target);
+    if (site && slugMatchesCompany(target, item.company)) {
+      const jobId = parts[site === 'greenhouse' ? 2 : 1];
+      if (site !== 'greenhouse' && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(jobId)) return;
+      if (ux && ux[2] !== jobId) return;
+      return target.href;
+    }
+    if (posting(target.href)?.site === 'bamboohr' && compact(owner) === company &&
+        (!ux || (compact(ux[1]) === company && ux[2] === parts[1]))) return target.href;
+    const portal = applicationPortalKey(target.href);
+    if (!portal) return;
+    if (target.hostname.endsWith('.applytojob.com') && compact(owner) === company &&
+        compact(parts[2]) === compact(item.title ?? '') && (!ux || (compact(ux[1]) === company && ux[2] === parts[1])))
+      return target.href;
+    if (target.hostname === 'jobs.dou.ua') {
+      // DOU's company slug may include a region or legal suffix. Require
+      // the board-supplied DOU vacancy number as independent evidence.
+      const slug = parts[1].split('-');
+      if (item.source === 'UX Jobs' && ux?.[1] === 'dou' && ux[2] === parts[3] &&
+          (compact(parts[1]) === company || (company.length >= 5 && slug[0] === company && slug[1] === 'ua')))
+        return 'https://' + portal + '/';
+      return;
+    }
+    if (target.hostname.endsWith('.recruitee.com')) {
+      if (compact(owner) !== company || !item.title || !compact(item.title) ||
+          compact(parts[1]) !== compact(item.title)) return;
+      return 'https://' + portal + '/c/new';
+    }
+    if (target.hostname === 'apply.workable.com' && slugMatchesCompany(target, item.company) &&
+        (!ux || ux[2] === parts[2])) return target.href;
+    if (target.hostname === 'jobs.smartrecruiters.com' && slugMatchesCompany(target, item.company) &&
+        (!ux || ux[2] === parts[1].split('-')[0])) return target.href;
+  } catch { return; }
+}
+
+/** Limit listing reads to fixed public hosts and known single-opening paths.
+ * Never request a URL from a description, email or redirected Apply link. */
+export function publicBoardPage(item: Listing): string | undefined {
+  if (!item.url || !item.id || !item.source) return;
+  try {
+    const url = new URL(item.url);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.href !== item.url ||
+        url.hash || [...url.searchParams.keys()].some(k => !/^utm_(source|medium|campaign)$/.test(k))) return;
+    const { hostname: host, pathname: path } = url;
+    const id = item.id.replace(/^scheduled:/, '');
+    const linkedIn = /^\/jobs\/view\/(\d{6,16})\/?$/.exec(path);
+    if (host === 'www.linkedin.com' && item.source === 'LinkedIn alert' && !url.search && linkedIn &&
+        id === 'linkedin:' + linkedIn[1] && (!item.externalId || item.externalId === linkedIn[1] || item.externalId === id))
+      return url.origin + path;
+    if (host === 'jobs.uxjobs.io' && item.source === 'UX Jobs' && /^UXJobs:[\w.-]+:[\w-]+$/.test(id) &&
+        (!item.externalId || item.externalId === id.slice(7) || item.externalId === id) &&
+        posting(item.url)?.site === 'uxjobs') return url.origin + path;
+    if (host === 'himalayas.app' && item.source === 'Himalayas' &&
+        id === 'himalayas:' + url.origin + path && posting(item.url)?.site === 'himalayas') return url.origin + path;
+    const jobicy = /^\/jobs\/(\d+)-[a-z0-9-]+\/?$/.exec(path);
+    if (host === 'jobicy.com' && jobicy && item.source === 'Jobicy' && id === 'jobicy:' + jobicy[1]) return url.origin + path;
+    if (host === 'weworkremotely.com' && item.source === 'We Work Remotely' &&
+        posting(item.url)?.site === 'wwr') return url.origin + path;
+    if ((host === 'remotive.com' && /^\/remote-jobs\/[\w-]+\/[\w-]+-\d+\/?$/.test(path)) ||
+        (host === 'remoteok.com' && /^\/remote-jobs\/[\w-]+-\d+\/?$/.test(path)) ||
+        (host === 'dynamitejobs.com' && /^\/company\/[\w-]+\/remote-jobs\/[\w-]+\/?$/.test(path)) ||
+        (host === 'www.workingnomads.com' && /^\/jobs\/[\w-]+\/?$/.test(path))) return url.origin + path;
+  } catch { return; }
+}
+
+export function scheduledEmployerUrl(item: Listing): string | undefined {
+  if (!item.company || typeof item.applyUrl !== 'string') return;
+  if (item.source !== 'LinkedIn alert') {
+    if (!item.id || !item.title?.trim() || !item.source || !item.url || item.id.startsWith('linkedin:')) return;
+    if (['UX Jobs','Himalayas','Jobicy','We Work Remotely'].includes(item.source) && !publicBoardPage(item)) return;
+    try {
+      const source = new URL(item.url);
+      if (source.protocol !== 'https:' || source.username || source.password || source.port ||
+          source.hostname === 'www.linkedin.com' || source.hostname === 'linkedin.com') return;
+    } catch { return; }
+    const form = canonicalEmployerForm(item, item.applyUrl);
+    return form && item.applyUrl === form ? form : undefined;
+  }
   const id = /^https:\/\/www\.linkedin\.com\/jobs\/view\/(\d{6,16})\/?$/.exec(item.url ?? '')?.[1];
   if (!id || item.id !== 'linkedin:' + id) return;
   try {
     const target = new URL(item.applyUrl);
     const site = canonicalAtsSite(target);
-    if (!site || target.href !== item.applyUrl || !slugMatchesCompany(target,item.company)) return;
+    if (!site) {
+      // Additional employer portals must be tied to the exact canonical
+      // listing. Do not accept custom wrappers, trackers or redirects.
+      const form = item.title && canonicalEmployerForm(item, item.applyUrl);
+      if (form && form === item.applyUrl && publicBoardPage(item) &&
+          (applicationPortalKey(form) || posting(form)?.site === 'bamboohr')) return form;
+      return;
+    }
+    if (target.href !== item.applyUrl || !slugMatchesCompany(target,item.company)) return;
     if (site === 'ashby' && !/\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\/application)?$/i.test(target.pathname)) return;
     return target.href;
   } catch { return; }

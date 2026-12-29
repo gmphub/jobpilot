@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 const allowedJob = new Set(('active applyUrl company companyLogo curatedExpiresAt curatedVerifiedAt description employmentType expiresAt externalId id location matchedKeywords missingKeywords postedAt remoteEvidence remoteScope salary score source sourceUrl tags title url verdict').split(' '));
 const allowedSource = new Set('count emails entries name status unknownRemoteCount visibleCount message'.split(' '));
 const counts = ['fetched','eligible','unknownRemoteCandidates','unknownRemoteCount','count','sourceErrorCount'];
-const allowedRoot = new Set([...counts,'generatedAt','minScore','sourceErrors','sources','jobs','unknownRemoteJobs']);
+const allowedRoot = new Set([...counts,'generatedAt','minScore','sourceErrors','sources','jobs','unknownRemoteJobs','restrictedJobs']);
 function fields(record, allowed) {
   assert(record && typeof record === 'object' && !Array.isArray(record));
   for (const key of Object.keys(record)) assert(allowed.has(key),'Unexpected snapshot field: '+key);
@@ -34,7 +34,13 @@ export function validateFeed(feed, previous, now=Date.now()) {
   assert.equal(feed.sources.filter(s=>s.status==='error').length,feed.sourceErrorCount);
   assert(Array.isArray(feed.jobs) && feed.count===feed.jobs.length && feed.count<=feed.eligible);
   assert(Array.isArray(feed.unknownRemoteJobs) && feed.unknownRemoteCount===feed.unknownRemoteJobs.length && feed.unknownRemoteCount<=feed.unknownRemoteCandidates);
-  for (const job of [...feed.jobs,...feed.unknownRemoteJobs]) {
+  const restricted = feed.restrictedJobs;
+  assert(restricted === undefined || (Array.isArray(restricted) && restricted.length > 0), 'Invalid restricted jobs');
+  for (const job of restricted ?? []) {
+    assert(job && job.remoteScope === 'country' && !('applyUrl' in job), 'Invalid restriction');
+    for (const k of ['id','company']) assert(typeof job[k] === 'string' && job[k].trim(), k);
+  }
+  for (const job of [...feed.jobs,...feed.unknownRemoteJobs,...(restricted ?? [])]) {
     fields(job,allowedJob);
     if ('expiresAt' in job) assert(job.source==='Himalayas' && typeof job.expiresAt==='string' && Number.isFinite(Date.parse(job.expiresAt)), 'Invalid listing expiry');
     if ('applyUrl' in job) assert(scheduledEmployerUrl(job), 'Unverified scheduled employer link');

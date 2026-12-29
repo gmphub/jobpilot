@@ -1,0 +1,270 @@
+import assert from 'node:assert/strict';
+import { inspectBoardPage, resolveBoardDestinations, scheduledEmployerUrl } from '../public/automation/scan.mjs';
+
+// Synthetic records only. Even a regression that omits fetchImpl cannot call live services.
+const realFetch = globalThis.fetch;
+let escaped = 0;
+globalThis.fetch = async () => { escaped++; throw Error('Unexpected network request'); };
+process.on('exit', () => {
+  globalThis.fetch = realFetch;
+  assert.equal(escaped, 0);
+});
+
+const marker = 'private-fixture-marker';
+const html = body => new Response(body, { headers:{'Content-Type':'text/html; charset=UTF-8'} });
+const run = async (jobs, pages = {}, options = {}) => {
+  const calls = [];
+  let active = 0, peak = 0;
+  const fetchImpl = async (url, opts) => {
+    calls.push({url, opts});
+    peak = Math.max(peak, ++active);
+    try {
+      await Promise.resolve();
+      const page = pages[url];
+      if (typeof page === 'function') return await page(url, opts);
+      if (typeof page === 'string') return html(page);
+      return page ? Response.json(page) : new Response(null, {status:404});
+    } finally { active--; }
+  };
+  const original = structuredClone(jobs);
+  const output = await resolveBoardDestinations(jobs, { ...options, fetchImpl });
+  assert.deepEqual(jobs, original, 'The resolver must not mutate the source records');
+  assert.equal(output.length, jobs.length);
+  assert.ok(calls.length <= 72 && peak <= 4, 'Public listing and catalogue requests are bounded');
+  const urls = calls.map(c => c.url);
+  assert.equal(new Set(urls).size, urls.length, 'Duplicate reads must be coalesced');
+  // Run assertions after the reads, because enrichment catches provider failures.
+  for (const {url,opts} of calls) {
+    const target = new URL(url);
+    assert.equal(target.protocol,'https:');
+    assert.equal(target.username + target.password + target.port + target.hash, '');
+    assert.equal(opts.method ?? 'GET', 'GET');
+    assert.equal(opts.body, undefined);
+    assert.equal(opts.redirect,'error');
+    assert.equal(opts.credentials,'omit');
+    assert.ok(opts.signal instanceof AbortSignal);
+    assert.ok(!JSON.stringify([url,opts]).includes(marker));
+    for (const key of new Headers(opts.headers).keys()) assert.equal(key,'accept');
+    if (!Object.hasOwn(pages,url)) {
+      // Only fixed catalogue endpoints may be tried after a failed public read.
+      assert.match(url, /^https:\/\/(?:api\.ashbyhq\.com\/posting-api\/job-board\/[\w-]+|api\.(?:eu\.)?lever\.co\/v0\/postings\/[\w-]+\?mode=json|boards-api\.greenhouse\.io\/v1\/boards\/[\w-]+\/jobs\?content=true)$/);
+    } else {
+      assert.equal(opts.referrerPolicy,'no-referrer');
+    }
+  }
+  for (const [i, job] of output.entries()) {
+    if (!job?.applyUrl || original[i].applyUrl) continue;
+    assert.deepEqual(job,{...original[i],applyUrl:job.applyUrl});
+    assert.equal(scheduledEmployerUrl(job),job.applyUrl,'A resolved link must survive feed validation');
+  }
+  return {output,urls};
+};
+
+const base = {
+  source:'UX Jobs', sourceUrl:'https://jobs.uxjobs.io/remote/', title:'Illustration Designer',
+  remoteScope:'region', remoteEvidence:'Remote in Italy', score:75, description:marker
+};
+const ux = (company, externalId, slug) => ({
+  ...base, company, externalId, id:'UXJobs:'+externalId, url:'https://jobs.uxjobs.io/jobs/'+slug+'-zz99zz/'
+});
+const dou = ux('Sketch Fern','dou:701023','sketch-fern');
+const douLink = 'https://jobs.dou.ua/companies/sketch-fern/vacancies/701023/';
+const bamboo = ux('Inkverb','inkverb:912','inkverb');
+const bambooLink = 'https://inkverb.bamboohr.com/careers/912';
+const anchor = (job,href,label = 'Apply now',attrs = '') =>
+  '<a href="'+href+'" data-company="'+job.company+'" '+attrs+'>'+label+'</a>';
+const page = (job, content) => '<h1>'+job.title+'</h1>'+content;
+const sticky = (job,href,provider) => page(job,
+  anchor(job,href,'Read the full description') +
+  anchor(job,href+'?utm_source=uxjobs&amp;utm_medium=job_board','Apply on '+provider+' →','class="apply"') +
+  '<a class="apply-secondary" href="/?source=other">More jobs</a>' +
+  anchor(job,href,'<span>Apply now</span>','class="apply apply-bar-btn"'));
+const listings = {[dou.url]:sticky(dou,douLink,'DOU'),[bamboo.url]:sticky(bamboo,bambooLink,'BambooHR')};
+for (const [job, target] of [[dou,douLink],[bamboo,bambooLink]]) {
+  assert.equal(inspectBoardPage(job,listings[job.url]).url,target);
+  assert.equal(scheduledEmployerUrl({...job,applyUrl:target}),target);
+  assert.equal(scheduledEmployerUrl({...job,applyUrl:target+'?utm_source=referral'}),undefined);
+}
+const uxBatch = await run([dou,bamboo,{...dou,id:'scheduled:'+dou.id}],listings);
+assert.deepEqual(uxBatch.output.map(j=>j.applyUrl),[douLink,bambooLink,douLink]);
+assert.deepEqual(uxBatch.urls.sort(),[bamboo.url,dou.url].sort());
+
+for (const href of [
+  douLink.replace('701023','701024'),douLink.replace('sketch-fern','someone-else'),
+  douLink.replace('dou.ua','dou.ua.invalid'),douLink.replace('https:','http:'),
+  douLink+'?next=https://example.invalid/',douLink+'#other',douLink.replace('jobs.', 'guest@jobs.'),
+  'https://example.invalid/?url='+douLink,'/signup','javascript:void(0)'
+]) {
+  assert.equal(inspectBoardPage(dou,page(dou,anchor(dou,href))).url,undefined);
+  assert.equal(inspectBoardPage(dou,listings[dou.url]+anchor(dou,href)).conflict,true);
+  assert.equal(scheduledEmployerUrl({...dou,applyUrl:href}),undefined);
+}
+for (const href of [bambooLink.replace('912','913'),bambooLink.replace('inkverb','inkverbx')]) {
+  assert.equal(inspectBoardPage(bamboo,page(bamboo,anchor(bamboo,href))).url,undefined);
+  assert.equal(scheduledEmployerUrl({...bamboo,applyUrl:href}),undefined);
+}
+for (const part of [
+  anchor(dou,douLink,'About the employer'), anchor(bamboo,douLink),
+  '<!--'+anchor(dou,douLink)+'-->', '<template>'+anchor(dou,douLink)+'</template>',
+  '<script>'+anchor(dou,douLink)+'</script>', anchor(dou,douLink,'Apply','href="https://example.invalid/"')
+]) assert.equal(inspectBoardPage(dou,page(dou,part)).url,undefined);
+assert.equal(inspectBoardPage(dou,page({title:'Different role'},anchor(dou,douLink))).url,undefined);
+
+const skipped = [
+  {...dou,active:false},{...dou,status:'closed'},{...dou,status:'applied'},{...dou,expiresAt:'2000-01-01'},
+  {...dou,applyUrl:douLink},{...dou,applicationUrl:douLink},{...bamboo,url:bambooLink},
+  {...dou,source:'LinkedIn alert'},{...dou,id:'UXJobs:dou:701024'},{...dou,externalId:'dou:701024'},
+  {...dou,url:dou.url+'?token='+marker},{...dou,url:'https://example.invalid/jobs/123'},
+];
+const skippedBatch = await run(skipped);
+assert.deepEqual(skippedBatch.output,skipped);
+assert.equal(skippedBatch.urls.length,0);
+for (const job of skipped.slice(8)) assert.equal(scheduledEmployerUrl({...job,applyUrl:douLink}),undefined);
+
+// A source may be gated while the same role has a public employer catalogue.
+const copy = 'Create interactive diagnostics for bicycle repair apprentices using animated cutaways of different mechanical assemblies. ' +
+  'Collaborate with workshop mentors to design practice sessions where trainees identify and correct the most frequent errors. ' +
+  'Measure outcomes by comparing inspection results across independent repair teams.';
+const boardUrl = 'https://himalayas.app/companies/brushyard/jobs/illustration-designer';
+const him = {...base,company:'Brushyard',source:'Himalayas',sourceUrl:'https://himalayas.app',description:copy,
+  id:'himalayas:'+boardUrl,url:boardUrl+'?utm_source=api'};
+const catalogue = 'https://brushyard.recruitee.com/api/offers';
+const careers = 'https://brushyard.recruitee.com/o/illustration-designer';
+const offer = {
+  title:him.title, company_name:him.company, id:900091, status:'published', close_at:null, remote:true, hybrid:false,
+  on_site:false, slug:'illustration-designer', careers_url:careers, careers_apply_url:careers+'/c/new',
+  description:'<p>'+copy.replace('sessions','<strong>sessions</strong>')+'</p>'
+};
+const offers = (...rows) => ({
+  [boardUrl]:'<a href="/signup?next=ignored">Apply now</a>', [catalogue]:{offers:rows}
+});
+const viaApi = await run([him],offers(offer));
+assert.deepEqual(viaApi.urls,[boardUrl,catalogue]);
+assert.equal(viaApi.output[0].applyUrl,offer.careers_apply_url);
+const alias = ux('Brushyard','brushyard:900091','brushyard');
+assert.equal(inspectBoardPage(alias,sticky(alias,careers,'Recruitee')).url,offer.careers_apply_url);
+for (const patch of [
+  {company_name:'Brushyard East'}, {title:'Assistant Illustrator'}, {slug:'assistant-illustrator'},
+  {status:'closed'}, {close_at:'2000-01-01'}, {description:'Same title, unrelated responsibilities.'},
+  {description:copy.split(' ').slice(0,20).join(' ')}, {remote:false}, {hybrid:true}, {on_site:true},
+  {careers_url:'https://example.invalid/'}, {careers_apply_url:careers+'/c/new?next=elsewhere'}
+]) assert.deepEqual((await run([him],offers({...offer,...patch}))).output,[him]);
+assert.deepEqual((await run([him],offers(offer,{...offer,id:900092}))).output,[him]);
+assert.equal(scheduledEmployerUrl({...him,id:him.id+'-other',applyUrl:offer.careers_apply_url}),undefined);
+for (const unavailable of [
+  () => Response.redirect('https://example.invalid/',302),
+  () => html(JSON.stringify({offers:[offer]})),
+  () => new Response('{bad-json',{headers:{'Content-Type':'application/json'}}),
+  () => { throw new DOMException('Timed out','TimeoutError'); }
+]) {
+  const unavailableApi = await run([him],{...offers(offer),[catalogue]:unavailable});
+  assert.deepEqual(unavailableApi.output,[him]);
+}
+const mismatchedCompany = {...him,company:'Brushyard East'};
+const mismatchedBoard = await run([mismatchedCompany],{[boardUrl]:'<h1>Sign in</h1>'});
+assert.ok(!mismatchedBoard.urls.includes(catalogue));
+assert.deepEqual(mismatchedBoard.output,[mismatchedCompany]);
+
+// Generic JobPosting data must identify one role, employer and application action.
+const generic = {...base,source:'Jobicy',sourceUrl:'https://jobicy.com',company:'Maple Dots',
+  id:'jobicy:5012',url:'https://jobicy.com/jobs/5012-illustration-designer'};
+const green = 'https://job-boards.greenhouse.io/mapledots/jobs/890101';
+const action = {'@type':'ApplyAction',target:{'@type':'EntryPoint',urlTemplate:green}};
+const structured = patch => ({
+  '@type':'JobPosting',title:generic.title,hiringOrganization:{name:generic.company},...patch
+});
+const graph = (...entries) => '<script type="application/ld+json">'+
+  JSON.stringify({'@context':'https://schema.org','@graph':entries})+'</script>';
+const ld = graph({'@type':'WebPage'},structured({potentialAction:action}));
+assert.equal(inspectBoardPage(generic,ld).url,green);
+assert.equal((await run([generic],{[generic.url]:ld})).output[0].applyUrl,green);
+assert.equal(inspectBoardPage(generic,graph(structured({applicationUrl:green}))).url,green);
+for (const patch of [
+  {title:'Graphic Artist'}, {hiringOrganization:{name:'Maple'}}, {validThrough:'2000-01-01'},
+  {applicationUrl:'https://example.invalid/'}, {applicationUrl:green+'?target=other'}
+]) assert.equal(inspectBoardPage(generic,graph(structured({applicationUrl:green,...patch}))).url,undefined);
+assert.equal(inspectBoardPage(generic,ld+page(generic,anchor(generic,green+'1'))).conflict,true);
+assert.equal(inspectBoardPage(generic,ld+graph(structured({applicationUrl:green+'1'}))).conflict,true);
+assert.equal(inspectBoardPage(generic,graph(structured({applicationUrl:green+'1',potentialAction:action}))).conflict,true);
+assert.equal(inspectBoardPage(generic,graph(structured({potentialAction:{...action,'@type':'ShareAction'}}))).url,undefined);
+assert.equal(scheduledEmployerUrl({...generic,id:'jobicy:5013',applyUrl:green}),undefined);
+assert.deepEqual((await run([generic],{[generic.url]:ld+page(generic,anchor(generic,green+'1'))})).output,[generic]);
+
+// Never interpret failed reads, a stale feed fragment or redirect bodies as current page evidence.
+const stale = {...generic,description:ld};
+const unknownBoard = {...stale,source:'Unaffiliated board',sourceUrl:'https://example.invalid/',
+  id:'partner:123',url:'https://example.invalid/jobs/123'};
+assert.deepEqual((await run([unknownBoard])).output,[unknownBoard]);
+const alteredResponse = attributes => {
+  const response = html(ld);
+  for (const [k,v] of Object.entries(attributes)) Object.defineProperty(response,k,{value:v});
+  return response;
+};
+for (const invalid of [
+  () => { throw new DOMException('Timed out','TimeoutError'); },
+  () => Response.redirect('https://example.invalid/',302),
+  () => alteredResponse({redirected:true}),
+  () => alteredResponse({url:'https://example.invalid/'}),
+  () => new Response(ld,{status:429,headers:{'Content-Type':'text/html'}}),
+  () => new Response(ld,{headers:{'Content-Type':'text/plain'}}),
+  () => html(ld+' '.repeat(1_500_001))
+]) {
+  const failed = await run([stale],{[stale.url]:invalid},{timeoutMs:10});
+  assert.deepEqual(failed.output,[stale]);
+  assert.equal(failed.urls[0],stale.url);
+}
+
+// Rotate through a larger batch without following any supplied application link.
+const backlog = Array.from({length:48},(_,i)=>ux('Inkverb','inkverb:'+(100+i),'sample-'+i));
+const responses = Object.fromEntries(backlog.map((job,i)=>[
+  job.url,sticky(job,'https://inkverb.bamboohr.com/careers/'+(100+i),'BambooHR')
+]));
+const first = await run(backlog,responses,{now:0});
+const second = await run(backlog,responses,{now:3_600_000});
+for (const batch of [first,second]) {
+  assert.equal(batch.urls.length,32);
+  assert.equal(batch.output.filter(j=>j.applyUrl).length,32);
+}
+assert.equal(new Set([...first.urls,...second.urls]).size,backlog.length);
+console.log('Verified public board routing, catalogue evidence, conflicts, source identity, anonymous reads and request caps.');
+
+// An alert may expose an offsite application anchor or only a sign-in wall.
+// Rotate the first lookup even after a throttle. No login, redirect or retries.
+const alerts = Array.from({length:8},(_,i) => ({
+  ...generic, id:'linkedin:42770000'+i, url:'https://www.linkedin.com/jobs/view/42770000'+i,
+  source:'LinkedIn alert', company:'Maple Dots', sourceUrl:'https://www.linkedin.com/'
+}));
+const leads = new Set();
+const gated = Object.fromEntries(alerts.map(j => [j.url, () => new Response(null,{status:429})]));
+for (let hour=0; hour<8; hour++) {
+  const {urls,output} = await run(alerts,gated,{now:hour*3600000});
+  assert.equal(urls.length,1);
+  assert.deepEqual(output,alerts);
+  leads.add(urls[0]);
+}
+assert.equal(leads.size,8);
+const alert = alerts[0];
+const linked = '<title>'+alert.title+' at '+alert.company+' | Jobs</title><h1>'+alert.title+'</h1>';
+const offsite = id => linked+'<a href="https://www.linkedin.com/jobs/view/externalApply/'+id+
+  '?url='+encodeURIComponent(green)+'">Apply on company website</a>';
+const readAlert = async html => (await run([alert],{[alert.url]:html})).output[0];
+assert.equal((await readAlert(offsite('427700000'))).applyUrl,green);
+assert.equal((await readAlert(offsite('427700001'))).applyUrl,undefined);
+assert.deepEqual(await readAlert(linked+'<button>Sign in to apply</button>'),alert);
+for (const statement of [
+  'This position is remote and may be located anywhere in the United States.',
+  'The candidate must have permanent authorization to work in the U.S.',
+  'Applicants must reside in the United States and be authorized to work in the U.S.',
+  'U.S. Person Required: Yes'
+]) {
+  const restricted = await readAlert(offsite('427700000')+'<div class="show-more-less-html__markup">'+statement+'</div>');
+  assert.equal(restricted.remoteScope,'country');
+  assert.equal(restricted.applyUrl,undefined);
+}
+const ordinary = await readAlert(linked+'<div class="show-more-less-html__markup">Our team has colleagues in the United States.</div>');
+assert.deepEqual(ordinary,alert);
+console.log('Public alert destination binding, restricted listings and gated rotation passed.');
+
+const throttled = await run(backlog,Object.fromEntries(backlog.map(job => [job.url,()=>new Response(null,{status:429})])));
+assert.ok(throttled.urls.filter(url => new URL(url).hostname === 'jobs.uxjobs.io').length <= 3, 'a throttled origin stops after the in-flight requests');
+assert.deepEqual(throttled.output,backlog);

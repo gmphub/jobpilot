@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 // GENERATED_RULES
 const {fetchLinkedInAlertJobs, linkedInConfigFromEnv} = rules;
-export const {scheduledEmployerUrl, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
+export const {resolveBoardDestinations, inspectBoardPage, inspectPublicListing, scheduledEmployerUrl, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
 export const relevant = (title = '') => rules.isRelevantTitle(title);
 function eligibility(job) {
   const {description = '', location = ''} = job;
@@ -506,8 +506,16 @@ async function main() {
   const scoreCandidates = (items) => items.map((job) => ({ ...job, ...scoreJob(job) }))
     .filter((job) => job.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score);
-  const scored = scoreCandidates(eligible);
-  const scoredUnknown = scoreCandidates(unknownRemote);
+  const confirmed = scoreCandidates(eligible);
+  const unknown = scoreCandidates(unknownRemote);
+  // A full listing may reveal an explicit restriction hidden by a short
+  // alert. It can only narrow eligibility, never promote a rejected job.
+  const selected = [...confirmed, ...unknown];
+  const resolved = await resolveBoardDestinations(selected,{detectScope,existingJobs:jobs}).catch(() => selected);
+  const restrictedJobs = resolved.filter(job => job.remoteScope === 'country');
+  const scored = resolved.slice(0, confirmed.length).filter(isItalyEligibleRemote);
+  const scoredUnknown = resolved.slice(confirmed.length).filter(isUnknownRemoteCandidate);
+  console.log('Verified application links: %d of %d', resolved.filter(j => j.applyUrl).length, selected.length);
 
   const sourceHealth = sourceResults.map((result) => ({
     name: result.name,
@@ -539,6 +547,7 @@ async function main() {
     count: scored.length,
     sources: sourceHealth,
     jobs: scored,
+    ...(restrictedJobs.length ? { restrictedJobs } : {}),
     unknownRemoteJobs: scoredUnknown
   }, null, 2));
   fs.writeFileSync(path.join(OUT_DIR, 'digest.md'), digest(scored, errors));
