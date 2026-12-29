@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-29T10:21:44.666Z",
+  "generatedAt": "2026-12-29T11:38:31.847Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 221,
+  "fetched": 219,
   "eligible": 11,
   "unknownRemoteCandidates": 19,
   "unknownRemoteCount": 19,
@@ -12,9 +12,9 @@
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 1,
-      "entries": 5,
-      "count": 5,
+      "emails": 2,
+      "entries": 10,
+      "count": 10,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -105,7 +105,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 124,
+      "count": 122,
       "visibleCount": 2,
       "unknownRemoteCount": 19
     }
@@ -682,34 +682,6 @@
       "applyUrl": "https://codekeeper.applytojob.com/apply/0BXwPB2CAj/UIUX-Designer"
     },
     {
-      "id": "UXJobs:thinkofus:4736183006",
-      "externalId": "thinkofus:4736183006",
-      "source": "UX Jobs",
-      "title": "UI/UX Designer",
-      "company": "Think of Us",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/thinkofus.org.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-think-of-us-p5orc0/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-18T20:10:15.000Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$150k–$180k",
-      "tags": [
-        "remote"
-      ],
-      "score": 62,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:nichecom:6300754004",
       "externalId": "nichecom:6300754004",
       "source": "UX Jobs",
@@ -736,6 +708,33 @@
       "missingKeywords": [
         "UX / usability"
       ]
+    },
+    {
+      "id": "UXJobs:dou:383843",
+      "externalId": "dou:383843",
+      "source": "UX Jobs",
+      "title": "Product Designer (UX/UI)",
+      "company": "AmA Invest",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-ux-ui-ama-invest-dr9e5g/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T10:12:40.526Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
