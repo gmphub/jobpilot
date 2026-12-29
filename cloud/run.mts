@@ -3,6 +3,7 @@ import type { Browser as LocalBrowser, Page as LocalPage } from 'playwright';
 import type { AgentTask } from '../src/lib/agentDesk';
 import type { AgentValue } from '../src/lib/agentTypes';
 import { resolveAgentField } from '../runner/agentAnswers.mts';
+import { isSavedDesignQuestion } from '../runner/designAnswers.mts';
 import { runCloudForm } from './bridge.mts';
 
 const home = 'https://gmphub.github.io/jobpilot/';
@@ -59,6 +60,11 @@ export async function processDesk(desk: Desk, browser: Pick<Browser,'newContext'
       return window.jobPilotAgent;
     },home);
     async function run(task: AgentTask) {
+      // The private sender and the Teamtailor upload bridge live only on the Mac.
+      if (task.email || /^https:\/\/(?:[a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com)\/jobs\//.test(task.url)) {
+        deferred++;
+        return;
+      }
       const {key,token,url,title,company,materials,answers} = task;
       const attempt = {key,token};
       let guarding = false;
@@ -102,7 +108,8 @@ export async function processDesk(desk: Desk, browser: Pick<Browser,'newContext'
         },inspectSource);
         check();
         if (guarding) throw Error();
-        if (outcome.state === 'blocked' && !ownerHolds.has(outcome.reason)) {
+        if ((outcome.state === 'blocked' && !ownerHolds.has(outcome.reason)) ||
+            (outcome.state === 'review' && outcome.questions?.some(q => isSavedDesignQuestion(q.label)))) {
           if (reserving) throw Error();
           // A desktop extension may support this form. Let the preparation
           // lease expire rather than writing a permanent cloud-only block.

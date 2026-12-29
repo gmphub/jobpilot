@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from 'playwright';
 import type { AgentField, AgentQuestion, AgentValue } from '../src/lib/agentTypes';
 import { italyRemoteEligibility } from '../src/lib/scoring';
 import { vacancyIdentity } from '../src/lib/vacancy';
-import { posting } from '../src/lib/posting';
+import { applicationPortalKey, posting, teamtailorHost } from '../src/lib/posting';
 import { canReviewProcessing } from './agentAnswers.mts';
 
 const bridge = 'chrome-extension://nikeaokajaccfjjbipodehfmneokdgmn/bridge.html';
@@ -26,6 +26,7 @@ interface Result {
 
 type Control = Omit<AgentField, 'id'> & {
   value: string; invalid: boolean; credential: boolean; unsupported: boolean; form: string; target: string; sha256?: string;
+  policyUrl?: string; teamLocation?: boolean;
 };
 type Action = {
   kind: 'submit' | 'next' | 'open'; text: string; url: string; target: string; disabled: boolean; wrongForm: boolean;
@@ -97,6 +98,23 @@ function declaresConsent(text: string) {
     /\b(?:dichiaro|confermo|acconsento|autorizzo|accetto|attesto)\b/i.test(prose);
 }
 
+// The bridge has also checked the requisition ID, checkbox, link and form
+// owner. Permit only this entire declaration, never adjacent or extra terms.
+function applicationDeclaration(snap: Snapshot, options: Options, origin: string) {
+  const consent = snap.fields.filter(f => f.kind === 'application-consent');
+  const field = consent[0];
+  const host = teamtailorHost(options.company.toLowerCase());
+  if (!host || origin !== 'https://' + host || !applicationPortalKey(snap.url) ||
+      applicationPortalKey(snap.url) !== applicationPortalKey(options.url) ||
+      consent.length !== 1 || !field.required || field.unsupported ||
+      field.policyUrl !== origin + '/privacy-policy' || field.form !== origin + '/applications' ||
+      snap.actions.length !== 1 || snap.actions[0].kind !== 'submit' || snap.actions[0].url !== field.form ||
+      field.options.length !== 2 || field.options[0] !== 'Yes' || field.options[1] !== 'No') return;
+  const declaration = 'By submitting this application, I agree that I have read the Privacy Policy and confirm that ' +
+    options.company + ' stores my personal details to be able to process my job application.';
+  if (field.label === declaration) return field;
+}
+
 function checkPage(snap: Snapshot, options: Options, origin: string): Result | undefined {
   if (!sameOrigin(snap.url, origin) || !sameRequisition(snap.url, options.url))
     return blocked('Employer destination or vacancy changed.');
@@ -110,8 +128,16 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   // Only an exact, standalone, single-application question can be reviewed
   // separately. Any surrounding terms or declaration still stop the run.
   const processing = new Set(snap.fields.filter(canReviewProcessing).map(f=>f.label));
-  const declarations = snap.text.split('\n').filter(line=>
+  const consent = applicationDeclaration(snap, options, origin);
+  if (!consent && snap.fields.some(f => f.kind === 'application-consent'))
+    return blocked('Submission includes a personal declaration or consent.');
+  let declarations = snap.text.split('\n').filter(line=>
     !processing.has(line.trim().replace(/\s*[*✱]+$/, '').replace(/\s+/g,' '))).join('\n');
+  if (consent) {
+    declarations = declarations.replace(/\s+/g,' ');
+    if (!declarations.includes(consent.label)) return blocked('Cannot verify the privacy declaration on this page.');
+    declarations = declarations.replace(consent.label, '');
+  }
   if (declaresConsent(declarations))
     return blocked('Submission includes a personal declaration or consent.');
   const content = ' ' + plain(snap.title + '\n' + snap.text) + ' ';
@@ -123,6 +149,9 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   // A prior-experience question is not an on-site requirement. Remove only
   // its own title and explicit history choices, never nearby employer terms.
   for (const f of snap.fields) {
+    if (consent && f.kind === 'radio' &&
+        f.label === 'Do you require visa sponsorship to work in the UK, or in the European country where you are based?')
+      prose = prose.replace(f.label, '');
     if (f.kind !== 'radio' || !/^have you (?:previously |ever )?worked in a remote or hybrid environment\??$/i.test(f.label)) continue;
     prose = prose.replace(f.label, '');
     for (const choice of f.options) {
@@ -147,9 +176,9 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   for (const field of snap.fields) {
     if ((field.form && (!sameOrigin(field.form, origin) || targetsOtherJob(field.form,options.url))) || (field.target && field.target !== '_self'))
       return blocked('The form has an unexpected destination.');
-    if (field.credential || (field.required && ((personal.test(field.label) && !canReviewProcessing(field)) || field.kind === 'checkbox')))
+    if (field.credential || (field !== consent && field.required && ((personal.test(field.label) && !canReviewProcessing(field)) || field.kind === 'checkbox')))
       return blocked('This step needs personal confirmation or sign-in.');
-    if (field.required && (!field.label || field.unsupported || !['text','textarea','url','email','tel','date','number','select','radio','file','combobox'].includes(field.kind)))
+    if (field.required && (!field.label || field.unsupported || !['text','textarea','url','email','tel','date','number','select','radio','file','combobox','application-consent'].includes(field.kind)))
       return blocked('A required field cannot be safely identified or edited.');
     if (!field.required && field.value)
       return blocked('Review prefilled personal information or consent.');
@@ -160,8 +189,10 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
 }
 
 function question(f: Control, step: number, snap: Snapshot): AgentField {
-  const {kind,label,required,options,maxLength,min,max} = f;
+  const {kind,required,options,maxLength,min,max} = f;
+  const label = kind === 'application-consent' ? f.label + '\nPrivacy Policy: ' + f.policyUrl : f.label;
   const scope = [vacancyIdentity(snap.url), step, snap.title, kind, label, options];
+  if (kind === 'application-consent') scope.push(snap.url, f.form);
   if (min != null || max != null) scope.push(JSON.stringify([min,max]));
   return {id:createHash('sha256').update(JSON.stringify(scope)).digest('hex'),kind,label,required,options,maxLength,min,max};
 }
@@ -259,16 +290,34 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
           values.set(field.id, answer);
         }
       }
+      const locations = snap.fields.filter(f => f.teamLocation && f.required);
+      let applicationRegion: string | undefined;
+      if (locations.length === 1) {
+        const location = locations[0];
+        const field = {...question(location,step,snap), employmentCountry, teamLocation:true};
+        const answer = values.get(field.id) ?? await options.resolve(field);
+        if (answer === 'Europe' && validAnswer(field,answer) && (!location.value || accepted(location,answer))) {
+          applicationRegion = answer;
+          values.set(field.id, answer);
+        }
+      }
       const seen = new Set<string>();
       const questions: AgentQuestion[] = [];
       let fill: {index:number;answer:AgentValue;id:string} | undefined;
       for (const [index, raw] of snap.fields.entries()) {
         if (!raw.required) continue;
-        const field = question(raw,step,snap);
+        const field: AgentField & { applicationRegion?: string } = question(raw,step,snap);
+        if (applicationRegion && !raw.teamLocation) field.applicationRegion = applicationRegion;
+        if (raw.kind === 'application-consent' && raw.value && !written.has(field.id))
+          return blocked('Review prefilled personal information or consent.');
         if (employmentCountry && country !== raw) field.employmentCountry = employmentCountry;
         if (seen.has(field.id)) return blocked('Cannot distinguish two identical required questions.');
         seen.add(field.id);
         let answer = values.get(field.id) ?? await options.resolve(field);
+        if (raw.teamLocation && answer && answer !== 'Europe')
+          return blocked('Review the location and applicable work permission.');
+        if (raw.kind === 'application-consent' && answer === 'No')
+          return blocked('Application processing consent was declined.');
         if (typeof answer === 'string' && !validAnswer(field, answer))
           answer = compactCity(field,answer) ?? answer;
         if (field.kind === 'file' && (answer === undefined || !validAnswer(field,answer)))

@@ -8,11 +8,13 @@ export function needsEmployerLink(row: AgentRow) {
 
 // Contact, accommodation and privacy addresses are not application instructions.
 // Some public feeds strip the recipient entirely. Never derive one from the text.
-function byEmailOnly(text: string) {
+export function byEmailOnly(text: string) {
   const copy = text.replace(/\s+/g,' ');
-  const negative = /\b(?:don['’]t|cannot|can['’]t|never|not|no) (?:apply|e-?mail|accept applications?|send your|submit)|\be-?mail applications? (?:are not|will not|cannot|won['’]t)\b/i;
+  const negative = /\b(?:don['’]t|cannot|can['’]t|never|not|no) (?:please )?(?:apply|e-?mail|accept (?:applications?|cvs?|resumes?)|send (?:your|a|the|cv|resume)|submit)\b/i;
+  const rejected = /\b(?:applications? (?:by|via) e-?mail|e-?mail applications?) (?:are not|will not|cannot|won['’]t)\b/i;
   const alternative = /\b(?:apply (?:online|here)|(?:application|online|submission) (?:form|portal)|(?:via|through|on) (?:our |the )?(?:careers? )?(?:website|portal|site)|or (?:apply|submit|use|online))\b/i;
-  if (negative.test(copy) || alternative.test(copy)) return false;
+  if (negative.test(copy) || rejected.test(copy) || alternative.test(copy)) return false;
+  if (/\b(?:send|submit|e-?mail) (?:your |a )?(?:cv|résumé|resume)(?: and (?:a |your )?cover letter)? (?:by |via )?(?:e-?mail )?to\s*:?\s*[^\s@]+@/i.test(copy)) return true;
 
   if (/\b(?:apply|submit your application|send your (?:application|cv|résumé|resume)) (?:by|via) e-?mail\b/i.test(copy) ||
       /\b(?:applications? (?:are |must be )?(?:accepted|submitted|sent) (?:only )?(?:by|via) e-?mail|applications? (?:by|via) e-?mail only|e-?mail applications? only)\b/i.test(copy) ||
@@ -22,7 +24,7 @@ function byEmailOnly(text: string) {
     /\byour application (?:comes|arrives) (?:by|via) e-?mail\b/i.test(copy);
 }
 
-function subjectLine(text: string) {
+export function subjectLine(text: string) {
   if (/^\s*(?:to|cc|bcc|reply-to|from)\s*:/im.test(text)) return;
   const subjects = new Set<string>();
   const explicit = /\b(?:with|use|using)\s+["“‘']([^"”’'\r\n]+)["”’']\s+as (?:the |your )?(?:e-?mail )?subject(?: line)?\b/gi;

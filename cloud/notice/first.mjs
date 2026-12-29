@@ -51,7 +51,7 @@ export function verifyFirst({ policy, rows, jobs, uid, started }) {
       !(row.discovered > ms(started) && at >= row.discovered) ||
       ![row.key,row.jobId,row.url,row.title,row.company,row.reason].every(x => typeof x === 'string' && x.trim()) ||
       !/^https:\/\//.test(row.url) ||
-      !(receiptLine.test(row.reason) || ashby.test(row.reason)) ||
+      !(receiptLine.test(row.reason) || ashby.test(row.reason) || row.reason === 'Gmail confirmed dispatch of the application.') ||
       rows.filter(r=>r.uid === uid && ms(r.started) === ms(started) && (r.key===row.key || r.url===row.url)).length !== 1)
     return invalid;
   const pending = {verified:false, inPipeline:false, receipt:row.reason};

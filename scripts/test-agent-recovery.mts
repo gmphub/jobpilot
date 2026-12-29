@@ -415,7 +415,31 @@ console.log('Public restrictions hold a cached application and preserve owner re
   const before = structuredClone({row,board});
   assert.deepEqual(emailApplication(row,board),{listing:board.url,subject:'Course editor'});
   assert.deepEqual({row,board},before);
-  assert.match(preflight(board,{...getState(),jobs:[board]}) ?? '',/^Verify and save the exact employer link/);
+  const current = {...getState(),jobs:[board]};
+  // Route explicit email instructions to the planner, never to an unverified web form.
+  assert.equal(preflight(board,current),undefined);
+  const {planEmail} = await import('../src/lib/emailPlan.ts');
+  const applicant = {name:'Sam Lee',email:'sam@sample.example',portfolio:''};
+  assert.equal(planEmail(board,applicant,{},{}).state,'blocked','Unknown questions must not be skipped.');
+  const simple = {...board,description:'Email your CV to with "Course editor" as the subject.'};
+  assert.equal(preflight(simple,current),undefined);
+  const pending = planEmail(simple,applicant,{},{});
+  assert.equal(pending.state,'review');
+  assert.deepEqual(pending.questions.map(q=>q.id),['email:recipient']);
+  for (const description of [
+    'For accommodation requests, email help@sample.example.',
+    'We do not accept applications by email.',
+    'Apply via email or through our careers portal.',
+    'Apply online. Email your CV to careers@sample.example only if requested.'
+  ]) assert.match(preflight({...board,description},current) ?? '',/^Verify and save the exact employer link/);
+  for (const url of ['http://example.com/role','https://guest@example.com/role','https://localhost.local/role']) {
+    assert.match(preflight({...simple,url},current) ?? '',/Unsafe employer destination/);
+  }
+  assert.match(preflight({...simple,company:'Rise Data Labs'},current) ?? '',/deferred/);
+  const prior = {...simple,id:'other-board',url:'https://other.example/role',applicationUrl:target,status:'applied' as const};
+  assert.match(preflight(simple,{...current,jobs:[simple,prior]}) ?? '',/existing application/);
+  assert.match(preflight(simple,{...current,settings:{...current.settings,
+    standingAnswers:{...current.settings.standingAnswers,locationEligibility:'blocker'}}}) ?? '',/standing location/);
   assert.equal(resolvedAlerts([board],[row]).size,0);
   assert.equal(resolvedAlerts([{...board,status:'dismissed'}],[row]).get(row.key),'dismissed');
   assert.equal(resolvedAlerts([{...board,status:'applied',applicationUrl:board.url}],[row]).get(row.key),'applied');
@@ -449,4 +473,4 @@ console.log('Public restrictions hold a cached application and preserve owner re
   for (const patch of [{applyUrl:target},{applicationUrl:target},{description:''}])
     assert.equal(emailApplication(row,{...board,...patch}),undefined);
 }
-console.log('Email-only review preserves the original listing, blocked state and manual outcomes without authorizing a form.');
+console.log('Email preflight preserves owner review, eligibility, duplicate and destination safeguards.');
