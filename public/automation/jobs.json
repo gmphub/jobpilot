@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-29T18:32:02.858Z",
+  "generatedAt": "2026-12-29T19:31:08.727Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 216,
+  "fetched": 215,
   "eligible": 12,
-  "unknownRemoteCandidates": 21,
-  "unknownRemoteCount": 18,
+  "unknownRemoteCandidates": 20,
+  "unknownRemoteCount": 17,
   "count": 12,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 5,
-      "entries": 19,
-      "count": 19,
+      "emails": 0,
+      "entries": 0,
+      "count": 0,
       "visibleCount": 0,
-      "unknownRemoteCount": 1
+      "unknownRemoteCount": 0
     },
     {
       "name": "Curated verified listings",
@@ -594,28 +594,6 @@
   ],
   "unknownRemoteJobs": [
     {
-      "id": "linkedin:4505594592",
-      "source": "LinkedIn alert",
-      "title": "Training Specialist",
-      "company": "Orquest - Retail Smart Planning",
-      "location": "Spain (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4505594592",
-      "postedAt": "2026-12-29T12:35:56.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Training Specialist at Orquest - Retail Smart Planning in Spain (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 77,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "training"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "externalId": "headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "source": "UX Jobs",
@@ -837,8 +815,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
+      ]
     },
     {
       "id": "UXJobs:dou:381079",
@@ -865,7 +842,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -1043,7 +1021,7 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -1070,7 +1048,7 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
