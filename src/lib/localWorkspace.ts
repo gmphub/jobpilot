@@ -5,6 +5,7 @@ import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'fflate';
 const prefix = 'jp-gzip-1:';
 export function workspaceStorage(storage: Storage, warn: (failed: boolean) => void) {
   let compressed = false;
+  let level: 1 | 9 = 1;
   let unreadable = false;
   let failed = false;
   function notify(next: boolean) {
@@ -40,10 +41,21 @@ export function workspaceStorage(storage: Storage, warn: (failed: boolean) => vo
             if ((error as Error)?.name !== 'QuotaExceededError') throw error;
           }
         }
-        const bytes = gzipSync(strToU8(value), { level: 1 });
-        let binary = '';
-        for (let i=0; i<bytes.length; i+=8192) binary += String.fromCharCode(...bytes.subarray(i,i+8192));
-        storage.setItem(key,prefix+btoa(binary));
+        const input = strToU8(value);
+        function saveCompressed() {
+          const bytes = gzipSync(input, { level });
+          let binary = '';
+          for (let i=0; i<bytes.length; i+=8192) binary += String.fromCharCode(...bytes.subarray(i,i+8192));
+          storage.setItem(key,prefix+btoa(binary));
+        }
+        try {
+          saveCompressed();
+        } catch (error) {
+          if (level === 9 || (error as Error)?.name !== 'QuotaExceededError') throw error;
+          // Keep the same on-disk format and avoid two gzip passes on future saves.
+          level = 9;
+          saveCompressed();
+        }
         compressed = true;
         notify(false);
       } catch {

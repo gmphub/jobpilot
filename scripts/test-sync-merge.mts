@@ -793,3 +793,44 @@ import { workspaceStorage } from '../src/lib/localWorkspace';
   assert.deepEqual(warnings,[true,false]);
   console.log('Quota fallback and full local workspace recovery passed');
 }
+{
+  // A busy feed can outgrow the remaining origin quota even with fast gzip.
+  const jobs = Array.from({length:600}, (_,id) => ({
+    id:'board:'+id, title:'Instructional Designer '+id, company:'Team '+(id%41),
+    url:'https://example.test/jobs/'+id, status:'new',
+    description:'Create self-paced training for team '+(id%41)+' using '+(id%13)+' practical exercises. Practice · exercício 📚.'
+  }));
+  const payload = JSON.stringify({state:{jobs,cvs:[{localDataUrl:'keep'}],notes:'keep'}});
+  let saved = '{"previous":true}';
+  let limit = 12800;
+  const attempts: number[] = [];
+  const warnings: boolean[] = [];
+  const memory = {
+    getItem: () => saved,
+    setItem: (_key: string, value: string) => {
+      attempts.push(value.length);
+      if (value.length > limit) throw new DOMException('Full','QuotaExceededError');
+      saved = value;
+    }
+  } as unknown as Storage;
+  const storage = workspaceStorage(memory, v => warnings.push(v));
+  storage.setItem('test',payload);
+  assert.equal(attempts.length,3,'raw and fast gzip exceed the remaining quota, dense gzip fits');
+  assert.ok(attempts[1] > limit && attempts[2] <= limit);
+  assert.deepEqual(warnings,[]);
+  assert.ok(saved.startsWith('jp-gzip-1:'));
+  assert.equal(workspaceStorage(memory,()=>{}).getItem('test'),payload);
+  const previous = saved;
+  const updated = payload.replace('"notes":"keep"', '"notes":"revised"');
+  limit = 1;
+  storage.setItem('test',updated);
+  assert.equal(attempts.length,4,'reuse dense gzip on the next save');
+  assert.equal(saved,previous,'a failed write must leave the previous workspace intact');
+  assert.deepEqual(warnings,[true]);
+  limit = 12800;
+  storage.setItem('test',updated);
+  assert.equal(attempts.length,5);
+  assert.equal(storage.getItem('test'),updated);
+  assert.deepEqual(warnings,[true,false]);
+  console.log('Dense gzip quota fallback and session reuse passed');
+}
