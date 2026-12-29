@@ -55,7 +55,9 @@ const state:AppState={
     notifyOnNewJobs:false,attachTailoredCv:true},
   cvs:[{id:'master',fileName:'Sample.pdf',source:'folder',label:'Learning CV',profile,category:'lxd',active:true,
     defaultForCategories:['lxd'],isMaster:true,createdAt:updatedAt,updatedAt}],
-  jobs:[],deletedJobIds:[],deletedCvIds:[],irrelevantFeedback:[],preps:{},applicationDrafts:{},applicationBatches:{},
+  // Compact sync omits untouched timelines and tags on unrelated jobs.
+  jobs:[{id:'compact',title:'Designer',company:'Other',status:'new',source:'Fixture',
+    url:'https://careers.other.example/jobs/5',fetchedAt:updatedAt} as AppState['jobs'][number]],deletedJobIds:[],deletedCvIds:[],irrelevantFeedback:[],preps:{},applicationDrafts:{},applicationBatches:{},
   applicationAssetConfig:DEFAULT_APPLICATION_ASSET_CONFIG,applicationRules:[]
 };
 const credentials:Sender={version:1,email:profile.email,clientId:'demo.apps.googleusercontent.com',

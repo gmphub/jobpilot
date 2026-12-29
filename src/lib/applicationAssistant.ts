@@ -435,7 +435,7 @@ function canonicalUrl(url: string): string {
 function hasApplicationHistory(job: Job): boolean {
   return ['applied', 'interview', 'offer'].includes(job.status)
     || Boolean(job.applicationUrl)
-    || job.timeline.some((event) => /application|applied|submitted|interview|offer/i.test(`${event.label} ${event.detail ?? ''}`));
+    || (job.timeline ?? []).some((event) => /application|applied|submitted|interview|offer/i.test(`${event.label} ${event.detail ?? ''}`));
 }
 
 export function findDuplicateApplication(job: Job, existingJobs: Job[] = []): Job | undefined {
