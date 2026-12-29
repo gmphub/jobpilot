@@ -42,3 +42,11 @@ The marker changes the Mac's behavior only. If cloud sending is unavailable, the
 JobPilot checks the sender's identity and permissions, then reserves a single attempt. Gmail must return a message ID and the SENT label before an application moves to Pipeline. This confirms dispatch. Employer receipt and an interview are separate outcomes. Daily Review answers count as assisted.
 
 If confirmation is lost, check Sent before taking any action. JobPilot will not repeat an ambiguous dispatch. Pause automatic applications in Automation to stop new attempts. Revoke the dedicated app in your Google account to disconnect it. This does not recall messages already sent.
+
+## Release verification on 29 December 2026
+
+The earlier sender needed a running Mac. [Change #579](https://github.com/gmphub/jobpilot/pull/579) moved email to the existing scheduled Cloudflare installation and split desktop claims by channel. A replay against a copy of the compact workspace also exposed missing timelines in older records. The duplicate check now handles them.
+
+- [Pull request checks](https://github.com/gmphub/jobpilot/actions/runs/52525336902) and [merged build checks](https://github.com/gmphub/jobpilot/actions/runs/52526529846) passed for the release merged as `dda4cd1`. Local tests covered simultaneous desktop and cloud claims, duplicated listings, changed job IDs, a paused grant, lost Gmail responses and interrupted receipt writes. A local Worker simulation generated both attachments and recorded one application from two mirrors.
+- The [deployed scheduler](https://github.com/gmphub/jobpilot/actions/runs/52527839544) verified the free installation, send-only sender, private answers, CV and cover letter generation. One authorized self-test ran from an alarm and appeared once in the signed-in inbox. The application queue and Pipeline records were unchanged. The browser usage meter did not increase.
+- The desktop runner loaded the published forms-only client and returned to standby. Cloud mail then completed a scheduled scan with no eligible email vacancies. The test did not require a live employer or create an application receipt. Duplicate and recovery tests used simulated delivery. A real unattended application still needs its own confirmed dispatch and matching Pipeline entry before the first-application notification can fire.
