@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-29T16:36:20.595Z",
+  "generatedAt": "2026-12-29T17:35:13.760Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 215,
-  "eligible": 11,
+  "fetched": 216,
+  "eligible": 12,
   "unknownRemoteCandidates": 21,
-  "unknownRemoteCount": 17,
-  "count": 11,
+  "unknownRemoteCount": 18,
+  "count": 12,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 8,
-      "visibleCount": 7,
+      "count": 9,
+      "visibleCount": 8,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 119,
       "visibleCount": 2,
-      "unknownRemoteCount": 16
+      "unknownRemoteCount": 17
     }
   ],
   "jobs": [
@@ -181,6 +181,35 @@
         "designer",
         "instructional",
         "adult"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist-ai-trainer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Content Designer - Editorial Specialist - AI Trainer",
+      "company": "Mercor",
+      "location": "Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam",
+      "url": "https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist-ai-trainer?utm_source=api",
+      "salary": "USD 75–75",
+      "postedAt": "2026-12-02T05:24:27.000Z",
+      "expiresAt": "2027-01-31T05:24:26.000Z",
+      "tags": [
+        "Content-Designer",
+        "Editorial-Specialist",
+        "AI-Training",
+        "Design",
+        "Data Science"
+      ],
+      "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: Content Designer\n Type: Contract \n Compensation: $75/hour \n Location: Remote \n Commitment: 25 hours/week \n Role Responsibilities\n \n• Review paired AI-generated in-product writing for voice, tone, and adherence to editorial standards.\n\n• Judge and select preferred samples, providing concise reasons and applying tags.\n\n• Clear the calibration gate to ensure quality before data goes live.\n\n• Work independently and asynchronously to meet deadlines and improve AI model performance .\n\n• Collaborate with teams to refine and enhance AI-generated content .\n\n Qualifications\n \n Must-Have \n \n• Experience setting voice and tone for in-product writing at a major tech or consumer product company. \n\n• Experience rating or rewriting AI-generated text against editorial standards. \n\n Compensation & Legal \n • Hourly contractor \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n \n\n#hiringmercor Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
+      "score": 80,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "designer"
       ],
       "missingKeywords": []
     },
@@ -419,34 +448,6 @@
       "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
-      "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
-      "externalId": "supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
-      "source": "UX Jobs",
-      "title": "Senior Product Designer",
-      "company": "Supabase",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/supabase.com.png",
-      "location": "Remote, Global",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-supabase-im3o97/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-21T17:28:47.079Z",
-      "active": true,
-      "remoteScope": "worldwide",
-      "remoteEvidence": "UX Jobs explicitly lists worldwide/global remote eligibility.",
-      "tags": [
-        "remote"
-      ],
-      "score": 67,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -476,6 +477,34 @@
         "UX / usability"
       ],
       "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
+    },
+    {
+      "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
+      "externalId": "supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer",
+      "company": "Supabase",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/supabase.com.png",
+      "location": "Remote, Global",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-supabase-im3o97/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-21T17:28:47.079Z",
+      "active": true,
+      "remoteScope": "worldwide",
+      "remoteEvidence": "UX Jobs explicitly lists worldwide/global remote eligibility.",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
     }
   ],
   "restrictedJobs": [
@@ -558,31 +587,6 @@
       "matchedKeywords": [
         "designer"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Argentina.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -833,8 +837,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
+      ]
     },
     {
       "id": "UXJobs:dou:381079",
@@ -861,8 +864,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
+      ]
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -892,6 +894,31 @@
       ]
     },
     {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:mintsource:197",
       "externalId": "mintsource:197",
       "source": "UX Jobs",
@@ -916,8 +943,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
+      ]
     },
     {
       "id": "UXJobs:dou:383569",
@@ -944,8 +970,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      ]
     },
     {
       "id": "UXJobs:dou:383546",
