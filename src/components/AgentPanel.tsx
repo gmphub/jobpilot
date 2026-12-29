@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { firebaseAuth, firebaseDb } from '../lib/firebase';
 import { agentQueue, type AgentPolicy, type AgentRow } from '../lib/agentQueue';
 import { isOwner } from '../lib/access';
-import { resolvedAlerts, filterKey, ready } from '../lib/agentDesk';
+import { resolvedAlerts, filterKey, filteredQueueKeys, ready } from '../lib/agentDesk';
 import { useStore } from '../store/useStore';
 import './agentPanel.css';
 
@@ -79,7 +79,9 @@ export function AgentPanel() {
   const same = policy?.uid === uid && policy.filterKey === scope;
   const jobs = useStore(s => s.jobs);
   const resolved = useMemo(() => resolvedAlerts(jobs,rows),[jobs,rows]);
-  const current = rows.filter(r=>r.started===policy?.started && r.uid===policy.uid && !resolved.has(r.key));
+  const unresolved = rows.filter(r=>r.started===policy?.started && r.uid===policy.uid && !resolved.has(r.key));
+  const filtered = filteredQueueKeys(useStore.getState(), unresolved);
+  const current = unresolved.filter(row => !filtered.has(row.key));
   const deadlines = useMemo(() => new Map(jobs.map(j => [j.id,closingDate(j.description || '')])),[jobs]);
   const review = current.filter(r => ['review','blocked'].includes(r.state) && r.uid === uid)
     .sort((a,b) => (deadlines.get(a.jobId) ?? '9999').localeCompare(deadlines.get(b.jobId) ?? '9999') ||
@@ -122,6 +124,7 @@ export function AgentPanel() {
       <span><strong>{current.length}</strong> Matches</span>
       {(['queued','preparing','review','blocked','confirmed','excluded','reserved','uncertain'] as const).map(k=><span key={k}><strong>{current.filter(r=>r.state===k).length}</strong> {label[k]}</span>)}
     </div>
+    {filtered.size > 0 && <p className="small">{filtered.size} set aside by your apply settings. See Automation activity below.</p>}
     <h3 className="card-title">Daily Review · {review.length}</h3>
     {!review.length && <span className="hint">{snapshot?'No pending questions for this account.':'Waiting for the private queue.'}</span>}
     {review.map(row => <Review key={row.key+row.updated} row={row} deadline={deadlines.get(row.jobId)} allowed={permitted}
@@ -140,7 +143,7 @@ export function AgentPanel() {
     {rows.length>0 && <details><summary>Automation activity · {rows.length}</summary>
       {rows.slice().reverse().map(row => {
         const resolution = resolved.get(row.key);
-        const title = resolution === 'applied' ? 'Already applied' : resolution === 'dismissed' ? 'Dismissed' : label[row.state];
+        const title = filtered.has(row.key) ? 'Filtered out' : resolution === 'applied' ? 'Already applied' : resolution === 'dismissed' ? 'Dismissed' : label[row.state];
         const detail = resolution === 'applied' ? 'The employer posting is already in your application history.' :
           resolution === 'dismissed' ? 'Original queue status · ' + label[row.state] + '. ' + row.reason : row.reason;
         return <p className="small" key={row.key}><strong>{title}</strong> · {row.company} · {row.title}<br/>{detail}</p>;

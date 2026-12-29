@@ -1,4 +1,5 @@
 import { earlier } from '../lib/vacancy';
+import { currentLocationBlock, explicitLocationBlock, italyRemoteEligibility } from '../lib/scoring';
 import type { Job } from '../types';
 import { isAutoDraftEvent, letterWinner, withLetterBookkeeping } from '../lib/autoDraft';
 
@@ -14,7 +15,7 @@ export function jobChangedAt(job: Pick<Job, 'userStateUpdatedAt' | 'timeline'>):
 
 const SOURCE_JOB_FIELDS: (keyof Job)[] = [
   'title', 'company', 'companyLogo', 'sourceUrl', 'description', 'url', 'salary', 'employmentType',
-  'postedAt', 'fetchedAt', 'expiresAt', 'remoteScope', 'remoteEvidence', 'tags', 'score', 'active'
+  'postedAt', 'fetchedAt', 'expiresAt', 'location', 'remoteScope', 'remoteEvidence', 'locationBlock', 'tags', 'score', 'active'
 ];
 
 export function withUserJobMutation(job: Job, at: string, patch: Partial<Job> = {}): Job {
@@ -50,8 +51,16 @@ export function mergeJobState(local: Job, remote: Job): Job {
     // the Firestore document limit) never erases locally held text.
     const value = source[field];
     if (value === undefined) continue;
-    if (field === 'description' && value === '') continue;
+    if ((field === 'description' || field === 'location') && value === '') continue;
     merged[field] = value as never;
+  }
+  if (merged.locationBlock && merged.locationBlock.at !== merged.fetchedAt) delete merged.locationBlock;
+  // Do not stamp a stale restriction with a newer fetch date. Preserve
+  // owner-captured descriptions and ordinary, non-conflicting source text.
+  if (remote.fetchedAt > local.fetchedAt && !local.capturedDescriptionAt && !remote.description &&
+      !currentLocationBlock(remote) && explicitLocationBlock(local) && italyRemoteEligibility(remote).eligible) {
+    merged.description = '';
+    merged.remoteEvidence = remote.remoteEvidence ?? '';
   }
   for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
     const value = user[field];

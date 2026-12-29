@@ -6,7 +6,7 @@ import { applicationInbox } from '../lib/applicationInbox';
 import { firebaseDb } from '../lib/firebase';
 import { useStore } from '../store/useStore';
 
-type Helpers = Pick<typeof import('../lib/agentDesk'), 'filterKey' | 'coveredAlerts'>;
+type Helpers = Pick<typeof import('../lib/agentDesk'), 'filterKey' | 'coveredAlerts' | 'filteredQueueKeys'>;
 type Snapshot = { uid: string; policy: AgentPolicy | null; rows: AgentRow[]; helpers: Helpers };
 const local = applicationInbox([]);
 export const ApplicationInbox = createContext({ select: local.select, summary: '', unavailable: false, history: undefined as HistoryEntry[] | undefined });
@@ -29,9 +29,9 @@ export function useApplicationInbox(uid: string, offline: boolean) {
     let stop: (() => void) | undefined;
     const fail = () => { if (live) setFailed(true); };
     // Keep the separately verified runner bundle lazy for non-owner sessions.
-    void import('../lib/agentDesk').then(({ filterKey, coveredAlerts }) => {
+    void import('../lib/agentDesk').then(({ filterKey, coveredAlerts, filteredQueueKeys }) => {
       if (!live) return;
-      const helpers = { filterKey, coveredAlerts };
+      const helpers = { filterKey, coveredAlerts, filteredQueueKeys };
       stop = agentQueue(firebaseDb, uid).watch((policy, rows) => {
         if (live) setSnapshot({ uid, policy, rows, helpers });
       }, fail);
@@ -55,10 +55,14 @@ export function useApplicationInbox(uid: string, offline: boolean) {
     const queue = snapshot?.uid === uid ? {
       ...snapshot, scope: unavailable ? '' : scope, covered: snapshot.helpers.coveredAlerts(jobs, snapshot.rows)
     } : undefined;
+    if (queue) {
+      const filtered = queue.helpers.filteredQueueKeys(useStore.getState(), queue.rows);
+      for (const key of filtered) queue.covered.add(key);
+    }
     const { select, summary } = applicationInbox(jobs, queue);
     const ownerRows = snapshot?.uid === uid && snapshot.policy?.uid === uid
       ? snapshot.rows.filter(row => row.uid === uid && row.started === snapshot.policy?.started)
       : [];
     return { select, summary, unavailable, history: applicationHistory(jobs, ownerRows) };
-  }, [jobs, snapshot, uid, scope, failed, offline]);
+  }, [jobs, snapshot, uid, scope, failed, offline, settings, profile]);
 }

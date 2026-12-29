@@ -21,7 +21,8 @@ const { useStore } = await import('../src/store/useStore.ts');
 const { buildBackupPayload, leanJobsForSync } = await import('../src/lib/backup.ts');
 const { mergeSyncPayload } = await import('../src/lib/firebaseSync.ts');
 const { encodeWorkspace, decodeWorkspace } = await import('../src/lib/workspaceCodec.ts');
-const { isSearchMatch } = await import('../src/lib/scoring.ts');
+const { availableJobs, isSearchMatch } = await import('../src/lib/scoring.ts');
+const { mergeJobState, hydrateSyncedJob } = await import('../src/store/jobState.ts');
 const { jobSearchPreferences } = await import('../src/lib/jobSearch.ts');
 const { AUTO_DRAFT_PER_DAY, planAutoDrafts } = await import('../src/lib/autoDraft.ts');
 const { getState } = useStore;
@@ -41,6 +42,10 @@ const job = (id: string, patch: Partial<Job> = {}): Job => ({
 const eligible = job('eligible');
 const excluded = [
   job('country', {location:'Remote Europe, excluding Italy'}),
+  job('italy', {description: 'We cannot hire applicants from Italy. '.repeat(12)}),
+  job('residence', {description: 'Candidates must reside in the United States. '.repeat(12)}),
+  job('onsite', {description: 'On-site attendance is required. '.repeat(12)}),
+  job('long', {remoteEvidence: 'x'.repeat(350) + ' We cannot hire applicants from Italy.'}),
   job('type', {employmentType:'Part time'}), job('level', {title:'Junior Product Designer'}),
   job('title', {title:'Senior UX Designer'}),
   job('remote', {location:'Remote', remoteScope:'unknown', remoteEvidence:''})
@@ -75,8 +80,38 @@ for (const large of [false,true]) {
   assert.deepEqual(jobSearchPreferences(profile), preferences);
   assert.equal(settings.includeUnknownRemote, false);
   assert.deepEqual(jobs.filter(j => j.status === 'new' && isSearchMatch(j, preferences)).map(j => j.id), ['eligible']);
+  assert.deepEqual(availableJobs(jobs, profile, []).map(j => j.id), ['eligible']);
   assert.deepEqual(jobs[0].timeline, [], 'cold hydration restores omitted fields');
 }
+
+// Description-only restrictions must survive multiple devices even if the
+// first sync happened before strict geography was selected.
+const denied = excluded.find(j => j.id === 'italy')!;
+const [leanDenied] = leanJobsForSync([denied]);
+assert.equal(leanDenied.description, undefined);
+assert.equal(leanDenied.remoteEvidence, undefined);
+assert(!JSON.stringify(leanDenied).includes('cannot hire'));
+const [resynced] = leanJobsForSync([hydrateSyncedJob(leanDenied)], [], true);
+assert.equal(availableJobs([resynced], getState().profile, []).length, 0);
+assert.equal(isSearchMatch(resynced, preferences), false);
+const refreshed = { ...eligible, id: denied.id, url: denied.url, fetchedAt: '2026-03-02T10:00:00Z' };
+for (const strict of [false, true]) {
+  const [freshCompact] = leanJobsForSync([refreshed], [], strict);
+  const updated = mergeJobState(denied, freshCompact);
+  assert.equal(availableJobs([updated], getState().profile, []).length, 1, 'a stale description cannot veto a newer eligible source');
+  assert.equal(leanJobsForSync([updated])[0].locationBlock, undefined, 'do not issue another veto based on stale evidence');
+  const manual = mergeJobState({ ...denied, capturedDescriptionAt: when }, freshCompact);
+  assert.equal(manual.description, denied.description, 'preserve an explicit employer capture');
+}
+for (const [left, right] of [[resynced, refreshed], [refreshed, resynced]]) {
+  const merged = mergeJobState(left, right);
+  assert.equal(availableJobs([merged], getState().profile, []).length, 1, 'a newer posting supersedes old restriction evidence');
+  const persisted = mergeSyncPayload({ ...compact, jobs:[left] }, { ...compact, jobs:[right] });
+  assert.equal(availableJobs(leanJobsForSync(persisted.jobs, [], true), getState().profile, []).length, 1);
+}
+assert.equal(availableJobs([mergeJobState({ ...refreshed, fetchedAt: when }, resynced)], getState().profile, []).length, 0);
+assert.equal(availableJobs([{ ...resynced, capturedDescriptionAt: refreshed.fetchedAt, description: refreshed.description }],
+  getState().profile, []).length, 1, 'a subsequent employer capture supersedes stale source evidence');
 
 const stale = { ...compact, profile:{ ...compact.profile, updatedAt:'2097-01-01T00:00:00Z', jobSearchUpdatedAt:'2000-01-01T00:00:00Z',
   jobSearch:{ ...preferences, types:['contract'] } } };

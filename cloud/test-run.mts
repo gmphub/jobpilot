@@ -103,7 +103,7 @@ try {
     return summary;
   };
   const result = await run(['catchup','1001','1002','1003','1004','1007']);
-  assert.deepEqual(result,{complete:true,processed:5,deferred:0,pending:0,confirmed:1,review:1,excluded:1,uncertain:1,blocked:1});
+  assert.deepEqual(result,{complete:true,processed:5,deferred:0,held:0,pending:0,confirmed:1,review:1,excluded:1,uncertain:1,blocked:1});
   assert.equal(reconciled,true);
   assert.deepEqual(labels,['Unanswered question']);
   assert.deepEqual(calls.filter(c=>c !== 'next' && !c.startsWith('guard')),

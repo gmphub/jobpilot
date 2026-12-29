@@ -121,6 +121,10 @@ useStore.setState({ jobs: [other] });
 const row: AgentRow = { ...policy, jobId: other.id, key: await vacancyKey(other.url), state: 'queued', url: other.url,
   company: other.company, title: other.title, discovered: Date.parse(firstSeenAt),
   updated: Date.now(), leaseUntil: 0, token: '', reason: '', questions: [], answers: {} };
+const { filteredQueueKeys } = await import('../src/lib/agentDesk.ts');
+assert.ok(filteredQueueKeys(getState(),[row]).has(row.key));
+for (const state of ['reserved','uncertain','preparing','confirmed'] as const)
+  assert.equal(filteredQueueKeys(getState(),[{...row,state}]).size,0);
 const claims: string[] = [];
 const desk = createDesk(uid, async () => {}, {
   watch(callback: (p: AgentPolicy, rows: AgentRow[]) => void) { callback(policy, [row]); return () => {}; },

@@ -43,12 +43,16 @@ const bundle = await build({
       return (await queue.policy()).started;
     };
     window.testPause=()=>queue.pause();
+    window.testFilter=title=>useStore.getState().updateProfile({jobSearch:{
+      titles:[title], levels:['unspecified'], types:['unspecified'], confirmedRemoteOnly:false
+    }});
   `}
 });
 declare global {
   interface Window {
     testGrant: () => Promise<number>;
     testPause: () => Promise<void>;
+    testFilter: (title: string) => void;
   }
 }
 const browser = await chromium.launch({channel:'chromium',headless:true,
@@ -112,6 +116,34 @@ try {
     await page.waitForTimeout(100);
   }
   assert.equal((await page.evaluate(()=>window.cloudDesk.health())).queued,1);
+  // A held row must be idle without a lease, then resume the same posting
+  // on the next filter change, under the exact same authorization.
+  const readHealth = () => page.evaluate(()=>window.cloudDesk.health());
+  async function waitForHealth(condition: (h: Awaited<ReturnType<typeof readHealth>>) => boolean) {
+    for(let i=0;i<80;i++){
+      if (condition(await readHealth())) return;
+      await page.waitForTimeout(100);
+    }
+    assert.fail('Timed out waiting for the cloud workspace state.');
+  }
+  async function updateFilter(title:string, previous='') {
+    await page.evaluate(value=>window.testFilter(value),title);
+    for(let i=0;i<50;i++){
+      const marker=await fetch('http://'+address+'/v1/projects/'+project+
+        '/databases/(default)/documents/users/'+uid+'/workspace/main?mask.fieldPaths=jobSearchUpdatedAt',
+        {headers:{authorization:'Bearer owner'}});
+      assert.equal(marker.status,200);
+      const clock=(await marker.json()).fields?.jobSearchUpdatedAt?.stringValue;
+      if (Number.isFinite(Date.parse(clock)) && clock!==previous) return clock;
+      await page.waitForTimeout(100);
+    }
+    assert.fail('The filter edit did not reach the workspace.');
+  }
+  const firstEdit=await updateFilter('product');
+  await waitForHealth(h=>h.ready && h.held===1 && h.pending===0 && h.scope);
+  assert.equal(await page.evaluate(()=>window.jobPilotAgent!.next()),null);
+  await updateFilter('instructional',firstEdit);
+  await waitForHealth(h=>h.ready && h.held===0 && h.pending===1 && h.queued===1 && h.scope);
   assert.equal(await processNext(page,'all',Date.now()-1),false);
   assert.equal((await page.evaluate(()=>window.cloudDesk.health())).queued,1);
   await page.evaluate(async () => {
@@ -133,7 +165,7 @@ try {
   assert.equal((await page.evaluate(()=>window.cloudDesk.health())).blocked,1);
   assert.equal(history,1);
   await page.evaluate(()=>window.testPause());
-  await page.waitForFunction(async()=>!(await window.cloudDesk.health()).enabled);
+  await waitForHealth(h=>!h.enabled);
   assert.equal((await page.evaluate(()=>window.cloudDesk.health())).ready,false);
   assert.equal(await page.evaluate(()=>window.jobPilotAgent!.next()),null);
   // Even a caller-supplied handoff longer than a day is fenced at the next

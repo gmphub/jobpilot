@@ -225,7 +225,14 @@ async function saveWorkspace(user: User): Promise<void> {
     const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? [], (merged.irrelevantFeedback ?? []).map((item) => item.jobId), merged.profile.jobSearch?.confirmedRemoteOnly) };
     if (remote && comparableWorkspace(lean) === comparableWorkspace(remote)) return lean.jobs;
     const encoded = await encodeWorkspace(lean);
-    transaction.set(workspaceRef(user), { ...encoded, updatedAt: new Date().toISOString() });
+    // The free scheduler can poll one timestamp without downloading the
+    // applicant profile, selected filters or compressed workspace.
+    const filtersChanged = remote && (remote.settings?.includeUnknownRemote !== lean.settings.includeUnknownRemote ||
+      remote.profile?.jobSearchUpdatedAt !== lean.profile.jobSearchUpdatedAt);
+    const searchClock = filtersChanged ? new Date().toISOString() :
+      snapshot.data()?.jobSearchUpdatedAt ?? lean.profile.jobSearchUpdatedAt;
+    transaction.set(workspaceRef(user), { ...encoded, updatedAt: new Date().toISOString(),
+      ...(searchClock ? { jobSearchUpdatedAt: searchClock } : {}) });
     return lean.jobs;
   });
   committedJobs(user,committed);

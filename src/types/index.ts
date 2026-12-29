@@ -309,6 +309,8 @@ export interface Job {
   location: string;
   remoteScope: RemoteScope;
   remoteEvidence: string;
+  /** A restriction in text omitted from the synced copy, scoped to this source revision. */
+  locationBlock?: { at: string; kind: 'italy' | 'onsite' | 'country' };
   /** Owner-supplied employer ATS destination; url remains the original discovery/source URL. */
   applyUrl?: string;
   url: string;

@@ -1,7 +1,8 @@
 import { useStore } from '../store/useStore';
 
 import { BACKUP_PAYLOAD_VERSION, isDraftSyncSummary, type DraftSyncSummary, type SyncedApplicationDraft } from './workspaceData';
-import type { ApplicationDraft } from '../types';
+import { explicitLocationBlock } from './scoring';
+import type { ApplicationDraft, Job } from '../types';
 export { BACKUP_PAYLOAD_VERSION };
 
 /**
@@ -65,6 +66,18 @@ export function summarizeOversizedDrafts(
   }));
 }
 
+// Store a negative signal only. Never infer permission to apply from missing
+// text. Reuse decisions for unchanged Zustand records across sync comparisons.
+const locationBlocks = new WeakMap<Job, Job['locationBlock']>();
+function locationBlock(job: Job): Job['locationBlock'] {
+  // These records already retain the full capture or a restrictive scope.
+  if (job.capturedDescriptionAt || job.remoteScope === 'country' || job.remoteScope === 'onsite') return;
+  if (locationBlocks.has(job)) return locationBlocks.get(job);
+  const block = explicitLocationBlock(job);
+  locationBlocks.set(job, block);
+  return block;
+}
+
 /**
  * Strip job descriptions for storage in Firestore (1 MiB document limit).
  *
@@ -83,6 +96,8 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
       }
       // A letter or activity can predate pipeline entry. Keep both on cold reload.
       if (job.status === 'new') {
+        const block = locationBlock(record as unknown as Job);
+        if (block) compact.locationBlock = block;
         // A cold device needs the same hiring geography to apply strict filters.
         // Never sync long excerpts or cut a restriction off midway.
         if (strictRemote && typeof record.remoteEvidence === 'string' && record.remoteEvidence.length <= 320)

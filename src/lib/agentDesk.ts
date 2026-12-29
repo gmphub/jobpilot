@@ -93,6 +93,21 @@ export function queuedVacancy(state: State, row: Pick<AgentRow,'jobId'|'title'|'
   return candidates.length === 1 ? candidates[0] : undefined;
 }
 
+// Keep the single queue row intact. A later preference edit can make it
+// actionable again without re-enqueueing it or acquiring a second lease.
+export function heldBySearch(state: State, row: AgentRow) {
+  const job = queuedVacancy(state, row);
+  return !!job && ((state.settings.includeUnknownRemote === false && job.remoteScope === 'unknown') ||
+    (!!state.profile.jobSearch && !isSearchMatch(job, jobSearchPreferences(state.profile))));
+}
+
+// Only idle work can be put aside by preferences. In-flight submissions
+// and uncertain receipts must always remain visible.
+export function filteredQueueKeys(state: State, rows: AgentRow[]) {
+  return new Set(rows.filter(row => ['queued','review','blocked'].includes(row.state) &&
+    heldBySearch(state, row)).map(row => row.key));
+}
+
 export function recoverHistory(state: State, history: Job[], started: number) {
   const known = new Map(state.jobs.map(j => [roleKey(j), j]));
   const ids = new Set(state.jobs.map(j => j.id));
@@ -336,10 +351,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
           !claimable(row,current.generation,validUntil)) continue;
       // A temporary search restriction must not consume this role's one queue
       // record. The current state is checked again after claim and before submit.
-      const owner = useStore.getState();
-      const pending = queuedVacancy(owner, row);
-      if (pending && ((owner.settings.includeUnknownRemote === false && pending.remoteScope === 'unknown') ||
-        (owner.profile.jobSearch && !isSearchMatch(pending, jobSearchPreferences(owner.profile))))) continue;
+      if (heldBySearch(useStore.getState(), row)) continue;
       assertActive();
       const token = await queue.claim(row.key,undefined,validUntil);
       if (!token) continue;

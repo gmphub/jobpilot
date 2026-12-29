@@ -373,10 +373,32 @@ export function sanitizeRelevanceFeedback(value: unknown): RelevanceFeedback[] {
   return result;
 }
 
+// A slimmed workspace omits long descriptions. Keep explicit exclusions from
+// that exact fetch until new source evidence or an employer capture replaces it.
+export function currentLocationBlock(job: Job) {
+  const block = job.locationBlock;
+  return block?.at && block.at === job.fetchedAt &&
+    !(job.capturedDescriptionAt && job.capturedDescriptionAt > block.at && job.description?.trim())
+    ? block : undefined;
+}
+
+// Unknown geography is not a permanent exclusion. Only a concrete conflict
+// can be carried across devices when the source description is omitted.
+export function explicitLocationBlock(job: Job): Job['locationBlock'] {
+  const prior = currentLocationBlock(job);
+  if (prior) return prior;
+  if (!job.fetchedAt || (!job.description && !job.remoteEvidence)) return;
+  const { reason } = italyRemoteEligibility(job);
+  const kind = reason === 'excludes Italy' ? 'italy' : reason === 'onsite' ? 'onsite' :
+    reason.startsWith('country-limited:') ? 'country' : undefined;
+  return kind && { at: job.fetchedAt, kind };
+}
+
 // Standalone consumers (automatic drafts and queued roles) also need the
 // canonical Italy test. availableJobs already calculates it for every role.
 export function isSearchMatch(job: Job, search: JobSearchPreferences): boolean {
-  return selectedFacets(job, search) && (!search.confirmedRemoteOnly || italyRemoteEligibility(job).eligible);
+  return selectedFacets(job, search) && (!search.confirmedRemoteOnly ||
+    (!currentLocationBlock(job) && italyRemoteEligibility(job).eligible));
 }
 
 export function isPipelineJob(job: Pick<Job, 'status'>): boolean {
@@ -413,6 +435,8 @@ export function availableJobs(
     if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
     if (!feedDestination(job) || isSubmitted(job, submitted)) return false;
     if (!options.includeClosed && wasDismissed(job,dismissed)) return false;
+    const block = currentLocationBlock(job);
+    if (block && !(block.kind === 'country' && options.includeCountryLimited && !searchFilter?.confirmedRemoteOnly)) return false;
     const eligibility = italyRemoteEligibility(job);
     if (!eligibility.eligible) {
       if (searchFilter?.confirmedRemoteOnly) return false;
