@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-29T08:18:06.032Z",
+  "generatedAt": "2026-12-29T09:57:56.435Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 218,
-  "eligible": 9,
+  "fetched": 221,
+  "eligible": 11,
   "unknownRemoteCandidates": 19,
   "unknownRemoteCount": 19,
-  "count": 9,
+  "count": 11,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 0,
-      "entries": 0,
-      "count": 0,
+      "emails": 1,
+      "entries": 5,
+      "count": 5,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 5,
-      "visibleCount": 5,
+      "count": 8,
+      "visibleCount": 7,
       "unknownRemoteCount": 0
     },
     {
@@ -295,6 +295,39 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/soupah/jobs/ui-ux-designer-wealth-dashboard",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "UI/UX Designer, wealth dashboard",
+      "company": "Soupah",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/soupah/jobs/ui-ux-designer-wealth-dashboard?utm_source=api",
+      "salary": "GBP 1000–2000",
+      "postedAt": "2026-12-12T12:26:51.000Z",
+      "expiresAt": "2027-01-10T17:38:53.000Z",
+      "tags": [
+        "Financial-UI-Designer",
+        "UI-UX-Designer",
+        "UI-Designer",
+        "UX-Designer",
+        "Design"
+      ],
+      "description": "We're looking for a UI designer who can make a screen full of numbers beautiful. It takes an eye for type, spacing, colour, the shape of a chart and how figures line up. A tidy template will not do it.\n We're building Soupah for family offices, the small teams that each look after one wealthy family's money. It will show everything a family owns in one read-only view: banks, custodians, funds, property and private holdings. Every figure will show its date and source. It will never move money, trade or give advice.\n You'd be our first designer. The bar is high because the people we're building for are used to things that are beautifully made.\n What you'll design:\n \n• The main screens on desktop and phone, with charts and dense numbers.\n\n• How each figure shows its date and source.\n\n• Adding a statement and seeing what it changed.\n\n• The list of figures that need a second look.\n\n• The states most design portfolios skip: nothing there yet, still loading, out of date, two sources that disagree.\n\n What we're looking for:\n \n• Your best-looking screen is also the one with the most numbers on it.\n\n• You can tell us why that size, that gap and that colour.\n\n• You show charts you drew yourself, not a library's defaults.\n\n• You keep going after a screen looks finished. The last details are where you do your best work.\n\n• Your screens say when a figure is old, missing or disputed.\n\n How we work:\n \n• You work remotely as a contractor to DROSAMY LIMITED, the company behind Soupah.\n\n• Ideally you're in or near London or Cape Town, where the founder is based, so we can work in person now and then and build the team there. Elsewhere is fine if you can give a few hours of overlap with London on the days you work.\n\n• You work directly with the founder. Our developer builds what you design.\n\n• You work in Figma. Prototyping in HTML, CSS or React is a plus, not a must.\n\n• You sign a confidentiality agreement before you see our screens, and you only ever work with a made-up family's figures.\n\n Pay:\n £1,000 to £2,000 a month to start. Tell us how much of your time that buys. If you're at a higher level, we can work out an increase as time goes on and the company grows.\n How we choose:\n \n• Your portfolio and three short answers.\n\n• A short written test, unpaid, 45 minutes at most. No design work asked for.\n\n• A call with the founder.\n\n• A paid first month on contract. Then both sides decide whether to carry on.\n\n Tell us if you need any changes to how you apply, the test or the call.\n Your three short answers:\n Email these to with \"UI designer\" as the subject.\n \n• Link to your portfolio and to the best-looking number-heavy screen you designed. What was your own part in it? If it's private, send the closest one you can share.\n\n• Name a product whose charts or numbers you find beautiful. Point to one detail and say what it gets right.\n\n• How many days a week could you give us at £1,000 a month, and at £2,000 a month?\n\n Your data:\n Your application comes by email to DROSAMY LIMITED, the Cyprus company behind Soupah. We use it only to consider you for this work. AI tools help us read applications and a person makes every decision. If you don't join us, we delete it six months after you apply. Our email and AI tools may handle it in the United States, and you can email to see, correct or delete it.\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
+      "score": 73,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/karriere-tutor-gmbh/jobs/grafikdesigner-w-m-d-fur-digitale-lernmedien-und-e-learning-mit-schwerpunkt-ki",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -350,7 +383,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
@@ -381,7 +415,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
@@ -405,6 +440,37 @@
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Product Design Lead",
+      "company": "InvestEngine",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/investengine/jobs/product-design-lead?utm_source=api",
+      "postedAt": "2026-12-12T04:10:35.000Z",
+      "expiresAt": "2027-02-10T04:10:34.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "Design-Systems-Lead",
+        "Design"
+      ],
+      "description": "About InvestEngine \n\n InvestEngine is everything the modern investor should need. Unbeatable value, market-leading automation, and built for easy, long-term investing. We’ve built a strong foundation, have over £3.5 billion invested and over 150,000 customers, award-winning service, and a passionate team, now we’re ready to scale.\n About the Role\n We’re looking for a Product Design Lead to lead our product design team while still designing. You’ll own the quality and craft of product design across our product streams – Growth, Portfolio, Funding, Pensions and Business – and make sure what reaches Product and Engineering is evidence-based, consistent with our design system and build-ready.\n This is a player-coach role, reporting to our Chief Design Officer. You’ll lead a team of product designers, and about a third of your time will be hands-on design: the highest-risk work, design system work and stream cover. You’ll work closely with Heads of Product, Engineering and Research.\n What You’ll Do\n \n• Lead and coach the product designers embedded in our product streams, with weekly reviews, critique and 1:1s\n\n• Own product design quality before work reaches Product: review flows, unhappy paths, edge cases, content and design system use, not only visual quality\n\n• Design the highest-stakes and cross-stream initiatives end to end yourself, from problem framing through implementation review\n\n• Run product design planning and keep the work visible, so everyone can see who is on what, what is next and what is at risk\n\n• Make sure key work starts with a clear hypothesis, success criteria and evidence, working with Research rather than around it\n\n• Help each designer grow: agree a development focus, give specific feedback and raise performance concerns early\n\n• Be Design’s day-to-day owner of the design system: define and fix components, review AI-built screens and agree changes with Engineering\n\n• Use AI daily to design, prototype, audit and write, and help the team do the same\n\n What We’re Looking For\n \n• Strong product design craft on complex digital products, with your own work as the standard the team measures against\n\n• Experience leading or line-managing product designers while still designing hands-on\n\n• The ability to give specific, constructive critique that improves a designer’s work without taking it over\n\n• Product thinking: you understand the product logic, rules and edge cases before designing, and partner with PMs rather than act as a delivery function\n\n• Practical, everyday AI fluency in your design workflow – for example, building or fixing screens from code components with AI tools\n\n• Experience with design systems and working close to code (e.g. Storybook, GitHub), including reviewing implementation\n\n• An evidence-based approach: hypotheses, success criteria and proportionate testing\n\n• Clear written communication and the habit of making status visible and flagging slips early\n\n• English fluency (C1 level and above)\n\n Nice to Have\n \n• Experience in financial services, investing or personal finance\n\n• Experience designing in a regulated environment, making complex products clear and fair\n\n How We Work\n We’re a lean, fast-moving team that values clarity, ownership, and transparency. You’ll have the freedom to experiment, the responsibility to follow through, and the backing of a team that values clear thinking and open dialogue. We believe in solving problems at the root, not just treating the symptoms.\n What We Offer\n Impact from day one\n You’ll shape how product design is done across the whole product and see the results quickly.\n Room to grow\n As we scale, you’ll have opportunities to expand your responsibilities, influence how we work, and help shape our long-term direction.\n Transparent and open culture\n We share decisions openly, keep communication channels clear, and encourage collaboration across every part of the business.\n Supportive, high-calibre team\n Work alongside talented professionals who are experts in ",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 66,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Learning analytics",
+        "design"
       ],
       "missingKeywords": [
         "UX / usability"
@@ -438,7 +504,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/winwin-travel/vacancies/383333/"
     },
     {
       "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
@@ -467,7 +534,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -495,7 +563,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -523,7 +592,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
     },
     {
       "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
@@ -578,7 +648,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://codekeeper.applytojob.com/apply/siACr079l6/Product-Designer"
     },
     {
       "id": "UXJobs:codekeeper:0BXwPB2CAj",
@@ -606,7 +677,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://codekeeper.applytojob.com/apply/0BXwPB2CAj/UIUX-Designer"
     },
     {
       "id": "UXJobs:thinkofus:4736183006",
@@ -689,7 +761,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
@@ -715,7 +788,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
     },
     {
       "id": "UXJobs:dou:381079",
@@ -742,7 +816,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -796,7 +871,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
     },
     {
       "id": "UXJobs:dou:383569",
@@ -823,7 +899,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "UXJobs:dou:383546",
@@ -850,7 +927,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/goodface/vacancies/383546/"
     },
     {
       "id": "UXJobs:dou:383526",
@@ -876,7 +954,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/gptinf/vacancies/383526/"
     },
     {
       "id": "UXJobs:dou:383429",
@@ -902,7 +981,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/nove8/vacancies/383429/"
     },
     {
       "id": "UXJobs:jobber:27656611-6ff4-4d22-be10-261fd4a1a5a5",
@@ -929,7 +1009,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
     }
   ]
 }
