@@ -147,7 +147,7 @@ try {
         'Applied total counts distinct openings in this stage across the full workspace');
     }
     async function checkPipeline(applied: number) {
-      await page.locator('.kanban').waitFor();
+      await appliedCount.waitFor();
       assert.equal(page.url(), pipeline);
       const expected = {Saved: 1, Tailoring: 0, Applied: applied, Interview: 2 - applied, Offer: 0, Rejected: 1};
       for (const [stage, count] of Object.entries(expected)) {
@@ -253,6 +253,14 @@ try {
     await page.getByRole('link', {name:'View Pipeline', exact:true}).click();
     await checkPipeline(1);
     await inspect('pipeline');
+    await page.getByRole('button', { name: 'Freelance proposals', exact: true }).click();
+    await column('Proposal sent').getByText('Freelance project', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('article').count(), 1);
+    assert.match(await column('Proposal sent').innerText(), /Project only/i);
+    assert.equal(await appliedCount.count(), 0, 'proposal counts stay separate from employment');
+    assert.equal(await activeCount.textContent(), '3');
+    await page.getByRole('button', { name: 'Employment', exact: true }).click();
+    await checkPipeline(1);
     await page.reload();
     await checkPipeline(1);
     const original = column('Applied').getByRole('article');
