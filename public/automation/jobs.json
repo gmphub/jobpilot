@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-29T11:38:31.847Z",
+  "generatedAt": "2026-12-29T12:41:31.326Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 219,
   "eligible": 11,
-  "unknownRemoteCandidates": 19,
-  "unknownRemoteCount": 19,
+  "unknownRemoteCandidates": 20,
+  "unknownRemoteCount": 20,
   "count": 11,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 2,
-      "entries": 10,
-      "count": 10,
+      "emails": 3,
+      "entries": 11,
+      "count": 11,
       "visibleCount": 0,
-      "unknownRemoteCount": 0
+      "unknownRemoteCount": 1
     },
     {
       "name": "Curated verified listings",
@@ -49,7 +49,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 1,
+      "count": 0,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -479,6 +479,28 @@
     }
   ],
   "unknownRemoteJobs": [
+    {
+      "id": "linkedin:4505594592",
+      "source": "LinkedIn alert",
+      "title": "Training Specialist",
+      "company": "Orquest - Retail Smart Planning",
+      "location": "Spain (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4505594592",
+      "postedAt": "2026-12-29T12:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Training Specialist at Orquest - Retail Smart Planning in Spain (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 77,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
+    },
     {
       "id": "UXJobs:dou:383333",
       "externalId": "dou:383333",
