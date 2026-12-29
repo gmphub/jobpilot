@@ -15,7 +15,8 @@ function fractional(value) {
   return Number((value.match(/\.(\d+)Z$/)?.[1] ?? '').padEnd(9,'0'));
 }
 function ordered(rows, uid, started) {
-  return rows.filter(x => x.uid === uid && ms(x.started) === ms(started) && x.state === 'confirmed')
+  return rows.filter(x => x.uid === uid && ms(x.started) === ms(started) && x.state === 'confirmed' &&
+    x.answers && typeof x.answers === 'object' && !Array.isArray(x.answers) && !Object.keys(x.answers).length)
     .sort((a,b) => ms(a.updated) - ms(b.updated) ||
       fractional(a.updated) - fractional(b.updated) || a.key.localeCompare(b.key));
 }
@@ -101,16 +102,24 @@ export async function readFirstRest({projectId,idToken,ownerUid,uid,started,requ
       return unpackFields((await read(path+'?'+params)).fields);
     }
     async function queue(fieldPath,stringValue) {
+      // Filter assisted applications on the server. Answer values never leave
+      // Firestore. The URL recheck must still see duplicates in every state.
+      const match={fieldFilter:{field:{fieldPath},op:'EQUAL',value:{stringValue}}};
+      const unattended=fieldPath==='state';
+      const where=unattended?{compositeFilter:{op:'AND',filters:[match,
+        {fieldFilter:{field:{fieldPath:'answers'},op:'EQUAL',value:{mapValue:{fields:{}}}}}
+      ]}}:match;
       const result=await read(policyPath+':runQuery',{structuredQuery:{
         select:{fields:fields.map(fieldPath=>({fieldPath}))},
         from:[{collectionId:'queue'}],
-        where:{fieldFilter:{field:{fieldPath},op:'EQUAL',value:{stringValue}}}
+        where
       }});
       return result.filter(entry=>entry.document).map(({document})=>{
         const row=unpackFields(document.fields);
         if (!row.key || document.name.split('/').pop()!==row.key || row[fieldPath]!==stringValue)
           throw Error('Inconsistent queue record');
-        return row;
+        if (!document.updateTime) throw Error('Missing document version');
+        return {...row, revision:document.updateTime, answers:unattended?{}:undefined};
       });
     }
     const policy=await document(policyPath,['enabled','uid','started']);
@@ -120,8 +129,11 @@ export async function readFirstRest({projectId,idToken,ownerUid,uid,started,requ
     const first=ordered(await queue('state','confirmed'),uid,started)[0];
     if(!first)return null;
     const rows=await queue('url',first.url);
-    const same=ordered(rows,uid,started)[0];
-    if(!same || same.key!==first.key || same.updated!==first.updated)throw Error('State changed');
+    const same=rows.find(row=>row.key===first.key);
+    if(!same || same.revision!==first.revision || same.updated!==first.updated ||
+       same.uid!==uid || same.started!==first.started || same.state!=='confirmed')throw Error('State changed');
+    // Only the unchanged document passed the empty-answers query.
+    same.answers=first.answers;
     const jobs=await unpack(await document('/workspace/main',['version','state.jobs','gzip']));
     authorize(await document(policyPath,['uid','started']),uid,started);
     return verifyFirst({policy,rows,jobs,uid,started});
