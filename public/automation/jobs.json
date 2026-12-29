@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-29T19:31:08.727Z",
+  "generatedAt": "2026-12-29T20:49:17.009Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 215,
-  "eligible": 12,
-  "unknownRemoteCandidates": 20,
+  "eligible": 14,
+  "unknownRemoteCandidates": 18,
   "unknownRemoteCount": 17,
-  "count": 12,
+  "count": 14,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 7,
+      "count": 6,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 9,
-      "visibleCount": 8,
+      "count": 11,
+      "visibleCount": 10,
       "unknownRemoteCount": 0
     },
     {
@@ -105,7 +105,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 119,
+      "count": 118,
       "visibleCount": 2,
       "unknownRemoteCount": 17
     }
@@ -203,6 +203,36 @@
         "Data Science"
       ],
       "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: Content Designer\n Type: Contract \n Compensation: $75/hour \n Location: Remote \n Commitment: 25 hours/week \n Role Responsibilities\n \n• Review paired AI-generated in-product writing for voice, tone, and adherence to editorial standards.\n\n• Judge and select preferred samples, providing concise reasons and applying tags.\n\n• Clear the calibration gate to ensure quality before data goes live.\n\n• Work independently and asynchronously to meet deadlines and improve AI model performance .\n\n• Collaborate with teams to refine and enhance AI-generated content .\n\n Qualifications\n \n Must-Have \n \n• Experience setting voice and tone for in-product writing at a major tech or consumer product company. \n\n• Experience rating or rewriting AI-generated text against editorial standards. \n\n Compensation & Legal \n • Hourly contractor \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n \n\n#hiringmercor Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
+      "score": 80,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Content Designer - Editorial Specialist",
+      "company": "Mercor",
+      "location": "Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam",
+      "url": "https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist?utm_source=api",
+      "salary": "USD 75–75",
+      "postedAt": "2026-12-01T05:03:07.000Z",
+      "expiresAt": "2027-01-30T05:03:06.000Z",
+      "tags": [
+        "Content-Designer",
+        "Editorial-Specialist",
+        "Content-Editor",
+        "AI-Content-Reviewer",
+        "Design",
+        "Content Creator"
+      ],
+      "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: Content Designer\n Type: Contract \n Compensation: $75/hour \n Location: Remote \n Commitment: 25 hours/week \n Role Responsibilities\n \n• Review paired AI-generated in-product writing for voice, tone, and adherence to editorial standards.\n\n• Judge and select preferred samples, providing concise reasons and applying tags.\n\n• Clear the calibration gate to ensure quality before data goes live.\n\n• Work independently and asynchronously to meet deadlines and improve AI model performance .\n\n• Collaborate with teams to refine and enhance AI-generated content .\n\n Qualifications\n \n Must-Have \n \n• Experience setting voice and tone for in-product writing at a major tech or consumer product company. \n\n• Experience rating or rewriting AI-generated text against editorial standards. \n\n Compensation & Legal \n • Hourly contractor \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n Originally posted on Himalayas",
       "remoteScope": "region",
       "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
       "score": 80,
@@ -505,65 +535,39 @@
         "UX / usability"
       ],
       "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "AI Assistant User Experience Rater",
+      "company": "Mercor",
+      "location": "Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam",
+      "url": "https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater?utm_source=api",
+      "salary": "USD 30–35",
+      "postedAt": "2026-12-01T11:05:45.000Z",
+      "expiresAt": "2027-01-30T11:05:44.000Z",
+      "tags": [
+        "AI-Data-Annotator",
+        "AI-Evaluator",
+        "Data-Rater",
+        "QA-Specialist",
+        "Data Science"
+      ],
+      "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: AI Assistant User – Weekly Feedback Study\n Type: Contract \n Compensation: $30–$35/hour \n Location: Remote \n Role Responsibilities\n \n• Use Meta Muse or Instinct across at least three life areas weekly (e.g., work, health, errands, social).\n\n• Log and rate proactive messages from the assistant.\n\n• Export weekly conversations with personal details removed.\n\n• Participate in an ongoing study with the same group of raters each week.\n\n• Work independently and asynchronously to meet deadlines.\n\n Qualifications\n \n Must-Have \n • Experience using Meta Muse or Instinct for at least 2 weeks. \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
+      "score": 46,
+      "verdict": "Low priority for your search",
+      "matchedKeywords": [
+        "AI-assisted learning"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     }
   ],
   "restrictedJobs": [
-    {
-      "id": "UXJobs:codekeeper:siACr079l6",
-      "externalId": "codekeeper:siACr079l6",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Codekeeper",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-codekeeper-rl07re/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-21T13:51:24.597Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
-      "salary": "$10k–$100k",
-      "tags": [
-        "remote"
-      ],
-      "score": 62,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:codekeeper:0BXwPB2CAj",
-      "externalId": "codekeeper:0BXwPB2CAj",
-      "source": "UX Jobs",
-      "title": "UI/UX Designer",
-      "company": "Codekeeper",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-codekeeper-a3fyll/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-21T13:51:24.597Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Philippines.",
-      "salary": "$10k–$100k",
-      "tags": [
-        "remote"
-      ],
-      "score": 62,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
     {
       "id": "UXJobs:wrshealth:0vuAZkDLJR",
       "externalId": "wrshealth:0vuAZkDLJR",
@@ -815,7 +819,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
     },
     {
       "id": "UXJobs:dou:381079",
