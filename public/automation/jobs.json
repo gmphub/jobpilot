@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-29T15:12:03.852Z",
+  "generatedAt": "2026-12-29T15:37:44.040Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 220,
+  "fetched": 218,
   "eligible": 11,
   "unknownRemoteCandidates": 21,
-  "unknownRemoteCount": 21,
+  "unknownRemoteCount": 17,
   "count": 11,
   "sources": [
     {
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 8,
+      "count": 7,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -49,7 +49,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 1,
+      "count": 0,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 122,
       "visibleCount": 2,
-      "unknownRemoteCount": 20
+      "unknownRemoteCount": 16
     }
   ],
   "jobs": [
@@ -478,6 +478,116 @@
       "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
     }
   ],
+  "restrictedJobs": [
+    {
+      "id": "UXJobs:codekeeper:siACr079l6",
+      "externalId": "codekeeper:siACr079l6",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Codekeeper",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-codekeeper-rl07re/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-21T13:51:24.597Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "salary": "$10k–$100k",
+      "tags": [
+        "remote"
+      ],
+      "score": 62,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:codekeeper:0BXwPB2CAj",
+      "externalId": "codekeeper:0BXwPB2CAj",
+      "source": "UX Jobs",
+      "title": "UI/UX Designer",
+      "company": "Codekeeper",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-codekeeper-a3fyll/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-21T13:51:24.597Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Philippines.",
+      "salary": "$10k–$100k",
+      "tags": [
+        "remote"
+      ],
+      "score": 62,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Argentina.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    }
+  ],
   "unknownRemoteJobs": [
     {
       "id": "linkedin:4505594592",
@@ -617,64 +727,6 @@
       ]
     },
     {
-      "id": "UXJobs:codekeeper:siACr079l6",
-      "externalId": "codekeeper:siACr079l6",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Codekeeper",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-codekeeper-rl07re/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-21T13:51:24.597Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$10k–$100k",
-      "tags": [
-        "remote"
-      ],
-      "score": 62,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ],
-      "applyUrl": "https://codekeeper.applytojob.com/apply/siACr079l6/Product-Designer"
-    },
-    {
-      "id": "UXJobs:codekeeper:0BXwPB2CAj",
-      "externalId": "codekeeper:0BXwPB2CAj",
-      "source": "UX Jobs",
-      "title": "UI/UX Designer",
-      "company": "Codekeeper",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-codekeeper-a3fyll/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-21T13:51:24.597Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$10k–$100k",
-      "tags": [
-        "remote"
-      ],
-      "score": 62,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ],
-      "applyUrl": "https://codekeeper.applytojob.com/apply/0BXwPB2CAj/UIUX-Designer"
-    },
-    {
       "id": "UXJobs:nichecom:6300754004",
       "externalId": "nichecom:6300754004",
       "source": "UX Jobs",
@@ -701,34 +753,6 @@
       "missingKeywords": [
         "UX / usability"
       ]
-    },
-    {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ],
-      "applyUrl": "https://wrshealth.applytojob.com/apply/0vuAZkDLJR/Product-Designer"
     },
     {
       "id": "UXJobs:dou:383843",
@@ -868,32 +892,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
-      "missingKeywords": [
-        "UX / usability"
-      ],
-      "applyUrl": "https://wrshealth.applytojob.com/apply/8xZ5BMHVWx/UX-Researcher"
-    },
-    {
       "id": "UXJobs:mintsource:197",
       "externalId": "mintsource:197",
       "source": "UX Jobs",
@@ -974,8 +972,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/goodface/vacancies/383546/"
+      ]
     },
     {
       "id": "UXJobs:dou:383526",
@@ -1001,8 +998,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/gptinf/vacancies/383526/"
+      ]
     },
     {
       "id": "UXJobs:dou:383429",
@@ -1028,8 +1024,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/nove8/vacancies/383429/"
+      ]
     },
     {
       "id": "UXJobs:jobber:27656611-6ff4-4d22-be10-261fd4a1a5a5",
@@ -1056,8 +1051,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      ]
     }
   ]
 }
