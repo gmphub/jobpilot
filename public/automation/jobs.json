@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-29T12:41:31.326Z",
+  "generatedAt": "2026-12-29T15:12:03.852Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 219,
+  "fetched": 220,
   "eligible": 11,
-  "unknownRemoteCandidates": 20,
-  "unknownRemoteCount": 20,
+  "unknownRemoteCandidates": 21,
+  "unknownRemoteCount": 21,
   "count": 11,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 3,
-      "entries": 11,
-      "count": 11,
+      "emails": 4,
+      "entries": 15,
+      "count": 15,
       "visibleCount": 0,
       "unknownRemoteCount": 1
     },
@@ -49,7 +49,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 0,
+      "count": 1,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 122,
       "visibleCount": 2,
-      "unknownRemoteCount": 19
+      "unknownRemoteCount": 20
     }
   ],
   "jobs": [
@@ -502,35 +502,6 @@
       "missingKeywords": []
     },
     {
-      "id": "UXJobs:dou:383333",
-      "externalId": "dou:383333",
-      "source": "UX Jobs",
-      "title": "AI-driven UI/UX Designer",
-      "company": "WinWin.Travel",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/winwin.travel.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ai-driven-ui-ux-designer-winwin-travel-dr99xa/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-20T19:12:21.967Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 66,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/winwin-travel/vacancies/383333/"
-    },
-    {
       "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "externalId": "headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "source": "UX Jobs",
@@ -664,7 +635,7 @@
       "tags": [
         "remote"
       ],
-      "score": 64,
+      "score": 62,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -693,7 +664,7 @@
       "tags": [
         "remote"
       ],
-      "score": 64,
+      "score": 62,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -730,6 +701,34 @@
       "missingKeywords": [
         "UX / usability"
       ]
+    },
+    {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ],
+      "applyUrl": "https://wrshealth.applytojob.com/apply/0vuAZkDLJR/Product-Designer"
     },
     {
       "id": "UXJobs:dou:383843",
@@ -819,7 +818,7 @@
       "source": "UX Jobs",
       "title": "Senior Product Designer (Web & Mobile)",
       "company": "ROZETKA",
-      "companyLogo": "https://www.google.com/s2/favicons?domain=rozetka.ua&sz=128",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/rozetka.ua.png",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-web-mobile-rozetka-dr7o1v/",
@@ -867,6 +866,32 @@
       "missingKeywords": [
         "UX / usability"
       ]
+    },
+    {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ],
+      "applyUrl": "https://wrshealth.applytojob.com/apply/8xZ5BMHVWx/UX-Researcher"
     },
     {
       "id": "UXJobs:mintsource:197",
