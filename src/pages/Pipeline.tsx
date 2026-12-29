@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
+import { AppliedTotal } from '../components/Badges';
+import { useApplications } from '../hooks/useApplicationInbox';
 import { EmptyState } from '../components/JobRow';
 import type { JobStatus } from '../types';
 
@@ -22,7 +24,8 @@ export function Pipeline() {
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<JobStatus | null>(null);
 
-  const channelJobs = jobs.filter((job) => (job.opportunityChannel ?? 'employment') === channel);
+  const applications = useApplications();
+  const channelJobs = isFreelance ? jobs.filter(job => job.opportunityChannel === 'freelance') : applications.pipeline;
   const active = channelJobs.filter((job) => COLUMNS.some((column) => column.key === job.status));
   const columns = COLUMNS.map((column) => isFreelance && column.key === 'applied'
     ? { ...column, label: 'Proposal sent', hint: 'Waiting for the client' }
@@ -47,6 +50,7 @@ export function Pipeline() {
           </p>
         </div>
         <div className="head-actions">
+          {!isFreelance && <AppliedTotal count={applications.appliedCount} />}
           {!isFreelance && <Link className="btn btn-ghost" to="/applications">Application history</Link>}
           <button className={`btn ${!isFreelance ? '' : 'btn-ghost'}`} onClick={() => setParams({})}>Employment</button>
           <button className={`btn ${isFreelance ? '' : 'btn-ghost'}`} onClick={() => setParams({ channel: 'freelance' })}>Freelance proposals</button>
@@ -103,8 +107,9 @@ export function Pipeline() {
                       <div className="kanban-card-meta">
                         {job.score ? `Fit ${job.score.total}` : 'Not scored'}
                         {(() => {
-                          const date=job.timeline?.filter(t=>t.id.endsWith('-applied')||/^Application sent/.test(t.label)).map(t=>t.date).sort().at(-1) || (job.status==='applied'?job.applicationUpdatedAt:undefined);
-                          return date && Number.isFinite(Date.parse(date)) ? <div>Applied <time dateTime={date}>{new Date(date).toLocaleString('en-GB')}</time></div> : null;
+                          const entry = applications.byId.get(job.id);
+                          const date = !isFreelance ? entry?.date : job.timeline?.filter(t=>t.id.endsWith('-applied')||/^Application sent/.test(t.label)).map(t=>t.date).sort().at(-1) || (job.status==='applied'?job.applicationUpdatedAt:undefined);
+                          return date && Number.isFinite(Date.parse(date)) ? <div>{!isFreelance && entry?.dateKind === 'recorded' ? 'Record updated' : 'Applied'} <time dateTime={date}>{new Date(date).toLocaleString('en-GB')}</time></div> : null;
                         })()}
                         {job.followUpAt ? ` · follow up ${new Date(job.followUpAt).toLocaleDateString('en-GB')}` : ''}
                       </div>

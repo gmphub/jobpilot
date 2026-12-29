@@ -103,7 +103,8 @@ export const useStore = create<Store>()(
         const removedIds = new Set(state.deletedJobIds ?? []);
         let added = 0;
         let updated = 0;
-        for (const job of scored) {
+        // A feed cannot establish or overwrite an owner's verified application aliases.
+        for (const { applicationAliases: _untrustedAliases, ...job } of scored) {
           if (removedIds.has(job.id)) continue;
           const key = roleKey(job);
           const previous = existing.get(job.id) ?? [...existing.values()].find((item) => roleKey(item) === key);

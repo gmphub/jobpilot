@@ -3,6 +3,9 @@ import { useStore, mergeJobState, scoreSingle } from '../src/store/useStore.ts';
 import { buildBackupPayload, leanJobsForSync, SYNC_DRAFT_BYTE_CAP } from '../src/lib/backup.ts';
 import { mergeApplicationDrafts } from '../src/lib/workspaceData.ts';
 import { mergeJobs, mergeSyncPayload } from '../src/lib/firebaseSync.ts';
+import { applicationBoardKey, posting } from '../src/lib/posting.ts';
+import { availableJobs } from '../src/lib/scoring.ts';
+import { isSubmitted, submittedVacancies } from '../src/lib/vacancy.ts';
 import type { CVAsset, InterviewPrep, Job, Profile, ScanReport } from '../src/types/index.ts';
 import type { StoredApplicationBatch } from '../src/lib/batchApproval.ts';
 
@@ -110,6 +113,71 @@ useStore.getState().mergeRemoteState({
 });
 assert.equal(useStore.getState().jobs[0]?.applyUrl, 'https://job-boards.greenhouse.io/codepath/jobs/5322306007',
   'owner-saved ATS URL survives a newer source refresh and stale browser snapshot');
+
+// Removing a duplicate preserves its verified board identity even on an older browser.
+{
+  const alternate = 'https://jobicy.com/jobs/990001-learning-designer';
+  const employer = 'https://jobs.lever.co/example/abc123';
+  const original = job({ ...applied, url: 'https://www.linkedin.com/jobs/view/901', applicationUrl: employer });
+  const duplicate = job({ ...applied, id: 'alternate', url: alternate, applicationUrl: employer });
+  const replay = job({ id: 'scheduled:alternate', url: 'https://jobicy.com/jobs/990001-new-slug/?ref=board' });
+  const other = job({ id: 'other', url: 'https://jobicy.com/jobs/990002-learning-designer' });
+  const alias = [alternate];
+  assert.equal(applicationBoardKey(alternate), 'jobicy/990001');
+  assert.equal(posting(alternate), undefined, 'recognizing a board must not authorize it as a destination');
+  for (const board of [original.url, 'https://weworkremotely.com/remote-jobs/example-role',
+    'https://himalayas.app/companies/example/jobs/designer', 'https://jobs.uxjobs.io/jobs/designer-abc123']) {
+    assert.ok(applicationBoardKey(board));
+    assert.equal(applicationBoardKey(board), posting(board)?.key);
+  }
+  for (const invalid of [employer, 'http://jobicy.com/jobs/1-role', 'https://jobicy.com:888/jobs/1-role',
+    'https://user@jobicy.com/jobs/1-role', 'https://jobicy.com.example.test/jobs/1-role',
+    'https://jobicy.com/jobs/1', 'https://jobicy.com/jobs/1-', 'https://jobicy.com/jobs/1-role/apply']) {
+    assert.equal(applicationBoardKey(invalid), undefined);
+  }
+  assert.ok(isSubmitted(replay, submittedVacancies([duplicate])), 'a changed Jobicy slug still identifies the same listing');
+  const invalidAlias = job({ ...duplicate, applicationUrl: alternate, applicationAliases: [employer] });
+  assert.ok(!isSubmitted(job({ url: employer }), submittedVacancies([invalidAlias])),
+    'an alternate board link must never claim a second employer target');
+  assert.ok(!isSubmitted(replay, submittedVacancies([job({ applicationAliases: alias })])),
+    'aliases only suppress applications that have actually been recorded');
+
+  useStore.getState().resetAll();
+  useStore.setState({ jobs: [original, duplicate] });
+  const stale = buildBackupPayload({ sync: true });
+  useStore.getState().updateJob(original.id, { applicationAliases: alias });
+  useStore.getState().removeJob(duplicate.id);
+  const cleaned = buildBackupPayload({ sync: true });
+  assert.deepEqual(cleaned.deletedJobIds, [duplicate.id]);
+  assert.deepEqual(cleaned.jobs[0].applicationAliases, alias);
+  assert.deepEqual(leanJobsForSync([{ ...cleaned.jobs[0], status: 'dismissed' }])[0].applicationAliases, alias);
+  for (const merged of [mergeSyncPayload(cleaned, stale), mergeSyncPayload(stale, cleaned)]) {
+    assert.deepEqual(merged.jobs.map(item => item.id), [original.id], 'a stale client cannot revive a deleted duplicate');
+    assert.deepEqual(merged.deletedJobIds, [duplicate.id]);
+    assert.deepEqual(merged.jobs[0].applicationAliases, alias);
+  }
+  const sparse = { ...original, userStateUpdatedAt: '2099-01-01T00:00:00.000Z' };
+  const clear = { ...sparse, applicationAliases: [] };
+  for (const merge of [mergeJobState, (a: Job, b: Job) => mergeJobs([a], [b])[0]]) {
+    assert.deepEqual(merge(sparse, cleaned.jobs[0]).applicationAliases, alias, 'a newer sparse edit keeps verified aliases');
+    assert.deepEqual(merge(cleaned.jobs[0], clear).applicationAliases, [], 'an explicit owner clear wins');
+  }
+
+  const backup = buildBackupPayload();
+  useStore.getState().resetAll();
+  useStore.getState().importState(backup);
+  useStore.getState().mergeRemoteState(stale);
+  useStore.getState().upsertJobs([duplicate, { ...original, applicationAliases: [other.url] }, { ...replay, applicationAliases: [other.url] }]);
+  const restored = useStore.getState().jobs;
+  assert.deepEqual(restored.map(item => item.id), [original.id, replay.id], 'restore and re-scan honor deletion markers');
+  assert.deepEqual(restored[0].applicationAliases, alias, 'a feed cannot overwrite verified aliases');
+  assert.equal(restored[1].applicationAliases, undefined, 'a feed cannot add verified aliases');
+  const submitted = submittedVacancies(restored);
+  assert.ok(isSubmitted(replay, submitted), 'a new source ID cannot replay a verified alternate');
+  assert.ok(!isSubmitted(other, submitted), 'a different requisition with the same title stays eligible');
+  const available = availableJobs([...restored, other], useStore.getState().profile, []);
+  assert.deepEqual(available.map(item => item.id), [other.id], 'only the separate opening reaches the dashboard and feed');
+}
 
 useStore.getState().resetAll();
 const liveJob = job({ id: 'jobicy:live-1', source: 'Jobicy', externalId: 'live-1' });

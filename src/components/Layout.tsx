@@ -129,7 +129,7 @@ export function Layout() {
     () => ({
       feed: inbox.select(availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })).length,
       freelance: availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore, channel: 'freelance' }).length,
-      pipeline: jobs.filter((job) => (job.opportunityChannel ?? 'employment') === 'employment' && ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status)).length
+      pipeline: inbox.applications.active.length
     }),
     [jobs, profile, irrelevantFeedback, includeUnknownRemote, minScore, inbox]
   );
@@ -243,7 +243,7 @@ export function Layout() {
               {item.path === '/feed' && counts.feed ? <span className="nav-count">{counts.feed}</span> : null}
               {item.path === '/freelance' && counts.freelance ? <span className="nav-count">{counts.freelance}</span> : null}
               {item.path === '/freelance' && counts.freelance ? <span className="nav-count">{counts.freelance}</span> : null}
-              {item.path === '/pipeline' && counts.pipeline ? <span className="nav-count">{counts.pipeline}</span> : null}
+              {item.path === '/pipeline' && counts.pipeline ? <span className="nav-count" title="Active roles, including saved jobs and drafts">{counts.pipeline}</span> : null}
             </NavLink>
           ))}
         </nav>

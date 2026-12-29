@@ -343,6 +343,8 @@ export interface Job {
   selectedCvId?: string;
   applicationDraftId?: string;
   applicationUrl?: string;
+  /** Owner-verified alternate board links for duplicate detection only. */
+  applicationAliases?: string[];
   timeline: TimelineEvent[];
   contacts: Contact[];
 }
