@@ -1,4 +1,4 @@
-import type { ApplicationDraft } from '../types';
+import type { ApplicationDraft, Profile } from '../types';
 import type { StoredApplicationBatch, BatchExecutionItem } from './batchApproval';
 
 export const BACKUP_PAYLOAD_VERSION = 2;
@@ -109,6 +109,17 @@ export function mergeNewest<T extends object>(local: T | undefined, remote: T | 
   if (!local) return remote;
   if (!remote) return local;
   return timestamp(remote) >= timestamp(local) ? mergeDefined(local, remote) : mergeDefined(remote, local);
+}
+
+// A name or CV edit on a second device cannot roll back newer search filters.
+// Only an intentional preferences edit advances the separate clock.
+export function mergeProfile(local: Profile, remote: Profile): Profile {
+  const merged = mergeNewest(local, remote, entry => entry.updatedAt ?? '');
+  const a = local.jobSearch && local.jobSearchUpdatedAt;
+  const b = remote.jobSearch && remote.jobSearchUpdatedAt;
+  if (!a && !b) return merged;
+  const latest = (b || '') >= (a || '') ? remote : local;
+  return { ...merged, jobSearch: latest.jobSearch, jobSearchUpdatedAt: latest.jobSearchUpdatedAt };
 }
 
 // Restore is an explicit user edit. Do not retain the old backup's clock or

@@ -1,5 +1,6 @@
 import { AUTO_DRAFT_DEFAULT_MIN_SCORE } from '../lib/autoDraft';
 import { standingAnswersOf } from '../lib/standingAnswers';
+import { Link } from 'react-router-dom';
 import { useRef, useState } from 'react';
 import { Download, RotateCcw, Upload } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
@@ -55,7 +56,7 @@ export function Settings() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">08 · Settings</div>
+          <div className="eyebrow">10 · Settings</div>
           <h1 className="page-title">
             Your desk, <em>your rules.</em>
           </h1>
@@ -63,6 +64,7 @@ export function Settings() {
             Identity, sources, appearance and data. Your workspace syncs privately through your Firebase account when you sign in.
           </p>
         </div>
+        <Link className="btn btn-ghost" to="/applications/settings">Apply settings</Link>
       </header>
 
       <div className="split">

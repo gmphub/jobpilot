@@ -1,5 +1,5 @@
 import { applicationTargetUrl } from '../lib/selectedSubmission';
-import { isDraftSyncSummary, mergeApplicationBatches, mergeNewest, restoreRecord } from '../lib/workspaceData';
+import { isDraftSyncSummary, mergeApplicationBatches, mergeNewest, mergeProfile, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { browserWorkspaceStorage } from '../lib/localWorkspace';
@@ -83,7 +83,11 @@ export const useStore = create<Store>()(
       deletedCvIds: [],
 
       updateProfile: (patch) =>
-        set((state) => ({ profile: { ...state.profile, ...patch, updatedAt: new Date().toISOString() } })),
+        set((state) => {
+          const updatedAt = new Date().toISOString();
+          return { profile: { ...state.profile, ...patch, updatedAt,
+            ...(patch.jobSearch ? { jobSearchUpdatedAt: updatedAt } : {}) } };
+        }),
 
       setProfile: (profile) => set({ profile }),
 
@@ -541,7 +545,12 @@ export const useStore = create<Store>()(
           const irrelevantFeedback = state.irrelevantFeedback ?? current.irrelevantFeedback;
           return {
             profile: state.profile
-              ? restoreRecord(current.profile, withCurrentContent({ ...current.profile, ...state.profile }), 'updatedAt')
+              ? restoreRecord(current.profile, withCurrentContent({
+                  ...current.profile, ...state.profile,
+                  jobSearchUpdatedAt: state.profile.jobSearch &&
+                    JSON.stringify(state.profile.jobSearch) !== JSON.stringify(current.profile.jobSearch)
+                    ? new Date().toISOString() : current.profile.jobSearchUpdatedAt
+                }), 'updatedAt')
               : current.profile,
             jobs: (state.jobs ?? current.jobs).filter(
               (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
@@ -629,7 +638,7 @@ export const useStore = create<Store>()(
           // Profile: newest updatedAt wins per key; a sparse newer copy keeps local fields.
           const remoteProfile = remote.profile;
           const profile = remoteProfile
-            ? withCurrentContent(mergeNewest(state.profile, remoteProfile, (entry) => entry.updatedAt ?? ''))
+            ? withCurrentContent(mergeProfile(state.profile, remoteProfile))
             : state.profile;
 
           // Settings: the newest explicit preference mutation wins. This prevents

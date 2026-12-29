@@ -19,12 +19,13 @@ const NAV = [
   { num: '02', label: 'Job feed', path: '/feed' },
   { num: '03', label: 'Freelance & contracts', path: '/freelance' },
   { num: '04', label: 'Pipeline', path: '/pipeline' },
-  { num: '05', label: 'CV studio', path: '/cv' },
-  { num: '06', label: 'Cover letters', path: '/cover-letter' },
-  { num: '07', label: 'Interview desk', path: '/interview' },
-  { num: '08', label: 'Automation', path: '/automation' },
-  { num: '09', label: 'Settings', path: '/settings' },
-  { num: '10', label: 'Batch review', path: '/batch' }
+  { num: '05', label: 'Applications', path: '/applications' },
+  { num: '06', label: 'CV studio', path: '/cv' },
+  { num: '07', label: 'Cover letters', path: '/cover-letter' },
+  { num: '08', label: 'Interview desk', path: '/interview' },
+  { num: '09', label: 'Automation', path: '/automation' },
+  { num: '10', label: 'Settings', path: '/settings' },
+  { num: '11', label: 'Batch review', path: '/batch' }
 ];
 
 const TITLES: Record<string, string> = {
@@ -32,6 +33,8 @@ const TITLES: Record<string, string> = {
   '/feed': 'Job feed',
   '/freelance': 'Freelance & contracts',
   '/pipeline': 'Pipeline',
+  '/applications': 'Applications',
+  '/applications/settings': 'Apply settings',
   '/cv': 'CV studio',
   '/cover-letter': 'Cover letters',
   '/interview': 'Interview desk',

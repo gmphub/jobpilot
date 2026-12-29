@@ -1,6 +1,7 @@
 import { createContext, useEffect, useMemo, useState } from 'react';
 import { isOwner } from '../lib/access';
 import { agentQueue, type AgentPolicy, type AgentRow } from '../lib/agentQueue';
+import { applicationHistory, type HistoryEntry } from '../lib/applicationHistory';
 import { applicationInbox } from '../lib/applicationInbox';
 import { firebaseDb } from '../lib/firebase';
 import { useStore } from '../store/useStore';
@@ -8,9 +9,9 @@ import { useStore } from '../store/useStore';
 type Helpers = Pick<typeof import('../lib/agentDesk'), 'filterKey' | 'coveredAlerts'>;
 type Snapshot = { uid: string; policy: AgentPolicy | null; rows: AgentRow[]; helpers: Helpers };
 const local = applicationInbox([]);
-export const ApplicationInbox = createContext({ select: local.select, summary: '', unavailable: false });
+export const ApplicationInbox = createContext({ select: local.select, summary: '', unavailable: false, history: undefined as HistoryEntry[] | undefined });
 
-// Layout owns the subscription. Only the selector and public counts reach
+// Layout owns the subscription. Only the selector, counts and history projection reach
 // the rendered views. Private answers, leases and receipts stay out of Zustand.
 export function useApplicationInbox(uid: string, offline: boolean) {
   const jobs = useStore(s => s.jobs);
@@ -55,6 +56,9 @@ export function useApplicationInbox(uid: string, offline: boolean) {
       ...snapshot, scope: unavailable ? '' : scope, covered: snapshot.helpers.coveredAlerts(jobs, snapshot.rows)
     } : undefined;
     const { select, summary } = applicationInbox(jobs, queue);
-    return { select, summary, unavailable };
+    const ownerRows = snapshot?.uid === uid && snapshot.policy?.uid === uid
+      ? snapshot.rows.filter(row => row.uid === uid && row.started === snapshot.policy?.started)
+      : [];
+    return { select, summary, unavailable, history: applicationHistory(jobs, ownerRows) };
   }, [jobs, snapshot, uid, scope, failed, offline]);
 }

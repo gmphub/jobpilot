@@ -251,10 +251,11 @@ const largeScore = {
   verdict: 'Strong match'
 };
 
-const feedFields = ['active', 'applyUrl', 'company', 'externalId', 'fetchedAt', 'id', 'location', 'manualImportAt', 'remoteScope', 'source', 'status', 'title', 'url', 'userStateUpdatedAt'];
+const feedFields = ['active', 'applyUrl', 'company', 'employmentType', 'externalId', 'fetchedAt', 'id', 'location', 'manualImportAt', 'remoteScope', 'source', 'status', 'title', 'url', 'userStateUpdatedAt'];
 
 const newJob = job({
   id: 'board:new',
+  employmentType: 'Part time',
   manualImportAt: '2026-12-08T10:04:00.000Z',
   status: 'new',
   active: true,
@@ -297,6 +298,7 @@ const [leanNew, leanPipeline, leanDismissed] = projected;
 // A plain 'new' job is reduced to what another device needs to filter and display it.
 assert.deepEqual(Object.keys(leanNew).sort(), [...feedFields, 'coverLetter', 'timeline'].sort(), 'non-application job keeps exactly the feed allowlist');
 assert.equal(leanNew.title, newJob.title);
+assert.equal(leanNew.employmentType, newJob.employmentType);
 assert.equal(leanNew.company, newJob.company);
 assert.equal(leanNew.url, newJob.url);
 assert.equal(leanNew.status, 'new');

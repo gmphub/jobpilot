@@ -122,7 +122,7 @@ function Editor({mode,selectedId}: {mode?: 'letter' | 'cv'; selectedId?: string}
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">05 · Cover letters</div>
+          <div className="eyebrow">07 · Cover letters</div>
           <h1 className="page-title">
             {mode ? (job ? job.title : 'Application documents') : <>A letter that sounds <em>like a person.</em></>}
           </h1>

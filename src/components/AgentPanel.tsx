@@ -105,7 +105,7 @@ export function AgentPanel() {
     </div>}
     {!active && <details>
       <summary>Review scope and authorization</summary>
-      <p className="small">{account} · {profile.name} · Minimum score {settings.minScore} · Employment matches including unspecified remote locations.</p>
+      <p className="small">{account} · {profile.name} · Minimum score {settings.minScore} · Employment matches within your saved apply settings and eligibility rules.</p>
       <p className="hint">{profile.targetTitles.join(' · ') || 'Configured target titles'} · {settings.searchTerms.join(' · ') || 'Default search'}</p>
       <p className="small">JobPilot may enter personal information, upload a tailored CV, write required letters and click Submit without another prompt. Some forms save data while you type.</p>
       <p className="hint">{same && policy ? 'Resuming includes matches since '+new Date(policy.started).toLocaleString()+'.' : 'Only new matches after activation qualify.'} The runner checks every 30 minutes while awake. Cloud AI requires separate authorization on the runner.</p>
@@ -137,7 +137,7 @@ export function AgentPanel() {
       })}/>)}
     {locked.map(row => <div key={row.key} className="agent-review" role="status"><strong>{label[row.state]} · {row.company} · {row.title}</strong>
       <p className="small">Check the employer receipt before taking any action. JobPilot will not retry this attempt.</p></div>)}
-    {rows.length>0 && <details><summary>Application history · {rows.length}</summary>
+    {rows.length>0 && <details><summary>Automation activity · {rows.length}</summary>
       {rows.slice().reverse().map(row => {
         const resolution = resolved.get(row.key);
         const title = resolution === 'applied' ? 'Already applied' : resolution === 'dismissed' ? 'Dismissed' : label[row.state];

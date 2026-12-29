@@ -13,13 +13,13 @@ const APPLICATION_LINKED_STATUSES = new Set(['saved', 'tailoring', 'applied', 'i
 
 /**
  * What another device needs to filter and display a job that is not
- * application-linked (plain 'new', 'dismissed', 'rejected'). Everything else -
+ * application-linked (plain 'new', 'dismissed'). Everything else -
  * long text, tags, contacts, history - stays in the browser copy and can be
  * re-fetched from the source board.
  */
 const FEED_JOB_FIELDS = [
   'id', 'title', 'company', 'source', 'sourceUrl', 'url', 'status', 'firstSeenAt', 'fetchedAt', 'expiresAt', 'userStateUpdatedAt',
-  'opportunityChannel','applicationUrl','applicationUpdatedAt','active', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
+  'opportunityChannel','applicationUrl','applicationUpdatedAt','active', 'employmentType', 'remoteScope', 'location', 'manualImportAt', 'applyUrl',
   'externalId', 'applicationDraftId', 'selectedCvId'
 ] as const;
 
@@ -68,12 +68,12 @@ export function summarizeOversizedDrafts(
 /**
  * Strip job descriptions for storage in Firestore (1 MiB document limit).
  *
- * Non-application jobs (new / dismissed / rejected) are reduced to {@link FEED_JOB_FIELDS};
+ * Non-application jobs (new / dismissed) are reduced to {@link FEED_JOB_FIELDS};
  * pipeline jobs keep their user content. Scores are derived, never user-authored, so
  * they never travel. `_excludedJobIds` is kept for callers from the earlier projection,
  * which only pruned scores for excluded sources: scores now never sync.
  */
-export function leanJobsForSync<T extends { id?: string; description?: string; score?: unknown; status?: string }>(jobs: T[], _excludedJobIds: string[] = []): T[] {
+export function leanJobsForSync<T extends { id?: string; description?: string; score?: unknown; status?: string }>(jobs: T[], _excludedJobIds: string[] = [], strictRemote = false): T[] {
   return jobs.map((job) => {
     if (!job.status || !APPLICATION_LINKED_STATUSES.has(job.status)) {
       const record = job as Record<string, unknown>;
@@ -83,6 +83,10 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
       }
       // A letter or activity can predate pipeline entry. Keep both on cold reload.
       if (job.status === 'new') {
+        // A cold device needs the same hiring geography to apply strict filters.
+        // Never sync long excerpts or cut a restriction off midway.
+        if (strictRemote && typeof record.remoteEvidence === 'string' && record.remoteEvidence.length <= 320)
+          compact.remoteEvidence = record.remoteEvidence;
         if (typeof record.coverLetter === 'string') compact.coverLetter = record.coverLetter;
         if (record.coverLetterTone !== undefined) compact.coverLetterTone = record.coverLetterTone;
         if (Array.isArray(record.timeline) && record.timeline.length) compact.timeline = record.timeline;
@@ -111,7 +115,7 @@ export function buildBackupPayload(options: BackupPayloadOptions = {}) {
     // Job descriptions are the bulk of the payload (~700 KB across ~120 jobs). They are
     // re-fetchable from the source board, and Firestore documents cap at ~1 MB, so the
     // sync payload omits them. Local backups keep full text and all browser-only fields.
-    jobs: options.sync ? leanJobsForSync(s.jobs, s.irrelevantFeedback.map((item) => item.jobId)) : s.jobs,
+    jobs: options.sync ? leanJobsForSync(s.jobs, s.irrelevantFeedback.map((item) => item.jobId), s.profile.jobSearch?.confirmedRemoteOnly) : s.jobs,
     preps: s.preps,
     settings: s.settings,
     lastScan: s.lastScan,

@@ -28,7 +28,17 @@ export interface Education {
   period: string;
 }
 
+export interface JobSearchPreferences {
+  titles: string[];
+  levels: string[];
+  types: string[];
+  confirmedRemoteOnly: boolean;
+}
+
 export interface Profile {
+  /** Optional narrowing of the private employment search, separate from CV targets. */
+  jobSearch?: JobSearchPreferences;
+  jobSearchUpdatedAt?: string;
   previousEmployer?: string;
   verifiedName?: boolean;
   formPreferences?: {remoteOnly?:boolean;declineDemographics?:boolean;source?:{question:string;answer:string}};

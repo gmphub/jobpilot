@@ -1,3 +1,5 @@
+import { isSearchMatch } from './scoring';
+import { jobSearchPreferences } from './jobSearch';
 import { generateCoverLetter } from './coverLetter';
 import type { Job, Profile, Settings } from '../types';
 
@@ -187,7 +189,10 @@ export function planAutoDrafts(
   // Per-UTC-day budget, not per scan: what was already drafted today — in any browser — is
   // persisted bookkeeping, so a scan in each of ten browsers cannot each draft its own five.
   const budget = Math.max(0, AUTO_DRAFT_PER_DAY - autoDraftedTodayCount(jobs, now));
-  return jobsNeedingDraft(jobs, settings, budget).map((job) => ({
+  const search = profile.jobSearch && jobSearchPreferences(profile);
+  const candidates = search && Array.isArray(jobs) ? jobs.filter(job =>
+    job.opportunityChannel === 'freelance' || job.manualImportAt || isSearchMatch(job, search)) : jobs;
+  return jobsNeedingDraft(candidates, settings, budget).map((job) => ({
     id: job.id,
     letter: generateCoverLetter(job, profile, job.coverLetterTone ?? 'direct')
   }));

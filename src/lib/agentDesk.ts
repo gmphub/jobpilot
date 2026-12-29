@@ -4,7 +4,8 @@ import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
 import { agentQueue, claimable, type AgentPolicy, type AgentRow } from './agentQueue';
 import { agentHash, dismissalKeys, wasDismissed, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
-import { availableJobs, rescoreJobs } from './scoring';
+import { availableJobs, isSearchMatch, rescoreJobs } from './scoring';
+import { jobSearchPreferences } from './jobSearch';
 import { posting } from './posting';
 import { scheduledEmployerUrl } from './verifiedEmployerLinks';
 import { findDuplicateApplication } from './applicationAssistant';
@@ -50,7 +51,7 @@ export function matches(state: State, jobs: Job[], started: number) {
     settings.enabledSources[j.source] !== false &&
     Date.parse(firstSeen(j)) > started && Date.parse(firstSeen(j)) <= Date.now()
   ), profile, { remoteOnly: profile.remoteOnly }), profile, irrelevantFeedback,
-  { includeUnknownRemote: true, minScore: settings.minScore });
+  { includeUnknownRemote: settings.includeUnknownRemote, minScore: settings.minScore });
 }
 
 // A different employer URL or edited form evidence invalidates the current attempt.
@@ -114,8 +115,10 @@ export function recoverHistory(state: State, history: Job[], started: number) {
     const upgrade = !existing.applyUrl && !!job.applyUrl && !existing.capturedDescriptionAt &&
       existing.url === job.url && existing.title === job.title && existing.company === job.company;
     const needsText = (!existing.description?.trim() || upgrade) && !!job.description?.trim();
-    if (needsText || upgrade || existing.firstSeenAt !== firstSeenAt) {
-      restored.push({ ...existing, firstSeenAt, ...(upgrade ? {
+    const restoreType = !existing.employmentType && job.employmentType && existing.url === job.url &&
+      existing.title === job.title && existing.company === job.company;
+    if (needsText || upgrade || restoreType || existing.firstSeenAt !== firstSeenAt) {
+      restored.push({ ...existing, firstSeenAt, ...(restoreType ? { employmentType: job.employmentType } : {}), ...(upgrade ? {
         applyUrl: job.applyUrl, location: job.location, remoteScope: job.remoteScope, remoteEvidence: job.remoteEvidence
       } : {}), ...(needsText ? {
         description: job.description, remoteEvidence: upgrade ? job.remoteEvidence : existing.remoteEvidence || job.remoteEvidence,
@@ -331,6 +334,12 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     for (const row of rows) {
       if (row.uid !== uid || row.started !== current.started ||
           !claimable(row,current.generation,validUntil)) continue;
+      // A temporary search restriction must not consume this role's one queue
+      // record. The current state is checked again after claim and before submit.
+      const owner = useStore.getState();
+      const pending = queuedVacancy(owner, row);
+      if (pending && ((owner.settings.includeUnknownRemote === false && pending.remoteScope === 'unknown') ||
+        (owner.profile.jobSearch && !isSearchMatch(pending, jobSearchPreferences(owner.profile))))) continue;
       assertActive();
       const token = await queue.claim(row.key,undefined,validUntil);
       if (!token) continue;

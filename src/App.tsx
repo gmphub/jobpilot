@@ -12,6 +12,7 @@ import { isOwner } from './lib/access';
 import type { User } from 'firebase/auth';
 
 const JobDetail = lazy(() => import('./pages/JobDetail').then(m => ({ default: m.JobDetail })));
+const Applications = lazy(() => import('./pages/Applications').then(m => ({ default: m.Applications })));
 const Pipeline = lazy(() => import('./pages/Pipeline').then(m => ({ default: m.Pipeline })));
 const CVStudio = lazy(() => import('./pages/CVStudio').then(m => ({ default: m.CVStudio })));
 const CoverLetter = lazy(() => import('./pages/CoverLetter').then(m => ({ default: m.CoverLetter })));
@@ -60,6 +61,8 @@ export default function App() {
           <Route path="/apply/:id" element={<ApplicationAssistant />} />
           <Route path="/batch" element={<BatchReview />} />
           <Route path="/pipeline" element={<Pipeline />} />
+          <Route path="/applications" element={<Applications />} />
+          <Route path="/applications/settings" element={<Applications />} />
           <Route path="/cv" element={<CVStudio />} />
           <Route path="/cover-letter" element={<CoverLetter />} />
           <Route path="/interview" element={<Interview />} />

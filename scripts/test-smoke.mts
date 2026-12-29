@@ -71,7 +71,7 @@ async function waitForHttpReady(): Promise<void> {
   throw new Error(`vite preview did not become HTTP-ready: ${lastError}\n${serverOutput}`);
 }
 
-const routes = ['/', '/feed', '/freelance', '/batch', '/pipeline', '/cv', '/cover-letter', '/interview', '/automation', '/settings'];
+const routes = ['/', '/feed', '/freelance', '/batch', '/pipeline', '/applications', '/applications/settings', '/cv', '/cover-letter', '/interview', '/automation', '/settings'];
 const pageErrors: string[] = [];
 
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;

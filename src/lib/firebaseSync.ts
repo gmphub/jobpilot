@@ -2,7 +2,7 @@ import { earlier } from './vacancy';
 import { standingAnswersOf } from './standingAnswers';
 import { formIdentity } from './formIdentity';
 import { decodeWorkspace, encodeWorkspace } from './workspaceCodec';
-import { canonicalize, mergeApplicationBatches, mergeApplicationDrafts, mergeNewest } from './workspaceData';
+import { canonicalize, mergeApplicationBatches, mergeApplicationDrafts, mergeNewest, mergeProfile } from './workspaceData';
 import { letterWinner, withLetterBookkeeping } from './autoDraft';
 import {
   GoogleAuthProvider,
@@ -174,7 +174,7 @@ export function mergeSyncPayload(local: SyncPayload, remote: Partial<AppState> |
   if (!remote) return local;
   const feedback = new Map<string, RelevanceFeedback>();
   for (const item of sanitizeRelevanceFeedback([...(local.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])])) feedback.set(`${item.jobId}|${item.createdAt}`, item);
-  const profile = remote.profile ? mergeNewest(local.profile, remote.profile, (entry) => entry.updatedAt ?? '') : local.profile;
+  const profile = remote.profile ? mergeProfile(local.profile, remote.profile) : local.profile;
   const lastScan = mergeNewest(local.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
   const deletedJobs = new Set([...(local.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])]);
   const deletedCvs = new Set([...(local.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])]);
@@ -222,7 +222,7 @@ async function saveWorkspace(user: User): Promise<void> {
     const remote = snapshot.exists() ? validateRemoteState(await decodeWorkspace(snapshot.data())) : undefined;
     if (snapshot.exists() && !remote) throw new Error('Firebase workspace has an unsupported or malformed version');
     const merged = mergeSyncPayload(local, remote);
-    const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? [], (merged.irrelevantFeedback ?? []).map((item) => item.jobId)) };
+    const lean = { ...merged, jobs: leanJobsForSync(merged.jobs ?? [], (merged.irrelevantFeedback ?? []).map((item) => item.jobId), merged.profile.jobSearch?.confirmedRemoteOnly) };
     if (remote && comparableWorkspace(lean) === comparableWorkspace(remote)) return lean.jobs;
     const encoded = await encodeWorkspace(lean);
     transaction.set(workspaceRef(user), { ...encoded, updatedAt: new Date().toISOString() });
@@ -321,6 +321,7 @@ function startWorkspaceSync(user: User) {
     const { profile, settings } = useStore.getState();
     const localEdit = (profile.updatedAt > defaultProfile.updatedAt &&
       profile.updatedAt > (remote.profile?.updatedAt ?? '')) ||
+      (profile.jobSearchUpdatedAt ?? '') > (remote.profile?.jobSearchUpdatedAt ?? '') ||
       (settings.settingsUpdatedAt ?? '') > (remote.settings?.settingsUpdatedAt ?? '');
     if (localEdit || comparableWorkspace() !== before) {
       queueSave(user);

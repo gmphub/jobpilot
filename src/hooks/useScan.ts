@@ -143,8 +143,6 @@ export function useScan() {
       // Re-read state: the sync above may have merged fresh jobs/feedback in.
       const fresh = useStore.getState();
       const currentSettings = fresh.settings;
-      const currentProfile = fresh.profile;
-      const currentFeedback = fresh.irrelevantFeedback;
       const results = await scanSources(currentSettings);
       // Persist the real source results before applying display eligibility.
       // Previously filterRelevant + Italy/profile gates ran here, before upsert,
@@ -156,7 +154,9 @@ export function useScan() {
       const combined = dedupeJobs(results.flatMap((result) => result.jobs));
       // An expired entry in a cached publication can close an existing card.
       // It should never create a new card or notification.
-      const known = new Set(useStore.getState().jobs.filter(job => job.source === 'Himalayas').map(roleKey));
+      const before = useStore.getState().jobs;
+      const previousIds = new Set(before.map(job => job.id));
+      const known = new Set(before.filter(job => job.source === 'Himalayas').map(roleKey));
       const { added, updated } = upsertJobs(combined.filter(job =>
         job.source !== 'Himalayas' || job.active !== false || known.has(roleKey(job))));
       const feedResult = results.find(result => result.name === 'Scheduled feed');
@@ -176,24 +176,22 @@ export function useScan() {
       } catch {
         // drafting is a convenience; a failure must never break the scan
       }
+      // Preferences may have changed while waiting for the sources.
+      const latest = useStore.getState();
+      const retained = availableJobs(latest.jobs, latest.profile, latest.irrelevantFeedback, {
+        includeUnknownRemote: latest.settings.includeUnknownRemote,
+        minScore: latest.settings.minScore
+      });
+      const newMatches = retained.filter(job => !previousIds.has(job.id)).length;
       // Honour the "Notify only when new eligible roles are found" toggle.
       // Permission must already be granted (requested from the Settings toggle); we never prompt here.
-      if (added > 0 && useStore.getState().settings.notifyOnNewJobs && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      if (newMatches > 0 && latest.settings.notifyOnNewJobs && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         try {
-          new Notification('JobPilot', { body: `${added} new matching role${added === 1 ? '' : 's'} in your feed` });
+          new Notification('JobPilot', { body: `${newMatches} new matching role${newMatches === 1 ? '' : 's'} in your feed` });
         } catch {
           // notifications unsupported in this context — stay silent
         }
       }
-      const retained = availableJobs(
-        useStore.getState().jobs,
-        currentProfile,
-        currentFeedback,
-        {
-          includeUnknownRemote: currentSettings.includeUnknownRemote,
-          minScore: currentSettings.minScore
-        }
-      );
       const report: ScanReport = {
         startedAt,
         finishedAt: new Date().toISOString(),
@@ -210,10 +208,10 @@ export function useScan() {
           toast(`Could not update ${failed.map((result) => result.name).join(', ')}. See Settings › Sources.`);
         } else {
           toast(
-            added
-              ? `${added} new role${added === 1 ? '' : 's'} found`
+            newMatches
+              ? `${newMatches} new matching role${newMatches === 1 ? '' : 's'} found`
               : report.fetched
-                ? `Scan complete — ${report.fetched} listings checked, no new roles`
+                ? `Scan complete — ${report.fetched} listings checked, no new matches`
                 : 'Scan complete — enabled sources returned no listings'
           );
         }

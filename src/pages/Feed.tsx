@@ -163,6 +163,7 @@ export function Feed() {
           </p>
         </div>
         <div className="head-actions">
+          {channel === 'employment' && <Link className="btn btn-ghost" to="/applications/settings">Apply settings</Link>}
           <button className="btn btn-ghost" onClick={() => setImportOpen(true)}>
             <Plus size={14} /> Import a job
           </button>
