@@ -194,3 +194,203 @@ assert.equal(isWorkdayContactLink(workday),true);
 assert.equal(isWorkdayContactLink(workday.replace('.com/', '.com.example.org/')),false);
 assert.equal(isWorkdayContactLink(workday+'&token=test'),false);
 assert.ok(!posting(workday),'Workday contact matching must not enable the runner');
+
+// Replaying a compact queue row and scanning it afresh must produce the
+// same destination. Only the private reader may return the employer copy.
+const { employerEvidence } = await import('./board-destinations.mjs');
+const { resolveBoardDestinations } = await import('../public/automation/scan.mjs');
+const jazz = {
+  source:'UX Jobs', id:'scheduled:UXJobs:inkverb:A1b2c3D4', company:'Inkverb',
+  title:'Illustration Designer', url:'https://jobs.uxjobs.io/jobs/illustration-designer-inkverb-zz99zz/',
+  description:'Metadata-only listing. Sourced by UX Jobs.'
+};
+const jazzUrl = 'https://inkverb.applytojob.com/apply/A1b2c3D4/Illustration-Designer';
+const copy = 'Design interactive exercises with cutaway drawings of mechanical assemblies. Work with instructors to teach inspection and maintenance.';
+const country = (name:string) => ({'@type':'Country',name});
+const jazzPage = (requirements:unknown, patch={}) =>
+  '<link rel="canonical" href="'+jazzUrl+'"><script type="application/ld+json">'+JSON.stringify({
+    '@type':'JobPosting',title:jazz.title,url:jazzUrl,hiringOrganization:{name:jazz.company},
+    jobLocationType:'TELECOMMUTE',applicantLocationRequirements:requirements,description:'<p>'+copy+'</p>',...patch
+  })+'</script><form id="form_submit_new_resume" action="'+jazzUrl+'"></form>';
+const dou = {...jazz, id:'UXJobs:dou:701023',company:'Sketch Fern',url:'https://jobs.uxjobs.io/jobs/sketch-fern-zz99zz/'};
+const douUrl = 'https://jobs.dou.ua/companies/sketch-fern/vacancies/701023/';
+const douPage = '<link rel="canonical" href="'+douUrl+'"><a href="https://jobs.dou.ua/companies/sketch-fern/">Sketch Fern</a>'+
+  '<h1>'+dou.title+'</h1><div class="b-typo vacancy-section"><p>'+copy+'</p></div><a id="relogin-link" href="#apply">Apply</a>';
+const readPosting = async (item:typeof jazz, url:string, html:string, expected: {applyUrl?:string,description?:string,restriction?:string}) => {
+  const calls:string[] = [];
+  const options:RequestInit[] = [];
+  const fetchImpl = async (target:string, opts:RequestInit) => {
+    calls.push(target);
+    options.push(opts);
+    const anchor = '<a data-company="'+item.company+'" href="'+url+'?utm_source=uxjobs&amp;utm_medium=job_board">Apply on partner →</a>';
+    return new Response(target === item.url ? '<h1>'+item.title+'</h1>'+anchor+anchor : html, {headers:{'content-type':'text/html'}});
+  };
+  assert.deepEqual(await employerEvidence(item,fetchImpl),expected);
+  const [published] = await resolveBoardDestinations([item],{fetchImpl});
+  assert.deepEqual(published,expected.restriction ? {...item,remoteScope:'country',remoteEvidence:expected.restriction} :
+    expected.applyUrl ? {...item,applyUrl:expected.applyUrl} : item);
+  assert.deepEqual(calls,[item.url,url,item.url,url]);
+  for (const opts of options) {
+    assert.equal(opts.redirect,'error');
+    assert.equal(opts.credentials,'omit');
+    assert.equal(opts.referrerPolicy,'no-referrer');
+    assert.deepEqual(opts.headers,{Accept:'text/html'});
+  }
+};
+for (const [code,name] of [['ID','Indonesia'],['AR','Argentina']]) {
+  await readPosting(jazz,jazzUrl,jazzPage(country(code)),{restriction:'The employer limits applicant locations to '+name+'.'});
+}
+await readPosting(jazz,jazzUrl,jazzPage([country('ID'),country('IT')]),{applyUrl:jazzUrl,description:copy});
+await readPosting({...dou,description:''},douUrl,douPage,{applyUrl:douUrl,description:copy});
+await readPosting(dou,douUrl,douPage.replace('Sketch Fern','Another employer'),{});
+await readPosting(dou,douUrl,douPage.replace('701023','701024'),{});
+await readPosting(jazz,jazzUrl,jazzPage([country('AR'),country('Unknown')]),{});
+for (const patch of [
+  {title:'Graphic Artist'}, {hiringOrganization:{name:'Maple'}}, {validThrough:'2000-01-01'},
+  {url:jazzUrl.replace('A1b2c3D4','B1b2c3D4')}, {jobLocationType:'ONSITE'}
+]) await readPosting(jazz,jazzUrl,jazzPage(country('ID'),patch),{});
+let unsafeReads = 0;
+for (const patch of [
+  {status:'applied'}, {active:false}, {manualImportAt:'2026-01-01'}, {expiresAt:'2000-01-01'}, {externalId:'wrong:123'},
+  {url:'https://jobs.uxjobs.io.evil.invalid/jobs/sketch-fern-zz99zz/'},
+  {url:'https://jobs.uxjobs.io@localhost/jobs/sketch-fern-zz99zz/'}
+]) assert.deepEqual(await employerEvidence({...jazz,...patch}, async () => { unsafeReads++; }),{});
+assert.equal(unsafeReads,0);
+const redirects:string[] = [];
+assert.deepEqual(await employerEvidence(jazz,async (url:string) => {
+  redirects.push(url);
+  return Response.redirect('https://unrelated.example/test',302);
+}),{});
+assert.deepEqual(redirects,[jazz.url]);
+const boardPage = '<h1>'+jazz.title+'</h1><a data-company="'+jazz.company+'" href="'+jazzUrl+'">Apply</a>';
+const pageReads:string[] = [];
+const retry = async (target:string) => {
+  pageReads.push(target);
+  return target === jazz.url ? new Response(boardPage,{headers:{'content-type':'text/html'}}) :
+    new Response(null,{status:429});
+};
+assert.deepEqual(await employerEvidence({...jazz,applyUrl:jazzUrl},retry),{});
+assert.deepEqual(await employerEvidence({...jazz,applyUrl:'https://unrelated.example/test'},retry),{});
+assert.deepEqual(pageReads,[jazz.url,jazzUrl,jazz.url]);
+console.log('Employer evidence passed for queued and newly scanned listings, country limits and private employer copy.');
+
+// Exercise the browser-free worker with actual filtering and compact synced
+// records. No Firebase, queue, browser or external service is contacted.
+const { recoverBoards } = await import('../cloud/boardRecovery.mjs');
+const { filterKey } = await import('../src/lib/mailEligibility');
+const { vacancyKey } = await import('../src/lib/vacancy');
+const now = Date.now();
+const first = new Date(now - 60000).toISOString();
+const updated = new Date(now).toISOString();
+const profile = {
+  name:'Fixture Owner',email:'private@example.invalid',targetTitles:[dou.title],excludeKeywords:[],remoteOnly:true,
+  headline:'Designer',summary:'I design illustrations.',skills:['Design'],tools:['Figma'],languages:[],experiences:[]
+};
+const settings = {enabledSources:{'UX Jobs':true},minScore:0,searchTerms:[dou.title],includeUnknownRemote:true};
+const policy = {uid:'owner-fixture',enabled:true,started:now-120000,
+  filterKey:await filterKey({profile,settings} as Parameters<typeof filterKey>[0])};
+const compact = (item:typeof jazz) => ({
+  id:'scheduled:'+item.id.replace(/^scheduled:/,''), company:item.company,title:item.title, url:item.url,
+  source:item.source, firstSeenAt:first, status:'new',remoteScope:'unknown',location:'Remote',notes:'private-owner-note'
+});
+const missing = compact(dou);
+const limited = compact(jazz);
+const douSource = {first,job:{...dou,location:'Remote',remoteScope:'unknown'}};
+const jazzSource = {first,job:{...jazz,id:jazz.id.replace(/^scheduled:/,''),applyUrl:jazzUrl,location:'Remote',remoteScope:'unknown'}};
+const blocked = {uid:policy.uid,started:policy.started,state:'blocked',reason:'Verify and save the exact employer link',
+  jobId:missing.id,url:missing.url,title:missing.title,company:missing.company};
+const records = [douSource,jazzSource];
+const sourceSnapshot = structuredClone(records);
+const pages = new Map([
+  [dou.url,'<h1>'+dou.title+'</h1><a data-company="'+dou.company+'" href="'+douUrl+'">Apply</a>'],
+  [jazz.url,boardPage],[douUrl,douPage],[jazzUrl,jazzPage(country('ID'))]
+]);
+type Compact = ReturnType<typeof compact> & Record<string,unknown>;
+function recovery(jobs:Compact[],rows:object[]=[],overrides={},grant={}) {
+  const snapshot = {state:{jobs,profile,settings,...overrides},rows,policy:{...policy,...grant}};
+  const calls:string[] = [];
+  let saves = 0;
+  const db = {snapshot:async () => snapshot,saveJobs:async (prior:unknown, next:Compact[]) => {
+    assert.equal(prior,snapshot);
+    saves++;
+    snapshot.state.jobs = next;
+  }};
+  const request = async (target:string, init:RequestInit) => {
+    calls.push(target);
+    assert.deepEqual(init.headers,{Accept:'text/html'});
+    assert.equal(init.credentials,'omit');
+    return new Response(pages.get(target),{status:pages.has(target)?200:404,headers:{'content-type':'text/html'}});
+  };
+  return {run:(feed:object[]=records)=>recoverBoards({db,records:feed,request,now}),
+    calls,snapshot,get saves(){return saves;}};
+}
+const saved = recovery([missing,limited],[blocked]);
+assert.deepEqual(await saved.run(),{changed:2,checked:2,next:0});
+assert.deepEqual(saved.calls.sort(),[dou.url,douUrl,jazz.url,jazzUrl].sort());
+assert.equal(saved.saves,1);
+const [restored,dismissed] = saved.snapshot.state.jobs;
+assert.deepEqual(restored,{...missing,applyUrl:douUrl,description:copy,capturedDescriptionAt:updated});
+assert.equal(dismissed.status,'dismissed');
+assert.equal(dismissed.remoteScope,'country');
+assert.match(JSON.stringify(dismissed.timeline),/Indonesia/);
+assert.deepEqual(records,sourceSnapshot);
+assert.deepEqual(saved.snapshot.rows,[blocked]);
+assert.deepEqual(await saved.run(),{changed:0,checked:0,next:0});
+assert.equal(saved.calls.length,4);
+assert.equal(saved.saves,1);
+
+// The destination may be present in both synced copies even when the
+// application is still blocked on a missing full description.
+const linked = recovery([{...missing,applyUrl:douUrl}],[{...blocked,key:await vacancyKey(douUrl),
+  url:douUrl,reason:'The posting needs a full description.'}]);
+assert.deepEqual(await linked.run([{first,job:{...douSource.job,applyUrl:douUrl}}]),{changed:1,checked:1,next:0});
+assert.deepEqual(linked.snapshot.state.jobs,[restored]);
+
+// A restriction already published by the scan is sufficient on its own.
+// An eligible new opening can be restored once even before a desktop sync.
+const flagged = recovery([limited]);
+const marker = {first,restricted:true,job:{id:jazzSource.job.id,url:jazz.url,title:jazz.title,
+  company:jazz.company,active:false,remoteScope:'country'}};
+assert.deepEqual(await flagged.run([marker]),{changed:1,checked:0,next:0});
+assert.equal(flagged.snapshot.state.jobs[0].status,'dismissed');
+assert.equal(flagged.calls.length,0);
+const arriving = recovery([]);
+assert.deepEqual(await arriving.run([douSource]),{changed:1,checked:1,next:0});
+assert.deepEqual(await arriving.run([douSource]),{changed:0,checked:0,next:0});
+assert.equal(arriving.snapshot.state.jobs.length,1);
+assert.equal(arriving.snapshot.state.jobs[0].id,missing.id);
+assert.equal(arriving.snapshot.state.jobs[0].description,copy);
+assert.equal(arriving.saves,1);
+
+for (const held of [
+  recovery([missing],[],{},{enabled:false}),
+  recovery([missing],[],{},{filterKey:'stale'}),
+  recovery([missing],[],{},{started:now}),
+  recovery([missing],[],{deletedJobIds:[missing.id]}),
+  recovery([missing],[],{applicationDrafts:{['application:'+missing.id]:{}}}),
+  recovery([missing],[],{applicationBatches:{batch:{manifest:{items:[{jobId:missing.id,eligible:true}]}}}}),
+  ...[{status:'applied'}, {applicationUrl:douUrl}, {manualImportAt:first}, {description:'My saved description'},
+    {capturedDescriptionAt:first}, {company:'Different company'}, {title:'Different role'}]
+    .map(patch=>recovery([{...missing,...patch}])),
+  ...[{uid:'another-owner'}, {state:'confirmed'}, {state:'preparing'}, {started:now},
+    {questions:['Unanswered']}, {answers:{one:'Private answer'}}, {reason:'Other blocker'}]
+    .map(patch=>recovery([missing],[{...blocked,...patch}]))
+]) {
+  const before = structuredClone(held.snapshot);
+  assert.deepEqual(await held.run([douSource]),{changed:0,checked:0,next:0});
+  assert.equal(held.calls.length,0);
+  assert.equal(held.saves,0);
+  assert.deepEqual(held.snapshot,before);
+}
+const other = 'https://jobs.dou.ua/companies/sketch-fern/vacancies/701024/';
+for (const held of [
+  recovery([{...missing,applyUrl:other}]),
+  recovery([missing],[{...blocked,key:await vacancyKey(douUrl),url:other,jobId:'another-job'}]),
+  recovery([missing,{...missing,id:'previous',url:other,applicationUrl:douUrl,status:'applied'}])
+]) {
+  const before = structuredClone(held.snapshot);
+  assert.equal((await held.run([douSource])).changed,0);
+  assert.equal(held.saves,0);
+  assert.deepEqual(held.snapshot,before);
+}
+console.log('Cloud board recovery passed for private copy, exact exclusions, replay, owner changes, duplicate and queue guards.');

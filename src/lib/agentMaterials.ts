@@ -36,6 +36,11 @@ export async function agentMaterials(job: Job, profile: Profile, cvs: CVAsset[],
   if (!job.description?.trim() || /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description)) {
     throw Error('The posting needs a full description.');
   }
+  // A free-text cover note is not a substitute for personal answers that
+  // an employer requests in the posting rather than in individual fields.
+  if (job.source === 'UX Jobs' && /(?:надішліть|додайте|надайте|send|include|provide|submit)[^.]{0,100}(?:відповіді|answers?\b)\s*(?::|на|to)/iu.test(job.description)) {
+    throw Error('The employer requests personal screening answers in the posting. Review them before submitting.');
+  }
   const { cv } = selectCV(job, cvs.filter(item => canTailorPdf(item, cvs)));
   if (!cv) throw Error('A matching active master or verified CV is needed.');
   const email = identityValueOrEmpty('email', profile.email);

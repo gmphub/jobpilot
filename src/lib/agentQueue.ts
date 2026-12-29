@@ -252,8 +252,17 @@ export function agentQueue(db: Firestore, uid: string) {
       if (state === 'review') checkQuestions(questions);
       return { state, reason, questions, questionIds: questions.map(q => q.id) };
     }),
-    answer: (key: string, answers: Record<string, string>) => mutate(key, async (tx, row) => {
-      await authorized(tx, row);
+    answer: (key: string, answers: Record<string, string>, metadata?: AgentRow) => mutate(key, async (tx, row) => {
+      const policy = await authorized(tx, row);
+      // A late posting can unblock a preview, never a changed review, lease,
+      // applicant decision, login prompt or a previous submission attempt.
+      if (metadata && (row.state !== 'blocked' || row.reason !== 'The posting needs a full description.' ||
+          row.generation !== policy.generation || row.generation !== metadata.generation ||
+          row.updated.toMillis() !== metadata.updated || row.jobId !== metadata.jobId ||
+          row.title !== metadata.title || row.company !== metadata.company || row.url !== metadata.url ||
+          row.questions.length || Object.keys(row.answers).length || row.key !== metadata.key)) {
+        throw new Error('The preview changed.');
+      }
       if (row.state !== 'review' && row.state !== 'blocked') throw new Error('This vacancy cannot be resumed.');
       if ((await tx.get(legacy(key))).exists()) throw new Error('Already reserved by a batch.');
       if (row.state === 'review') checkQuestions(row.questions);

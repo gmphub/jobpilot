@@ -1,4 +1,5 @@
 import { earlier } from './vacancy';
+import { mergeEmployerCapture } from '../store/jobState';
 import { standingAnswersOf } from './standingAnswers';
 import { formIdentity } from './formIdentity';
 import { decodeWorkspace, encodeWorkspace } from './workspaceCodec';
@@ -156,7 +157,7 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
     merged.coverLetterTone = letter.coverLetterTone ?? user.coverLetterTone ?? current.coverLetterTone;
     merged.timeline = [...new Map([...(current.timeline ?? []), ...(incoming.timeline ?? [])].map((event) => [event.id, event])).values()]
       .sort((a, b) => a.date.localeCompare(b.date));
-    map.set(incoming.id, withLetterBookkeeping(merged, letter));
+    map.set(incoming.id, mergeEmployerCapture(withLetterBookkeeping(merged, letter), current, incoming));
   }
   return [...map.values()];
 }

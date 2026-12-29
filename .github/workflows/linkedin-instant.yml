@@ -51,3 +51,14 @@ jobs:
           else
             node scripts/linkedin-instant.mjs --refresh-feed
           fi
+
+  heartbeat:
+    needs: notify
+    # Gmail errors or a quiet mailbox must not delay the other job sources.
+    # A verification run and a snapshot push must never start another scan.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'push' && !inputs.verify
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/scan-heartbeat.yml

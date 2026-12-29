@@ -67,6 +67,21 @@ try {
   await assert.rejects(a.enable('other'), /Pause/);
   await assert.rejects(a.enqueue({ ...vacancy('before'), discovered: Math.floor(policy.started) }), /predates/);
   await sleep(20);
+  const previewJob = {...vacancy('preview'), company:'Example Preview'};
+  await a.enqueue(previewJob);
+  const preparation = await a.claim('preview');
+  assert.ok(preparation);
+  await a.finish('preview',preparation,{state:'blocked',reason:'The posting needs a full description.'});
+  const preview = (await a.get('preview'))!;
+  await assert.rejects(a.answer('preview',{},{...preview,updated:preview.updated-1}),/preview changed/);
+  await assert.rejects(a.answer('preview',{},{...preview,url:'https://example.invalid/other'}),/preview changed/);
+  await a.answer('preview',{},preview);
+  assert.equal((await a.get('preview'))?.state,'queued');
+  const retry = await a.claim('preview');
+  assert.ok(retry);
+  await a.finish('preview',retry,{state:'blocked',reason:'Sign in to continue.'});
+  await assert.rejects(a.answer('preview',{},(await a.get('preview'))!),/preview changed/);
+  assert.equal((await a.get('preview'))?.state,'blocked');
   await a.enqueue(vacancy('old'));
   assert.equal(await b.get('old'), null);
   const observed = new Promise<void>((resolve, reject) => {

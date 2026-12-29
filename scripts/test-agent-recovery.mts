@@ -15,7 +15,7 @@ registerHooks({
     return next(specifier, context);
   }
 });
-const browser = {
+const browser = { atob, btoa,
   localStorage:{ getItem:()=>null, setItem:()=>{}, removeItem:()=>{} },
   __jobPilotWorkspaceHydrated:true, __jobPilotFirebaseStatus:'synced'
 };
@@ -24,6 +24,7 @@ Object.defineProperty(navigator, 'onLine', { value:true });
 const { useStore } = await import('../src/store/useStore.ts');
 const { leanJobsForSync } = await import('../src/lib/backup.ts');
 const { createDesk, filterKey, matches, preflight, queuedVacancy, recoverHistory } = await import('../src/lib/agentDesk.ts');
+const { vacancyKey } = await import('../src/lib/vacancy.ts');
 const { getState } = useStore;
 const started = Date.parse('2026-01-01T10:00:00Z');
 const first = '2026-01-01T11:00:00.000Z';
@@ -281,7 +282,7 @@ console.log('Assisted application prompts and pending receipt locks passed.');
     capturedDescriptionAt:undefined, applyUrl:employer};
   const [publication] = scheduledJobsFromSnapshot({generatedAt:'2026-01-02T00:00:00.000Z',jobs:[listing]});
   assert.equal(publication.applyUrl, employer);
-  const prompt:AgentRow = {...stale, uid, started, jobId:board.id, url:board.url, key:'board',
+  const prompt:AgentRow = {...stale, uid, started, jobId:board.id, url:board.url, key:await vacancyKey(board.url),
     discovered:Date.parse(first), updated:Date.parse(first)+5000};
   const sent:Job = {...receipt, applicationUrl:employer+'?source=other'};
   const queuedRows:AgentRow[] = [];
@@ -294,7 +295,8 @@ console.log('Assisted application prompts and pending receipt locks passed.');
     async claim() { assert.fail('an old blocked board row must never be retried'); }
   } as unknown as Parameters<typeof createDesk>[2]);
   await desk.next();
-  getState().upsertJobs([board]);
+  getState().upsertJobs([{...board,capturedDescriptionAt:undefined}]);
+  getState().updateJob(board.id,{description:board.description,capturedDescriptionAt:first});
   await desk.next();
   await desk.next();
   assert.equal(reads,2,'a late non-LinkedIn board triggers one immediate catch-up');
@@ -371,7 +373,6 @@ console.log('Board catch-up, owner and draft locks, stable ID, distinct employer
 // A newer public restriction supersedes a stale alert without changing
 // owner records, claiming another job or manufacturing a receipt.
 {
-  const { vacancyKey } = await import('../src/lib/vacancy.ts');
   const current:Job = {...germany,id:'live:board',latestSourceId:germany.id,notes:'Owner notes'};
   const cached = [current,otherRole];
   const before = structuredClone(cached);
@@ -386,7 +387,7 @@ console.log('Board catch-up, owner and draft locks, stable ID, distinct employer
     watch(callback:(p:AgentPolicy,rows:AgentRow[])=>void) { callback(policy,[pending]); return () => {}; },
     async enqueue(row:AgentRow) { added.push(row.url); },
     async claim(key:string) { assert.equal(key,pending.key); return 'lease'; },
-    async get() { return {...pending, state:'preparing', token:'lease'}; },
+    async get() { return {...pending, state:'preparing', token:'lease', leaseUntil:Date.now()+120000}; },
     async finish(key:string, token:string, outcome:AgentRow) {
       assert.equal(key,pending.key);
       assert.equal(token,'lease');
@@ -401,6 +402,124 @@ console.log('Board catch-up, owner and draft locks, stable ID, distinct employer
   assert.deepEqual(getState().jobs,before);
 }
 console.log('Public restrictions hold a cached application and preserve owner records and unrelated openings.');
+
+// The recovered text can release only a metadata-only hold for the same
+// employer form. A changed review or an older capture must never be retried.
+{
+  const job = {...scheduled,id:'UXJobs:dou:701023',source:'UX Jobs',externalId:'dou:701023',
+    url:'https://jobs.uxjobs.io/jobs/instructional-designer-classroom-zz99zz/',
+    applyUrl:'https://jobs.dou.ua/companies/classroom/vacancies/701023/',
+    capturedDescriptionAt:'2026-01-02T00:00:00.000Z'};
+  const row:AgentRow = {...stale, uid, started, jobId:job.id, title:job.title, company:job.company,
+    generation:policy.generation, key:await vacancyKey(job.applyUrl),url:job.applyUrl,
+    discovered:Date.parse(first),updated:Date.parse(first)+5000,state:'blocked',
+    questions:[],answers:{},reason:'The posting needs a full description.'};
+  for (const [held,expected] of [[row,1],[{...row,reason:'Sign in'},0],
+    [{...row,updated:Date.parse(job.capturedDescriptionAt)},0],[{...row,title:'Other'},0]] as const) {
+    useStore.setState({jobs:[job]});
+    let resumed=0;
+    globalThis.fetch=async()=>Response.json([]);
+    const desk=createDesk(uid,async()=>{},{
+      watch(fn:(p:AgentPolicy,rows:AgentRow[])=>void){fn(policy,[held]);return ()=>{};},
+      async answer(key:string,answers:object,observed:AgentRow){
+        assert.equal(key,row.key);assert.deepEqual(answers,{});assert.equal(observed,held);resumed++;
+      },
+      async enqueue(){assert.fail('never enqueue a second copy');}
+    } as unknown as Parameters<typeof createDesk>[2]);
+    await desk.nextForms();
+    await desk.nextForms();
+    desk.stop();
+    assert.equal(resumed,expected);
+  }
+  const {agentMaterials}=await import('../src/lib/agentMaterials.ts');
+  for(const prompt of ['Include your answers to the following questions','Надішліть портфоліо та відповіді: 1. Який застосунок?']){
+    const {profile,cvs,settings}=getState();
+    await assert.rejects(agentMaterials({...job,description:prompt},profile,cvs,settings),/personal screening/);
+  }
+}
+
+// The forms-only cloud runner must retire stale rows even when the compact
+// workspace can't recover the description or the original board target.
+{
+  const compact:Job = {...germany,description:''};
+  const source:Job = {...compact,applyUrl:undefined};
+  const marker = {first,restricted:true,job:{...alert(9001001),active:false,remoteScope:'country'}};
+  const board:AgentRow = {...excluded, jobId:compact.id, key:await vacancyKey(compact.url), url:compact.url,
+    state:'queued', generation:policy.generation, leaseUntil:0, token:'', reason:'', questions:[],answers:{}};
+  const employer = {...board,url:target,key:await vacancyKey(target)};
+  async function poll(job:Job, entry:AgentRow, options:{
+    restrict?:boolean; changed?:Job; lease?:Partial<AgentRow>; cutoff?:number; revoked?:boolean
+  } = {}) {
+    useStore.setState({jobs:[job]});
+    globalThis.fetch = async () => Response.json(options.restrict ? [marker] : []);
+    const row = {...entry};
+    const added:AgentRow[] = [];
+    let claims = 0;
+    let finished = 0;
+    let publish:(policy:AgentPolicy,rows:AgentRow[])=>void;
+    const desk = createDesk(uid,async()=>{},{
+      watch(callback:typeof publish) { publish=callback; publish(policy,[row]); return () => {}; },
+      async enqueue(input:AgentRow) { added.push(input); },
+      async claim(key:string,_?:unknown,until?:number) {
+        assert.equal(key,row.key);
+        assert.equal(until,options.cutoff);
+        assert.equal(++claims,1,'an old board row must never be retried');
+        Object.assign(row,{state:'preparing',token:'lease',leaseUntil:Date.now()+120000});
+        return 'lease';
+      },
+      async get() {
+        if (options.changed) useStore.setState({jobs:[options.changed]});
+        if (options.revoked) publish({...policy,generation:'other'},[]);
+        return {...row,...options.lease};
+      },
+      async finish(key:string,token:string,outcome:AgentRow) {
+        assert.equal(key,row.key);
+        assert.equal(token,'lease');
+        assert.equal(++finished,1);
+        Object.assign(row,outcome);
+      }
+    } as unknown as Parameters<typeof createDesk>[2]);
+    for(let i=0;i<4;i++) assert.equal(await desk.nextForms(options.cutoff),null);
+    desk.stop();
+    assert.deepEqual(getState().jobs,[options.changed ?? job],'no invented receipt or workspace changes');
+    return {row,claims,finished,added:added.map(job=>job.url)};
+  }
+  const upgrade = await poll(compact,board);
+  assert.equal(upgrade.row.state,'blocked');
+  assert.match(upgrade.row.reason,/^Verify and save the exact employer link/);
+  assert.deepEqual(upgrade.added,[target],'a distinct verified employer key is queued once');
+  assert.equal(resolvedAlerts([compact],[upgrade.row,employer]).get(board.key),'superseded');
+  for (const row of [board,employer]) {
+    for (const result of [await poll(compact,row,{restrict:true}),await poll({...compact,status:'dismissed'},row)]) {
+      assert.equal(result.row.state,'excluded');
+      assert.deepEqual(result.added,[]);
+    }
+  }
+  assert.equal((await poll(source,board,{restrict:true})).row.state,'excluded');
+  assert.equal((await poll(source,board)).claims,0,'a compact record alone is not evidence');
+  assert.equal((await poll(compact,board,{cutoff:0})).claims,0);
+  assert.equal((await poll(compact,{...board,state:'preparing',leaseUntil:0},{cutoff:0})).row.state,'blocked');
+  for (const patch of [
+    {key:'wrong'},{jobId:'other'},{company:'Other'},{title:'Other'},{url:spain.url,key:await vacancyKey(spain.url)},
+    {uid:'other'},{started:started+1},{state:'preparing',leaseUntil:Date.now()+60000},
+    ...['blocked','reserved','confirmed','review','uncertain','excluded'].map(state=>({state}))
+  ] as Partial<AgentRow>[]) {
+    const result = await poll({...compact,status:'dismissed'},{...board,...patch});
+    assert.equal(result.claims,0,JSON.stringify(patch));
+  }
+  for (const lease of [{token:'stolen'},{leaseUntil:0},{generation:'other'},{jobId:'other'},{url:target},{key:'wrong'}]) {
+    assert.equal((await poll(compact,board,{lease})).finished,0);
+  }
+  assert.equal((await poll(compact,board,{revoked:true})).finished,0);
+  assert.equal((await poll(compact,board,{changed:source})).finished,0);
+  assert.equal((await poll(compact,board,{changed:{...compact,status:'dismissed'}})).row.state,'excluded');
+  for (const entry of [{...board,state:'blocked' as const,reason:'Another issue'}, {...upgrade.row,key:'wrong'}]) {
+    const result = await poll(compact,entry);
+    assert.equal(result.claims,0);
+    assert.deepEqual(result.added,[]);
+  }
+}
+console.log('Exact stale board, dismissal and restriction retirement, replacement and lease races passed.');
 
 // Missing recipient text must not turn a board into a verified employer form.
 {
@@ -479,7 +598,6 @@ console.log('Email preflight preserves owner review, eligibility, duplicate and 
 // asleep. The opt-in forms-only runner still discovers and reconciles mail.
 {
   const {jobsForEmail, inputVersion} = await import('../src/lib/mailEligibility.ts');
-  const {vacancyKey} = await import('../src/lib/vacancy.ts');
   const mail:Job = {...scheduled,id:'scheduled:mail-role',company:'Lumenleaf',
     url:'https://careers.lumenleaf.example/jobs/designer',
     description:scheduled.description+' Email your CV to careers@lumenleaf.example.'};

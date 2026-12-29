@@ -30,6 +30,66 @@ const job = (overrides: Partial<Job> = {}): Job => ({
   ...overrides
 });
 
+// A private employer capture must survive a newer compact board refresh in
+// either direction. A later owner edit to another field is independent.
+{
+  const time = '2026-12-08T11:00:00.000Z';
+  const employer = 'https://jobs.lever.co/example/da5958ae-ff10-478b-b22b-fecda0349eb4';
+  const captured = job({ applyUrl: employer, capturedDescriptionAt: time,
+    description: 'Design interactive learning materials for international clients.',
+    remoteEvidence: 'The employer accepts applications from Italy.' });
+  const preview = job({ fetchedAt: '2026-12-09T10:00:00.000Z',
+    description: 'Metadata-only listing. Read the full description on the job board.',
+    notes: 'Owner note', userStateUpdatedAt: '2026-12-09T14:00:00.000Z' });
+  const [compact] = leanJobsForSync([captured]);
+  const [leanPreview] = leanJobsForSync([preview]);
+  for (const merge of [mergeJobState, (a: Job, b: Job) => mergeJobs([a], [b])[0]]) {
+    for (const [left, right] of [[preview, compact], [compact, preview], [leanPreview, compact], [compact, leanPreview]]) {
+      const result = merge(left, right);
+      assert.equal(result.description, captured.description);
+      assert.equal(result.capturedDescriptionAt, time);
+      assert.equal(result.applyUrl, employer);
+      assert.equal(result.remoteEvidence, captured.remoteEvidence);
+      assert.equal(result.fetchedAt, preview.fetchedAt);
+      assert.equal(result.userStateUpdatedAt, preview.userStateUpdatedAt);
+      assert.equal(leanJobsForSync([result])[0].description, captured.description);
+    }
+    assert.equal(merge(preview, compact).notes, preview.notes);
+    const owner = { ...preview, description: 'Owner-provided job details.' };
+    assert.equal(merge(owner, compact).description, owner.description);
+    assert.equal(merge(compact, owner).description, owner.description);
+    for (const applyUrl of ['', 'https://careers.example.org/other']) {
+      const changed = { ...preview, applyUrl, description: 'Employer details entered by owner.' };
+      for (const result of [merge(changed, compact), merge(compact, changed)]) {
+        assert.equal(result.applyUrl, applyUrl, 'keep explicit owner choice or clear');
+        assert.equal(result.description, changed.description);
+        assert.equal(result.capturedDescriptionAt, undefined, 'never bind stale details to another destination');
+      }
+    }
+    for (const patch of [{ title: 'Different role' }, { company: 'Different company' },
+        { url: 'https://example.test/other' }, { externalId: 'other' }]) {
+      const result = merge(preview, { ...compact, ...patch });
+      assert.equal(result.applyUrl, undefined);
+      assert.equal(result.description, preview.description);
+      assert.equal(result.capturedDescriptionAt, undefined);
+    }
+    const bad = { ...compact, description: preview.description, fetchedAt: time,
+      capturedDescriptionAt: '2026-12-09T11:30:00.000Z' };
+    assert.equal(merge(captured, bad).description, captured.description);
+    assert.equal(merge(captured, bad).capturedDescriptionAt, time);
+  }
+  useStore.getState().resetAll();
+  useStore.setState({ jobs: [preview] });
+  useStore.getState().mergeRemoteState({ jobs: [compact] });
+  useStore.getState().upsertJobs([preview]);
+  useStore.getState().upsertJobs([{...preview, url:'https://example.test/reused-id'}]);
+  const persisted = buildBackupPayload({ sync: true }).jobs[0];
+  assert.equal(persisted.url, captured.url);
+  assert.equal(persisted.description, captured.description);
+  assert.equal(persisted.applyUrl, employer);
+  assert.equal(persisted.capturedDescriptionAt, time);
+}
+
 // A fresh browser's placeholder profile must not overwrite an existing profile.
 useStore.getState().resetAll();
 const placeholderProfile = useStore.getState().profile;
