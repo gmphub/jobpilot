@@ -57,6 +57,21 @@ interface StoreActions {
 
 export type Store = AppState & StoreActions;
 
+// A role can still be marked new after the owner has started a manual submission.
+export function manualApplicationOwns(job: Job, state: AppState): boolean {
+  return !!job.applicationDraftId || !!state.applicationDrafts['application:' + job.id] ||
+    Object.values(state.applicationBatches).some(batch =>
+      batch.manifest.items.some(i => i.jobId === job.id && i.eligible));
+}
+
+/** The live scan and scheduled catch-up must agree on which links may be upgraded. */
+export function canEnrichDestination(previous: Job, incoming: Job, state: AppState): boolean {
+  return !!incoming.applyUrl && incoming.active !== false && previous.applyUrl === undefined && previous.status === 'new' &&
+    !previous.manualImportAt && !previous.applicationUrl && previous.url === incoming.url &&
+    applicationTargetUrl(previous) === previous.url &&
+    previous.title === incoming.title && previous.company === incoming.company && !manualApplicationOwns(previous, state);
+}
+
 const emptyPrep = (jobId: string): InterviewPrep => ({
   jobId,
   notes: '',
@@ -118,7 +133,8 @@ export const useStore = create<Store>()(
               latestSourceId: job.id === previous.id ? job.latestSourceId : job.id,
               firstSeenAt: earlier(previous, job),
               ...(previous.capturedDescriptionAt && previous.description ? {
-                description:previous.description,remoteEvidence:previous.remoteEvidence,remoteScope:previous.remoteScope,score:previous.score
+                capturedDescriptionAt:previous.capturedDescriptionAt,description:previous.description,
+                remoteEvidence:previous.remoteEvidence,remoteScope:previous.remoteScope,score:previous.score
               }:{}),
               status: previous.status,
               notes: previous.notes,
@@ -133,9 +149,7 @@ export const useStore = create<Store>()(
               applicationUrl: previous.applicationUrl,
               // Owner destinations outrank enrichment. An unchanged, still-new alert
               // can gain a verified destination after the metadata-only first scan.
-              applyUrl: previous.applyUrl ?? (previous.status === 'new' && previous.url === job.url &&
-                !previous.applicationUrl && previous.title === job.title && previous.company === job.company
-                ? job.applyUrl : undefined),
+              applyUrl: canEnrichDestination(previous, job, state) ? job.applyUrl : previous.applyUrl,
               timeline: previous.timeline,
               contacts: previous.contacts,
               userStateUpdatedAt: previous.userStateUpdatedAt,

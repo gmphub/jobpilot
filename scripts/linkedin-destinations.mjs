@@ -32,13 +32,21 @@ function posting(url) {
   }
 }
 
+function employer(job) {
+  const title = norm(job.title), company = norm(job.company), key = compact(company);
+  if (!title || !/^[a-z0-9]{3,63}$/.test(key) ||
+      /^(unknown(company)?|jobs?|careers?|boards?|apply|www|en|linkedin|company)$/.test(key)) return;
+  const slug = company.replace(/[ ._-]+/g, '-').replace(/^-|-$/g, '');
+  return { title, company, key, slugs: [...new Set([slug, key])] };
+}
+
 function identity(job, existingJobs) {
   const match = /^https:\/\/www\.linkedin\.com\/jobs\/view\/(\d{6,16})\/?$/.exec(job?.url);
   if (!match || job.id !== 'linkedin:' + match[1] || job.source !== 'LinkedIn alert' ||
       (job.externalId != null && String(job.externalId) !== match[1]) || job.active === false) return;
-  const title = norm(job.title), company = norm(job.company), key = compact(company);
-  if (!title || !/^[a-z0-9]{3,63}$/.test(key) ||
-      /^(unknown(company)?|jobs?|careers?|boards?|apply|www|en|linkedin|company)$/.test(key)) return;
+  const found = employer(job);
+  if (!found) return;
+  const { title, company, key } = found;
 
   // The employer careers wrapper's ashby_jid was verified for these two alerts.
   let target;
@@ -53,8 +61,92 @@ function identity(job, existingJobs) {
     if (target && target.url !== ats.url) return;
     target = ats;
   }
-  const slug = company.replace(/[ ._-]+/g, '-').replace(/^-|-$/g, '');
-  return { title, company, target, slugs: [...new Set([slug, key])] };
+  return { ...found, target };
+}
+
+function activeListing(job, now) {
+  if (job.active === false || job.isListed === false || job.closed || job.expired || job.isClosed ||
+      job.isExpired || job.closedAt || job.isOpen === false ||
+      (job.status && !['open', 'active', 'published', 'new', 'listed'].includes(norm(job.status)))) return false;
+  for (const date of [job.expiresAt, job.expiryDate, job.curatedExpiresAt, job.application_deadline]) {
+    if (date == null) continue;
+    if (typeof date !== 'number' && typeof date !== 'string') return false;
+    const time = typeof date === 'number' || /^\d+$/.test(date)
+      ? Number(date) * (Number(date) < 1e12 ? 1000 : 1) : Date.parse(date);
+    if (!Number.isFinite(time) || time <= now) return false;
+  }
+  return true;
+}
+
+// A number assigned by a third-party board isn't an employer requisition ID.
+// Only use a UUID or a numeric ID explicitly scoped to the employer.
+function requisition(value, key) {
+  const parts = norm(value).split(':');
+  const id = parts.pop();
+  if (uuid.test(id) || (/^\d+$/.test(id) && compact(parts.pop() || '') === key)) return id;
+}
+
+function paragraphs(description) {
+  if (typeof description !== 'string') return [];
+  const boilerplate = /\b(equal (?:employment )?opportunity|discrimination|regardless of|privacy policy|reasonable accommodation|employee benefits|about (?:us|the company))\b/;
+  return plain(description.slice(0, 8000)).split('\n').map(words).filter(p => {
+    if (p.length < 120 || boilerplate.test(p)) return false;
+    const tokens = p.split(' ');
+    return tokens.length >= 20 && new Set(tokens).size >= 15;
+  });
+}
+
+const directDomains = [
+  'linkedin.com', 'lnkd.in', 'ashbyhq.com', 'lever.co', 'greenhouse.io', 'workable.com',
+  'smartrecruiters.com', 'bamboohr.com', 'jobs.dou.ua', 'recruitee.com', 'myworkdayjobs.com',
+  'teamtailor.com', 'icims.com', 'jobvite.com', 'applytojob.com', 'breezy.hr', 'personio.de',
+  'personio.com', 'rippling.com', 'workday.com', 'myworkdaysite.com'
+];
+
+function boardIdentity(job, now) {
+  if (!job || !norm(job.source) || !norm(job.id) || typeof job.url !== 'string' || job.applyUrl || job.applicationUrl ||
+      /linkedin/i.test(job.source) || /(?:^|:)linkedin:/i.test(job.id) || !activeListing(job, now)) return;
+  let url;
+  try { url = new URL(job.url); } catch { return; }
+  const host = url.hostname.replace(/\.$/, '');
+  if (url.protocol !== 'https:' || url.username || url.password || url.port || !host.includes('.') ||
+      directDomains.some(domain => host === domain || host.endsWith('.' + domain))) return;
+  const found = employer(job);
+  if (!found || ['remote', 'confidential'].includes(found.key)) return;
+  const ids = new Set([job.id, job.externalId].map(v => requisition(v, found.key)).filter(Boolean));
+  if (ids.size > 1) return;
+  const [id] = ids;
+  const evidence = id ? [] : paragraphs(job.description);
+  if (!id && !evidence.length) return;
+  return { ...found, id, evidence };
+}
+
+function sameOpening(candidate, record, post, existingJobs, now) {
+  // An existing link can rule out a conflicting result, but cannot supply the
+  // evidence itself or skip checking the rest of the public catalogues.
+  for (const other of existingJobs) {
+    if (norm(other?.company) !== candidate.company || norm(other?.title) !== candidate.title ||
+        !activeListing(other, now)) continue;
+    const known = posting(other.applyUrl || other.url);
+    if (known && known.url !== post.url) return false;
+  }
+  if (candidate.id) return candidate.id === String(record.id);
+  // Match a whole, substantial paragraph after stripping HTML and punctuation.
+  // Neither a similar title nor a matching company name can establish identity.
+  const body = ' ' + words(post.description) + ' ';
+  const matches = candidate.evidence.filter(p => body.includes(' ' + p + ' '));
+  if (!matches.length) return false;
+  // Shared company introductions and benefits sections aren't role evidence.
+  for (const board of candidate.lookups) {
+    for (const other of board.rows) {
+      if (other === record) continue;
+      const text = ' ' + words(fields(board.site, other).description) + ' ';
+      for (let i = matches.length - 1; i >= 0; i--)
+        if (text.includes(' ' + matches[i] + ' ')) matches.splice(i, 1);
+      if (!matches.length) return false;
+    }
+  }
+  return true;
 }
 
 async function boardJobs(url, site, request, timeoutMs) {
@@ -106,7 +198,7 @@ function fields(site, job) {
   };
 }
 
-function verified(rows, { company, target }, original) {
+function verified(rows, { company, target }, original, now = Date.now()) {
   if (rows.length !== 1) return;
   const { site, tenant, job } = rows[0];
   const info = fields(site, job);
@@ -116,7 +208,7 @@ function verified(rows, { company, target }, original) {
       (job.applyUrl && posting(job.applyUrl)?.url !== post.url) ||
       (original.applyUrl && posting(original.applyUrl)?.url !== post.url) ||
       job.active === false || job.isListed === false ||
-      (job.application_deadline && !(Date.parse(job.application_deadline) > Date.now())) ||
+      (job.application_deadline && !(Date.parse(job.application_deadline) > now)) ||
       typeof info.description !== 'string' || !info.description.trim() ||
       typeof info.locations[0] !== 'string' || !info.locations[0].trim()) return;
   // A guessed tenant is insufficient. Verify exact company in structured data
@@ -162,11 +254,21 @@ function rotate(items, count, hour) {
   return items.slice(start).concat(items.slice(0, start)).slice(0, count);
 }
 
-export async function enrichLinkedInMatches(jobs, {
+export async function enrichLinkedInMatches(jobs, options) {
+  return enrichCatalogue(jobs, options, true);
+}
+
+export async function enrichBoardMatches(jobs, options) {
+  return enrichCatalogue(jobs, options, false);
+}
+
+async function enrichCatalogue(jobs, {
   existingJobs = [], fetchImpl = globalThis.fetch, timeoutMs = 5000, detectScope, now = Date.now()
-} = {}) {
+} = {}, linkedIn) {
   const result = jobs.slice();
-  const candidates = jobs.map((job, i) => ({ i, ...identity(job, existingJobs) })).filter(c => c.title);
+  const candidates = jobs.map((job, i) => ({
+    i, ...(linkedIn ? identity(job, existingJobs) : boardIdentity(job, now))
+  })).filter(c => c.title);
   const hour = Math.floor(now / 3_600_000);
   const selected = rotate([...new Set(candidates.filter(c => !c.target).map(c => c.company))], 4, hour);
   const lookups = new Map();
@@ -201,9 +303,17 @@ export async function enrichLinkedInMatches(jobs, {
       const hits = c.lookups.flatMap(l => l.rows.filter(r =>
         norm(l.site.startsWith('lever') ? r.text : r.title) === c.title
       ).map(job => ({ site: l.site, tenant: l.tenant, job })));
-      const post = verified(hits, c, jobs[c.i]);
+      const post = verified(hits, c, jobs[c.i], linkedIn ? undefined : now);
       const info = post && details(post, detectScope);
-      if (info) result[c.i] = { ...jobs[c.i], ...info, applyUrl: post.url };
+      if (!info) continue;
+      if (linkedIn) {
+        result[c.i] = { ...jobs[c.i], ...info, applyUrl: post.url };
+      } else {
+        const record = hits[0].job;
+        if (!activeListing(record, now) || ['country', 'onsite'].includes(info.remoteScope) ||
+            !sameOpening(c, record, post, existingJobs, now)) continue;
+        result[c.i] = { ...jobs[c.i], applyUrl: record.applyUrl || post.url };
+      }
     } catch { /* Malformed posting. */ }
   }
   return result;

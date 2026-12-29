@@ -23,7 +23,7 @@ Object.assign(globalThis, { window:browser });
 Object.defineProperty(navigator, 'onLine', { value:true });
 const { useStore } = await import('../src/store/useStore.ts');
 const { leanJobsForSync } = await import('../src/lib/backup.ts');
-const { createDesk, filterKey, matches, queuedVacancy, recoverHistory } = await import('../src/lib/agentDesk.ts');
+const { createDesk, filterKey, matches, preflight, queuedVacancy, recoverHistory } = await import('../src/lib/agentDesk.ts');
 const { getState } = useStore;
 const started = Date.parse('2026-01-01T10:00:00Z');
 const first = '2026-01-01T11:00:00.000Z';
@@ -269,3 +269,135 @@ for (const state of ['reserved','uncertain','confirmed','excluded','preparing','
   assert.equal(resolvedAlerts([assisted],[{...stale,state}]).size,0);
 }
 console.log('Assisted application prompts and pending receipt locks passed.');
+
+// A board listing can arrive under a live ID before the public history is
+// enriched. Its captured description and original activation date must survive.
+{
+  const board:Job = {...live, id:'live:board', firstSeenAt:first, source:'Himalayas',
+    url:'https://himalayas.app/companies/classroom/jobs/instructional-designer',
+    description:'Owner captured: remote worldwide, design instructional materials.', capturedDescriptionAt:first};
+  const employer = 'https://job-boards.greenhouse.io/classroom/jobs/10001';
+  const listing = {...board, id:'himalayas:'+board.url, description:scheduled.description,
+    capturedDescriptionAt:undefined, applyUrl:employer};
+  const [publication] = scheduledJobsFromSnapshot({generatedAt:'2026-01-02T00:00:00.000Z',jobs:[listing]});
+  assert.equal(publication.applyUrl, employer);
+  const prompt:AgentRow = {...stale, uid, started, jobId:board.id, url:board.url, key:'board',
+    discovered:Date.parse(first), updated:Date.parse(first)+5000};
+  const sent:Job = {...receipt, applicationUrl:employer+'?source=other'};
+  const queuedRows:AgentRow[] = [];
+  let reads = 0;
+  useStore.setState({jobs:[]});
+  globalThis.fetch = async () => { reads++; return Response.json([]); };
+  const desk = createDesk(uid,async()=>{},{
+    watch(callback:(p:AgentPolicy,rows:AgentRow[])=>void) { callback(policy,[prompt]); return () => {}; },
+    async enqueue(row:AgentRow) { queuedRows.push({...prompt, ...row, state:'queued', reason:''}); },
+    async claim() { assert.fail('an old blocked board row must never be retried'); }
+  } as unknown as Parameters<typeof createDesk>[2]);
+  await desk.next();
+  getState().upsertJobs([board]);
+  await desk.next();
+  await desk.next();
+  assert.equal(reads,2,'a late non-LinkedIn board triggers one immediate catch-up');
+  assert.equal(queuedRows.length,0,'allow one refresh for stale published metadata');
+  assert.deepEqual(recoverHistory(getState(),[{...publication,active:false}],started),[],
+    'a closed listing cannot grant a new destination');
+  getState().upsertJobs(recoverHistory(getState(),[publication],started));
+  const [upgraded] = getState().jobs;
+  assert.equal(getState().jobs.length,1);
+  assert.equal(upgraded.id,board.id);
+  assert.equal(upgraded.url,board.url);
+  assert.equal(upgraded.applyUrl,employer);
+  assert.equal(upgraded.firstSeenAt,first);
+  assert.equal(upgraded.description,board.description);
+  assert.equal(upgraded.capturedDescriptionAt,first);
+  assert.equal(leanJobsForSync([upgraded])[0].applyUrl,employer);
+  assert.equal(resolvedAlerts([upgraded],[prompt]).size,0,'a link alone is not evidence that the runner took over');
+  getState().upsertJobs([{...publication,applyUrl:undefined}]);
+  await desk.next();
+  await desk.next();
+  desk.stop();
+  assert.deepEqual(queuedRows.map(row=>[row.jobId,row.url,row.discovered]),[[board.id,employer,Date.parse(first)]]);
+  const [replacement] = queuedRows;
+  assert.equal(resolvedAlerts([upgraded],[prompt,replacement]).get(prompt.key),'superseded');
+  assert.equal(resolvedAlerts([sent,upgraded],[prompt]).get(prompt.key),'applied');
+  assert.equal(matches(getState(),[upgraded],started).length,1);
+  assert.equal(matches({...getState(),jobs:[sent,upgraded]},[upgraded],started).length,0);
+  assert.equal(upgraded.applicationUrl,undefined);
+  assert.equal(prompt.state,'blocked');
+  for (const patch of [{uid:'another'}, {started:started+1}, {url:employer+'2'}, {company:'Different'}]) {
+    assert.equal(resolvedAlerts([upgraded],[prompt,{...replacement,...patch}]).size,0);
+  }
+  for (const patch of [{reason:'Different issue'}, {url:spain.url}, {title:'Different role'}]) {
+    assert.equal(resolvedAlerts([sent,upgraded],[{...prompt,...patch},replacement]).size,0);
+  }
+
+  for (const applyUrl of ['https://classroom.bamboohr.com/careers/123',
+    'https://classroom.recruitee.com/o/instructional-designer/c/new']) {
+    const [published] = scheduledJobsFromSnapshot({generatedAt:first,jobs:[{...listing,applyUrl}]});
+    assert.equal(published.applyUrl,applyUrl);
+    const role = {...board, applyUrl};
+    const direct = {...live, id:'manual', url:applyUrl, applicationDraftId:'draft'};
+    assert.match(preflight(role,{...getState(),jobs:[role,direct]}) ?? '', /manual draft/);
+    const prior = {...sent,applicationUrl:applyUrl.replace('/c/new','')+'?ref=earlier'};
+    assert.equal(resolvedAlerts([role,prior],[prompt]).get(prompt.key),'applied');
+    assert.equal(resolvedAlerts([role],[prompt,{...replacement,url:applyUrl}]).get(prompt.key),'superseded');
+    assert.equal(matches({...getState(),jobs:[role,prior]},[role],started).length,0);
+  }
+  const same = 'https://classroom.bamboohr.com/careers/123';
+  assert.equal(resolvedAlerts([{...board,url:same,applyUrl:same+'/apply'}],
+    [{...prompt,url:same},{...replacement,url:same+'/apply'}]).size,0,'same-key links cannot replace the original row');
+
+  const captured = '<a href="https://job-boards.greenhouse.io/classroom/jobs/10002">Instructional Designer</a>';
+  for (const patch of [{description:captured},{applyUrl:target},{manualImportAt:first},{applicationDraftId:'draft'},{status:'saved' as const}]) {
+    const original = {...board,...patch};
+    useStore.setState({jobs:[original]});
+    assert.equal(recoverHistory(getState(),[publication],started).length,0);
+    getState().upsertJobs([publication]);
+    assert.equal(getState().jobs[0].applyUrl,original.applyUrl,'direct scans must respect owner and draft decisions');
+  }
+  for (const lock of [
+    {applicationDrafts:{['application:'+board.id]:{id:'draft'}}},
+    {applicationBatches:{batch:{manifest:{items:[{jobId:board.id,eligible:true}]}}}}
+  ]) {
+    useStore.setState({jobs:[board],applicationDrafts:{},applicationBatches:{},...lock} as never);
+    assert.deepEqual(recoverHistory(getState(),[publication],started),[]);
+    getState().upsertJobs([publication]);
+    assert.equal(getState().jobs[0].applyUrl,undefined);
+  }
+  useStore.setState({jobs:[],applicationDrafts:{},applicationBatches:{}});
+}
+console.log('Board catch-up, owner and draft locks, stable ID, distinct employer queue and receipt evidence passed.');
+
+// A newer public restriction supersedes a stale alert without changing
+// owner records, claiming another job or manufacturing a receipt.
+{
+  const { vacancyKey } = await import('../src/lib/vacancy.ts');
+  const current:Job = {...germany,id:'live:board',latestSourceId:germany.id,notes:'Owner notes'};
+  const cached = [current,otherRole];
+  const before = structuredClone(cached);
+  useStore.setState({jobs:cached});
+  const marker = {first,restricted:true,job:{id:'linkedin:9001001',title:current.title,company:current.company,
+    url:current.url,active:false,remoteScope:'country'}};
+  globalThis.fetch = async () => Response.json([marker,{first,job:alert(9001001)}]);
+  const pending:AgentRow = {...excluded, jobId:current.id, key:await vacancyKey(target), state:'queued',
+    token:'', reason:'', generation:policy.generation};
+  const added:string[] = [];
+  const runner = createDesk(uid,async()=>{},{
+    watch(callback:(p:AgentPolicy,rows:AgentRow[])=>void) { callback(policy,[pending]); return () => {}; },
+    async enqueue(row:AgentRow) { added.push(row.url); },
+    async claim(key:string) { assert.equal(key,pending.key); return 'lease'; },
+    async get() { return {...pending, state:'preparing', token:'lease'}; },
+    async finish(key:string, token:string, outcome:AgentRow) {
+      assert.equal(key,pending.key);
+      assert.equal(token,'lease');
+      assert.equal(outcome.state,'excluded');
+      Object.assign(pending,outcome);
+    }
+  } as unknown as Parameters<typeof createDesk>[2]);
+  for(let i=0;i<3;i++) assert.equal(await runner.next(),null);
+  runner.stop();
+  assert.equal(pending.state,'excluded');
+  assert.deepEqual(added,[otherRole.applyUrl]);
+  assert.deepEqual(getState().jobs,before);
+}
+console.log('Public restrictions hold a cached application and preserve owner records and unrelated openings.');

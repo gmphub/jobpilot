@@ -1,7 +1,7 @@
 import type { Job } from '../types';
 import type { AgentRow } from './agentQueue';
 import { safeListingUrl } from './jobLinks';
-import { applicationBoardKey, posting } from './posting';
+import { applicationBoardKey, applicationPortalKey, posting } from './posting';
 import { normalize } from './text';
 
 export type HistoryEntry = {
@@ -67,11 +67,14 @@ function entryDate(job: Job): Pick<HistoryEntry, 'date' | 'dateKind'> {
 }
 
 function identity(job: Job, link: string | undefined, aliases: Map<string, string | null>) {
-  const sent = link && posting(link);
+  const portal = link && applicationPortalKey(link);
+  const sent = link && (posting(link) ?? (portal ? { site: 'portal', key: portal } : undefined));
   // Explicit employer links can join a historical board record to a direct
   // application. Never collapse distinct ATS requisitions by a shared title.
+  const target = job.applyUrl && applicationPortalKey(job.applyUrl);
   const employer = sent && !boards.has(sent.site) ? sent :
-    (sent || !job.applicationUrl || job.applicationUrl === job.url) && job.applyUrl && posting(job.applyUrl);
+    (sent || !job.applicationUrl || job.applicationUrl === job.url) && job.applyUrl &&
+      (posting(job.applyUrl) ?? (target ? { site: 'portal', key: target } : undefined));
   if (employer && !boards.has(employer.site)) {
     for (const url of [job.url, ...(Array.isArray(job.applicationAliases) ? job.applicationAliases : [])]) {
       const key = applicationBoardKey(url);

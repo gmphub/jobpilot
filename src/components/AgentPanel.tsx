@@ -143,8 +143,10 @@ export function AgentPanel() {
     {rows.length>0 && <details><summary>Automation activity · {rows.length}</summary>
       {rows.slice().reverse().map(row => {
         const resolution = resolved.get(row.key);
-        const title = filtered.has(row.key) ? 'Filtered out' : resolution === 'applied' ? 'Already applied' : resolution === 'dismissed' ? 'Dismissed' : label[row.state];
+        const title = filtered.has(row.key) ? 'Filtered out' : resolution === 'applied' ? 'Already applied' : resolution === 'dismissed' ? 'Dismissed' :
+          resolution === 'superseded' ? 'Employer link found' : label[row.state];
         const detail = resolution === 'applied' ? 'The employer posting is already in your application history.' :
+          resolution === 'superseded' ? 'Follow the employer entry for this vacancy. This earlier listing needs no action.' :
           resolution === 'dismissed' ? 'Original queue status · ' + label[row.state] + '. ' + row.reason : row.reason;
         return <p className="small" key={row.key}><strong>{title}</strong> · {row.company} · {row.title}<br/>{detail}</p>;
       })}</details>}

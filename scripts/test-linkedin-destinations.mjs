@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { toFeedJob } from '../public/automation/linkedin-alerts.mjs';
 import { validateFeed } from './validate-feed.mjs';
 import { dedupe, linkedInFeedJobs, detectScope, isItalyEligibleRemote } from '../public/automation/scan.mjs';
-import { enrichLinkedInMatches } from './linkedin-destinations.mjs';
+import { enrichBoardMatches, enrichLinkedInMatches } from './linkedin-destinations.mjs';
 
 const title = 'Instructional Designer, OSINT Training – TRM Academy';
 const trm = '7299a0d3-527f-4119-8d6a-7b64a020b169';
@@ -21,9 +21,9 @@ const role = {
 };
 const calls = [];
 const missing = () => new Response(null, {status: 404});
-function check(jobs, pages, options = {}) {
+function check(jobs, pages, options = {}, enrich = enrichLinkedInMatches) {
   calls.length = 0;
-  return enrichLinkedInMatches(jobs, {
+  return enrich(jobs, {
     detectScope, now: 0, ...options,
     fetchImpl: async (url, opts) => {
       calls.push({url, opts});
@@ -117,6 +117,74 @@ for (let hour=0; hour<many.length; hour++) {
 }
 assert.equal(covered.size,6);
 console.log('Verified LinkedIn destinations, regional evidence, identity, ambiguity, failures and rotating budget.');
+
+const clock = Date.parse('2026-12-29T08:00:00Z');
+const boardsCheck = (input, pages, options) => check(input, pages, { now: clock, ...options }, enrichBoardMatches);
+const paragraph = 'Build immersive incident response simulations for investigative teams, then translate their field observations into branching scenarios, guided practice and assessments for our new academy.';
+const listing = Object.freeze({
+  id:'partner:1842', externalId:'1842', source:'Partner board', sourceUrl:'https://partner.example/jobs/',
+  url:'https://partner.example/jobs/1842', title:other.title, company:other.company,
+  active:true, expiresAt:'2026-12-30T00:00:00Z', remoteScope:'region', remoteEvidence:'Remote in Italy',
+  location:'Italy', score:75, description:'<p>About this role</p><p>'+paragraph+'</p>'
+});
+const matchingRole = { ...greenRole, content:'&lt;p&gt;'+paragraph.replace(',', ' –')+'&lt;/p&gt;' };
+const matchingBoard = { [green]: { jobs:[matchingRole] } };
+const [resolved] = await boardsCheck([listing], matchingBoard);
+assert.deepEqual(resolved, { ...listing, applyUrl:greenRole.absolute_url });
+assert.equal(calls.length,8);
+assert.ok(calls.every(({url,opts}) => !url.includes('partner.example') &&
+  opts.credentials === 'omit' && opts.redirect === 'error' && opts.signal instanceof AbortSignal));
+const boardById = { ...listing, id:'UXJobs:example-labs:321', externalId:'example-labs:321', description:'' };
+assert.deepEqual((await boardsCheck([boardById],greenhouse))[0],{...boardById, applyUrl:greenRole.absolute_url});
+const byUuid = { ...listing, externalId:trm, description:'short', remoteScope:'unknown' };
+const withLeverForm = { ...leverRole, applyUrl:leverRole.hostedUrl+'/apply' };
+const byAgency = { ...byUuid, company:'TRM Labs', title, id:'partner:trm-role' };
+const byIdResult = await boardsCheck([byUuid,byAgency],{[lever]:[withLeverForm],...ashby(role)});
+assert.deepEqual(byIdResult,[{...byUuid,applyUrl:withLeverForm.applyUrl},{...byAgency,applyUrl:role.applyUrl}]);
+assert.equal(byIdResult[0].remoteScope,'unknown');
+
+const excluded = [null, a, { ...listing, source:'LinkedIn alert' }, { ...listing, id:'scheduled:linkedin:1111' },
+  { ...listing, url:a.url+'?trk=1' }, { ...listing, applyUrl:'https://already.example/1' },
+  { ...listing, url:link+'/application' }, { ...listing, url:greenRole.absolute_url+'?ref=job' },
+  { ...listing, url:'https://agency.bamboohr.com/careers/198' }, { ...listing, url:'http://example.org/vacancy' },
+  { ...listing, id:'' }, { ...listing, company:'Unknown company' }, { ...listing, company:'//agency.invalid/' },
+  { ...listing, description:'A short match', externalId:'321' }, { ...listing, description:'Remote. '.repeat(24) },
+  { ...listing, description:'Equal opportunity employer. '+paragraph }, { ...listing, active:false },
+  { ...listing, status:'closed' }, { ...listing, expired:true }, { ...listing, expiresAt:new Date(clock).toISOString() },
+  { ...listing, expiryDate:clock/1000-1 }, { ...listing, curatedExpiresAt:'bad' },
+  { ...boardById, externalId:'example-labs:999' }];
+assert.deepEqual(await boardsCheck(excluded,matchingBoard),excluded);
+assert.equal(calls.length,0);
+for (const patch of [
+  {title:'Senior '+other.title}, {company_name:'Another Agency'}, {content:paragraph.replace('immersive','specialized')},
+  {location:{name:'Hybrid'}}, {location:{name:'Remote - United States'}}, {active:false}, {status:'closed'},
+  {expiresAt:'2026-12-29T07:59:59Z'}, {application_deadline:'2026-12-28T07:59:59Z'}, {id:1234},
+  {absolute_url:greenRole.absolute_url+'?next=https://other.example'}, {applyUrl:link+'/application'}
+]) assert.equal((await boardsCheck([listing],{[green]:{jobs:[{...matchingRole,...patch}]}}))[0],listing);
+const conflicting = { ...listing, externalId:'example-labs:888' };
+assert.equal((await boardsCheck([conflicting],matchingBoard))[0],conflicting);
+assert.equal((await boardsCheck([listing],matchingBoard,{existingJobs}))[0],listing);
+const expiredExisting = existingJobs.map(j=>({...j,expiresAt:'2026-01-01'}));
+assert.deepEqual((await boardsCheck([listing],matchingBoard,{existingJobs:expiredExisting}))[0],resolved);
+const sharedText = { ...matchingRole, title:'Account manager', id:999, absolute_url:greenRole.absolute_url.replace('321','999') };
+assert.equal((await boardsCheck([listing],{[green]:{jobs:[matchingRole,sharedText]}}))[0],listing);
+const twoParagraphs = { ...listing, description:paragraph+'\n'+paragraph.replace('immersive','specialized') };
+const combinedText = { ...matchingRole, content:twoParagraphs.description };
+assert.equal((await boardsCheck([twoParagraphs],{[green]:{jobs:[combinedText,sharedText]}}))[0].applyUrl,greenRole.absolute_url);
+assert.equal((await boardsCheck([listing],{...matchingBoard,...leverJobs},{existingJobs}))[0],listing);
+assert.equal((await boardsCheck([listing],{[green]:{jobs:[matchingRole,matchingRole]}}))[0],listing);
+assert.equal((await boardsCheck([listing],url=>url===green ? Response.json(matchingBoard[green]) :
+  url===lever ? new Response(null,{status:429}) : missing()))[0],listing);
+const backlog = many.map(({company})=>({...listing,company:'Design '+company}));
+const rotated = new Set();
+for(let hour=0;hour<backlog.length;hour++) {
+  assert.deepEqual(await boardsCheck([...backlog,backlog[0]],{}, {now:hour*3_600_000}),[...backlog,backlog[0]]);
+  assert.equal(calls.length,32);
+  assert.equal(new Set(calls.map(c=>c.url)).size,calls.length);
+  rotated.add(calls[0].url);
+}
+assert.equal(rotated.size,backlog.length);
+console.log('Verified board evidence, original attribution, application URLs, exclusions, ambiguity and request limits.');
 
 // Exercise the generated public module as deployed, including the publication validator.
 const candidates = await linkedInFeedJobs([a,b], [], 40, async url => {

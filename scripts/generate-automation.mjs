@@ -15,6 +15,7 @@ const result=await build({
         export {scanHimalayas} from './scripts/himalayas.mjs';
         export {scheduledEmployerUrl} from './src/lib/verifiedEmployerLinks';
         export {filterLinkedIn} from './scripts/linkedin-filter.mjs';
+        export {resolveBoardDestinations, inspectBoardPage, inspectPublicListing} from './scripts/board-destinations.mjs';
         export {enrichLinkedInMatches} from './scripts/linkedin-destinations.mjs';
         export {fetchLinkedInAlertJobs,linkedInConfigFromEnv} from './public/automation/linkedin-alerts.mjs';
       `;

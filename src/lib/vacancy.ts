@@ -1,5 +1,5 @@
 import type { Job } from '../types';
-import { applicationBoardKey, posting } from './posting';
+import { applicationBoardKey, applicationPortalKey, posting } from './posting';
 import { normalize } from './text';
 import { employerApplicationTargetUrl, verifiedEmployerApplicationUrl, slugMatchesCompany } from './verifiedEmployerLinks';
 
@@ -42,16 +42,21 @@ export function earlier(a: Job, b: Job) {
 export function vacancyIdentity(raw: string): string {
   const known = posting(raw);
   if (known) return known.key;
+  const portal = applicationPortalKey(raw);
+  if (portal) return portal;
   try {
     const url = new URL(raw);
-    const id = ['jobId','job_id','job','gh_jid','reqId','id'].find(k => url.searchParams.has(k));
+    // An unexpected selector must not compare equal to a supported portal
+    // form after the generic URL fallback drops its query or fragment.
+    if (applicationPortalKey(url.origin + url.pathname)) return url.href;
+    const id = ['jobId','job_id','job','gh_jid','reqId','id','opportunityId','vacancyId','postingId'].find(k => url.searchParams.has(k));
     return url.hostname.toLowerCase() + url.pathname.replace(/\/(?:apply|application)\/?$|\/$/i, '') +
       (id ? '?' + url.searchParams.get(id) : '');
   } catch { return ''; }
 }
 
 function submittedKey(raw?: string) {
-  return raw && (posting(raw)?.key ?? applicationBoardKey(raw));
+  return raw && (posting(raw)?.key ?? applicationPortalKey(raw) ?? applicationBoardKey(raw));
 }
 
 // Employer posting identity survives /application, referral links and

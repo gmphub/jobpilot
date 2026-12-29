@@ -1,4 +1,4 @@
-import { useStore } from '../store/useStore';
+import { canEnrichDestination, manualApplicationOwns, useStore } from '../store/useStore';
 import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
@@ -6,8 +6,7 @@ import { agentQueue, claimable, type AgentPolicy, type AgentRow } from './agentQ
 import { agentHash, dismissalKeys, wasDismissed, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
 import { availableJobs, isSearchMatch, rescoreJobs } from './scoring';
 import { jobSearchPreferences } from './jobSearch';
-import { posting } from './posting';
-import { scheduledEmployerUrl } from './verifiedEmployerLinks';
+import { applicationBoardKey, applicationPortalKey, posting } from './posting';
 import { findDuplicateApplication } from './applicationAssistant';
 import { applicationTargetUrl } from './selectedSubmission';
 import { scheduledJobsFromSnapshot } from './scheduledFeed';
@@ -64,21 +63,30 @@ function inputVersion(state: State, job: Job) {
   ]));
 }
 
+// Recognize exact portal requisitions for duplicate checks only. Destination
+// permission is still decided separately by destinationProblem.
+function postingIdentity(url: string) {
+  const known = posting(url);
+  if (known) return known;
+  const key = applicationPortalKey(url);
+  if (key) return {site:key.split('/')[0], key};
+}
+
 export function preflight(job: Job, state: State) {
   const reason = destinationProblem(job);
   if (reason) return reason;
   const identity = vacancyIdentity(applicationTargetUrl(job));
-  const known = posting(applicationTargetUrl(job));
+  const known = postingIdentity(applicationTargetUrl(job));
   const history = state.jobs.filter(other => {
-    const target = posting(other.applicationUrl || applicationTargetUrl(other));
+    const target = postingIdentity(other.applicationUrl || applicationTargetUrl(other));
     return !known || !target || known.site !== target.site || known.key === target.key;
   });
   if (findDuplicateApplication(job, history) || state.jobs.some(j => j.id !== job.id &&
     (j.applicationUrl || ['applied','interview','offer','rejected'].includes(j.status)) &&
     vacancyIdentity(j.applicationUrl || applicationTargetUrl(j)) === identity)) return 'Check for an existing application.';
-  if (job.applicationDraftId || state.applicationDrafts['application:' + job.id] ||
-    Object.values(state.applicationBatches).some(batch =>
-      batch.manifest.items.some(i => i.jobId === job.id && i.eligible))) return 'A manual draft or batch owns this posting.';
+  if (manualApplicationOwns(job, state) || (known && state.jobs.some(other => other.id !== job.id &&
+    manualApplicationOwns(other, state) && postingIdentity(applicationTargetUrl(other))?.key === known.key)))
+    return 'A manual draft or batch owns this posting.';
   if (state.settings.standingAnswers?.locationEligibility === 'blocker') return 'A standing location rule blocks applications.';
 }
 
@@ -125,37 +133,51 @@ export function recoverHistory(state: State, history: Job[], started: number) {
     if (!existing.firstSeenAt || existing.status !== 'new' || existing.active === false ||
       existing.manualImportAt || existing.applicationUrl || deleted.has(existing.id)) continue;
     // The compact Firebase projection omits descriptions. Recover the missing
-    // evidence without changing the latest source, destination or owner data.
+    // text and upgrade a missing destination without changing owner data.
     const firstSeenAt = earlier(existing, job);
-    const upgrade = !existing.applyUrl && !!job.applyUrl && !existing.capturedDescriptionAt &&
-      existing.url === job.url && existing.title === job.title && existing.company === job.company;
-    const needsText = (!existing.description?.trim() || upgrade) && !!job.description?.trim();
+    const upgrade = canEnrichDestination(existing, job, state);
+    const refreshSource = upgrade && !existing.capturedDescriptionAt;
+    const needsText = (!existing.description?.trim() || refreshSource) && !!job.description?.trim();
     const restoreType = !existing.employmentType && job.employmentType && existing.url === job.url &&
       existing.title === job.title && existing.company === job.company;
     if (needsText || upgrade || restoreType || existing.firstSeenAt !== firstSeenAt) {
-      restored.push({ ...existing, firstSeenAt, ...(restoreType ? { employmentType: job.employmentType } : {}), ...(upgrade ? {
-        applyUrl: job.applyUrl, location: job.location, remoteScope: job.remoteScope, remoteEvidence: job.remoteEvidence
-      } : {}), ...(needsText ? {
-        description: job.description, remoteEvidence: upgrade ? job.remoteEvidence : existing.remoteEvidence || job.remoteEvidence,
-        tags: existing.tags?.length ? existing.tags : job.tags
-      } : {}) });
+      restored.push({
+        ...existing, firstSeenAt,
+        ...(restoreType ? { employmentType: job.employmentType } : {}),
+        ...(upgrade ? { applyUrl: job.applyUrl } : {}),
+        ...(refreshSource ? {
+          location: job.location, remoteScope: job.remoteScope, remoteEvidence: job.remoteEvidence
+        } : {}),
+        ...(needsText ? {
+          description: job.description, remoteEvidence: refreshSource ? job.remoteEvidence : existing.remoteEvidence || job.remoteEvidence,
+          tags: existing.tags?.length ? existing.tags : job.tags
+        } : {})
+      });
     }
   }
   return [...restored, ...matches(state, additions, started)];
 }
 
+const missingDestination = 'Verify and save the exact employer link';
+
 function needsDestination(job: Job) {
-  return job.source === 'LinkedIn alert' && job.id.startsWith('scheduled:linkedin:') &&
-    !job.applyUrl && posting(job.url)?.site === 'linkedin';
+  return !job.applyUrl && destinationProblem(job)?.startsWith(missingDestination);
 }
 
-// A second browser can publish a compact LinkedIn alert before the runner
-// sees its employer link. Keep the queue record and distinguish evidence of
-// an application from a dismissal of this one original posting.
+// A blocked board URL is a permanent audit row. Only a separate, verified
+// employer destination for that exact opening can supersede its prompt.
+function replacementPosting(job: Job, row: AgentRow) {
+  if (row.state !== 'blocked' || !row.reason.startsWith(missingDestination) ||
+      job.url !== row.url || job.title !== row.title || job.company !== row.company) return;
+  const url = applicationTargetUrl(job);
+  if (applicationBoardKey(url) || vacancyIdentity(url) === vacancyIdentity(job.url) || destinationProblem(job)) return;
+  return postingIdentity(url);
+}
+
 export function resolvedAlerts(jobs: Job[], rows: AgentRow[]) {
   const submitted = submittedVacancies(jobs);
   const byId = new Map(jobs.map(j => [j.id,j]));
-  const resolved = new Map<string, 'applied' | 'dismissed'>();
+  const resolved = new Map<string, 'applied' | 'dismissed' | 'superseded'>();
   for (const row of rows) {
     if (!['blocked','review','queued','preparing'].includes(row.state)) continue;
     const job = byId.get(row.jobId);
@@ -168,14 +190,18 @@ export function resolvedAlerts(jobs: Job[], rows: AgentRow[]) {
       resolved.set(row.key, 'applied');
       continue;
     }
-    if (row.state === 'blocked' && row.reason.startsWith('Verify and save the exact employer link') &&
-        job.url === row.url && job.id.startsWith('scheduled:linkedin:')) {
-      const url = scheduledEmployerUrl({...job,id:job.id.slice('scheduled:'.length)});
-      const employer = url && posting(url);
-      if (employer && submitted.has(employer.key)) {
-        resolved.set(row.key, 'applied');
-        continue;
-      }
+    const employer = replacementPosting(job, row);
+    if (employer && submitted.has(employer.key)) {
+      resolved.set(row.key, 'applied');
+      continue;
+    }
+    // A link by itself is not a receipt. Keep the prompt until the exact
+    // ATS queue row is visible in this owner's activation, even on a cold sync.
+    if (employer && job.status === 'new' && job.active !== false && !job.manualImportAt && !job.applicationDraftId &&
+        rows.some(next => next.key !== row.key && next.uid === row.uid && next.started === row.started &&
+          next.title === row.title && next.company === row.company && postingIdentity(next.url)?.key === employer.key)) {
+      resolved.set(row.key, 'superseded');
+      continue;
     }
     if (job.status === 'dismissed' && !job.applicationUrl &&
         (job.url === row.url || applicationTargetUrl(job) === row.url)) {
@@ -222,15 +248,32 @@ function reconcileExclusion(state: State, rows: AgentRow[], policy: AgentPolicy)
   return false;
 }
 
-async function catchUp(policy: AgentPolicy, assertActive: () => void) {
+// An explicit restriction on one posting must never hide a different job
+// with the same title or mutate the owner's existing workspace record.
+function openingKey(job: Partial<Job>, id = job.id) {
+  return JSON.stringify([id?.replace(/^scheduled:/, ''),job.title,job.company,job.url]);
+}
+
+function restricted(job: Job, exclusions: Set<string>) {
+  return exclusions.size > 0 && (exclusions.has(openingKey(job)) ||
+    (!!job.latestSourceId && exclusions.has(openingKey(job, job.latestSourceId))));
+}
+
+async function catchUp(policy: AgentPolicy, assertActive: () => void, exclusions: Set<string>) {
   const response = await fetch((import.meta.env?.BASE_URL ?? '/') + 'automation/history.json', {
     cache: 'no-store', signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) throw Error('Discovery history unavailable');
-  const records = await response.json() as {first:string; job:NonNullable<Parameters<typeof scheduledJobsFromSnapshot>[0]['jobs']>[number]}[];
+  const records = await response.json() as {first:string; restricted?:boolean; job:NonNullable<Parameters<typeof scheduledJobsFromSnapshot>[0]['jobs']>[number]}[];
   assertActive();
   const state = useStore.getState();
-  const jobs = records.flatMap(({ first, job }) => scheduledJobsFromSnapshot({ generatedAt: first, jobs: [job] }));
+  for (const record of records) {
+    const { job } = record;
+    if (record.restricted && job.active === false && job.remoteScope === 'country' &&
+        job.id && job.title && job.company && job.url) exclusions.add(openingKey(job));
+  }
+  const jobs = records.flatMap(({ first, job, restricted }) => restricted ? [] :
+    scheduledJobsFromSnapshot({ generatedAt: first, jobs: [job] })).filter(job => !restricted(job, exclusions));
   const additions = recoverHistory(state, jobs, policy.started);
   if (additions.length) state.upsertJobs(additions);
   return jobs;
@@ -243,6 +286,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
   let nextScan = 0;
   let pendingHistory = false;
   let nextHistory = 0;
+  const exclusions = new Set<string>();
   const waitingSince = new Map<string,number>();
   let publishedWithoutLink = new Set<string>();
   let active: { task: AgentTask; version: string; generation:string } | undefined;
@@ -263,7 +307,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
         active.generation !== policy?.generation) throw Error('Inactive attempt.');
     const state = useStore.getState();
     const job = state.jobs.find(j => j.id === active!.task.materials.jobId);
-    if (!job || !matches(state,[job],policy.started).length || preflight(job,state) ||
+    if (!job || restricted(job, exclusions) || !matches(state,[job],policy.started).length || preflight(job,state) ||
         await filterKey(state) !== policy.filterKey || await inputVersion(state,job) !== active.version) {
       throw Error('The job or workspace changed.');
     }
@@ -279,12 +323,14 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       // roles seen only during sleep. The normal app schedules its own scans.
       if (!useStore.getState().settings.scanOnOpen) await scan();
     }
-    // A compact LinkedIn row can arrive between history polls. Check the
+    // A compact board listing can arrive between history polls. Check the
     // publication once immediately, without delaying unrelated tasks on repeats.
     const now = Date.now();
-    for (const job of useStore.getState().jobs) {
-      if (job.status !== 'new' || !needsDestination(job) || Date.parse(firstSeen(job)) <= current.started ||
-          waitingSince.has(job.id) || publishedWithoutLink.has(job.id)) continue;
+    const snapshot = useStore.getState();
+    for (const job of snapshot.jobs) {
+      if (job.status !== 'new' || job.active === false || job.manualImportAt || job.applicationUrl ||
+          Date.parse(firstSeen(job)) <= current.started || waitingSince.has(job.id) || !needsDestination(job) ||
+          publishedWithoutLink.has(roleKey(job)) || manualApplicationOwns(job, snapshot) || restricted(job, exclusions)) continue;
       waitingSince.set(job.id, now);
       pendingHistory = true;
     }
@@ -294,9 +340,9 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       // next synced poll instead of losing catch-up for this whole interval.
       if (!ready(uid) || policy?.generation !== current.generation) return;
       try {
-        const published = await catchUp(current,assertActive);
+        const published = await catchUp(current,assertActive,exclusions);
         if (policy?.generation !== current.generation) return;
-        publishedWithoutLink = new Set(published.filter(needsDestination).map(j=>j.id));
+        publishedWithoutLink = new Set(published.filter(needsDestination).map(roleKey));
         warning = '';
       }
       catch {
@@ -311,11 +357,15 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     for (const job of matches(state,state.jobs,current.started)) {
       // A stale Pages edge can lag the feed. Give it one regular refresh
       // before falling back to destination review. Never send to a raw alert.
-      if (needsDestination(job) && !publishedWithoutLink.has(job.id) &&
+      if (manualApplicationOwns(job, state) || restricted(job, exclusions)) continue;
+      if (needsDestination(job) && !publishedWithoutLink.has(roleKey(job)) &&
           now - (waitingSince.get(job.id) ?? now) < 5 * 60_000) continue;
       const url = applicationTargetUrl(job);
       const key = await vacancyKey(url);
-      if (seen.has(key) || rows.some(r => r.key === key ||
+      // A portal alias may have an older queue key. Check both identities
+      // before considering another source ID for an existing reservation.
+      const identity = vacancyIdentity(url);
+      if (seen.has(key) || rows.some(r => r.key === key || (identity && vacancyIdentity(r.url) === identity) ||
         (r.jobId === job.id && ['preparing','reserved','uncertain','confirmed','review','excluded'].includes(r.state)))) continue;
       assertActive();
       await queue.enqueue({key,jobId:job.id,title:job.title,company:job.company,url,discovered:Date.parse(firstSeen(job))});
@@ -364,6 +414,12 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
         if (!job || applicationTargetUrl(job) !== row.url || job.title !== row.title || job.company !== row.company ||
             await vacancyKey(row.url) !== row.key || !matches(fresh,[job],current.started).length) {
           throw Error('Job changed, closed or no longer matches. Verify the posting.');
+        }
+        if (restricted(job, exclusions)) {
+          // This is a public eligibility update, not a submission or an
+          // owner dismissal. Retire only the exact pending queue entry.
+          await queue.finish(row.key, token, {state:'excluded',reason:'The public listing explicitly limits eligibility to another country.'});
+          continue;
         }
         const reason = preflight(job,fresh);
         if (reason) throw Error(reason);

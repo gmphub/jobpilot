@@ -1,0 +1,229 @@
+// Read public listings without credentials. The caller supplies public feed
+// records only. No queue, browser session, CV or applicant data is available.
+import { canonicalEmployerForm, publicBoardPage, scheduledEmployerUrl } from '../src/lib/verifiedEmployerLinks.ts';
+import { posting, applicationPortalKey } from '../src/lib/posting.ts';
+import { enrichBoardMatches } from './linkedin-destinations.mjs';
+
+const decode = value => String(value ?? '').replace(/&(?:amp|apos|quot|nbsp|ndash|mdash|#(?:\d+|x[\da-f]+));/gi, token => {
+  const name = token.slice(1,-1).toLowerCase();
+  if (name[0] !== '#') return {amp:'&',apos:"'",quot:'"',nbsp:' ',ndash:'–',mdash:'—'}[name];
+  const n = name[1] === 'x' ? parseInt(name.slice(2),16) : Number(name.slice(1));
+  return n > 31 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
+});
+const text = s => decode(String(s ?? '').replace(/<[^>]*>/g, ' ')).normalize('NFKC').toLowerCase()
+  .replace(/[‐‑‒–—−]/g, '-').replace(/\s+/g,' ').trim();
+const same = (a,b) => !!text(a) && text(a) === text(b);
+const attr = (tag, name) => {
+  const matches = [...tag.matchAll(/\s([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)]
+    .filter(m => m[1].toLowerCase() === name);
+  if (matches.length !== 1) return '';
+  const [, , a, b, c] = matches[0];
+  return decode(a ?? b ?? c);
+};
+const key = url => posting(url)?.key ?? applicationPortalKey(url);
+
+// Some public listings hide the offsite button behind sign-in but still
+// publish eligibility conditions. Only inspect the vacancy's own text.
+export function restrictedToUS(value) {
+  const s = text(value).replace(/\bu\.s\.(?:a\.)?/g, 'united states');
+  return /\bthis (?:role|position) is remote and may be located anywhere in the united states[.!]/.test(s) ||
+    /\b(?:applicants?|candidates?|you) must (?:have permanent (?:work )?authorization to work in|reside in) the united states(?:[.!]|$| and be authorized to work in the united states)/.test(s) ||
+    /\b(?:u\.?s\.?|united states) person required\s*[:=]\s*yes\b/.test(s);
+}
+
+function listingTitle(job, html) {
+  const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
+  const title = text(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]);
+  const company = text(job.company);
+  return { exact: headings.length === 1 && same(headings[0][1],job.title),
+    employer: (' ' + title.replace(/[|·]/g,' ') + ' ').includes(' ' + company + ' ') };
+}
+
+function applyLink(job, href) {
+  if (job.source !== 'LinkedIn alert') return href;
+  try {
+    const target = new URL(href,'https://www.linkedin.com');
+    if (target.origin !== 'https://www.linkedin.com' || target.username || target.password) return href;
+    const external = /^\/jobs\/view\/externalApply\/(\d+)\/?$/.exec(target.pathname);
+    if (!external || 'linkedin:' + external[1] !== job.id || target.searchParams.getAll('url').length !== 1) return '';
+    return target.searchParams.get('url');
+  } catch { return ''; }
+}
+
+export function inspectPublicListing(job, html) {
+  if (!html || typeof html !== 'string' || html.length > 1500000) return {};
+  const {exact,employer} = listingTitle(job,html);
+  if (exact && employer) {
+    const description = html.match(/<div\b[^>]*class="show-more-less-html__markup[^"]*"[^>]*>([\s\S]*?)<\/div>/i)?.[1];
+    if (description && restrictedToUS(description)) return { restricted:true };
+  }
+  return inspectBoardPage(job,html);
+}
+
+// The same action often appears in the main listing and a sticky footer.
+// Resolve to a single requisition, never the first plausible link in the page.
+export function inspectBoardPage(job, html) {
+  if (typeof html !== 'string' || html.length > 1500000 || !text(job.title) || !text(job.company)) return {};
+  const links = new Map();
+  let conflict = false;
+  function add(raw) {
+    const url = canonicalEmployerForm(job,raw);
+    if (!url || !key(url)) { conflict = true; return; }
+    links.set(key(url),url);
+  }
+  const clean = html.replace(/<!--[\s\S]*?-->/g,'').replace(/<(noscript|template|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+  for (const [,tag,body] of clean.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (attr(tag,'type').toLowerCase() !== 'application/ld+json') continue;
+    try {
+      const data = JSON.parse(body);
+      const posts = [data].flat().flatMap(v => v?.['@graph'] ?? v)
+        .filter(p => p?.['@type'] === 'JobPosting');
+      for (const p of posts) {
+        if (!same(p.title,job.title) || !same(p.hiringOrganization?.name, job.company)) return { conflict:true };
+        if (p.validThrough && !(Date.parse(p.validThrough) > Date.now())) return { conflict:true };
+        if (restrictedToUS(p.description)) return { restricted:true };
+        if (p.applicationUrl) add(p.applicationUrl);
+        for (const action of [p.potentialAction].flat()) {
+          if (action?.['@type'] !== 'ApplyAction') continue;
+          const link = action.target?.urlTemplate ?? action.target;
+          if (link) add(link);
+        }
+        if (p.url && canonicalEmployerForm(job,p.url)) add(p.url);
+      }
+    } catch { /* An incomplete metadata block is not evidence. */ }
+  }
+  const content = clean.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+  const {exact,employer:titleNamesEmployer} = listingTitle(job,content);
+  if (exact) {
+    for (const [,tag,label] of content.matchAll(/<a\b([^>]{1,4096})>([\s\S]{0,3000}?)<\/a>/gi)) {
+      if (!/^(?:apply(?:\s+(?:here|now|on|for|to|at|with)\b|\s*[^\w\s]*$)|submit application\b|candidati\b)/i.test(text(label))) continue;
+      const employer = attr(tag,'data-company');
+      if (employer ? !same(employer,job.company) : !titleNamesEmployer) continue;
+      const href = attr(tag,'href');
+      if (href && !href.startsWith('#')) add(applyLink(job,href));
+    }
+  }
+  return conflict || links.size > 1 ? { conflict:true } : { url:links.values().next().value };
+}
+
+async function read(url, request, timeoutMs, json, throttled) {
+  const response = await request(url, {
+    redirect:'error', credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(timeoutMs),
+    headers:{Accept:json ? 'application/json' : 'text/html'}
+  });
+  if (response.status === 429) throttled.add(new URL(url).origin);
+  const type = response.headers.get('content-type') || '';
+  if (!response.ok || response.redirected || (response.url && response.url !== url) ||
+      !(json ? /^application\/json\b/i : /^text\/html\b/i).test(type)) return;
+  const decoder = new TextDecoder();
+  let bytes = 0, body = '';
+  for await (const chunk of response.body) {
+    bytes += chunk.byteLength;
+    if (bytes > 1500000) return;
+    body += decoder.decode(chunk,{stream:true});
+  }
+  return body + decoder.decode();
+}
+
+// A gated listing may still have the identical vacancy published by its
+// employer. Require matching substantive copy, not just a common job title.
+function sharedDescription(a,b) {
+  const words = s => text(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ');
+  const source = words(a), employer = ' ' + words(b).join(' ') + ' ';
+  let hits = 0;
+  for (let i=0; i+16<=source.length; i+=16) {
+    const sentence = source.slice(i,i+16);
+    if (new Set(sentence).size >= 10 && employer.includes(' ' + sentence.join(' ') + ' ') && ++hits === 2) return true;
+  }
+  return false;
+}
+
+function fromOffers(job, offers, tenant) {
+  if (!Array.isArray(offers)) return;
+  const matches = offers.filter(v => same(v?.title,job.title) && same(v.company_name,job.company));
+  if (matches.length !== 1) return;
+  const offer = matches[0];
+  const base = 'https://' + tenant + '.recruitee.com/o/' + offer.slug;
+  if (offer.status !== 'published' || (offer.close_at && !(Date.parse(offer.close_at) > Date.now())) ||
+      !offer.remote || offer.hybrid || offer.on_site || offer.careers_url !== base ||
+      offer.careers_apply_url !== base + '/c/new' || !sharedDescription(job.description,offer.description)) return;
+  return canonicalEmployerForm(job,offer.careers_apply_url);
+}
+
+export async function resolveBoardDestinations(jobs, options = {}) {
+  const { fetchImpl = globalThis.fetch, now = Date.now(), timeoutMs = 4500 } = options;
+  const result = jobs.slice();
+  const candidates = [];
+  for (const [i, job] of jobs.entries()) {
+    if (!job || job.active === false || job.applyUrl || job.applicationUrl || !job.company || !job.title ||
+        (job.expiresAt && !(Date.parse(job.expiresAt) > now)) ||
+        (job.status && job.status !== 'new') || /\brise(?:\s*data\s*labs)?\b/i.test(job.company) ||
+        (posting(job.url) && !publicBoardPage(job)) || applicationPortalKey(job.url)) continue;
+    candidates.push(i);
+  }
+  // Rotate each independently so even the fifth gated alert gets a turn.
+  function batch(indices, limit, stride) {
+    const start = Math.floor(now / 3600000) * stride % (indices.length || 1);
+    return indices.slice(start).concat(indices.slice(0,start)).slice(0,limit);
+  }
+  const queue = batch(candidates.filter(i => jobs[i].source !== 'LinkedIn alert'),32,32).values();
+  const linkedIn = batch(candidates.filter(i => jobs[i].source === 'LinkedIn alert'),4,1);
+  const deadline = Date.now() + 20000;
+  const cache = new Map();
+  const throttled = new Set();
+  function fetchOnce(url,json = false) {
+    if (!cache.has(url) && cache.size < 40 && Date.now() < deadline && !throttled.has(new URL(url).origin))
+      cache.set(url,read(url,fetchImpl,Math.max(1,Math.min(timeoutMs,deadline-Date.now())),json,throttled).catch(()=>undefined));
+    return cache.get(url);
+  }
+  const fallback = [];
+  const save = (i,url) => {
+    const job = {...jobs[i],applyUrl:url};
+    if (url && scheduledEmployerUrl(job)) result[i] = job;
+  };
+  function restrict(i) {
+    result[i] = {...jobs[i],remoteScope:'country',remoteEvidence:'The posting explicitly requires US residence or US work authorization.'};
+  }
+  // Make a single pass in order. Never retry a gated or throttled response,
+  // send cookies, or navigate to a login page.
+  async function alerts() {
+    for (const i of linkedIn) {
+      const job = jobs[i], page = publicBoardPage(job);
+      if (!page) continue;
+      const html = await fetchOnce(page);
+      if (!html) break;
+      const evidence = inspectPublicListing(job,html);
+      if (evidence.restricted) restrict(i);
+      else if (evidence.url) save(i,evidence.url);
+    }
+  }
+  async function worker() {
+    for (const i of queue) {
+      const job = jobs[i];
+      try {
+        const board = publicBoardPage(job);
+        const html = board ? await fetchOnce(board) : undefined;
+        const evidence = inspectPublicListing(job,html);
+        if (evidence.conflict) continue;
+        if (evidence.restricted) { restrict(i); continue; }
+        if (evidence.url) { save(i,evidence.url); continue; }
+        // Query a fixed ATS endpoint only for a company explicitly named
+        // in the listing path. Never follow a signup or tracking redirect.
+        const tenant = board && /^https:\/\/himalayas\.app\/companies\/([a-z0-9-]{3,63})\//.exec(board)?.[1];
+        if (tenant && tenant.replace(/-/g,'') === text(job.company).replace(/[ .-]/g,'')) {
+          const raw = await fetchOnce('https://' + tenant + '.recruitee.com/api/offers',true);
+          const form = raw && fromOffers(job,JSON.parse(raw).offers,tenant);
+          if (form) { save(i,form); continue; }
+        }
+        fallback.push(i);
+      } catch { /* Defer malformed or unreachable listings to the next scan. */ }
+    }
+  }
+  await Promise.all([worker(),worker(),worker(),alerts()]);
+  if (fallback.length) {
+    fallback.sort((a,b)=>a-b);
+    const matches = await enrichBoardMatches(fallback.map(i => jobs[i]),{...options,existingJobs:[...(options.existingJobs ?? []), ...result]});
+    matches.forEach((job,i)=>save(fallback[i],job.applyUrl));
+  }
+  return result;
+}
