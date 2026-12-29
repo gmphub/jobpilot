@@ -58,6 +58,16 @@ jobs:
             https://jobpilot-relay.cyclicgmp.workers.dev/api/health | tee /tmp/relay-health.json
           jq -e '.ok == true and .service == "gmp-jobpilot-relay"' /tmp/relay-health.json
 
+      - name: Check published Himalayas listings through the deployed Worker
+        run: |
+          # A rate-limited scan can serve the last valid snapshot. A broken
+          # relay must not pass merely because the health endpoint worked.
+          curl --fail --silent --show-error --max-time 20 --retry 2 \
+            https://jobpilot-relay.cyclicgmp.workers.dev/api/relay/himalayas -o /tmp/himalayas-relay.json
+          jq -e '.source == "Himalayas" and (.status == "ok" or .status == "partial") and
+            (.checkedAt | type == "string") and (.jobs | type == "array")' /tmp/himalayas-relay.json
+          jq '{status, checkedAt, count: (.jobs | length)}' /tmp/himalayas-relay.json
+
       - name: Diagnose Aquent public feed from GitHub runner
         continue-on-error: true
         shell: bash

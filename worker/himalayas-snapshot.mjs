@@ -64,7 +64,9 @@ async function refresh() {
   let reason = 'unavailable';
   try {
     const response = await fetch(endpoint, {
-      headers: {Accept: 'application/json'}, redirect: 'error', signal: AbortSignal.timeout(10_000)
+      // The pinned Workers runtime rejects redirect: 'error' before making a request.
+      // A manual redirect yields a non-OK response, so we never follow another host.
+      headers: {Accept: 'application/json'}, redirect: 'manual', signal: AbortSignal.timeout(10_000)
     });
     if (response.status === 429) reason = 'rate-limit';
     if (!response.ok) throw Error('Missing publication');
