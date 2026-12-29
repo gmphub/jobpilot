@@ -251,3 +251,21 @@ for(const url of [
   assert.equal(matches(getState(),[alternate],started).length,1);
 }
 console.log('Repeated board aliases stay excluded and separate same-title openings remain eligible.');
+
+// An assisted submission can complete the original card while the runner
+// still has a question. Retire only that prompt and keep all receipt locks.
+const assisted:Job = {...germany,status:'applied',applicationUrl:target,applicationUpdatedAt:new Date().toISOString()};
+for (const state of ['blocked','review'] as const) {
+  const prompt = {...stale,state,reason:'Missing required answer'};
+  assert.equal(resolvedAlerts([assisted],[prompt]).get(prompt.key),'applied');
+  assert.equal(resolvedAlerts([assisted],[{...prompt,url:target}]).get(prompt.key),'applied');
+  for(const patch of [{jobId:'other'},{url:spain.url},{title:'Other'},{company:'Other'}]) {
+    assert.equal(resolvedAlerts([assisted],[{...prompt,...patch}]).size,0);
+  }
+  assert.equal(resolvedAlerts([{...assisted,applicationUrl:undefined}],[prompt]).size,0);
+  assert.equal(resolvedAlerts([{...assisted,status:'new'}],[prompt]).size,0);
+}
+for (const state of ['reserved','uncertain','confirmed','excluded','preparing','queued'] as const) {
+  assert.equal(resolvedAlerts([assisted],[{...stale,state}]).size,0);
+}
+console.log('Assisted application prompts and pending receipt locks passed.');

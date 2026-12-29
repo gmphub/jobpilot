@@ -32,7 +32,7 @@ Date.now = () => now;
 globalThis.fetch = async (input, options) => {
   requests.push(String(input));
   assert.equal(String(input), endpoint);
-  assert.equal(options.redirect, 'error');
+  assert.equal(options.redirect, 'manual');
   return respond();
 };
 
@@ -52,6 +52,10 @@ try {
   assert.equal(missing.status, 'error');
   await assert.rejects(local(), /Himalayas snapshot/);
   assert.equal(requests.length, 1);
+  advance();
+  respond = () => Response.redirect('https://invalid.test/other');
+  await cloud('term=redirected', 502);
+  assert.equal(requests.length, 2);
   for (const bad of [
     {source: 'Other'}, {version: 2}, {nextPage: -1}, {status: 'live'}, {jobs: {}},
     {checkedAt: 'bad'}, {fetchedAt: null}, {retryAt: 'tomorrow'},
