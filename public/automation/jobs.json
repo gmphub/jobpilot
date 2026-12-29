@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-29T03:33:27.092Z",
+  "generatedAt": "2026-12-29T07:06:24.964Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 217,
+  "fetched": 218,
   "eligible": 8,
   "unknownRemoteCandidates": 19,
   "unknownRemoteCount": 19,
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 8,
+      "count": 9,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -91,7 +91,7 @@
     {
       "name": "LXD Guild",
       "status": "ok",
-      "count": 4,
+      "count": 6,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -105,7 +105,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 126,
+      "count": 124,
       "visibleCount": 2,
       "unknownRemoteCount": 19
     }
@@ -280,7 +280,7 @@
       "description": "What Makes Cloudbeds Unique \n\n At Cloudbeds , we're not just building software, we're transforming hospitality. Our platform powers hotels across 150 countries, processing billions in bookings annually. From boutique properties to large hotel groups, we help hoteliers transform operations and uplevel their commercial strategy through a unified platform that integrates with hundreds of partners. And we do it with a completely remote team. Imagine working alongside global innovators to build AI-powered solutions that solve hoteliers' biggest challenges. Since our founding in 2012, we've continually been recognized for excellence, most recently earning top honors at the 2026 HotelTechAwards for Best Hotel Management Software and landing on Deloitte's Technology Fast 500 again, but we're just getting started.\n\n How You'll Make an Impact: \n\n As Manager, Training & Enablement, you will lead the team that empowers Cloudbeds colleagues and customers through product and hotel operations training. You will own the knowledge, content and learning programs behind it, and bring our new knowledge engine to life. You will also build the operations hub for Customer Success knowledge: documented processes, a content library and the standards behind them. You will run an AI-assisted operating model with expert human oversight. This is a hands-on leadership role. You will set the vision for how our teams learn, simplify and speed up how the work gets done, and act as the main liaison between Training & Enablement and our cross-functional partners. You will have the chance to shape functional strategy and scale your impact as the team grows.\n\n Our Training & Enablement Team: \n\n Our team is where Hospitality Hearts meet AI Smarts. We are a fully remote, multilingual group of trainers, writers, localization specialists and hospitality veterans who turn a fast-moving product into knowledge people can use. We test and learn, use AI to strip out drafting and lookup work, and keep people on teaching, judgment and quality. Our principle: standardize the repeatable, personalize the meaningful.\n\n What You Bring to the Team: \n\n • Lead, coach and develop the team across knowledge, delivery and operations. Own hiring, capacity planning and metrics, and set an intake and review framework with a published scope charter.\n• Bring the knowledge engine to life. Run a content engine that turns product updates into role-based knowledge assets, linking content to the Jira tickets that carry releases and sourcing release notes from them. Manage knowledge base architecture and tagging so the content library works for two readers, people and AI tools, and hold the line on quality, brand voice and terminology.\n• Run an AI- assisted operating model. Sort workflows by automation level, keep human oversight on high judgment work, own the verification of AI-generated content (who reviews it, to what standard, and how errors are caught before publishing), and build the team’s AI skills through continuous learning and smart tooling choices.\n• Document how Customer Success operates: processes, escalation paths and hand-offs, and a library of the macros and templates teams use with customers, kept current and searchable.\n• Design modular, role-based learning programs for internal teams and customers, built on unified content, covering Cloudbeds processes as well as the product with live training reserved for interactive problem-solving. Add badging and certification to validate product expertise, grounded in practical hospitality context.\n• Manage live delivery schedules, global time-zone coverage and contractors, and set localization policy that pairs AI-assisted translation with human review.\n• Partner with Product, Engineering, Support, Sales and Ops on release readiness and customer feedback. Oversee enablement platforms and vendors, and use performance data to refine programs and show business value.\n\n What Sets You Up for Success: \n\n • 5+ years in training, enablement, lea",
       "remoteScope": "region",
       "remoteEvidence": "Jobicy remote listing explicitly includes Europe/EMEA: LATAM,  Canada,  Europe,  USA.",
-      "score": 74,
+      "score": 73,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "AI-assisted learning",
@@ -635,6 +635,33 @@
       ]
     },
     {
+      "id": "UXJobs:sortitt:198",
+      "externalId": "sortitt:198",
+      "source": "UX Jobs",
+      "title": "UI/UX Designer (Freelance)",
+      "company": "Sortitt",
+      "companyLogo": "https://jobs.uxjobs.io/logos/ats/sortitt.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-freelance-sortitt-c1vuqi/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T03:41:42.247Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:dou:383331",
       "externalId": "dou:383331",
       "source": "UX Jobs",
@@ -866,33 +893,6 @@
         "remote"
       ],
       "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:jobs.svangel.com:103416907",
-      "externalId": "jobs.svangel.com:103416907",
-      "source": "UX Jobs",
-      "title": "Founding Product Designer, Belgrade, Remote",
-      "company": "Bluefyn",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/bluefyn.ai.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/founding-product-designer-belgrade-remote-bluefyn-yzlyh3/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-18T19:13:21.395Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
