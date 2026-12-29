@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-29T20:49:17.009Z",
+  "generatedAt": "2026-12-29T22:43:44.311Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 215,
+  "fetched": 216,
   "eligible": 14,
   "unknownRemoteCandidates": 18,
   "unknownRemoteCount": 17,
@@ -63,7 +63,7 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 11,
+      "count": 12,
       "visibleCount": 10,
       "unknownRemoteCount": 0
     },
@@ -112,38 +112,6 @@
   ],
   "jobs": [
     {
-      "id": "himalayas:https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027",
-      "source": "Himalayas",
-      "sourceUrl": "https://himalayas.app",
-      "title": "Product Designer - January 2027",
-      "company": "SafetyWing",
-      "location": "Worldwide, remote",
-      "url": "https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027?utm_source=api",
-      "postedAt": "2026-12-25T21:37:20.000Z",
-      "expiresAt": "2027-02-23T21:37:19.000Z",
-      "tags": [
-        "Product-Designer",
-        "UX-Designer",
-        "Interaction-Designer",
-        "Design"
-      ],
-      "description": "At SafetyWing , we’re building a global social safety net for remote workers—simple health, insurance, and retirement products designed to replace national welfare systems. Our mission is to remove geographical borders as a barrier to equal opportunity and freedom for everyone. If we succeed, we believe this will be one of the most important tasks of our time.\n As the Product Designer at SafetyWing , you will drive the design and development of our products. Your role extends beyond crafting exceptional designs; it's about adding depth and meaning to the experience while maintaining our core values.\n 👨‍🎤 As our Product Designer, you will:\n \n• Lead product design initiatives from conception to final execution\n\n• Drive continuous improvements in our design processes, proposing strategies to elevate the quality of outputs\n\n• Ensure consistency in design outputs by collaborating closely with product managers, other designers and engineers\n\n• Drive the evolution and adherence to SafetyWing 's design system\n\n• Present product design ideas to cross-functional teams and senior leadership\n\n 🧪 We are looking for someone who:\n \n• Has advanced product design experience demonstrated through a portfolio of impactful design solutions\n\n• Has experience designing user experiences within insurance, finance or other compliance regulated sectors\n\n• Designs beyond the screen, considering dependencies, user flows, and long-term product architecture to create coherent and scalable solutions\n\n• Is proficient in using design and prototyping tools such as Figma and is committed to continuous learning of new features\n\n• Has experience conducting usability testing\n\n• Can communicate design ideas clearly and champion design principles across diverse audiences, including design and non-design stakeholders\n\n• Can think beyond the immediate design task and understand the bigger business and product strategy\n\n 😀 We like to work with people who:\n \n• Want to help build a global social safety net on the internet\n\n• Think for themselves instead of copying others\n\n• Are willing to try new things, even with the risk of failure\n\n• Are intellectually curious and open to new ideas\n\n• Are creative and bold in the face of any problems\n\n• Have strong integrity and do the right thing\n\n 🧘 What we offer:\n \n• Fully remote work environment – work from anywhere globally\n\n• Competitive compensation and equity compensation\n\n• A minimum of four weeks of vacation per year\n\n• A personal development budget\n\n• Premium health insurance that travels with you\n\n• Travel insurance any time you travel outside of your home country\n\n• New laptop, office allowance and more!\n\n• Multiple team gatherings per year in amazing locations - our previous meetups were in Argentina, Iceland and Vietnam\n\n 🚀 We look forward to hearing from you!\n Originally posted on Himalayas",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
-      "score": 81,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Figma",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "design",
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -183,6 +151,38 @@
         "adult"
       ],
       "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Product Designer - January 2027",
+      "company": "SafetyWing",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027?utm_source=api",
+      "postedAt": "2026-12-25T21:37:20.000Z",
+      "expiresAt": "2027-02-23T21:37:19.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "Interaction-Designer",
+        "Design"
+      ],
+      "description": "At SafetyWing , we’re building a global social safety net for remote workers—simple health, insurance, and retirement products designed to replace national welfare systems. Our mission is to remove geographical borders as a barrier to equal opportunity and freedom for everyone. If we succeed, we believe this will be one of the most important tasks of our time.\n As the Product Designer at SafetyWing , you will drive the design and development of our products. Your role extends beyond crafting exceptional designs; it's about adding depth and meaning to the experience while maintaining our core values.\n 👨‍🎤 As our Product Designer, you will:\n \n• Lead product design initiatives from conception to final execution\n\n• Drive continuous improvements in our design processes, proposing strategies to elevate the quality of outputs\n\n• Ensure consistency in design outputs by collaborating closely with product managers, other designers and engineers\n\n• Drive the evolution and adherence to SafetyWing 's design system\n\n• Present product design ideas to cross-functional teams and senior leadership\n\n 🧪 We are looking for someone who:\n \n• Has advanced product design experience demonstrated through a portfolio of impactful design solutions\n\n• Has experience designing user experiences within insurance, finance or other compliance regulated sectors\n\n• Designs beyond the screen, considering dependencies, user flows, and long-term product architecture to create coherent and scalable solutions\n\n• Is proficient in using design and prototyping tools such as Figma and is committed to continuous learning of new features\n\n• Has experience conducting usability testing\n\n• Can communicate design ideas clearly and champion design principles across diverse audiences, including design and non-design stakeholders\n\n• Can think beyond the immediate design task and understand the bigger business and product strategy\n\n 😀 We like to work with people who:\n \n• Want to help build a global social safety net on the internet\n\n• Think for themselves instead of copying others\n\n• Are willing to try new things, even with the risk of failure\n\n• Are intellectually curious and open to new ideas\n\n• Are creative and bold in the face of any problems\n\n• Have strong integrity and do the right thing\n\n 🧘 What we offer:\n \n• Fully remote work environment – work from anywhere globally\n\n• Competitive compensation and equity compensation\n\n• A minimum of four weeks of vacation per year\n\n• A personal development budget\n\n• Premium health insurance that travels with you\n\n• Travel insurance any time you travel outside of your home country\n\n• New laptop, office allowance and more!\n\n• Multiple team gatherings per year in amazing locations - our previous meetups were in Argentina, Iceland and Vietnam\n\n 🚀 We look forward to hearing from you!\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
+      "score": 80,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist-ai-trainer",
