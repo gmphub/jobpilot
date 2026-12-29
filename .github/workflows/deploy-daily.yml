@@ -55,6 +55,9 @@ jobs:
           export PATH="$JAVA_HOME_21_X64/bin:$PATH"
           pnpm exec playwright install --with-deps chromium
           npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx cloud/test-desk.mts"
+          npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx cloud/test-mail-store.mts"
+          npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx cloud/test-mail-flow.mts"
+          node cloud/test-mail-scheduler.mjs
           pnpm exec tsx scripts/test-cloud-bridge.mts
           pnpm exec tsx cloud/test-run.mts
           node --test cloud/test-schedule.mjs cloud/notice/test-first.mjs

@@ -110,3 +110,104 @@ try {
   if (previous.answers) process.env.JOBPILOT_ANSWER_FILE=previous.answers; else delete process.env.JOBPILOT_ANSWER_FILE;
   rmSync(dir,{recursive:true,force:true});
 }
+
+// Exercise the exact transport used by the Worker with no desktop credentials,
+// no credentials or message contents in results, and no outbound connections.
+async function testCloudTransport() {
+  const {dispatchApplication,dispatchSelfTest,emailClaimKey,validSender,verifySender} =
+    await import('../runner/emailDispatch.mts');
+  const credentials = {version:1 as const,email:profile.email,clientId:'demo.apps.googleusercontent.com',
+    clientSecret:'dummy-client-secret',refreshToken:'dummy-credential'};
+  const claimKey = emailClaimKey(credentials.email,job.company,job.title);
+  assert.equal(claimKey,createHash('sha256').update('["designerexampleorg","studio","designer"]').digest('hex'));
+  assert.equal(claimKey,emailClaimKey('DESIGNER@example.org','Studio.','De-signer'));
+  assert.equal(validSender(credentials,profile.email),true);
+  assert.equal(validSender(credentials,'other@example.org'),false);
+  for (const bad of [null,{},[],{...credentials,version:2},{...credentials,refreshToken:''},
+    {...credentials,recipient:'contact@example.org'},{...credentials,clientId:'untrusted'},
+    {...credentials,email:profile.email+'\r\nBcc: other@example.org'}]) {
+    assert.equal(validSender(bad,credentials.email),false);
+  }
+  const claims = new Set<string>();
+  const claim = async (key:string) => {
+    events.push('claim');
+    if (claims.has(key)) return false;
+    claims.add(key);
+    return true;
+  };
+  const once = () => claim('delivery-test');
+  const calls = {credentials,claim,facts:{}};
+  const sent:string[]=[];
+  let mode = '';
+  const before = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url,options) => {
+      assert.equal(options?.redirect,'error');
+      const request = new Request(url,options);
+      if (url==='https://oauth2.googleapis.com/token') {
+        events.push('refresh');
+        assert.equal((await request.formData()).get('refresh_token'),credentials.refreshToken);
+        if (mode==='token-failed') throw Error(credentials.refreshToken);
+        return Response.json({access_token:'access',token_type:'Bearer',
+          scope:'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.send'+
+            (mode==='overbroad'?' https://www.googleapis.com/auth/gmail.readonly':'')});
+      }
+      assert.equal(request.headers.get('authorization'),'Bearer access');
+      if (url==='https://openidconnect.googleapis.com/v1/userinfo') {
+        events.push('identity');
+        return Response.json({email_verified:mode!=='unverified',email:mode==='wrong'?'other@example.org':profile.email});
+      }
+      assert.equal(request.method,'POST');
+      assert.equal(url,'https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
+      events.push('send');
+      const data = await request.json() as {raw:string};
+      sent.push(Buffer.from(data.raw,'base64url').toString('utf8'));
+      if (mode==='timeout') throw Error(credentials.clientSecret);
+      return Response.json({id:'simulated',labelIds:['SENT','INBOX']});
+    };
+    events.length=0;
+    assert.equal(await verifySender(credentials),true);
+    assert.deepEqual(events,['refresh','identity']);
+    for (mode of ['wrong','overbroad','unverified','token-failed']) {
+      assert.equal(await verifySender(credentials),false);
+      assert.equal(await dispatchSelfTest(credentials,once),'blocked');
+      assert.equal((await dispatchApplication(task,gate,calls)).state,'blocked');
+    }
+    mode='';
+    assert.equal(await dispatchSelfTest(credentials,async()=>{throw Error(credentials.clientSecret)}),'blocked');
+    assert.equal(claims.size,0);
+    assert.equal(sent.length,0);
+    events.length=0;
+    assert.equal(await dispatchSelfTest(credentials,once),'confirmed');
+    assert.deepEqual(events,['refresh','identity','claim','send']);
+    assert.equal(await dispatchSelfTest(credentials,once),'blocked');
+    assert.equal(sent.length,1);
+    assert.deepEqual(sent[0].match(/^(?:To|Cc|Bcc): .*$/gim),['To: '+credentials.email]);
+    assert.match(sent[0],/^From: .*<designer@example.org>\r$/m);
+    const subject = sent[0].split('Subject: ')[1].split('\r\nDate: ')[0];
+    assert.equal(subject.split('\r\n ').map(part=>Buffer.from(part.slice(10,-2),'base64').toString()).join(''),
+      'JobPilot cloud delivery test JP-CLOUD-01');
+    assert.doesNotMatch(sent[0],/multipart|attachment|@studio\.example|dummy-credential|dummy-client-secret/i);
+    assert.equal((await dispatchApplication(task,gate,{...calls,claim:async()=>{throw Error(credentials.refreshToken)}})).state,'blocked');
+    assert.equal(sent.length,1);
+    const other = structuredClone(task);
+    other.url=other.email!.url='https://studio.example/other-board';
+    other.key='other-board';
+    const attempts = await Promise.all([task,other].map(t=>dispatchApplication(t,gate,calls)));
+    assert.deepEqual(attempts.map(a=>a.state).sort(),['blocked','confirmed']);
+    assert.deepEqual([...claims],['delivery-test',claimKey]);
+    assert.equal(sent.length,2);
+    assert.match(sent[1],/^To: careers@studio.example\r$/m);
+    assert.match(sent[1],/^Content-Disposition: attachment/m);
+    assert.doesNotMatch(JSON.stringify(attempts),/@|dummy-|simulated/);
+    mode='timeout';
+    assert.equal(await dispatchSelfTest(credentials,()=>claim('uncertain-test')),'uncertain');
+    assert.equal(await dispatchSelfTest(credentials,()=>claim('uncertain-test')),'blocked');
+    const interrupted = fresh('Unconfirmed');
+    assert.equal((await dispatchApplication(interrupted,gate,calls)).state,'uncertain');
+    assert.equal((await dispatchApplication(interrupted,gate,calls)).state,'blocked');
+    assert.equal(sent.length,4);
+    console.log('Offline cloud sender passed identity, restricted delivery test, concurrent aliases and lost confirmation.');
+  } finally { globalThis.fetch=before; }
+}
+await testCloudTransport();

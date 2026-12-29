@@ -41,6 +41,25 @@ after the preparation lease expires. Both runners use the same transaction
 before submission. Reserved or uncertain submissions cannot be retried.
 A desktop session and a scheduled run can coexist.
 
+## Email without a browser
+
+The scheduled actor can run an email pass before deciding whether it has browser time. It checks the current authorization, history and workspace version. A change to the queue, the workspace or the publication wakes the sender. A periodic full check also runs after an idle hour. One pass can send at most one application. A new job from the feed is saved before processing so that an interrupted run can still associate a receipt with it.
+
+The Gmail credential and saved facts share the existing encrypted configuration. Use the private control connection with the deployed revision pinned. Never include a token in a URL, a log, a deployment variable or a GitHub workflow. Control requests use authenticated POST with redirects disabled.
+
+| Command | Effect |
+| --- | --- |
+| `mail-connect` | Accepts the revision, a send-only sender, confirmed answers and existing desktop lock digests as `{revision,sender,answers,locks}`. Checks identity, permissions and the free installation. Requires cloud mail to be disabled. |
+| `mail-check` | Reads the active scope and counts potential matches. Renders two sample PDFs in memory. Leaves the queue unchanged. |
+| `mail-test` | With the owner's permission and a check from the last 15 minutes, schedules a single fixed self-addressed message for this installation. A repeated request cannot reset a pending or previous attempt. |
+| `mail-on` | Requires the same recent check. Activate after the [desktop handoff](../docs/application-email.md) and review any existing reservations first. |
+| `status` | Includes aggregate mail status and test result. Never returns the documents, recipient, Gmail credentials or saved answers. |
+| `mail-off` | Stops future email passes. Preserves locks and leaves web applications independent. |
+
+The browser clients and email sender reserve the same posting in Firestore. A second reservation compares normalized employer and role across sites. This can hold a separate opening with the same title when email is involved. A confirmed Gmail send requires a message ID and SENT label. A lost response stays locked. If Pipeline sync fails after confirmation, the next pass restores the receipt without sending again. A self-test has no application record and cannot trigger the first-application alert.
+
+The release runs `cloud/test-mail-store.mts` and `cloud/test-mail-flow.mts` separately in fresh Firestore emulators, plus `node cloud/test-mail-scheduler.mjs` with fake network responses. These tests use no live credentials.
+
 ## Validation and release
 
 Install the regular project dependencies and Chromium, then run

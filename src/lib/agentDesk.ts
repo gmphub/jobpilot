@@ -1,17 +1,16 @@
-import { canEnrichDestination, manualApplicationOwns, useStore } from '../store/useStore';
+import { useStore } from '../store/useStore';
 import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
 import { agentQueue, claimable, type AgentPolicy, type AgentRow } from './agentQueue';
-import { agentHash, dismissalKeys, wasDismissed, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
-import { availableJobs, isSearchMatch, rescoreJobs } from './scoring';
-import { jobSearchPreferences } from './jobSearch';
-import { applicationBoardKey, applicationPortalKey, posting } from './posting';
-import { findDuplicateApplication } from './applicationAssistant';
-import { byEmailOnly } from './emailApplication';
-import { normalize } from './text';
+import { destinationProblem, firstSeen, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
+import { applicationBoardKey } from './posting';
 import { applicationTargetUrl } from './selectedSubmission';
-import { scheduledJobsFromSnapshot } from './scheduledFeed';
+import {
+  emailTarget, filterKey, heldBySearch, inputVersion, manualApplicationOwns, matches, missingDestination,
+  postingIdentity, preflight, publishedJobs, queuedVacancy, recoverHistory, restricted, type HistoryRecord
+} from './mailEligibility';
+export { filterKey, heldBySearch, matches, preflight, queuedVacancy, recoverHistory } from './mailEligibility';
 import type { Job } from '../types';
 import type { AgentMaterials } from './agentMaterials';
 
@@ -29,101 +28,9 @@ export interface AgentTask {
   email?: {id:string; title:string; company:string; url:string; description:string};
 }
 
-export function filterKey({ profile, settings }: State) {
-  return agentHash(JSON.stringify([
-    'jobpilot-autopilot-v1', profile.name, profile.email, profile.targetTitles, profile.excludeKeywords,
-    profile.remoteOnly, settings.minScore, settings.searchTerms, settings.attachTailoredCv !== false,
-    Object.entries(settings.enabledSources).sort()
-  ]));
-}
-
 export function ready(uid: string) {
   return isOwner(uid) && firebaseAuth.currentUser?.uid === uid && useStore.persist.hasHydrated() &&
     isWorkspaceHydrated() && window.__jobPilotFirebaseStatus === 'synced' && navigator.onLine;
-}
-
-export function matches(state: State, jobs: Job[], started: number) {
-  const { profile, settings, irrelevantFeedback } = state;
-  // matches() is also called with a single job. Compare against the entire
-  // workspace, including applications confirmed manually before discovery.
-  const submitted = submittedVacancies(state.jobs);
-  const dismissed = dismissalKeys(state.jobs);
-  return availableJobs(rescoreJobs(jobs.filter(j =>
-    j.status === 'new' && !j.applicationUrl && !j.manualImportAt && !!j.firstSeenAt && !wasDismissed(j,dismissed) && !isSubmitted(j,submitted) &&
-    settings.enabledSources[j.source] !== false &&
-    Date.parse(firstSeen(j)) > started && Date.parse(firstSeen(j)) <= Date.now()
-  ), profile, { remoteOnly: profile.remoteOnly }), profile, irrelevantFeedback,
-  { includeUnknownRemote: settings.includeUnknownRemote, minScore: settings.minScore });
-}
-
-// A different employer URL or edited form evidence invalidates the current attempt.
-function inputVersion(state: State, job: Job) {
-  const { profile, settings, cvs } = state;
-  return agentHash(JSON.stringify([
-    job.id, job.title, job.company, job.url, job.applyUrl, job.description, job.location,
-    job.salary, job.remoteScope, job.active, job.selectedCvId, profile, settings.standingAnswers,
-    cvs.filter(cv => cv.active).map(cv => [cv.id,cv.updatedAt,cv.storageSha256,cv.profileConfirmed,cv.profile])
-  ]));
-}
-
-// Recognize exact portal requisitions for duplicate checks only. Destination
-// permission is still decided separately by destinationProblem.
-function postingIdentity(url: string) {
-  const known = posting(url);
-  if (known) return known;
-  const key = applicationPortalKey(url);
-  if (key) return {site:key.split('/')[0], key};
-}
-
-// Only an explicit email application can replace a missing employer form.
-// Never override an unsafe destination, a known form or a deferred employer.
-function emailTarget(job: Job) {
-  if (job.applyUrl || job.applicationUrl || !job.description || applicationTargetUrl(job) !== job.url ||
-      !destinationProblem(job)?.startsWith(missingDestination) || !byEmailOnly(job.description)) return;
-  const {id,title,company,url,description} = job;
-  return {id,title,company,url,description};
-}
-
-export function preflight(job: Job, state: State) {
-  const reason = destinationProblem(job);
-  const email = emailTarget(job);
-  if (reason && !email) return reason;
-  if (email && state.jobs.some(other => other.id !== job.id &&
-    normalize(job.company) === normalize(other.company) && normalize(job.title) === normalize(other.title) &&
-    (other.applicationUrl || ['applied','interview','offer','rejected'].includes(other.status) ||
-     manualApplicationOwns(other, state)))) return 'Check for an existing application.';
-  const identity = vacancyIdentity(applicationTargetUrl(job));
-  const known = postingIdentity(applicationTargetUrl(job));
-  const history = state.jobs.filter(other => {
-    const target = postingIdentity(other.applicationUrl || applicationTargetUrl(other));
-    return !known || !target || known.site !== target.site || known.key === target.key;
-  });
-  if (findDuplicateApplication(job, history) || state.jobs.some(j => j.id !== job.id &&
-    (j.applicationUrl || ['applied','interview','offer','rejected'].includes(j.status)) &&
-    vacancyIdentity(j.applicationUrl || applicationTargetUrl(j)) === identity)) return 'Check for an existing application.';
-  if (manualApplicationOwns(job, state) || (known && state.jobs.some(other => other.id !== job.id &&
-    manualApplicationOwns(other, state) && postingIdentity(applicationTargetUrl(other))?.key === known.key)))
-    return 'A manual draft or batch owns this posting.';
-  if (state.settings.standingAnswers?.locationEligibility === 'blocker') return 'A standing location rule blocks applications.';
-}
-
-// A job ID can differ across devices or predate stable workspace IDs. Only
-// recover an orphaned reference when the exact posting is unambiguous.
-export function queuedVacancy(state: State, row: Pick<AgentRow,'jobId'|'title'|'company'|'url'>) {
-  if (state.deletedJobIds.includes(row.jobId)) return;
-  const original = state.jobs.find(j => j.id === row.jobId);
-  if (original) return applicationTargetUrl(original) === row.url ? original : undefined;
-  const candidates = state.jobs.filter(j => j.title === row.title && j.company === row.company &&
-    applicationTargetUrl(j) === row.url);
-  return candidates.length === 1 ? candidates[0] : undefined;
-}
-
-// Keep the single queue row intact. A later preference edit can make it
-// actionable again without re-enqueueing it or acquiring a second lease.
-export function heldBySearch(state: State, row: AgentRow) {
-  const job = queuedVacancy(state, row);
-  return !!job && ((state.settings.includeUnknownRemote === false && job.remoteScope === 'unknown') ||
-    (!!state.profile.jobSearch && !isSearchMatch(job, jobSearchPreferences(state.profile))));
 }
 
 // Only idle work can be put aside by preferences. In-flight submissions
@@ -132,50 +39,6 @@ export function filteredQueueKeys(state: State, rows: AgentRow[]) {
   return new Set(rows.filter(row => ['queued','review','blocked'].includes(row.state) &&
     heldBySearch(state, row)).map(row => row.key));
 }
-
-export function recoverHistory(state: State, history: Job[], started: number) {
-  const known = new Map(state.jobs.map(j => [roleKey(j), j]));
-  const ids = new Set(state.jobs.map(j => j.id));
-  const deleted = new Set(state.deletedJobIds);
-  const additions: Job[] = [];
-  const restored: Job[] = [];
-  for (const job of history) {
-    if (deleted.has(job.id)) continue;
-    const existing = known.get(roleKey(job));
-    if (!existing) {
-      // A reused board ID is not proof of the same vacancy.
-      if (!ids.has(job.id)) additions.push(job);
-      continue;
-    }
-    if (!existing.firstSeenAt || existing.status !== 'new' || existing.active === false ||
-      existing.manualImportAt || existing.applicationUrl || deleted.has(existing.id)) continue;
-    // The compact Firebase projection omits descriptions. Recover the missing
-    // text and upgrade a missing destination without changing owner data.
-    const firstSeenAt = earlier(existing, job);
-    const upgrade = canEnrichDestination(existing, job, state);
-    const refreshSource = upgrade && !existing.capturedDescriptionAt;
-    const needsText = (!existing.description?.trim() || refreshSource) && !!job.description?.trim();
-    const restoreType = !existing.employmentType && job.employmentType && existing.url === job.url &&
-      existing.title === job.title && existing.company === job.company;
-    if (needsText || upgrade || restoreType || existing.firstSeenAt !== firstSeenAt) {
-      restored.push({
-        ...existing, firstSeenAt,
-        ...(restoreType ? { employmentType: job.employmentType } : {}),
-        ...(upgrade ? { applyUrl: job.applyUrl } : {}),
-        ...(refreshSource ? {
-          location: job.location, remoteScope: job.remoteScope, remoteEvidence: job.remoteEvidence
-        } : {}),
-        ...(needsText ? {
-          description: job.description, remoteEvidence: refreshSource ? job.remoteEvidence : existing.remoteEvidence || job.remoteEvidence,
-          tags: existing.tags?.length ? existing.tags : job.tags
-        } : {})
-      });
-    }
-  }
-  return [...restored, ...matches(state, additions, started)];
-}
-
-const missingDestination = 'Verify and save the exact employer link';
 
 function needsDestination(job: Job) {
   return !job.applyUrl && !emailTarget(job) && destinationProblem(job)?.startsWith(missingDestination);
@@ -265,32 +128,15 @@ function reconcileExclusion(state: State, rows: AgentRow[], policy: AgentPolicy)
   return false;
 }
 
-// An explicit restriction on one posting must never hide a different job
-// with the same title or mutate the owner's existing workspace record.
-function openingKey(job: Partial<Job>, id = job.id) {
-  return JSON.stringify([id?.replace(/^scheduled:/, ''),job.title,job.company,job.url]);
-}
-
-function restricted(job: Job, exclusions: Set<string>) {
-  return exclusions.size > 0 && (exclusions.has(openingKey(job)) ||
-    (!!job.latestSourceId && exclusions.has(openingKey(job, job.latestSourceId))));
-}
-
 async function catchUp(policy: AgentPolicy, assertActive: () => void, exclusions: Set<string>) {
   const response = await fetch((import.meta.env?.BASE_URL ?? '/') + 'automation/history.json', {
     cache: 'no-store', signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) throw Error('Discovery history unavailable');
-  const records = await response.json() as {first:string; restricted?:boolean; job:NonNullable<Parameters<typeof scheduledJobsFromSnapshot>[0]['jobs']>[number]}[];
+  const records = await response.json() as HistoryRecord[];
   assertActive();
   const state = useStore.getState();
-  for (const record of records) {
-    const { job } = record;
-    if (record.restricted && job.active === false && job.remoteScope === 'country' &&
-        job.id && job.title && job.company && job.url) exclusions.add(openingKey(job));
-  }
-  const jobs = records.flatMap(({ first, job, restricted }) => restricted ? [] :
-    scheduledJobsFromSnapshot({ generatedAt: first, jobs: [job] })).filter(job => !restricted(job, exclusions));
+  const jobs = publishedJobs(records, exclusions);
   const additions = recoverHistory(state, jobs, policy.started);
   if (additions.length) state.upsertJobs(additions);
   return jobs;
@@ -389,7 +235,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       seen.add(key);
     }
   }
-  async function next(validUntil?: number): Promise<AgentTask | null> {
+  async function next(validUntil?: number, formsOnly = false): Promise<AgentTask | null> {
     // Restore a confirmed receipt if the app crashed between queue commit and workspace sync.
     if (stopped || !ready(uid)) return null;
     const state = useStore.getState();
@@ -418,7 +264,15 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
           !claimable(row,current.generation,validUntil)) continue;
       // A temporary search restriction must not consume this role's one queue
       // record. The current state is checked again after claim and before submit.
-      if (heldBySearch(useStore.getState(), row)) continue;
+      const snapshot = useStore.getState();
+      if (heldBySearch(snapshot, row)) continue;
+      if (formsOnly) {
+        // A queue listener can beat the workspace or description update. A
+        // missing board description is not proof this task is a web form.
+        const candidate = queuedVacancy(snapshot, row);
+        if (!candidate || emailTarget(candidate) ||
+            (!candidate.description?.trim() && needsDestination(candidate))) continue;
+      }
       assertActive();
       const token = await queue.claim(row.key,undefined,validUntil);
       if (!token) continue;
@@ -438,6 +292,9 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
           await queue.finish(row.key, token, {state:'excluded',reason:'The public listing explicitly limits eligibility to another country.'});
           continue;
         }
+        // Recheck the channel after the asynchronous claim. A concurrent
+        // description update must not turn a forms-only lease into a send.
+        if (formsOnly && emailTarget(job)) continue;
         const reason = preflight(job,fresh);
         if (reason) throw Error(reason);
         const {agentMaterials} = await import('./agentMaterials');
@@ -458,6 +315,7 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     status() { return warning; },
     next: () => next(),
     nextDeferred: () => next(0),
+    nextForms: (validUntil?: number) => next(validUntil, true),
     nextUntil: (validUntil: number) => next(validUntil ?? 0),
     async guard(key:string,token:string) {
       await checkInputs(key,token);
@@ -469,8 +327,8 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       return (await import('./agentMaterials')).agentLetter(task.materials,indices);
     },
     async reserve(key:string,token:string) {
-      await checkInputs(key,token);
-      await queue.reserve(key,token);
+      const task = await checkInputs(key,token);
+      await queue.reserve(key,token,task.email ? 'email' : 'form');
       // A revoked grant or lost session during the reservation means no click.
       // Keep that attempt locked even if this read fails.
       const current = await queue.policy();

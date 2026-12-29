@@ -19,7 +19,7 @@ import type {
   TimelineEvent,
 } from '../types';
 import { generateCoverLetter } from './coverLetter';
-import { seniorityCategory } from '../components/JobRow';
+import { seniorityCategory } from './seniority';
 import { normalize, plainEvidence } from './text';
 import { portfolioForForm, identityValueOrEmpty, isSyntheticIdentityValue, type IdentityField } from './identity';
 import { chooseCvCategory } from './cvChoice';
@@ -435,7 +435,7 @@ function canonicalUrl(url: string): string {
 function hasApplicationHistory(job: Job): boolean {
   return ['applied', 'interview', 'offer'].includes(job.status)
     || Boolean(job.applicationUrl)
-    || job.timeline.some((event) => /application|applied|submitted|interview|offer/i.test(`${event.label} ${event.detail ?? ''}`));
+    || (job.timeline ?? []).some((event) => /application|applied|submitted|interview|offer/i.test(`${event.label} ${event.detail ?? ''}`));
 }
 
 export function findDuplicateApplication(job: Job, existingJobs: Job[] = []): Job | undefined {

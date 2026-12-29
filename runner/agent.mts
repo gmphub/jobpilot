@@ -1,6 +1,7 @@
 import { chromium, type Page } from 'playwright';
+import { lstatSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { agentBridgeReady, runAgentForm } from './agentForms.mts';
 import { letterEvidence, resolveAgentField } from './agentAnswers.mts';
@@ -11,6 +12,21 @@ import type { AgentValue } from '../src/lib/agentTypes';
 
 const extension = fileURLToPath(new URL('../edge-autofill/runner-bridge',import.meta.url));
 export const agentArgs = ['--disable-extensions-except='+extension,'--load-extension='+extension];
+
+// A marker lets an already running desktop hand off mail without a restart.
+// Never infer that mail is local from a permission or filesystem error.
+function cloudMailEnabled() {
+  if (process.env.JOBPILOT_CLOUD_MAIL === '1') return true;
+  const answers = process.env.JOBPILOT_ANSWER_FILE;
+  if (!answers) return false;
+  try {
+    lstatSync(join(dirname(answers),'cloud-mail.enabled'));
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw Error('Cannot verify email handoff.');
+  }
+}
 
 async function trustedDesk(desk:Page) {
   if (!desk.url().startsWith(JOBPILOT_HOME)) throw Error('Return to the JobPilot workspace.');
@@ -31,15 +47,22 @@ export async function processNext(desk:Page, mode: 'all' | 'standby' = 'all', va
   try {
     // Older clients may ignore arguments to next(). Require explicit support
     // for a time-limited claim, even when the handoff is valid right now.
-    const next:AgentTask|null = await handle.evaluate((api,expiry) => {
+    const formsOnly = cloudMailEnabled();
+    const next:AgentTask|null = await handle.evaluate((api,{expiry,formsOnly}) => {
+      if (formsOnly) return api?.nextForms?.(expiry) ?? null;
       if (expiry === undefined) return api?.next() ?? null;
       if (expiry <= Date.now()) return api?.nextDeferred?.() ?? null;
       return api?.nextUntil?.(expiry) ?? null;
-    },until);
-    if (!next) return false;
+    },{expiry:until,formsOnly});
+    // A stale client or a mid-claim handoff must never dispatch mail locally.
+    // Leave an accidental preparation to expire for the cloud sender.
+    if (!next || (next.email && (formsOnly || cloudMailEnabled()))) return false;
     const {key,token,url,title,company,materials,answers} = next;
     const attempt = {key,token};
-    const guard = () => handle.evaluate((api, a) => api!.guard(a.key,a.token),attempt);
+    const guard = () => {
+      if (next.email && cloudMailEnabled()) throw Error('Email moved to Cloudflare.');
+      return handle.evaluate((api, a) => api!.guard(a.key,a.token),attempt);
+    };
     const reserve = () => handle.evaluate((api,a) => api!.reserve(a.key,a.token),attempt);
     let letter:ReturnType<NonNullable<Window['jobPilotAgent']>['letter']> | undefined;
     const fetchLetter = () => letter ??= (async () => {

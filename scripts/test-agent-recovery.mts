@@ -474,3 +474,136 @@ console.log('Public restrictions hold a cached application and preserve owner re
     assert.equal(emailApplication(row,{...board,...patch}),undefined);
 }
 console.log('Email preflight preserves owner review, eligibility, duplicate and destination safeguards.');
+
+// The cloud sender and desktop share eligibility even if the desktop is
+// asleep. The opt-in forms-only runner still discovers and reconciles mail.
+{
+  const {jobsForEmail, inputVersion} = await import('../src/lib/mailEligibility.ts');
+  const {vacancyKey} = await import('../src/lib/vacancy.ts');
+  const mail:Job = {...scheduled,id:'scheduled:mail-role',company:'Lumenleaf',
+    url:'https://careers.lumenleaf.example/jobs/designer',
+    description:scheduled.description+' Email your CV to careers@lumenleaf.example.'};
+  const record = {first,job:{...mail,id:'mail-role'}};
+  const empty = {...getState(),jobs:[] as Job[],applicationDrafts:{},applicationBatches:{},deletedJobIds:[] as string[]};
+  const mailIds = (jobs:Job[]) => jobs.map(job => job.id);
+  assert.deepEqual(mailIds(jobsForEmail(empty,[record,record],started)),[mail.id]);
+  assert.deepEqual(mailIds(jobsForEmail({...empty,jobs:[mail,scheduled]},[],started)),[mail.id]);
+  const compact = {...mail,id:'live:mail-role',latestSourceId:mail.id,description:'',notes:'private'};
+  const cached = {...empty,jobs:[compact]};
+  const [restored] = jobsForEmail(cached,[record],started);
+  assert.equal(restored.id,compact.id);
+  assert.equal(restored.notes,compact.notes);
+  assert.equal(restored.description,mail.description);
+  assert.equal(compact.description,'','Cloud discovery must not mutate the source workspace');
+  assert.notEqual(await inputVersion(cached,restored),await inputVersion(cached,
+    {...restored,description:mail.description.replace('careers@','alternate@')}));
+  const marker = {first,restricted:true,job:{...record.job,active:false,remoteScope:'country' as const}};
+  assert.deepEqual(jobsForEmail({...empty,jobs:[restored]},[record,marker],started),[]);
+  assert.deepEqual(jobsForEmail(empty,[{...record,first:'2025-12-29T11:00:00Z'}],started),[]);
+  assert.deepEqual(jobsForEmail({...empty,deletedJobIds:[mail.id]},[record],started),[]);
+  assert.deepEqual(jobsForEmail({...empty,settings:{...empty.settings,
+    enabledSources:{...empty.settings.enabledSources,[mail.source]:false}}},[record],started),[]);
+  for (const patch of [{active:false},{status:'dismissed' as const},{status:'applied' as const},
+    {manualImportAt:first},{applicationDraftId:'draft'},{applyUrl:target},{company:'Rise Data Labs'}]) {
+    assert.deepEqual(jobsForEmail({...empty,jobs:[{...mail,...patch}]},[record],started),[],JSON.stringify(patch));
+  }
+
+  useStore.setState({jobs:[mail,scheduled],applicationDrafts:{},applicationBatches:{},deletedJobIds:[]});
+  const current = {...policy,filterKey:await filterKey(getState())};
+  const queueRow = async (job:Job):Promise<AgentRow> => ({...excluded,jobId:job.id,key:await vacancyKey(job.url),
+    title:job.title,company:job.company,url:job.url,state:'queued',token:'',reason:'',generation:current.generation});
+  const emailRow = await queueRow(mail);
+  const formRow = await queueRow(scheduled);
+  const claims:[string, number | undefined][] = [];
+  const enqueued:string[] = [];
+  let rows: AgentRow[] = [emailRow,formRow];
+  globalThis.fetch = async () => Response.json([record]);
+  const makeDesk = () => createDesk(uid,async()=>{},{
+    watch(callback:(p:AgentPolicy,rows:AgentRow[])=>void) { callback(current,rows); return () => {}; },
+    async enqueue(row:AgentRow) { enqueued.push(row.jobId); },
+    async claim(key:string,_?:unknown,until?:number) { claims.push([key,until]); return undefined; }
+  } as unknown as Parameters<typeof createDesk>[2]);
+  const forms = makeDesk();
+  await forms.nextForms(0);
+  assert.deepEqual(claims,[],'Do not start new forms after the cutoff');
+  await forms.nextForms();
+  assert.deepEqual(claims.splice(0),[[formRow.key,undefined]]);
+  await forms.next();
+  assert.deepEqual(claims.splice(0),[[emailRow.key,undefined],[formRow.key,undefined]],'Legacy runner can handle both channels');
+  for (const row of rows) Object.assign(row,{state:'preparing',leaseUntil:0});
+  await forms.nextForms(0);
+  assert.deepEqual(claims.splice(0),[[formRow.key,0]],'Expired mail leases stay with the cloud sender');
+  forms.stop();
+  assert.deepEqual(enqueued,[]);
+  rows = [];
+  useStore.setState({jobs:[]});
+  const discovery = makeDesk();
+  await discovery.nextForms();
+  await discovery.nextForms();
+  discovery.stop();
+  assert.deepEqual(enqueued,[mail.id],'Forms-only discovery must still enqueue email applications');
+  rows = [{...emailRow,state:'confirmed'}];
+  const receipts = makeDesk();
+  await receipts.nextForms();
+  const applied = getState().jobs.find(job=>job.id===mail.id)!;
+  assert.equal(applied.status,'applied');
+  assert.equal(applied.applicationUrl,mail.url);
+  await receipts.nextForms();
+  receipts.stop();
+  assert.deepEqual(getState().jobs,[applied],'A confirmed email must only be reconciled once');
+  assert.deepEqual(claims,[]);
+}
+console.log('Cloud email recovery, eligibility, forms-only handoff, discovery and receipt reconciliation passed.');
+
+// No real browser, credentials or mailbox. Exercise the desktop dispatcher
+// against a simulated stale page, then change the handoff while it is running.
+{
+  const {processNext} = await import('../runner/agent.mts');
+  const {JOBPILOT_HOME} = await import('../runner/launcher.mts');
+  const {mkdtemp,rm,writeFile} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const dir = await mkdtemp(join(tmpdir(),'jobpilot-mail-mode-'));
+  const marker = join(dir,'cloud-mail.enabled');
+  const env = process.env;
+  const before = {JOBPILOT_CLOUD_MAIL:env.JOBPILOT_CLOUD_MAIL,JOBPILOT_ANSWER_FILE:env.JOBPILOT_ANSWER_FILE};
+  try {
+    env.JOBPILOT_CLOUD_MAIL = '1';
+    env.JOBPILOT_ANSWER_FILE = join(dir,'answers.json');
+    let all = 0;
+    const forms:(number|undefined)[] = [];
+    const api = {
+      next:()=>{ all++; return null; },
+      nextForms:undefined as undefined | ((until?:number) => unknown)
+    };
+    const page = {
+      url:()=>JOBPILOT_HOME,
+      evaluateHandle:async()=>({
+        evaluate:(callback:(a:typeof api,b:unknown)=>unknown,arg:unknown)=>callback(api,arg),
+        dispose:async()=>{}
+      })
+    } as unknown as Parameters<typeof processNext>[0];
+    assert.equal(await processNext(page),false);
+    assert.equal(all,0,'Old pages must never fall back to mixed claims in cloud mode');
+    api.nextForms = until=>{ forms.push(until); return null; };
+    await processNext(page);
+    delete env.JOBPILOT_CLOUD_MAIL;
+    await writeFile(marker,'');
+    await processNext(page,'standby');
+    const until = Math.min(Date.now()+60_000,(Math.floor(Date.now()/86400000)+1)*86400000);
+    await processNext(page,'all',until);
+    assert.deepEqual(forms,[undefined,0,until]);
+    api.nextForms = ()=>({email:{id:'unexpected'}});
+    assert.equal(await processNext(page),false,'A bad desk result must not reach local mail');
+    assert.equal(all,0);
+    await rm(marker);
+    await processNext(page);
+    assert.equal(all,1,'Without opt-in the existing desktop sender stays available');
+  } finally {
+    for (const [key,value] of Object.entries(before)) {
+      if (value === undefined) delete env[key]; else env[key] = value;
+    }
+    await rm(dir,{recursive:true,force:true});
+  }
+}
+console.log('Desktop cloud email opt-in, deadline, stale-page and wrong-channel checks passed.');

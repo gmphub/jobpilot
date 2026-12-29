@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore';
 import { agentQueue, claimable } from '../src/lib/agentQueue.ts';
 import { OWNER_UIDS } from '../src/lib/access.ts';
+import { roleReservationKey } from '../src/lib/roleReservation.ts';
 
 const address = process.env.FIRESTORE_EMULATOR_HOST;
 assert.ok(address && /^127\.0\.0\.1:\d+$/.test(address), 'Use the loopback Firestore emulator only');
@@ -43,15 +44,19 @@ try {
     await assert.rejects(getDocFromServer(doc(db, base, 'legacy', 'example')), denied);
   }
   await assert.rejects(a.enqueue(vacancy('paused')), /paused/);
-  await a.reserveLegacy('old', 'approved-batch');
+  const prior = { ...vacancy('old'), company:'Older vacancy' };
+  await assert.rejects(a.reserveLegacy('old','approved-batch'), /Missing vacancy/);
+  await a.reserveLegacy('old', 'approved-batch', [], prior);
+  const priorRole = doc(alice.db, base, 'legacy', await roleReservationKey(prior));
+  assert.equal((await getDocFromServer(priorRole)).get('selectionId'), 'form:old');
   await assert.rejects(b.reserveLegacy('old', 'other-batch'), /attempt exists/);
   await assert.rejects(secondAccount.q.reserveLegacy('old','new',['approved-batch']), /attempt exists/);
   await assert.rejects(b.reserveLegacy('old','new',['different-receipt']), /attempt exists/);
   const marker = doc(alice.db, base, 'legacy', 'old');
   await assert.rejects(updateDoc(marker, { selectionId:'unverified', reserved:serverTimestamp() }), denied);
   await assert.rejects(updateDoc(marker, { selectionId:'new', replaces:'invalid', reserved:serverTimestamp() }), denied);
-  const retries = await Promise.allSettled([a.reserveLegacy('old','retry-1',['approved-batch']),
-    b.reserveLegacy('old','retry-2',['approved-batch'])]);
+  const retries = await Promise.allSettled([a.reserveLegacy('old','retry-1',['approved-batch'],prior),
+    b.reserveLegacy('old','retry-2',['approved-batch'],prior)]);
   assert.equal(retries.filter(r=>r.status==='fulfilled').length,1);
   assert.equal((await getDocFromServer(marker)).data()?.replaces, 'approved-batch');
   await assert.rejects(a.reserveLegacy('old','stale-retry',['approved-batch']), /attempt exists/);
@@ -92,6 +97,8 @@ try {
   await assert.rejects(a.finish('one', token, { state: 'confirmed', reason: 'without click' }), /reservation/);
   const attempts = await Promise.allSettled([a.reserve('one', token), b.reserve('one', token)]);
   assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1);
+  const role = doc(alice.db, base, 'legacy', await roleReservationKey(first));
+  assert.equal((await getDocFromServer(role)).get('selectionId'), 'form:one');
   assert.equal(await b.claim('one'), null, 'A crashed runner must never repeat an attempt.');
   assert.equal(await b.claim('one',120,0), null);
   await assert.rejects(b.answer('one', {}));
@@ -108,6 +115,28 @@ try {
   assert.equal(await b.claim('one',120,0),null);
   assert.equal((await a.policy())?.started, policy.started);
   await assert.rejects(b.reserveLegacy('one', 'batch'), /attempt exists/);
+
+  await a.enqueue(vacancy('other-requisition'));
+  const otherToken = await a.claim('other-requisition');
+  assert.ok(otherToken);
+  await assert.rejects(a.reserve('other-requisition', otherToken, 'email'), /attempt exists/);
+  await a.reserve('other-requisition', otherToken);
+  assert.equal((await getDocFromServer(role)).get('selectionId'), 'form:one');
+  const alias = { ...vacancy('other-board'), company:'Other Inc.' };
+  const emailMarker = doc(alice.db,base,'legacy',await roleReservationKey({ ...alias, company:'OTHER INC' }));
+  await a.enqueue({ ...vacancy('email-board'), company:'OTHER INC' });
+  const mailToken = await a.claim('email-board');
+  assert.ok(mailToken);
+  await a.reserve('email-board', mailToken, 'email');
+  assert.equal((await getDocFromServer(emailMarker)).get('selectionId'),'email:email-board');
+  await assert.rejects(a.reserveLegacy('old-alias','approved',[],alias), /attempt exists/);
+  await b.enqueue(alias);
+  await assert.rejects(b.reserveLegacy(alias.key,'approved'), /attempt exists/);
+  const aliasToken = await b.claim(alias.key);
+  assert.ok(aliasToken);
+  await assert.rejects(b.reserve(alias.key,aliasToken), /attempt exists/);
+  await assert.rejects(b.reserve(alias.key,aliasToken,'email'), /attempt exists/);
+  assert.equal((await a.get(alias.key))?.state,'preparing');
 
   await a.enqueue(vacancy('two'));
   const two = await a.claim('two', 1);
@@ -160,7 +189,7 @@ try {
   assert.ok((await a.policy())!.started > policy.started);
   await assert.rejects(secondAccount.q.claim('three'), /authorization/);
   await assert.rejects(secondAccount.q.reserveLegacy('one','batch'), /attempt exists/);
-  console.log('Private queue passed owner, activation, concurrent runner, lease, legacy, review, pause and receipt cases.');
+  console.log('Private queue passed owner, activation, concurrent runner, lease, legacy, email, review, pause and receipt cases.');
 } finally {
   await Promise.all(applications.map(app => deleteApp(app)));
 }

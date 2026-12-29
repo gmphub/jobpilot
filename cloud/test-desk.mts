@@ -85,6 +85,10 @@ const fresh = async () => {
     }
     if (url.href===home+'automation/history.json') {
       history++;
+      if (history === 2) return route.fulfill({json:[{first:new Date().toISOString(),job:{id:'email-only',source:'Fixture',
+        title:'Instructional Designer',company:'Learning Studio',url:'https://careers.learningstudio.example/jobs/4',
+        description:'Remote worldwide. Design online learning materials. Email your CV to careers@learningstudio.example.',
+        remoteScope:'worldwide',location:'Remote'}}]});
       return route.fulfill({json:[{first:new Date().toISOString(),job:{id:'linkedin:9994001',source:'LinkedIn alert',
         title:'Instructional Designer',company:'Example School',url:'https://www.linkedin.com/jobs/view/9994001',
         description:'Remote worldwide. Design online learning materials.',remoteScope:'worldwide',location:'Remote'}}]});
@@ -164,6 +168,18 @@ try {
   }
   assert.equal((await page.evaluate(()=>window.cloudDesk.health())).blocked,1);
   assert.equal(history,1);
+  const forms = await fresh();
+  await forms.evaluate(s=>window.cloudDesk.start(s),{...credentials,cloudMail:true});
+  for (let i=0;i<60;i++) {
+    assert.equal(await forms.evaluate(()=>window.jobPilotAgent!.next()),null);
+    if ((await forms.evaluate(()=>window.cloudDesk.health())).held===1) break;
+    await forms.waitForTimeout(100);
+  }
+  const held=await forms.evaluate(()=>window.cloudDesk.health());
+  assert.equal(held.held,1);
+  assert.equal(held.pending,0);
+  assert.equal(held.preparing,0);
+  await forms.close();
   await page.evaluate(()=>window.testPause());
   await waitForHealth(h=>!h.enabled);
   assert.equal((await page.evaluate(()=>window.cloudDesk.health())).ready,false);

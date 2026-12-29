@@ -3,16 +3,26 @@ import { launch, limits } from '@cloudflare/playwright';
 import { OWNER_UIDS } from '../src/lib/access';
 import { validateFacts } from '../runner/confirmedAnswers.mts';
 import { deskSource, inspectSource } from './dist/payload.mjs';
+import { mailCommands, mailStatus, connectMail, scheduleMail, testOnAlarm, processMail } from './mailScheduler.mjs';
 import { openDesk } from './workspace.mjs';
 import { processDesk } from './run.mts';
 import { deliverFirst, storageLedger, readFirstRest } from './notice/first.mjs';
 import { activity, budget, canLaunch, checkQueue, fingerprint, free, refresh, handoff, heldSignature, searchRevision, needsBrowser, nextAlarm, slot, withinAllowance } from './schedule.mjs';
 
 const feedURL='https://gmphub.github.io/jobpilot/automation/history.json';
-const commands=['check','install','probe','enable','pause','tick','notify','status','route'];
+const commands=['check','install','probe','enable','pause','tick','notify','status','route',...mailCommands];
 const encode = value => new TextEncoder().encode(value);
 const privateHeaders={'cache-control':'private, no-store','x-content-type-options':'nosniff'};
 const pilot = env => env.PILOT.get(env.PILOT.idFromName('primary'));
+async function historyRecords(){
+  const feed=await fetch(feedURL,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!feed.ok)throw Error();
+  const text=await feed.text();
+  if(text.length>10000000)throw Error();
+  const records=JSON.parse(text);
+  if(!Array.isArray(records))throw Error();
+  return records;
+}
 function authorized(req,secret) {
   if(!/^[a-f0-9]{64}$/.test(secret??''))return false;
   const actual=encode(req.headers.get('authorization')||'');
@@ -26,9 +36,9 @@ export default {
       return new Response(null,{status:404,headers:privateHeaders});
     try {
       let body;
-      if(path==='install'){
+      if(path==='install' || path==='mail-connect'){
         const length=Number(req.headers.get('content-length'));
-        if(!(length>0 && length<=44000))throw Error();
+        if(!(length>0 && length<=(path==='install'?44000:60000)))throw Error();
         body=await req.json();
       }
       const result=await pilot(env).execute(path,body);
@@ -75,7 +85,7 @@ export class Daily extends DurableObject {
     return {revision:this.env.REVISION,next,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
       probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),
       notification:storageLedger(this.store).status(),seconds:Math.ceil(budget(state.get('budget'),Date.now()).spent/1000),
-      busy:this.busy};
+      mail:await mailStatus(this.store),busy:this.busy};
   }
   async execute(command,body) {
     if(command==='status')return this.status();
@@ -88,7 +98,9 @@ export class Daily extends DurableObject {
       if(command==='probe')await this.store.delete('probe');
       if(command==='cron')await this.store.put('chronology',now);
       const enabled=await this.store.get('enabled');
-      if(command==='route' && !enabled){
+      if(command==='mail-off'){
+        await this.store.put('mailEnabled',false);
+      }else if(command==='route' && !enabled){
         extra.handoff=handoff(now,null,null,verifiedMax,{enabled:false});
       }else if(command==='pause'){
         await this.store.put('enabled',false);
@@ -146,6 +158,35 @@ export class Daily extends DurableObject {
           const previous=await this.store.get('budget');
           return {...await this.status(),busy:false,handoff:handoff(sampledAt,previous,info,verifiedMax,queue)};
         }
+        const mailAdmin=mailCommands.includes(command);
+        const mailActive=enabled && !!cfg.mailSender && !!await this.store.get('mailEnabled');
+        const testDue=command==='cron' && (await this.store.get('mailTest'))?.state==='queued';
+        if(mailAdmin || testDue){
+          stage='mail-authorization';
+          const queue=await checkQueue(auth);
+          if(!enabled || !queue.enabled || !free(await limits(this.env.BROWSER),verifiedMax))throw Error();
+          const control={store:this.store,revision:this.env.REVISION,command};
+          if(command==='mail-connect'){
+            stage='mail-connection';
+            await connectMail({...control,cfg,body,save:next=>this.save(next)});
+          }else{
+            if(!cfg.mailSender || !await this.store.get('mailConnected'))throw Error();
+            if(testDue){
+              stage='mail-test';
+              await testOnAlarm(this.store,cfg.mailSender);
+            }else if(command==='mail-check'){
+              stage='mail-check';
+              await this.store.delete('mailProbe');
+              const records=await historyRecords();
+              await processMail({...control,auth,records,queue,cfg,probe:true});
+            }else{
+              stage='mail-schedule';
+              await scheduleMail(control);
+            }
+          }
+          await this.store.put('condition','ok');
+          return {...await this.status(),busy:false};
+        }
         const ledger=storageLedger(this.store);
         const notify=async()=>{
           if(ledger.status()==='accepted')return false;
@@ -161,13 +202,28 @@ export class Daily extends DurableObject {
           let last={at:now,action:'paused'};
           if(queue.enabled){
             stage='history';
-            const feed=await fetch(feedURL,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
-            if(!feed.ok)throw Error();
-            const text=await feed.text();
-            if(text.length>10000000)throw Error();
+            const records=await historyRecords();
             stage='preferences';
-            const revision=await searchRevision(auth);
-            const changed=await fingerprint(activity(JSON.parse(text),started,now,revision));
+            const metadata={};
+            const revision=await searchRevision(auth,fetch,metadata);
+            const changed=await fingerprint(activity(records,started,now,revision));
+            if(mailActive && command!=='probe'){
+              // Email has no dependency on browser minutes, slots or the Mac.
+              // Finish the mail pass before taking a fresh browser snapshot.
+              let action;
+              try{
+                if(verifiedMax!=='4')throw Error();
+                action=await processMail({store:this.store,cfg,auth,records,queue,version:metadata.version,revision:this.env.REVISION});
+              }catch{
+                await this.store.put('mailLast',{action:'error',at:Date.now()});
+              }
+              if(['changed','confirmed','reconciled','review','uncertain'].includes(action)){
+                if(action==='confirmed'||action==='reconciled')await notify();
+                await this.store.setAlarm(Date.now()+15000);
+                await this.store.put('condition','ok');
+                return {...await this.status(),busy:false};
+              }
+            }
             const previous=await this.store.get('processed');
             const probe=command==='probe';
             last.action='idle';
@@ -181,9 +237,9 @@ export class Daily extends DurableObject {
               if(!remaining.available || !withinAllowance(info))last.action='daily-limit';
               else if(!canLaunch(info,verifiedMax))last.action='browser-busy';
               else {
-                const session={uid,started,idToken:auth.idToken};
+                const session={uid,started,idToken:auth.idToken,cloudMail:mailActive};
                 const setStage=name=>{stage=name;};
-                const result=await this.browse({remaining,session,answers:cfg.answers,text,probe,setStage});
+                const result=await this.browse({remaining,session,answers:cfg.answers,text:JSON.stringify(records),probe,setStage});
                 last={at:now,action:probe?'probe':'run',...result};
                 if(probe && result.complete)await this.store.put('probe',{at:Date.now(),revision:this.env.REVISION});
                 if(!probe){
