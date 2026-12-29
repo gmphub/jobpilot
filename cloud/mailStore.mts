@@ -231,9 +231,14 @@ export function createMailStore(auth:Auth, request:typeof fetch=fetch) {
     return row;
   }
 
-  async function guard(key:string,token:string,policy:AgentPolicy) {
+  async function guard(key:string,token:string,policy:AgentPolicy,expected=version) {
     const name=rowName(key);
-    const {get}=await batch([control,name]);
+    // Check the workspace version before taking the permanent role lock.
+    // The full transaction still verifies it again at reservation.
+    const {get}=await batch([control,name,workspace],false,[
+      'enabled','generation','started','uid','filterKey','key','token','state','updated','leaseSeconds'
+    ]);
+    requireValue(expected && get(workspace)?.updateTime===expected);
     active(get(control),policy);
     const doc=get(name);
     preparing(doc,token,policy);

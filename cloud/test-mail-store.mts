@@ -94,6 +94,7 @@ try {
   const finalToken=await store.claim(first.key,approved.policy);
   assert.ok(finalToken);
   await updateDoc(workspace,{extra:'concurrent edit'});
+  await assert.rejects(store.guard(first.key,finalToken,approved.policy,approved.version));
   await assert.rejects(store.reserve(first.key,finalToken,approved.policy,approved.version));
   assert.equal((await queue.get(first.key))?.state,'preparing');
   const current=await store.snapshot();

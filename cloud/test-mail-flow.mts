@@ -13,6 +13,7 @@ import { filterKey, type HistoryRecord } from '../src/lib/mailEligibility';
 import { emailClaimKey, type Sender } from '../runner/emailDispatch.mts';
 import { createMailStore } from './mailStore.mts';
 import { runMail } from './mail.mts';
+import { vacancyKey } from '../src/lib/vacancy';
 
 const address=process.env.FIRESTORE_EMULATOR_HOST;
 assert.ok(address && /^127\.0\.0\.1:\d+$/.test(address),'Fresh loopback Firestore emulator required');
@@ -197,6 +198,13 @@ try {
   assert.equal(applicationView(recovered.state.jobs,recovered.rows).appliedCount,2);
   assert.equal(recovered.state.jobs.filter(j=>j.applicationUrl===interrupted.job.url && j.status==='applied').length,1);
   assert.equal(claims.size,3);
+  assert.equal(sends.length,3);
+  const renamed=record('Summerfield');
+  const url=renamed.job.url!;
+  const key=await vacancyKey(url);
+  await store.enqueue({key,jobId:'original',company:'Summerfield',title,url,discovered:Date.parse(first)},recovered.policy);
+  assert.equal((await run([renamed])).action,'blocked');
+  assert.equal((await queue.get(key))?.state,'blocked');
   assert.equal(sends.length,3);
   assert.deepEqual(denied,[]);
   console.log('Cloud email flow passed probe, pause, dispatch, Pipeline, mirrors, compression, ambiguous delivery and receipt recovery.');

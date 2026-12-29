@@ -85,11 +85,21 @@ export async function runMail({db,records,credentials,answers,claim,probe=false,
     const {company,title,url}=job;
     const key=await vacancyKey(url);
     const row=rows.find(r=>r.key===key);
-    if (row && (!sameJob(row,job) || row.uid!==policy.uid || row.started!==policy.started ||
+    if (row && (row.uid!==policy.uid || row.started!==policy.started ||
         (row.state!=='queued' && !(row.state==='preparing' &&
           (row.leaseUntil<=Date.now() || row.generation!==policy.generation))))) continue;
     if (rows.some(r=>r.key!==key && (vacancyIdentity(r.url)===vacancyIdentity(url) ||
         (r.jobId===job.id && ['preparing','reserved','confirmed','uncertain','review','excluded'].includes(r.state))))) continue;
+    // A changed source ID cannot inherit a vacancy-specific answer or
+    // manufacture an exact Pipeline receipt for a different workspace row.
+    if (row && !sameJob(row,job)) {
+      if (row.url!==url || row.title!==title || row.company!==company ||
+          candidates.some(candidate=>sameJob(row,candidate))) continue;
+      const token=await db.claim(key,policy);
+      if (!token) continue;
+      await db.finish(key,token,{state:'blocked',reason:'The posting changed. Check the original listing and application history.'});
+      return {action:'blocked'};
+    }
     const reason=preflight(job,state);
     if (reason && !row) continue;
     // A scheduled publication may predate the next desktop sync. Persist its
@@ -109,7 +119,7 @@ export async function runMail({db,records,credentials,answers,claim,probe=false,
     const result=await dispatchApplication({
       key,token,url,title,company,materials,answers:row?.answers??{},email:emailTarget(job)
     },{
-      guard:()=>db.guard(key,token,policy),reserve:()=>db.reserve(key,token,policy,snap.version),
+      guard:()=>db.guard(key,token,policy,snap.version),reserve:()=>db.reserve(key,token,policy,snap.version),
       fetchLetter:()=>agentLetter(materials)
     },{credentials,facts:validateFacts(answers,state.profile.email)??{},claim});
     if (result.state==='confirmed') await receipt?.save({key,token});

@@ -12,6 +12,7 @@ import { decodeWorkspace } from '../src/lib/workspaceCodec';
 import { OWNER_UIDS, isOwner } from '../src/lib/access';
 import { agentQueue, claimable, type AgentPolicy, type AgentRow } from '../src/lib/agentQueue';
 import { coveredAlerts, createDesk, filterKey, heldBySearch, ready } from '../src/lib/agentDesk';
+import { emailTarget, queuedVacancy } from '../src/lib/mailEligibility';
 import { useStore } from '../src/store/useStore';
 
 type Session = { idToken: string; uid: string; started: string | number; cloudMail?: boolean };
@@ -19,6 +20,7 @@ const now = () => Date.now();
 const sleep = () => new Promise(resolve => setTimeout(resolve, 125));
 const margin = 5 * 60_000;
 let initialized = false;
+let cloudMail = false;
 let uid = '';
 let expires = 0;
 let activation = 0;
@@ -87,9 +89,14 @@ async function health() {
   const counts = { queued:0, preparing:0, review:0, blocked:0, excluded:0, reserved:0, uncertain:0, confirmed:0 };
   let held = 0;
   for (const row of active) {
-    if (policy && claimable(row, policy.generation) && heldBySearch(state, row)) {
-      held++;
-      continue;
+    if (policy && claimable(row, policy.generation)) {
+      // The alarm owns mail. A held duplicate must not keep starting a web
+      // browser while the queue and published history remain unchanged.
+      const job = cloudMail && queuedVacancy(state, row);
+      if (heldBySearch(state, row) || (job && emailTarget(job))) {
+        held++;
+        continue;
+      }
     }
     if (!covered.has(row.key) && Object.hasOwn(counts,row.state)) counts[row.state]++;
   }
@@ -104,6 +111,7 @@ async function start(session: Session) {
   if (initialized || window.top !== window || location.origin !== 'https://gmphub.github.io' ||
       !location.pathname.startsWith('/jobpilot/') || window.jobPilotAgent) throw Error('Invalid desk context.');
   initialized = true;
+  cloudMail = session.cloudMail === true;
   let stage = 'authentication';
   try {
     expires = await authenticate(session);
@@ -147,7 +155,7 @@ async function start(session: Session) {
       ...live,
       async next() {
         if (!(await health()).ready) return null;
-        return session.cloudMail ? live.nextForms() : live.next();
+        return cloudMail ? live.nextForms() : live.next();
       }
     };
     return await health();
