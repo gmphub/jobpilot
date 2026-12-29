@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, realpathSync, readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deliver, refreshFeed } from './linkedin-instant.mjs';
+import { requestScan, scanDue } from './scan-dispatch.mjs';
 import { fingerprint, ledger, seed } from './linkedin-ledger.mjs';
 
 const now = Date.parse('2026-01-03T08:05:00Z');
@@ -49,6 +50,67 @@ await assert.rejects(refresh(recent,[{status:'completed',createdAt:'bad'}]));
 await assert.rejects(refresh(recent,[],{...feed,generatedAt:age(-1)}));
 await assert.rejects(refresh([{...job(100008),url:'https://example.invalid/'}],[]));
 console.log('LinkedIn refresh passed freshness, throttle, dispatch and active scan checks.');
+
+// Empty LinkedIn alerts must not starve other job sources. The same guard
+// protects both independent timers and checks from active workflows.
+const hourly = [...dispatch,'-f','check_freshness=true'];
+const stale = {generatedAt:age(55 * 60_000)};
+async function heartbeat(snapshot, runs) {
+  calls.length = 0;
+  return requestScan({feed:snapshot,now,run:async args=>{
+    calls.push(args);
+    return JSON.stringify(runs);
+  }});
+}
+for (const snapshot of [feed,{generatedAt:age(55 * 60_000 - 1)}]) {
+  assert.equal(await heartbeat(snapshot,[]),'feed fresh');
+  assert.deepEqual(calls,[]);
+}
+for (const snapshot of [undefined,{},stale,{generatedAt:age(-1)},{generatedAt:'unreadable'}]) {
+  assert.equal(await heartbeat(snapshot,[]),'scan requested');
+  assert.deepEqual(calls,[list,hourly]);
+}
+for (const status of ['in_progress','queued','waiting','pending','requested']) {
+  assert.equal(await heartbeat(stale,[runInfo(400_000,status)]),'scan active');
+  assert.deepEqual(calls,[list]);
+}
+await heartbeat(stale,[runInfo(299_999)]);
+assert.deepEqual(calls,[list]);
+await assert.rejects(heartbeat(stale,[{status:'completed',createdAt:'bad'}]));
+assert.deepEqual(calls,[list]);
+assert.equal(scanDue(stale,now),true);
+assert.equal(scanDue(feed,now),false);
+
+// A second queued run reads main after the first has published. Exercise
+// the actual preflight on an isolated checkout with no external commands.
+const slot = realpathSync(mkdtempSync(join(tmpdir(),'jobpilot-scan-gate-')));
+try {
+  const script=join(slot,'scripts/scan-dispatch.mjs');
+  const snapshot=join(slot,'public/automation/jobs.json');
+  const output=join(slot,'gate');
+  mkdirSync(join(slot,'scripts'));
+  mkdirSync(join(slot,'public/automation'),{recursive:true});
+  copyFileSync(new URL('./scan-dispatch.mjs',import.meta.url),script);
+  const gate=()=>execFileSync(process.execPath,[script,'--gate'],{
+    cwd:slot,env:{GITHUB_REF:'refs/heads/main',GITHUB_OUTPUT:output},stdio:'pipe'
+  });
+  gate();
+  writeFileSync(snapshot,'invalid');
+  gate();
+  writeFileSync(snapshot,JSON.stringify({generatedAt:new Date().toISOString()}));
+  gate();
+  assert.equal(readFileSync(output,'utf8'),'due=true\ndue=true\ndue=false\n');
+} finally { rmSync(slot,{recursive:true,force:true}); }
+
+const workflow = file => readFileSync(new URL('../.github/workflows/'+file+'.yml',import.meta.url),'utf8');
+const alertWorkflow = workflow('linkedin-instant');
+assert.match(alertWorkflow, /needs: notify[\s\S]+!cancelled\(\).*github.event_name != 'push'.*!inputs.verify/);
+assert.match(alertWorkflow, /uses: \.\/\.github\/workflows\/scan-heartbeat\.yml/);
+assert.match(workflow('scan-heartbeat'), /!startsWith\(github.event.workflow_run.head_commit.message, 'chore\(data\): scheduled feed snapshot'\)/);
+assert.match(workflow('job-scan'), /cancel-in-progress: false/);
+assert.match(workflow('job-scan'), /github.event_name == 'schedule' \|\| inputs.check_freshness/);
+assert.match(workflow('job-scan'), /needs.freshness.outputs.due == 'true'/);
+console.log('Hourly fallback passed active-scan checks, cooldown, verified publication and duplicate prevention.');
 
 const history = [];
 let attempts = 0;

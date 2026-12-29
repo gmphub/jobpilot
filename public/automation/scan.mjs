@@ -2631,6 +2631,72 @@ var rules = (function(exports) {
 		if (main.length !== 1 || attr(main[0][1], attribute + "id-value") !== id || attr(main[0][1], attribute + "application-url-value") !== form || frames.length !== 1 || attr(frames[0][1], "src") !== form) return;
 		return form;
 	}
+	var uxMetadata = (job) => job?.source === "UX Jobs" && job.url?.startsWith("https://jobs.uxjobs.io/jobs/") && (job.description == null || typeof job.description === "string" && (!job.description.trim() || /^Metadata-only listing\./i.test(job.description)));
+	var withoutHidden = (s) => s.replace(/<!--[\s\S]*?-->/g, "").replace(/<(noscript|template|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+	var copy = (s) => decode(withoutHidden(s).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+	function requiredCountries(requirements) {
+		if (requirements == null) return [];
+		const countries = /* @__PURE__ */ new Set();
+		const names = new Intl.DisplayNames(["en"], {
+			type: "region",
+			fallback: "none"
+		});
+		for (const country of [requirements].flat()) {
+			if (country?.["@type"] !== "Country" || typeof country.name !== "string") return;
+			const name = country.name.trim();
+			if (/^(it|ita|italy|italia)$/i.test(name)) return [];
+			if (!/^[A-Z]{2}$/.test(name) || /^(EU|EZ|UN|ZZ)$/.test(name) || !names.of(name)) return;
+			countries.add(names.of(name));
+		}
+		return countries.size ? [...countries] : void 0;
+	}
+	function jazzPosting(job, url, html, now) {
+		const posts = [];
+		for (const [, tag, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+			if (attr(tag, "type").toLowerCase() !== "application/ld+json") continue;
+			for (const entry of [JSON.parse(body)].flat()) for (const post of entry?.["@graph"] ?? [entry]) if (post?.["@type"] === "JobPosting") posts.push(post);
+		}
+		const [p] = posts;
+		if (posts.length !== 1 || p.url !== url || !same(p.title, job.title) || !same(p.hiringOrganization?.name, job.company) || p.jobLocationType !== "TELECOMMUTE" || p.validThrough && !(Date.parse(p.validThrough) > now)) return {};
+		const countries = requiredCountries(p.applicantLocationRequirements);
+		if (!countries) return {};
+		if (countries.length) return { restriction: "The employer limits applicant locations to " + countries.join(", ") + "." };
+		const forms = [...html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").matchAll(/<form\b([^>]+)>/gi)].filter(([, tag]) => attr(tag, "id") === "form_submit_new_resume");
+		if (forms.length !== 1 || attr(forms[0][1], "action") !== url || typeof p.description !== "string") return {};
+		return { description: copy(p.description) };
+	}
+	function douPosting(job, url, page) {
+		const company = url.split("/vacancies/")[0] + "/";
+		if (!listingTitle(job, page).exact || ![...page.matchAll(/<a\b([^>]+)>([\s\S]*?)<\/a>/gi)].some(([, tag, label]) => attr(tag, "href") === company && same(label, job.company))) return {};
+		const sections = [...page.matchAll(/<div\b([^>]*)>/gi)].filter(([, tag]) => attr(tag, "class").split(/\s+/).includes("vacancy-section"));
+		if (sections.length !== 1 || !/<a\b[^>]*\bid="relogin-link"[^>]*href="#apply"/i.test(page)) return {};
+		const section = page.slice(sections[0].index + sections[0][0].length).split(/<\/div>/i, 1)[0];
+		if (/<div\b/i.test(section)) return {};
+		return { description: copy(section) };
+	}
+	async function postingEvidence(job, url, fetchOnce, now) {
+		if (!uxMetadata(job) || !url || scheduledEmployerUrl({
+			...job,
+			applyUrl: url
+		}) !== url) return {};
+		const dou = /^https:\/\/jobs\.dou\.ua\/companies\/[a-z0-9-]+\/vacancies\/\d+\/$/.test(url);
+		const jazz = /^https:\/\/[a-z0-9-]{1,63}\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(url);
+		if (!dou && !jazz) return { applyUrl: url };
+		const raw = await fetchOnce(url);
+		if (!raw) return {};
+		const html = withoutHidden(raw);
+		const page = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+		const canonical = [...page.matchAll(/<link\b([^>]+)>/gi)].filter(([, tag]) => attr(tag, "rel") === "canonical");
+		if (canonical.length !== 1 || attr(canonical[0][1], "href") !== url) return {};
+		const { description, restriction } = dou ? douPosting(job, url, page) : jazzPosting(job, url, html, now);
+		if (restriction) return { restriction };
+		if (!description || description.length < 120 || description.length > 3e4) return {};
+		if (restrictedToUS(description)) return { restriction: "The posting explicitly requires US residence or US work authorization." };
+		return {
+			applyUrl: url,
+			description
+		};
+	}
 	async function resolveBoardDestinations(jobs, options = {}) {
 		const { fetchImpl = globalThis.fetch, now = Date.now(), timeoutMs = 4500 } = options;
 		const result = jobs.slice();
@@ -2660,11 +2726,11 @@ var rules = (function(exports) {
 			};
 			if (url && scheduledEmployerUrl(job)) result[i] = job;
 		};
-		function restrict(i) {
+		function restrict(i, remoteEvidence = "The posting explicitly requires US residence or US work authorization.") {
 			result[i] = {
 				...jobs[i],
 				remoteScope: "country",
-				remoteEvidence: "The posting explicitly requires US residence or US work authorization."
+				remoteEvidence
 			};
 		}
 		async function alerts() {
@@ -2690,7 +2756,11 @@ var rules = (function(exports) {
 						continue;
 					}
 					if (evidence.url) {
-						save(i, evidence.url);
+						if (uxMetadata(job)) {
+							const { restriction, applyUrl } = await postingEvidence(job, evidence.url, fetchOnce, now);
+							if (restriction) restrict(i, restriction);
+							else save(i, applyUrl);
+						} else save(i, evidence.url);
 						continue;
 					}
 					const company = text(job.company).replace(/[ .-]/g, "");

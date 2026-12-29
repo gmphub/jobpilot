@@ -4,6 +4,8 @@ import { OWNER_UIDS } from '../src/lib/access';
 import { validateFacts } from '../runner/confirmedAnswers.mts';
 import { deskSource, inspectSource } from './dist/payload.mjs';
 import { mailCommands, mailStatus, connectMail, scheduleMail, testOnAlarm, processMail } from './mailScheduler.mjs';
+import { createMailStore } from './mailStore.mts';
+import { boardRecord, recoverBoards } from './boardRecovery.mjs';
 import { openDesk } from './workspace.mjs';
 import { processDesk } from './run.mts';
 import { deliverFirst, storageLedger, readFirstRest } from './notice/first.mjs';
@@ -80,10 +82,10 @@ export class Daily extends DurableObject {
     if(result.busy && await this.store.get('enabled'))await this.store.setAlarm(nextAlarm(Date.now(),true));
   }
   async status(){
-    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition']);
+    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards']);
     const next=await this.store.getAlarm();
     return {revision:this.env.REVISION,next,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
-      probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),
+      probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),boards:state.get('boards'),
       notification:storageLedger(this.store).status(),seconds:Math.ceil(budget(state.get('budget'),Date.now()).spent/1000),
       mail:await mailStatus(this.store),busy:this.busy};
   }
@@ -222,6 +224,31 @@ export class Daily extends DurableObject {
                 await this.store.setAlarm(Date.now()+15000);
                 await this.store.put('condition','ok');
                 return {...await this.status(),busy:false};
+              }
+            }
+            // Refresh exact employer metadata without spending browser time.
+            // A probe never edits the workspace. A provider outage must not
+            // stop unrelated jobs, or make us reuse a stale workspace version.
+            if(command!=='probe' && verifiedMax==='4' && records.some(boardRecord)){
+              stage='boards';
+              const cursor=await fingerprint(JSON.stringify([changed,metadata.version,queue.signature,queue.leases,this.env.REVISION]));
+              const saved=await this.store.get('boardCursor');
+              if(cursor!==saved?.cursor || saved.next || now-saved.at>=3600000){
+                try{
+                  const {changed:updated,checked,next}=await recoverBoards({db:createMailStore(auth),records,now,
+                    offset:cursor===saved?.cursor ? saved.next : 0});
+                  await this.store.put('boardCursor',{cursor,at:now,next});
+                  await this.store.put('boards',{at:now,checked,updated});
+                  if(updated){
+                    await this.store.delete('processed');
+                    await this.store.setAlarm(Date.now()+15000);
+                    await this.store.put('last',{at:now,action:'board-recovery'});
+                    await this.store.put('condition','ok');
+                    return {...await this.status(),busy:false};
+                  }
+                }catch{
+                  await this.store.put('boards',{at:now,error:true});
+                }
               }
             }
             const previous=await this.store.get('processed');

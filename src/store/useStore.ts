@@ -16,7 +16,7 @@ import { isEmptyCoverLetter, withAutoDraftAt } from '../lib/autoDraft';
 
 import { defaultProfile, withCurrentContent, withCurrentCv, withoutSyntheticCv, withoutRetiredSources, defaultSettings, migratePersistedState, sanitizeImportedState } from './workspaceMigration';
 export { defaultCv, migratePersistedState, sanitizeImportedState } from './workspaceMigration';
-import { withUserJobMutation, hydrateSyncedJob, mergeJobState } from './jobState';
+import { withUserJobMutation, hydrateSyncedJob, mergeJobState, sameListing } from './jobState';
 export { jobChangedAt, mergeJobState } from './jobState';
 
 interface StoreActions {
@@ -111,6 +111,7 @@ export const useStore = create<Store>()(
           const key = roleKey(job);
           const previous = existing.get(job.id) ?? [...existing.values()].find((item) => roleKey(item) === key);
           if (previous) {
+            if (previous.capturedDescriptionAt && !sameListing(previous, job)) continue;
             // Even a 'new' role may already be awaiting answers in the private queue.
             // Keep its workspace ID stable and track the board's ID for activity checks.
             existing.set(previous.id, {

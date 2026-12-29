@@ -1,4 +1,5 @@
 import { earlier } from '../lib/vacancy';
+import { employerApplicationTargetUrl } from '../lib/verifiedEmployerLinks';
 import { currentLocationBlock, explicitLocationBlock, italyRemoteEligibility } from '../lib/scoring';
 import type { Job } from '../types';
 import { isAutoDraftEvent, letterWinner, withLetterBookkeeping } from '../lib/autoDraft';
@@ -37,6 +38,50 @@ export function hydrateSyncedJob(job: Job): Job {
     research: job.research ?? '',
     timeline: job.timeline ?? [],
     contacts: job.contacts ?? []
+  };
+}
+
+// A private employer capture is evidence for one exact source listing. A
+// newer board fetch or an unrelated owner edit cannot erase the captured
+// details, and an old capture cannot retarget an edited application.
+export function sameListing(left: Job, right: Job) {
+  return left.url === right.url && left.title === right.title && left.company === right.company &&
+    left.source === right.source && (!left.externalId || !right.externalId || left.externalId === right.externalId);
+}
+
+function hasEmployerText(job: Job) {
+  return !!job.description?.trim() &&
+    !/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description);
+}
+
+export function mergeEmployerCapture(merged: Job, local: Job, remote: Job): Job {
+  if (!local.capturedDescriptionAt && !remote.capturedDescriptionAt) return merged;
+  if (local.id !== remote.id || !sameListing(local, remote)) return local;
+  const [capture, prior] = [local, remote].filter(job => job.capturedDescriptionAt &&
+    Number.isFinite(Date.parse(job.capturedDescriptionAt)) && hasEmployerText(job))
+    .sort((a, b) => Date.parse(b.capturedDescriptionAt!) - Date.parse(a.capturedDescriptionAt!) ||
+      jobChangedAt(b).localeCompare(jobChangedAt(a)));
+  if (!capture) {
+    // A compact row can still have a capture stamp but no usable body.
+    const retain = hasEmployerText(remote) ? remote : local;
+    return { ...merged, applyUrl: retain.applyUrl, description: retain.description,
+      capturedDescriptionAt: undefined, remoteEvidence: retain.remoteEvidence };
+  }
+  const other = capture === local ? remote : local;
+  const target = other.applyUrl ?? employerApplicationTargetUrl(other);
+  const conflict = !prior && capture.applyUrl && capture.applyUrl !== target &&
+    (other.applyUrl !== undefined || target !== other.url || other.manualImportAt ||
+     other.applicationDraftId || other.applicationUrl || other.status !== 'new');
+  const ownerText = !prior && hasEmployerText(other) && jobChangedAt(other) > capture.capturedDescriptionAt!;
+  if (conflict || ownerText) {
+    // A changed target, including an explicit clear, invalidates the pair.
+    return { ...merged, applyUrl: other.applyUrl, description: other.description,
+      capturedDescriptionAt: undefined, remoteEvidence: other.remoteEvidence };
+  }
+  return {
+    ...merged, capturedDescriptionAt: capture.capturedDescriptionAt, description: capture.description,
+    applyUrl: capture.applyUrl ?? merged.applyUrl,
+    remoteEvidence: capture.remoteEvidence ?? merged.remoteEvidence
   };
 }
 
@@ -83,5 +128,5 @@ export function mergeJobState(local: Job, remote: Job): Job {
   merged.coverLetterTone = letter.coverLetterTone ?? user.coverLetterTone ?? local.coverLetterTone;
   const timeline = new Map([...(local.timeline ?? []), ...(remote.timeline ?? [])].map((event) => [event.id, event]));
   merged.timeline = [...timeline.values()].sort((a, b) => a.date.localeCompare(b.date));
-  return withLetterBookkeeping(merged, letter);
+  return mergeEmployerCapture(withLetterBookkeeping(merged, letter), local, remote);
 }

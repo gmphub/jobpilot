@@ -1,8 +1,7 @@
 // A separate read-only Gmail scan, independent of the digest clock and its score floor.
 import { pathToFileURL } from 'node:url';
-import { execFile } from 'node:child_process';
+import { requestScan } from './scan-dispatch.mjs';
 import { readFileSync } from 'node:fs';
-import { promisify } from 'node:util';
 import { fetchLinkedInAlertJobs, linkedInConfigFromEnv } from '../public/automation/linkedin-alerts.mjs';
 import { linkedinMatches } from './linkedin-matches.mjs';
 import { fingerprint, ledger } from './linkedin-ledger.mjs';
@@ -107,19 +106,10 @@ export async function deliver({ jobs, store, topic, verify = false, request = fe
   return stats;
 }
 
-const exec = promisify(execFile);
-async function actions(args) {
-  const { PATH, HOME, GH_TOKEN } = process.env;
-  const { stdout } = await exec('gh', [...args, '--repo', process.env.GITHUB_REPOSITORY], {
-    timeout: 15_000, killSignal: 'SIGKILL', env: { PATH, HOME, GH_TOKEN, GH_PROMPT_DISABLED: '1' }
-  });
-  return stdout;
-}
-
 // postedAt is Gmail's internalDate, not the age printed on a vacancy.
 // Compare to the published feed and the scan clock, independently of ntfy's
 // delivery ledger. A failed or delayed publication must not cause endless retries.
-export async function refreshFeed({ jobs, feed, now = Date.now(), run = actions }) {
+export async function refreshFeed({ jobs, feed, now = Date.now(), run }) {
   const generated = Date.parse(feed.generatedAt);
   if (!Number.isFinite(generated) || generated > now) throw Error('Invalid feed timestamp');
   const published = new Set([...feed.jobs, ...(feed.unknownRemoteJobs ?? [])].map(j => j.id));
@@ -133,16 +123,7 @@ export async function refreshFeed({ jobs, feed, now = Date.now(), run = actions 
     }
   }
   if (!newest) return 'no fresh matches';
-  const runs = JSON.parse(await run(['run','list','--workflow','job-scan.yml','--branch','main',
-    '--limit','100','--json','status,createdAt']));
-  if (!Array.isArray(runs) || runs.some(r => !r?.status || !Number.isFinite(Date.parse(r.createdAt))))
-    throw Error('Invalid scan status');
-  // Job scan cancels its predecessor. Never dispatch into a queued or active scan.
-  if (runs.some(r => r.status !== 'completed')) return 'scan active';
-  const latest = Math.max(0, ...runs.map(r => Date.parse(r.createdAt)));
-  if (latest >= newest || now - latest < 300_000) return 'scan already requested or cooling down';
-  await run(['workflow','run','job-scan.yml','--ref','main','-f','force_digest=false']);
-  return 'scan requested';
+  return requestScan({ newest, now, run });
 }
 
 async function main() {

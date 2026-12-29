@@ -18,6 +18,10 @@ on:
     - cron: '15 * * * *'
   workflow_dispatch:
     inputs:
+      check_freshness:
+        description: Skip a catch-up scan if another run has already published
+        type: boolean
+        default: false
       min_score:
         description: Minimum match score
         required: false
@@ -40,10 +44,35 @@ permissions:
 
 concurrency:
   group: job-scan-${{ github.ref }}
-  cancel-in-progress: true
+  # Never interrupt an in-flight publication, including one waiting for its relay.
+  cancel-in-progress: false
 
 jobs:
+  freshness:
+    # The first heartbeat read may predate another run. Recheck main after
+    # acquiring the workflow concurrency slot, before scanning or notifying.
+    if: github.event_name == 'schedule' || inputs.check_freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      due: ${{ steps.check.outputs.due }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/scan-dispatch.mjs
+            /public/automation/jobs.json
+      - id: check
+        run: node scripts/scan-dispatch.mjs --gate
+
   scan:
+    needs: freshness
+    if: >-
+      !cancelled() && (needs.freshness.result == 'skipped' ||
+      (needs.freshness.result == 'success' && needs.freshness.outputs.due == 'true'))
     name: Scan job sources
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -51,6 +80,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
+          # A queued timer must see the latest digest receipt. A source push
+          # must continue to use the exact revision verified by the relay job.
+          ref: ${{ github.event_name == 'push' && github.sha || github.ref }}
           persist-credentials: false
 
       - name: Set up pnpm

@@ -44,14 +44,34 @@ function needsDestination(job: Job) {
   return !job.applyUrl && !emailTarget(job) && destinationProblem(job)?.startsWith(missingDestination);
 }
 
-// A blocked board URL is a permanent audit row. Only a separate, verified
-// employer destination for that exact opening can supersede its prompt.
-function replacementPosting(job: Job, row: AgentRow) {
-  if (row.state !== 'blocked' || !row.reason.startsWith(missingDestination) ||
-      job.url !== row.url || job.title !== row.title || job.company !== row.company) return;
+function replacementDestination(job: Job, row: AgentRow) {
+  if (job.id !== row.jobId || job.url !== row.url || job.title !== row.title || job.company !== row.company ||
+      (postingIdentity(row.url) && !applicationBoardKey(row.url))) return;
   const url = applicationTargetUrl(job);
   if (applicationBoardKey(url) || vacancyIdentity(url) === vacancyIdentity(job.url) || destinationProblem(job)) return;
   return postingIdentity(url);
+}
+
+// A blocked board URL is a permanent audit row. Only a separate, verified
+// employer destination for that exact opening can supersede its prompt.
+function replacementPosting(job: Job, row: AgentRow) {
+  if (row.state === 'blocked' && row.reason.startsWith(missingDestination)) return replacementDestination(job,row);
+}
+
+// A compact workspace may lack both description and the old target. Resolve
+// only the original ID, never a title match or a cross-device alias.
+function retirement(state: State, row: AgentRow, exclusions: Set<string>): Outcome | undefined {
+  const job = state.jobs.find(j => j.id === row.jobId);
+  if (!job || state.deletedJobIds.includes(row.jobId) || job.title !== row.title || job.company !== row.company ||
+      (row.url !== job.url && row.url !== applicationTargetUrl(job)) || job.applicationUrl) return;
+  if (job.status === 'dismissed') return {state:'excluded',reason:'This listing was dismissed.'};
+  if (job.status !== 'new') return;
+  if (restricted(job, exclusions)) {
+    return {state:'excluded',reason:'The public listing explicitly limits eligibility to another country.'};
+  }
+  if (job.active !== false && !job.manualImportAt && !manualApplicationOwns(job,state) && replacementDestination(job,row)) {
+    return {state:'blocked',reason:missingDestination + '. The original listing has a separate employer destination.'};
+  }
 }
 
 export function resolvedAlerts(jobs: Job[], rows: AgentRow[]) {
@@ -225,11 +245,31 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
           now - (waitingSince.get(job.id) ?? now) < 5 * 60_000) continue;
       const url = applicationTargetUrl(job);
       const key = await vacancyKey(url);
+      const preview = rows.find(row => row.key === key);
+      const boardKey = preview?.state === 'blocked' ? await vacancyKey(job.url) : '';
+      if (preview?.state === 'blocked' && preview.reason === 'The posting needs a full description.' &&
+          preview.uid === uid && preview.started === current.started && preview.generation === current.generation &&
+          preview.jobId === job.id && preview.company === job.company && preview.title === job.title &&
+          preview.url === url && url === job.applyUrl && job.source === 'UX Jobs' &&
+          Date.parse(job.capturedDescriptionAt ?? '') > preview.updated && job.description?.trim() &&
+          !/^Metadata-only listing/i.test(job.description) && !preview.questions.length &&
+          !Object.keys(preview.answers).length && !preflight(job,state) &&
+          !rows.some(r => r.key !== key && (vacancyIdentity(r.url) === vacancyIdentity(url) ||
+            (r.jobId === job.id && (r.uid !== uid || r.started !== current.started ||
+              r.key !== boardKey || !replacementPosting(job,r)))))) {
+        assertActive();
+        await queue.answer(key,{},preview).catch(() => undefined);
+        continue;
+      }
       // A portal alias may have an older queue key. Check both identities
       // before considering another source ID for an existing reservation.
       const identity = vacancyIdentity(url);
-      if (seen.has(key) || rows.some(r => r.key === key || (identity && vacancyIdentity(r.url) === identity) ||
-        (r.jobId === job.id && ['preparing','reserved','uncertain','confirmed','review','excluded'].includes(r.state)))) continue;
+      if (seen.has(key) || rows.some(r => r.key === key || (identity && vacancyIdentity(r.url) === identity))) continue;
+      // Retire the board lease first. Only that exact missing-link audit row
+      // can be followed by a distinct employer row, never another kind of block.
+      const prior = rows.filter(r => r.jobId === job.id);
+      if (prior.length && (prior.length !== 1 || prior[0].uid !== uid || prior[0].started !== current.started ||
+          !replacementPosting(job,prior[0]) || await vacancyKey(job.url) !== prior[0].key)) continue;
       assertActive();
       await queue.enqueue({key,jobId:job.id,title:job.title,company:job.company,url,discovered:Date.parse(firstSeen(job))});
       seen.add(key);
@@ -265,32 +305,42 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       // A temporary search restriction must not consume this role's one queue
       // record. The current state is checked again after claim and before submit.
       const snapshot = useStore.getState();
-      if (heldBySearch(snapshot, row)) continue;
-      if (formsOnly) {
+      const retiring = retirement(snapshot,row,exclusions);
+      if (!retiring && heldBySearch(snapshot, row)) continue;
+      if (!retiring && formsOnly) {
         // A queue listener can beat the workspace or description update. A
         // missing board description is not proof this task is a web form.
         const candidate = queuedVacancy(snapshot, row);
-        if (!candidate || emailTarget(candidate) ||
+        if (!candidate || candidate.status === 'dismissed' || restricted(candidate,exclusions) || emailTarget(candidate) ||
             (!candidate.description?.trim() && needsDestination(candidate))) continue;
       }
+      if (await vacancyKey(row.url) !== row.key || policy?.generation !== current.generation) continue;
       assertActive();
       const token = await queue.claim(row.key,undefined,validUntil);
       if (!token) continue;
+      const claimed = await queue.get(row.key);
+      const fresh = useStore.getState();
+      if (!claimed || claimed.uid !== uid || claimed.started !== current.started || claimed.key !== row.key ||
+          claimed.jobId !== row.jobId || claimed.title !== row.title || claimed.company !== row.company ||
+          claimed.url !== row.url || claimed.generation !== current.generation ||
+          claimed.state !== 'preparing' || claimed.token !== token ||
+          await filterKey(fresh) !== current.filterKey || useStore.getState() !== fresh ||
+          policy?.generation !== current.generation || !(claimed.leaseUntil > Date.now())) continue;
+      assertActive();
+      const outcome = retirement(fresh,claimed,exclusions);
+      if (outcome) {
+        await queue.finish(row.key,token,outcome);
+        continue;
+      }
+      // If the evidence disappeared while claiming, let this lease expire.
+      // Never change a retirement into a submission or a different block.
+      if (retiring || heldBySearch(fresh,claimed)) continue;
       try {
-        const claimed = await queue.get(row.key);
-        if (!claimed || claimed.uid !== uid || claimed.started !== current.started ||
-            claimed.state !== 'preparing' || claimed.token !== token) throw Error('Stale claim.');
-        const fresh = useStore.getState();
         const job = queuedVacancy(fresh,claimed);
+        if (job && (restricted(job, exclusions) || job.status === 'dismissed')) continue;
         if (!job || applicationTargetUrl(job) !== row.url || job.title !== row.title || job.company !== row.company ||
-            await vacancyKey(row.url) !== row.key || !matches(fresh,[job],current.started).length) {
+            !matches(fresh,[job],current.started).length) {
           throw Error('Job changed, closed or no longer matches. Verify the posting.');
-        }
-        if (restricted(job, exclusions)) {
-          // This is a public eligibility update, not a submission or an
-          // owner dismissal. Retire only the exact pending queue entry.
-          await queue.finish(row.key, token, {state:'excluded',reason:'The public listing explicitly limits eligibility to another country.'});
-          continue;
         }
         // Recheck the channel after the asynchronous claim. A concurrent
         // description update must not turn a forms-only lease into a send.
