@@ -1,12 +1,10 @@
-# Application mail on the Mac
+# Application email
 
-The LinkedIn importer reads inbound alerts. It has no part in sending job applications. Keep its credentials and workflow unchanged.
-
-When automatic submission is enabled, a matching new vacancy with explicit email instructions and no verified form can go to the Mac. The cloud leaves that preparation for the desktop runner. The Mac must be awake and online to send. JobPilot stops when the sender is missing, the vacancy changes, or the account no longer matches.
+With automatic submission and cloud email enabled, JobPilot can send an eligible application through Gmail while the Mac is asleep or switched off. The sender checks new matches against the same application settings, eligibility rules and submission history as the Mac. It works independently of the browser budget. The LinkedIn alert importer keeps its own inbox connection.
 
 ## Connect a sender
 
-Use a dedicated Google Desktop OAuth client with the Gmail API enabled. Keep the downloaded client file outside the repository. Use a private folder owned by your account. On a Mac with Node installed, run the following from the checkout, substituting the application profile email address and actual paths.
+Use a Google Desktop OAuth client with the Gmail API enabled. Keep the downloaded file outside the repository. From the checkout, substitute the application profile email address and paths in this command.
 
 ```sh
 node scripts/connect-application-email.mjs \
@@ -15,15 +13,32 @@ node scripts/connect-application-email.mjs \
   --out "$HOME/.config/jobpilot/application-gmail.json"
 ```
 
-Sign in to the same account as the application profile. Check that the requested permissions cover email identity and sending only. The helper creates a new owner-only file and sends no message. The runner reads the file set in JOBPILOT_MAIL_FILE or application-gmail.json beside JOBPILOT_ANSWER_FILE. Keep the private folder and the per-role lock files when reconnecting. Never put credentials into the workspace, extension, GitHub or cloud runner. Reauthorize a test-mode connection if Google expires it.
+Sign in to the account on the application profile. Check that the permissions cover email identity and sending only. The helper creates an owner-only file and sends no message. The Mac looks for `JOBPILOT_MAIL_FILE` or `application-gmail.json` beside `JOBPILOT_ANSWER_FILE`. Keep that folder private. Preserve the role lock files when reconnecting. Never put credentials into the workspace, extension, logs or GitHub. If Google expires the connection, reconnect the sender and update the private cloud configuration.
+
+## Move sending to Cloudflare
+
+1. Pause automatic applications in Automation. Check any reserved or uncertain sends against Gmail Sent before switching. Keep the existing queue and application history.
+2. Follow the [private Cloudflare setup](../cloud/README.md) to configure the send-only connection and saved answers. Keep credentials and answers encrypted and separate from the cloud browser. A delivery test, when authorized, sends a labeled message only to the sender's own address. It creates no application.
+3. Update the Mac runner and reload the JobPilot page. Start the runner with `JOBPILOT_CLOUD_MAIL=1` or create an empty file named `cloud-mail.enabled` beside the explicitly configured `JOBPILOT_ANSWER_FILE`. For the file option, use the same path the running Mac service uses.
+
+   ```sh
+   [ -n "$JOBPILOT_ANSWER_FILE" ] && touch "$(dirname "$JOBPILOT_ANSWER_FILE")/cloud-mail.enabled"
+   ```
+
+4. Resume automatic applications under the intended profile and settings. The Mac still discovers matches, handles web forms when allowed and reconciles confirmed receipts. It leaves email to Cloudflare. The marker is checked at each poll. An older page without support for this split will make no new claims until reloaded.
+
+The marker changes the Mac's behavior only. If cloud sending is unavailable, the Mac stays in forms-only mode. To switch back, pause automatic applications, check outstanding receipts and disable cloud sending first. Then remove the marker and unset `JOBPILOT_CLOUD_MAIL` on the Mac. Restart the runner if its environment changed. Keep existing reservations in both places.
 
 ## What gets sent
 
-- An explicit CV request can include a verified tailored PDF. A joint request for a CV and cover letter includes both documents.
+- A vacancy must explicitly ask for applications by email and have no verified application form. JobPilot uses one address from the application instructions on a matching employer domain or one verified for that vacancy.
+- A CV request can include a verified tailored PDF. A joint request for a CV and cover letter includes both documents.
 - Recognized requests for a work sample, design critique and weekly availability at two monthly GBP budgets get a text-only reply. Only the matching saved answers are reused.
-- JobPilot uses one address from the application instructions on a matching employer domain or one verified for that vacancy. A missing or unverified recipient goes to Daily Review. Check the original listing before answering. Instructions that conflict or require unsupported materials remain on hold.
+- An unverified or missing recipient goes to Daily Review. Check the original listing before answering. Conflicting instructions or unsupported materials stay on hold.
 - A required application-only declaration on a supported Teamtailor form appears as a separate review question. It binds the vacancy, form, wording and policy link. Answer Yes only after reading the policy and agreeing. Changes require new review.
 
-After sender identity and permissions are checked, a one-time reservation precedes sending. Gmail must return a message ID and the SENT label before the application can move into Pipeline. This proves dispatch only. Daily Review answers count as assisted. If confirmation is lost, check Sent before taking any action. JobPilot will not repeat an ambiguous dispatch.
+## Verify a send
 
-Pause automatic applications in Automation to stop new attempts. Revoke the dedicated app in your Google account to disconnect it. This does not recall messages already sent.
+JobPilot checks the sender's identity and permissions, then reserves a single attempt. Gmail must return a message ID and the SENT label before an application moves to Pipeline. This confirms dispatch. Employer receipt and an interview are separate outcomes. Daily Review answers count as assisted.
+
+If confirmation is lost, check Sent before taking any action. JobPilot will not repeat an ambiguous dispatch. Pause automatic applications in Automation to stop new attempts. Revoke the dedicated app in your Google account to disconnect it. This does not recall messages already sent.

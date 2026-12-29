@@ -14,7 +14,7 @@ import { agentQueue, claimable, type AgentPolicy, type AgentRow } from '../src/l
 import { coveredAlerts, createDesk, filterKey, heldBySearch, ready } from '../src/lib/agentDesk';
 import { useStore } from '../src/store/useStore';
 
-type Session = { idToken: string; uid: string; started: string | number };
+type Session = { idToken: string; uid: string; started: string | number; cloudMail?: boolean };
 const now = () => Date.now();
 const sleep = () => new Promise(resolve => setTimeout(resolve, 125));
 const margin = 5 * 60_000;
@@ -147,7 +147,7 @@ async function start(session: Session) {
       ...live,
       async next() {
         if (!(await health()).ready) return null;
-        return live.next();
+        return session.cloudMail ? live.nextForms() : live.next();
       }
     };
     return await health();

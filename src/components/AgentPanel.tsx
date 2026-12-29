@@ -127,7 +127,7 @@ export function AgentPanel() {
       <p className="small">{account} · {profile.name} · Minimum score {settings.minScore} · Employment matches within your saved apply settings and eligibility rules.</p>
       <p className="hint">{profile.targetTitles.join(' · ') || 'Configured target titles'} · {settings.searchTerms.join(' · ') || 'Default search'}</p>
       <p className="small">JobPilot may enter personal information, upload a tailored CV, write required letters, click Submit and send email applications through a connected sender without another prompt. Some forms save data while you type.</p>
-      <p className="hint">{same && policy ? 'Resuming includes matches since '+new Date(policy.started).toLocaleString()+'.' : 'Only new matches after activation qualify.'} The runner checks every 30 minutes while awake. Cloud AI requires separate authorization on the runner.</p>
+      <p className="hint">{same && policy ? 'Resuming includes matches since '+new Date(policy.started).toLocaleString()+'.' : 'Only new matches after activation qualify.'} The Mac checks every 30 minutes while awake. Configured cloud runners can work while the Mac is off. Cloud AI requires separate authorization on the runner.</p>
       {runner && snapshot && <><label className="small"><input type="checkbox" checked={!!scope && grant===scope}
         onChange={event => setGrant(event.target.checked ? scope : '')}/> I authorize JobPilot to submit these applications automatically.</label>
         <div><button className="btn mt-16" disabled={!scope || busy || grant!==scope || settings.attachTailoredCv===false}
@@ -142,8 +142,8 @@ export function AgentPanel() {
       {(['queued','preparing','review','blocked','confirmed','excluded','reserved','uncertain'] as const).map(k=><span key={k}><strong>{current.filter(r=>r.state===k).length}</strong> {label[k]}</span>)}
     </div>
     {filtered.size > 0 && <p className="small">{filtered.size} set aside by your apply settings. See Automation activity below.</p>}
-    <p className="small">Email applications use the Mac runner and require a connected Gmail sender.
-      Check unverified addresses here. A sent email confirms dispatch only.</p>
+    <p className="small">Email applications require a connected Gmail sender. With cloud email enabled, Cloudflare sends them even when the Mac is off.
+      Check unverified addresses in Daily Review. A sent email confirms dispatch only.</p>
     <h3 className="card-title">Daily Review · {review.length}</h3>
     {!review.length && <span className="hint">{snapshot?'No pending questions for this account.':'Waiting for the private queue.'}</span>}
     {review.map(row => <Review key={row.key+row.updated} row={row} deadline={deadlines.get(row.jobId)} allowed={permitted}

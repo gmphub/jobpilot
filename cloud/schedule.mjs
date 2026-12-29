@@ -67,13 +67,15 @@ export function desktopRoute(route, now=Date.now()) {
 }
 // The workspace may be compressed. Only the private filter edit timestamp
 // is needed here, never the serialized document or the application answers.
-export async function searchRevision({projectId,uid,idToken}, request=fetch) {
+export async function searchRevision({projectId,uid,idToken}, request=fetch, metadata) {
   const url='https://firestore.googleapis.com/v1/projects/'+projectId+
     '/databases/(default)/documents/users/'+uid+'/workspace/main?mask.fieldPaths=jobSearchUpdatedAt';
   const response=await request(url,{redirect:'error',signal:AbortSignal.timeout(12000),
     headers:{authorization:'Bearer '+idToken}});
   if (!response.ok) throw Error('workspace');
-  const field=(await response.json()).fields?.jobSearchUpdatedAt;
+  const doc=await response.json();
+  if(metadata)metadata.version=doc.updateTime;
+  const field=doc.fields?.jobSearchUpdatedAt;
   if (!field) return '';
   const value=field.stringValue;
   if (typeof value!=='string' || !Number.isFinite(Date.parse(value))) throw Error('clock');

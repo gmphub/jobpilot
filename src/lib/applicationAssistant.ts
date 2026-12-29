@@ -19,7 +19,7 @@ import type {
   TimelineEvent,
 } from '../types';
 import { generateCoverLetter } from './coverLetter';
-import { seniorityCategory } from '../components/JobRow';
+import { seniorityCategory } from './seniority';
 import { normalize, plainEvidence } from './text';
 import { portfolioForForm, identityValueOrEmpty, isSyntheticIdentityValue, type IdentityField } from './identity';
 import { chooseCvCategory } from './cvChoice';

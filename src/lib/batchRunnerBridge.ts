@@ -243,7 +243,7 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
     const prefix = `batch-retry:${batchId}:${jobId}:`;
     const cleared = draft.evidence.filter(e => e.id.startsWith(prefix) && e.kind === 'decision' &&
       e.source === 'user-entered' && e.reference === item.employerUrl).map(e => e.id.slice(prefix.length));
-    await agentQueue(firebaseDb,ownerId).reserveLegacy(key, selectionId, cleared);
+    await agentQueue(firebaseDb,ownerId).reserveLegacy(key, selectionId, cleared, job);
     return true;
   } catch {
     return false;

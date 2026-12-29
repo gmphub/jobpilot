@@ -5,6 +5,7 @@ import {
 import { FirebaseError } from 'firebase/app';
 import { OWNER_UIDS } from './access';
 import type { AgentQuestion } from './agentTypes';
+import { roleReservationKey } from './roleReservation';
 
 export interface AgentPolicy {
   enabled: boolean;
@@ -22,6 +23,8 @@ interface Vacancy {
   url: string;
   discovered: number;
 }
+type Role = Pick<Vacancy, 'company' | 'title'>;
+type Channel = 'form' | 'email';
 
 interface Outcome {
   state: 'review' | 'blocked' | 'excluded' | 'confirmed' | 'uncertain';
@@ -76,10 +79,25 @@ export function agentQueue(db: Firestore, uid: string) {
   const control = doc(db, 'users', OWNER_UIDS[0], 'agent', 'policy');
   const rows = collection(control, 'queue');
   function ref(key: string) {
-    if (!/^[a-zA-Z0-9_-]{1,256}$/.test(key)) throw new Error('Invalid employer vacancy key.');
+    if (!/^[a-zA-Z0-9_-]{1,256}$/.test(key) || key.startsWith('mailrole_')) throw new Error('Invalid employer vacancy key.');
     return doc(rows, key);
   }
   const legacy = (key: string) => doc(control, 'legacy', key);
+  // Email has no reliable requisition ID across boards. Serialize the first
+  // form reservation with email, but keep distinct form requisitions separate.
+  async function reserveRole(tx: Transaction, key: string, channel: Channel, role?: Role, other?: Role) {
+    if (!role) throw new Error('Missing vacancy details for batch reservation.');
+    const ids = new Set([await roleReservationKey(role)]);
+    if (other) ids.add(await roleReservationKey(other));
+    const markers = await Promise.all([...ids].map(id => tx.get(legacy(id))));
+    for (const marker of markers) {
+      if (!marker.exists()) {
+        tx.set(marker.ref, { uid, selectionId: channel + ':' + key, reserved: serverTimestamp() });
+      } else if (channel === 'email' || !/^form:[a-zA-Z0-9_-]{1,256}$/.test(marker.get('selectionId'))) {
+        throw new Error('Another application attempt exists for this role.');
+      }
+    }
+  }
   async function authorized(tx: Transaction, row?: StoredRow) {
     const policy = (await tx.get(control)).data() as StoredPolicy | undefined;
     if (!policy?.enabled || policy.uid !== uid ||
@@ -195,7 +213,7 @@ export function agentQueue(db: Firestore, uid: string) {
     }),
     // The existing batch runner has a separate immutable approval. It still needs
     // the same cross-host vacancy exclusion, even before automation is activated.
-    async reserveLegacy(key: string, selectionId: string, reconciled: readonly string[] = []) {
+    async reserveLegacy(key: string, selectionId: string, reconciled: readonly string[] = [], role?: Role) {
       const target = ref(key);
       await runTransaction(db, async tx => {
         const row = (await tx.get(target)).data() as StoredRow | undefined;
@@ -205,6 +223,7 @@ export function agentQueue(db: Firestore, uid: string) {
             !reconciled.includes(previous.selectionId)))) {
           throw new Error('Another application attempt exists for this vacancy.');
         }
+        await reserveRole(tx, key, 'form', role ?? row, role && row);
         if (row && row.state !== 'excluded') {
           tx.update(target, { state: 'excluded', questions: [], questionIds: [],
             reason: 'Reserved by a separately approved application.', updated: serverTimestamp() });
@@ -213,9 +232,10 @@ export function agentQueue(db: Firestore, uid: string) {
           ...(previous ? { replaces: previous.selectionId } : {}) });
       });
     },
-    reserve: (key: string, token: string) => mutate(key, async (tx, row) => {
+    reserve: (key: string, token: string, channel: Channel = 'form') => mutate(key, async (tx, row) => {
       await preparing(tx, row, token);
       if ((await tx.get(legacy(key))).exists()) throw new Error('Already reserved by a batch.');
+      await reserveRole(tx, key, channel, row);
       return { state: 'reserved' };
     }),
     finish: (key: string, token: string, outcome: Outcome) => mutate(key, async (tx, row) => {
