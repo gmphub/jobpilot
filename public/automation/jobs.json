@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-29T07:29:08.170Z",
+  "generatedAt": "2026-12-29T08:18:06.032Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 218,
-  "eligible": 8,
+  "eligible": 9,
   "unknownRemoteCandidates": 19,
   "unknownRemoteCount": 19,
-  "count": 8,
+  "count": 9,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 9,
+      "count": 8,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 4,
-      "visibleCount": 4,
+      "count": 5,
+      "visibleCount": 5,
       "unknownRemoteCount": 0
     },
     {
@@ -293,6 +293,36 @@
       "missingKeywords": [
         "Project management"
       ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/karriere-tutor-gmbh/jobs/grafikdesigner-w-m-d-fur-digitale-lernmedien-und-e-learning-mit-schwerpunkt-ki",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Grafikdesigner (w/m/d) für digitale Lernmedien und E-Learning mit Schwerpunkt KI",
+      "company": "karriere tutor GmbH",
+      "location": "Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden",
+      "url": "https://himalayas.app/companies/karriere-tutor-gmbh/jobs/grafikdesigner-w-m-d-fur-digitale-lernmedien-und-e-learning-mit-schwerpunkt-ki?utm_source=api",
+      "postedAt": "2026-12-12T16:38:02.000Z",
+      "expiresAt": "2027-02-10T16:38:02.000Z",
+      "tags": [
+        "Graphic-Designer",
+        "Digital-Designer",
+        "Instructional-Designer",
+        "E-Learning-Designer",
+        "Design",
+        "Education"
+      ],
+      "description": "deine rolle bei karriere tutor\n Du gestaltest die digitalen Lernmedien für unsere Kurse – vom ersten Layout bis zur Freigabe. Aus einem komplexen Fachtext entwickelst du eine verständliche Infografik, aus einem Kursmanuskript eine klar strukturierte Präsentation. Du bist sicher in Typografie, Layout und Informationsdesign und kannst Lernmedien eigenständig in Illustrator, PowerPoint, Word und einem E-Learning-Authoring-Tool umsetzen.\nGerade zu Beginn liegt dein Schwerpunkt auf der laufenden Produktion. Gleichzeitig hilfst du maßgeblich mit, diese Produktion schrittweise umzustellen. Gemeinsam mit dem Team entwickelt ihr Workflows, in denen KI-Werkzeuge und KI-Agenten wiederkehrende Aufgaben übernehmen und die Produktion beschleunigen. Deine gestalterische Erfahrung ist dafür entscheidend. Du kannst beurteilen, welche Layoutentscheidungen sich in einer Vorlage abbilden lassen, wo eine Visualisierung neu gedacht werden muss und wann ein Lernmedium bereit für die Freigabe ist.\n \n• Du konzipierst, gestaltest und überarbeitest Präsentationen, Dokumente, Infografiken, Illustrationen, Lernstrecken und interaktive E-Learning-Inhalte. Dabei begleitest du die Umsetzung vom Entwurf bis zum einsatzfertigen Lernmedium.\n\n• Du arbeitest die Kernaussage eines Fachinhalts heraus und findest eine Darstellung, mit der Lernende sie erfassen können. Je nach Lernziel entwickelst du etwa ein Schaubild, eine Schritt-für-Schritt-Illustration oder eine interaktive Übung in unterschiedlichen Tools.\n\n• Du entwickelst PowerPoint-Master, Word-Vorlagen und Gestaltungselemente für E-Learning-Module weiter. Du prüfst fertige Medien auf Verständlichkeit, Corporate Design und Barrierefreiheit und setzt Korrekturen selbst um.\n\n• Du stimmst Entwürfe und Übergaben mit den beteiligten Produktionsteams ab, bündelst Rückmeldungen und koordinierst die Überarbeitung bis zur Freigabe.\n\n• Du identifizierst zeitaufwendige Routinen und hohen manuellen Aufwand und entwickelst dafür KI-gestützte und agentenbasierte Workflows. Dabei greifst du auf unsere internen KI Tools zurück bringst aber auch dein Wissen und deine Erfahrungen mit effizienten KI-Lösungen proaktiv mit ein.\n\n• Du testest gemeinsam mit den KI-Champions im Team solche Abläufe an realen Kursmaterialien und vergleichst Produktionszeit, Nacharbeit und gestalterische Qualität. Bewährte Abläufe hilfst du im Team einzuführen und zeigst deinen Kolleginnen und Kollegen, wie sie Ergebnisse prüfen und bei Bedarf eingreifen.\n\n Hinweis: Diese Stelle ist als Schwangerschaftsvertretung für 12 Monate befristet.\n dein profil\n Das bringst du mit\n Grafikdesign und Lernmedienproduktion\n \n• Du hast eine abgeschlossene Ausbildung oder ein Studium in Grafikdesign, Mediengestaltung oder Kommunikationsdesign oder eine vergleichbare Qualifikation. Du bringst mehrjährige Berufserfahrung in der Gestaltung digitaler Medien mit.\n\n• Du beherrschst Typografie, Layout und Informationsdesign. Dein Portfolio zeigt, wie du umfangreiche Inhalte strukturierst, visuelle Hierarchien aufbaust und komplexe Zusammenhänge verständlich illustrierst.\n\n• Du verfügst über sehr gute Kenntnisse der Adobe Creative Cloud, insbesondere in Illustrator . In PowerPoint erstellst du Folienmaster und präsentationsreife Foliensätze. In Word arbeitest du sicher mit Format- und Dokumentvorlagen. Excel nutzt du routiniert, um Daten für Tabellen und Diagramme aufzubereiten.\n\n• Du nutzt ganz selbstverständlich verschiedene KI-Tools und Plug-Ins , um die Produktion stetig schneller und besser werden zu lassen.\n\n• Du hast praktische Erfahrung mit Articulate Rise oder einem vergleichbaren Authoring-Tool und kannst interaktive Lerninhalte eigenständig umsetzen.\n\n• Du kannst digitale Medien barrierefrei gestalten und prüfen. Den Umgang mit Kontrasten, Lesereihenfolgen, Überschriftenstrukturen und Alternativtexten kennst du aus deiner gestalterischen Praxis.\n\n KI und Weiterentwicklung der Produktion\n \n• Du hast bereits in mehrstufigen KI-gestützten Workflows gearbeitet. Du weiß",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "SAM",
+        "Articulate Rise",
+        "Adobe Creative Suite"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
