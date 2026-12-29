@@ -50,6 +50,7 @@ const result = await build({
       if (id === 'settings-fixture') return `
         import {createElement as h} from 'react';
         import {createRoot} from 'react-dom/client';
+        import {MemoryRouter} from 'react-router-dom';
         import {Settings} from './src/pages/Settings';
         import {Toaster} from './src/components/Toast';
         import {startFirebaseSync,readExtensionProfile} from './src/lib/firebaseSync';
@@ -57,7 +58,7 @@ const result = await build({
         window.readProfile = ()=>readExtensionProfile({uid:'fixture'});
         window.syncStates = [];
         window.addEventListener('jobpilot:firebase-status', e => window.syncStates.push(e.detail.status));
-        createRoot(document.body).render(h('main', null, h(Settings), h(Toaster)));
+        createRoot(document.body).render(h('main', null, h(MemoryRouter, null, h(Settings)), h(Toaster)));
       `;
     }
   }],
@@ -82,6 +83,7 @@ try {
   // Exercise backup recovery only in this isolated, signed-out context.
   const nameField = (page: import('playwright').Page) => page.locator('.field').filter({ has: page.getByText('Name', { exact: true }) }).locator('input');
   const nameInput = nameField(page);
+  assert.equal(await page.getByRole('link', {name:'Apply settings'}).getAttribute('href'), '/applications/settings');
   const portfolio = 'https://folio.invalid/work · https://second.invalid';
   await page.getByLabel(/Portfolio URLs in order/).fill(portfolio);
   await nameInput.fill('Recovery fixture');

@@ -6,7 +6,7 @@ import { deskSource, inspectSource } from './dist/payload.mjs';
 import { openDesk } from './workspace.mjs';
 import { processDesk } from './run.mts';
 import { deliverFirst, storageLedger, readFirstRest } from './notice/first.mjs';
-import { activity, budget, canLaunch, checkQueue, fingerprint, free, refresh, handoff, needsBrowser, nextAlarm, slot, withinAllowance } from './schedule.mjs';
+import { activity, budget, canLaunch, checkQueue, fingerprint, free, refresh, handoff, heldSignature, searchRevision, needsBrowser, nextAlarm, slot, withinAllowance } from './schedule.mjs';
 
 const feedURL='https://gmphub.github.io/jobpilot/automation/history.json';
 const commands=['check','install','probe','enable','pause','tick','notify','status','route'];
@@ -165,7 +165,9 @@ export class Daily extends DurableObject {
             if(!feed.ok)throw Error();
             const text=await feed.text();
             if(text.length>10000000)throw Error();
-            const changed=await fingerprint(activity(JSON.parse(text),started,now));
+            stage='preferences';
+            const revision=await searchRevision(auth);
+            const changed=await fingerprint(activity(JSON.parse(text),started,now,revision));
             const previous=await this.store.get('processed');
             const probe=command==='probe';
             last.action='idle';
@@ -188,11 +190,12 @@ export class Daily extends DurableObject {
                   stage='receipt';
                   await notify();
                   if(result.complete || result.deferred>0){
-                    const deferred=result.deferred>0 ? await checkQueue(auth) : undefined;
+                    const deferred=result.deferred>0 || result.held>0 ? await checkQueue(auth) : undefined;
                     // Defer only unsupported leases. Newly queued/reviewed work
                     // must still wake the worker on the next pass.
                     if(result.complete || (deferred && deferred.preparing===result.deferred && !deferred.pending))
-                      await this.store.put('processed',{history:changed,deferred:deferred?.leases,day:remaining.day});
+                      await this.store.put('processed',{history:changed,held:heldSignature(queue,deferred,result),
+                        deferred:result.deferred>0 ? deferred?.leases : undefined,day:remaining.day});
                   }
                 }
               }

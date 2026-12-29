@@ -19,7 +19,7 @@ const ownerHolds = new Set([
 type Desk = {
   page: Page | LocalPage;
   health(): Promise<{
-    ready:boolean; synced:boolean; hydrated:boolean; scope:boolean; enabled:boolean; warning:string; pending:number;
+    ready:boolean; synced:boolean; hydrated:boolean; scope:boolean; enabled:boolean; warning:string; pending:number; held?:number;
   }>;
 };
 
@@ -27,7 +27,7 @@ type Desk = {
  * Only aggregate counts can leave this function, even on browser/SDK errors. */
 export async function processDesk(desk: Desk, browser: Pick<Browser,'newContext'> | Pick<LocalBrowser,'newContext'>,
   inspectSource: string, confirmedEnvelope: unknown, deadline: number) {
-  const counts = {processed:0, deferred:0, confirmed:0, uncertain:0, review:0, excluded:0, blocked:0, pending:0};
+  const counts = {processed:0, deferred:0, held:0, confirmed:0, uncertain:0, review:0, excluded:0, blocked:0, pending:0};
   if (!Number.isSafeInteger(deadline) || deadline <= Date.now() ||
       !inspectSource.startsWith('async function inspect(cmd) {')) return {...counts, complete:false};
   const page = desk.page as Page;
@@ -46,6 +46,8 @@ export async function processDesk(desk: Desk, browser: Pick<Browser,'newContext'
     if (h.warning !== '' || h.enabled !== true || h.scope !== true ||
         !Number.isSafeInteger(h.pending) || h.pending < 0) throw Error();
     counts.pending = h.pending;
+    counts.held = h.held ?? 0;
+    if (!Number.isSafeInteger(counts.held) || counts.held < 0) throw Error();
     return h.ready === true && h.hydrated === true && h.synced === true;
   }
 

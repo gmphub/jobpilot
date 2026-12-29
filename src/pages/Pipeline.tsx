@@ -38,16 +38,16 @@ export function Pipeline() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">03 · Application pipeline</div>
+          <div className="eyebrow">04 · Application pipeline</div>
           <h1 className="page-title">
-            Move the card, <em>not the goalposts.</em>
+            Application <em>pipeline</em>
           </h1>
           <p className="page-lede">
-            A paper-like board for a deliberate search. Drag a role between stages; every move is written to its
-            timeline. The aim is depth, not volume: ten tailored applications beat two hundred sprayed ones.
+            Drag a role between stages to update its timeline. Open application history to see past submissions in date order.
           </p>
         </div>
         <div className="head-actions">
+          {!isFreelance && <Link className="btn btn-ghost" to="/applications">Application history</Link>}
           <button className={`btn ${!isFreelance ? '' : 'btn-ghost'}`} onClick={() => setParams({})}>Employment</button>
           <button className={`btn ${isFreelance ? '' : 'btn-ghost'}`} onClick={() => setParams({ channel: 'freelance' })}>Freelance proposals</button>
           <Link className="btn btn-ghost" to={isFreelance ? '/freelance' : '/feed'}>{isFreelance ? 'Find projects' : 'Find roles'}</Link>

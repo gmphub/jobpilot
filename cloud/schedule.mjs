@@ -30,6 +30,7 @@ export function nextAlarm(now, busy) {
 }
 export function needsBrowser(previous, history, queue, now) {
   return previous?.history!==history || (queue.pending>0 &&
+    (!queue.signature || previous?.held!==queue.signature) &&
     (previous?.deferred!==queue.signature || previous.day!==Math.floor(now/dayMs)));
 }
 
@@ -64,17 +65,42 @@ export function desktopRoute(route, now=Date.now()) {
       route.applicationEnabled!==(route.reason!=='paused'))return null;
   return {mode:route.mode,reason:route.reason,validUntil:until};
 }
-export function activity(records, started, now) {
+// The workspace may be compressed. Only the private filter edit timestamp
+// is needed here, never the serialized document or the application answers.
+export async function searchRevision({projectId,uid,idToken}, request=fetch) {
+  const url='https://firestore.googleapis.com/v1/projects/'+projectId+
+    '/databases/(default)/documents/users/'+uid+'/workspace/main?mask.fieldPaths=jobSearchUpdatedAt';
+  const response=await request(url,{redirect:'error',signal:AbortSignal.timeout(12000),
+    headers:{authorization:'Bearer '+idToken}});
+  if (!response.ok) throw Error('workspace');
+  const field=(await response.json()).fields?.jobSearchUpdatedAt;
+  if (!field) return '';
+  const value=field.stringValue;
+  if (typeof value!=='string' || !Number.isFinite(Date.parse(value))) throw Error('clock');
+  return value;
+}
+
+// Only suppress an exact, stable set of held rows observed on both sides
+// of a completed browser pass. Concurrent arrivals must trigger another pass.
+export function heldSignature(before,after,result) {
+  if (!result.complete || !(result.held>0) || !after?.enabled || after.pending!==result.held ||
+      before.signature!==after.signature || before.pending!==after.pending) return undefined;
+  return after.signature;
+}
+
+export function activity(records, started, now, revision='') {
   if (!Array.isArray(records) || !Number.isFinite(Date.parse(started))) throw Error('history');
   const list=[];
   for (const {first,job} of records) {
     const arrival=Date.parse(first);
     if (!Number.isFinite(arrival) || !job?.id || !job.url) throw Error('history');
     if (arrival > Date.parse(started) && arrival <= now) {
-      list.push(JSON.stringify([job.id,job.url,job.applyUrl||'',job.active!==false,job.title,job.company]));
+      const identity=[job.id,job.url,job.applyUrl||'',job.active!==false,job.title,job.company];
+      if (revision) identity.push(job.employmentType,job.location,job.remoteScope,job.remoteEvidence,job.description);
+      list.push(JSON.stringify(identity));
     }
   }
-  return JSON.stringify(list.sort());
+  return JSON.stringify(revision ? [revision,list.sort()] : list.sort());
 }
 export async function fingerprint(text) {
   const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));

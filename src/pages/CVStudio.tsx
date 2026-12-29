@@ -76,8 +76,10 @@ export function CVStudio() {
   }
 
   function saveMaster() {
-    if (selectedCv) updateCv(selectedCv.id, { profile: draft });
-    updateProfile(draft);
+    // A CV may predate a change to the owner's application preferences.
+    const { jobSearch: _search, jobSearchUpdatedAt: _updated, ...content } = draft;
+    if (selectedCv) updateCv(selectedCv.id, { profile: content });
+    updateProfile(content);
     setDirty(false);
     setTimeout(rescoreAll, 50);
     toast('Master CV saved and all scores refreshed');
@@ -352,7 +354,7 @@ export function CVStudio() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">04 · CV studio</div>
+          <div className="eyebrow">06 · CV studio</div>
           <h1 className="page-title">
             Tailor the story, <em>not the facts.</em>
           </h1>

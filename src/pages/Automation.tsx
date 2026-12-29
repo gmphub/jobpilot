@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { AgentPanel } from '../components/AgentPanel';
 import { Download, Play } from 'lucide-react';
 import { useStore } from '../store/useStore';
@@ -16,7 +17,7 @@ export function Automation() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">07 · Automation</div>
+          <div className="eyebrow">09 · Automation</div>
           <h1 className="page-title">
             Let the desk <em>work while you sleep.</em>
           </h1>
@@ -26,6 +27,7 @@ export function Automation() {
           </p>
         </div>
         <div className="head-actions">
+          <Link className="btn btn-ghost" to="/applications/settings">Apply settings</Link>
           <button className="btn" onClick={() => run()} disabled={busy}>
             <Play size={14} /> {busy ? 'Scanning…' : 'Scan now'}
           </button>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activity, budget, canLaunch, ceiling, checkQueue, free, refresh, slot, desktopRoute, handoff, needsBrowser, nextAlarm} from './schedule.mjs';
+import {activity, budget, canLaunch, ceiling, checkQueue, free, refresh, slot, desktopRoute, handoff, heldSignature, searchRevision, needsBrowser, nextAlarm} from './schedule.mjs';
 
 const now=Date.parse('2026-03-01T04:30:00Z'),started=new Date(now-300000).toISOString();
 const info={maxConcurrentSessions:4,allowedBrowserAcquisitions:1,activeSessions:[],usedBrowserTimeSeconds:0};
@@ -124,4 +124,30 @@ test('expired preparations can wake the Mac and retry on the next cloud day',asy
   assert.equal(needsBrowser(previous,'a',pending,now),true);
   assert.equal(needsBrowser(previous,'b',{pending:0},now),true);
   assert.equal(needsBrowser(previous,'a',{pending:0},midnight),false);
+});
+
+test('only an unchanged held set sleeps, and new selections or evidence wake it', async()=>{
+  const entry={first:new Date(now-400).toISOString(),job:{id:'vacancy',url:'https://example.test/1'}};
+  const rev=new Date(now).toISOString();
+  const auth={uid:'a',projectId:'demo',idToken:'demo'};
+  const clock=await searchRevision(auth,async url=>{
+    assert.equal(new URL(url).search,'?mask.fieldPaths=jobSearchUpdatedAt');
+    return Response.json({fields:{jobSearchUpdatedAt:{stringValue:rev}}});
+  });
+  assert.equal(clock,rev);
+  assert.equal(await searchRevision(auth,async()=>Response.json({})), '');
+  await assert.rejects(searchRevision(auth,async()=>new Response('',{status:403})));
+  const history=activity([entry],started,now,rev);
+  const done={complete:true,held:1};
+  const held=heldSignature(pending,pending,done);
+  assert.equal(held,pending.signature);
+  assert.equal(heldSignature(pending,{...pending,signature:'other'},done),undefined);
+  assert.equal(heldSignature(pending,pending,{...done,complete:false}),undefined);
+  assert.equal(heldSignature(pending,pending,{...done,held:2}),undefined);
+  assert.equal(needsBrowser({history,held},history,pending,now),false);
+  assert.equal(needsBrowser({history,held},history,{...pending,signature:'other'},now),true);
+  const revision=activity([entry],started,now,new Date(now+5).toISOString());
+  assert.equal(needsBrowser({history,held},revision,{pending:0},now),true);
+  assert.equal(needsBrowser({history,held},revision,pending,now),true);
+  assert.notEqual(activity([{...entry,job:{...entry.job,employmentType:'Full-time'}}],started,now,rev),history);
 });

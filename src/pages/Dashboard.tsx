@@ -70,8 +70,8 @@ export function Dashboard() {
             )}
           </h1>
           <p className="page-lede">
-            A private desk for fully remote Learning Experience Design and Instructional Design roles. Scores are
-            explainable, letters are drafted from your real experience, and the workspace stays local unless you choose account sync.
+            Choose job titles and seniority in <Link className="section-link" to="/applications/settings">Apply settings</Link>.
+            {' '}See previous submissions in <Link className="section-link" to="/applications">application history</Link>.
           </p>
         </div>
         <div className="head-actions">

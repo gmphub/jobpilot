@@ -1,0 +1,124 @@
+.applications { container-type: inline-size; }
+.applications .page-head { align-items: center; margin-bottom: 12px; padding-bottom: 0; border: 0; }
+.applications .page-lede { max-width: 62ch; }
+.applications-tabs, .applications-tabs a, .applications-filters, .applications-foot, .applications-paging,
+.preferences-tools, .preferences-save, .application-preferences label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.applications-tabs { border-bottom: 1px solid var(--line); margin-bottom: 24px; gap: 28px; }
+.applications-tabs a {
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  padding: 14px 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.applications-tabs a.active { color: var(--ink); border-color: var(--accent); }
+.applications-tabs a.active svg, .applications-tabs a:hover svg { color: var(--accent); }
+.applications-filters { flex-wrap: wrap; margin-bottom: 16px; }
+.applications-search { position: relative; flex: 1 1 250px; max-width: 380px; }
+.applications-search svg { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: var(--ink-soft); }
+.applications-search .input { padding-left: 37px; }
+.applications-filters select { width: auto; min-width: 138px; }
+.applications-filters .input { height: 42px; background: var(--surface); }
+.applications-count, .preferences-tools span, .applications-paging {
+  font: 11px/1.5 var(--font-mono);
+  color: var(--ink-soft);
+}
+.applications-count { margin-left: auto; }
+.applications-grouped { margin: 0 0 12px; font-size: 13px; color: var(--ink-soft); }
+.applications-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 13px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.applications-table th, .applications-table td {
+  text-align: left;
+  padding: 15px 14px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.applications-table thead th, .applications-table td::before {
+  font: 500 10px/1.5 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+.applications-table thead th { padding-block: 12px; background: var(--paper-deep); }
+.applications-table tbody th { width: 36%; }
+.applications-table th span, .applications-table small { display: block; margin-top: 3px; }
+.applications-table tbody th a { font-size: 14px; color: var(--ink); font-weight: 600; }
+.applications-table td a { display: inline-flex; gap: 3px; align-items: center; color: var(--sage); font-weight: 500; }
+.applications-table td a, .applications-table time { white-space: nowrap; }
+.applications-table a:hover, .applications-note a { text-decoration: underline; text-underline-offset: 3px; }
+.applications-table .pill { font-size: 10px; transform: none; letter-spacing: 0.06em; }
+.applications-table tbody tr:hover { background: var(--paper); }
+.applications-empty { padding: 48px 16px; display: grid; justify-items: center; text-align: center; gap: 14px; }
+.applications-foot { flex-wrap: wrap; justify-content: space-between; margin-top: 18px; }
+.applications-foot p, .application-preferences fieldset p { font-size: 12px; color: var(--ink-soft); max-width: 75ch; }
+.application-preferences { display: grid; gap: 14px; font-size: 14px; }
+.applications-note { font-size: 14px; line-height: 1.65; color: var(--ink-soft); margin-bottom: 4px; max-width: 86ch; }
+.application-preferences fieldset {
+  margin: 0;
+  min-width: 0;
+  position: relative;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.application-preferences legend { float: left; font: 26px/1.2 var(--font-display); padding: 0; margin-bottom: 14px; }
+.preferences-tools { float: right; height: 31px; }
+.preferences-tools button { background: transparent; padding: 4px; border: none; font-weight: 500; font-size: 13px; color: var(--sage); }
+.preferences-tools button:disabled { color: var(--muted); cursor: default; }
+.preferences-tools button:enabled:hover { text-decoration: underline; }
+.preferences-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 16px; clear: both; }
+.application-preferences label { gap: 10px; min-height: 38px; padding: 6px 0; cursor: pointer; line-height: 1.35; clear: both; }
+.application-preferences input { flex: 0 0 auto; margin: 0; width: 17px; height: 17px; accent-color: var(--sage); cursor: pointer; }
+.application-preferences fieldset p { margin-top: 10px; }
+.preferences-save {
+  position: sticky;
+  bottom: 8px;
+  z-index: 1;
+  background: var(--surface);
+  padding: 14px 18px;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 4px 16px rgba(20, 17, 15, 0.08);
+}
+.preferences-save span { flex: 1; font-size: 13px; color: var(--ink-soft); }
+@container (max-width: 880px) {
+  .applications-table th, .applications-table td { padding: 12px 9px; }
+  .applications-table tbody th { width: 32%; }
+  .preferences-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 710px) {
+  .applications .page-head { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .applications-search { max-width: none; }
+  .applications-table { display: block; border: 0; background: none; }
+  .applications-table thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  .applications-table tbody { display: grid; gap: 12px; }
+  .applications-table tr { display: block; background: var(--surface); border: 1px solid var(--line); padding: 14px; }
+  .applications-table tbody th { display: block; width: 100%; padding: 0 0 10px; margin-bottom: 6px; }
+  .applications-table td { display: flex; justify-content: space-between; text-align: right; align-items: center; border: 0; padding: 6px 0; gap: 12px; }
+  .applications-table td::before { content: attr(data-label); }
+  .preferences-save { flex-wrap: wrap; padding: 12px; gap: 8px; }
+  .preferences-save span { flex: 1 0 100%; }
+  .preferences-save .btn { flex: 1; justify-content: center; padding-inline: 8px; white-space: normal; }
+}
+@container (max-width: 500px) {
+  .applications-search { flex-basis: 100%; }
+  .applications-tabs { gap: 22px; }
+  .applications-filters .input { font-size: 16px; }
+  .application-preferences fieldset { padding: 14px; }
+  .application-preferences legend { font-size: 23px; margin: 0 8px 8px 0; }
+  .preferences-tools { gap: 6px; height: 28px; margin-bottom: 8px; }
+  .preferences-grid { grid-template-columns: 1fr; }
+  .application-preferences label { min-height: 44px; }
+}

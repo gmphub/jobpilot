@@ -1,5 +1,6 @@
 import { dismissalKeys, wasDismissed, isSubmitted, submittedVacancies } from './vacancy';
 import { feedDestination } from './jobLinks';
+import { isSearchMatch as selectedFacets, jobSearchPreferences } from './jobSearch';
 import {
   COMPETENCY_TAXONOMY,
   REMOTE_RESTRICTION_SIGNALS,
@@ -7,7 +8,7 @@ import {
   TARGET_TITLE_PATTERNS,
   TITLE_NEGATIVE_PATTERNS
 } from './constants';
-import type { Job, NotRelevantReason, Profile, RelevanceFeedback, RemoteScope, ScoreComponent, ScoreResult } from '../types';
+import type { Job, JobSearchPreferences, NotRelevantReason, Profile, RelevanceFeedback, RemoteScope, ScoreComponent, ScoreResult } from '../types';
 import { daysAgo, includesPhrase, keywordsFromText, normalize, plainEvidence, sentenceAround, stripHtml, unique } from './text';
 
 const JOB_BOILERPLATE = new Set(
@@ -372,6 +373,34 @@ export function sanitizeRelevanceFeedback(value: unknown): RelevanceFeedback[] {
   return result;
 }
 
+// A slimmed workspace omits long descriptions. Keep explicit exclusions from
+// that exact fetch until new source evidence or an employer capture replaces it.
+export function currentLocationBlock(job: Job) {
+  const block = job.locationBlock;
+  return block?.at && block.at === job.fetchedAt &&
+    !(job.capturedDescriptionAt && job.capturedDescriptionAt > block.at && job.description?.trim())
+    ? block : undefined;
+}
+
+// Unknown geography is not a permanent exclusion. Only a concrete conflict
+// can be carried across devices when the source description is omitted.
+export function explicitLocationBlock(job: Job): Job['locationBlock'] {
+  const prior = currentLocationBlock(job);
+  if (prior) return prior;
+  if (!job.fetchedAt || (!job.description && !job.remoteEvidence)) return;
+  const { reason } = italyRemoteEligibility(job);
+  const kind = reason === 'excludes Italy' ? 'italy' : reason === 'onsite' ? 'onsite' :
+    reason.startsWith('country-limited:') ? 'country' : undefined;
+  return kind && { at: job.fetchedAt, kind };
+}
+
+// Standalone consumers (automatic drafts and queued roles) also need the
+// canonical Italy test. availableJobs already calculates it for every role.
+export function isSearchMatch(job: Job, search: JobSearchPreferences): boolean {
+  return selectedFacets(job, search) && (!search.confirmedRemoteOnly ||
+    (!currentLocationBlock(job) && italyRemoteEligibility(job).eligible));
+}
+
 export function isPipelineJob(job: Pick<Job, 'status'>): boolean {
   return ['saved', 'tailoring', 'applied', 'interview', 'offer'].includes(job.status);
 }
@@ -389,6 +418,7 @@ export function availableJobs(
 ): Job[] {
   const submitted = submittedVacancies(jobs);
   const dismissed = dismissalKeys(jobs);
+  const search = profile.jobSearch && options.channel !== 'freelance' ? jobSearchPreferences(profile) : undefined;
   return jobs.filter((job) => {
     // Legacy records default to employment. Freelance opportunities are opt-in
     // to their own channel and can never inflate permanent-job counts.
@@ -400,11 +430,16 @@ export function availableJobs(
     // LXD/Instructional Design title patterns.
     if (titleMatchScore(job.title, profile.targetTitles).value < 0.6) return false;
     if ((job.score?.total ?? 0) < (options.minScore ?? 0)) return false;
+    const searchFilter = job.manualImportAt ? undefined : search;
+    if (searchFilter && !selectedFacets(job, searchFilter)) return false;
     if (options.includeUnknownRemote === false && job.remoteScope === 'unknown') return false;
     if (!feedDestination(job) || isSubmitted(job, submitted)) return false;
     if (!options.includeClosed && wasDismissed(job,dismissed)) return false;
+    const block = currentLocationBlock(job);
+    if (block && !(block.kind === 'country' && options.includeCountryLimited && !searchFilter?.confirmedRemoteOnly)) return false;
     const eligibility = italyRemoteEligibility(job);
     if (!eligibility.eligible) {
+      if (searchFilter?.confirmedRemoteOnly) return false;
       const unknownRemoteAllowed = eligibility.reason === 'unknown: remote geography not stated' && options.includeUnknownRemote !== false;
       const countryLimited = eligibility.reason.startsWith('country-limited');
       if (!unknownRemoteAllowed && !(options.includeCountryLimited && countryLimited)) return false;

@@ -28,7 +28,17 @@ export interface Education {
   period: string;
 }
 
+export interface JobSearchPreferences {
+  titles: string[];
+  levels: string[];
+  types: string[];
+  confirmedRemoteOnly: boolean;
+}
+
 export interface Profile {
+  /** Optional narrowing of the private employment search, separate from CV targets. */
+  jobSearch?: JobSearchPreferences;
+  jobSearchUpdatedAt?: string;
   previousEmployer?: string;
   verifiedName?: boolean;
   formPreferences?: {remoteOnly?:boolean;declineDemographics?:boolean;source?:{question:string;answer:string}};
@@ -299,6 +309,8 @@ export interface Job {
   location: string;
   remoteScope: RemoteScope;
   remoteEvidence: string;
+  /** A restriction in text omitted from the synced copy, scoped to this source revision. */
+  locationBlock?: { at: string; kind: 'italy' | 'onsite' | 'country' };
   /** Owner-supplied employer ATS destination; url remains the original discovery/source URL. */
   applyUrl?: string;
   url: string;

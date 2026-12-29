@@ -10,8 +10,8 @@ import { firebaseAuth, firebaseDb } from '../src/lib/firebase';
 import { isWorkspaceHydrated, startFirebaseSync, stopFirebaseSync } from '../src/lib/firebaseSync';
 import { decodeWorkspace } from '../src/lib/workspaceCodec';
 import { OWNER_UIDS, isOwner } from '../src/lib/access';
-import { agentQueue, type AgentPolicy, type AgentRow } from '../src/lib/agentQueue';
-import { coveredAlerts, createDesk, filterKey, ready } from '../src/lib/agentDesk';
+import { agentQueue, claimable, type AgentPolicy, type AgentRow } from '../src/lib/agentQueue';
+import { coveredAlerts, createDesk, filterKey, heldBySearch, ready } from '../src/lib/agentDesk';
 import { useStore } from '../src/store/useStore';
 
 type Session = { idToken: string; uid: string; started: string | number };
@@ -85,14 +85,19 @@ async function health() {
   const active = rows.filter(r => r.uid === uid && r.started === activation);
   const covered = coveredAlerts(state.jobs, active);
   const counts = { queued:0, preparing:0, review:0, blocked:0, excluded:0, reserved:0, uncertain:0, confirmed:0 };
+  let held = 0;
   for (const row of active) {
+    if (policy && claimable(row, policy.generation) && heldBySearch(state, row)) {
+      held++;
+      continue;
+    }
     if (!covered.has(row.key) && Object.hasOwn(counts,row.state)) counts[row.state]++;
   }
   const warning = failed ? 'Queue disconnected.' : expires <= now() + margin ? 'Session expired.' :
     !watching ? 'Connecting.' : !scope ? 'Authorization changed.' : !enabled ? 'Paused.' :
       desk?.status() || '';
   return { ready: !!desk && !warning && ready(uid), synced, hydrated, scope, enabled, warning,
-    ...counts, pending: counts.queued + counts.preparing };
+    ...counts, held, pending: counts.queued + counts.preparing };
 }
 
 async function start(session: Session) {

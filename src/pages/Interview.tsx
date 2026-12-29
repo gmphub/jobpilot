@@ -67,7 +67,7 @@ export function Interview() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">06 · Interview desk</div>
+          <div className="eyebrow">08 · Interview desk</div>
           <h1 className="page-title">
             Rehearse the truth, <em>not a script.</em>
           </h1>
