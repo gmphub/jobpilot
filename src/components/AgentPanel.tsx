@@ -3,6 +3,7 @@ import { firebaseAuth, firebaseDb } from '../lib/firebase';
 import { agentQueue, type AgentPolicy, type AgentRow } from '../lib/agentQueue';
 import { isOwner } from '../lib/access';
 import { resolvedAlerts, filterKey, filteredQueueKeys, ready } from '../lib/agentDesk';
+import { emailApplication, needsEmployerLink } from '../lib/emailApplication';
 import { useStore } from '../store/useStore';
 import './agentPanel.css';
 
@@ -20,8 +21,18 @@ function closingDate(text: string) {
 }
 
 function Review({row, deadline, allowed, submit}: {row:AgentRow; deadline?:string; allowed:boolean; submit:(answers:Record<string,string>)=>void}) {
-  const verifyLink = row.url.startsWith('https://') && row.state === 'blocked' && row.reason.startsWith('Verify and save the exact employer link');
+  const job = useStore(s => s.jobs.find(j => j.id === row.jobId));
+  const email = emailApplication(row, job);
+  const verifyLink = row.url.startsWith('https://') && needsEmployerLink(row);
   const [values,set] = useState<Record<string,string>>({});
+  if (email) return <div className="agent-review">
+    <div><strong>{row.title}</strong> · {row.company}</div>
+    <div><strong>Apply by email</strong>{deadline && ' · Apply by '+deadline}</div>
+    <p className="small">Check the original listing for the recipient’s address and answer the employer’s questions before sending. JobPilot hasn’t sent an email.</p>
+    {email.subject && <div className="small">Use “{email.subject}” as the subject.</div>}
+    {email.listing && <a className="small" href={email.listing} target="_blank" rel="noreferrer">View original listing</a>}
+    <a className="small" href={import.meta.env.BASE_URL+'jobs/'+encodeURIComponent(row.jobId)}>Open in JobPilot to update the status</a>
+  </div>;
   return <form className="agent-review" onSubmit={event => {event.preventDefault(); submit(values);}}>
     <div><strong>{row.title}</strong> · {row.company}</div>
     <p className="hint">{[deadline && 'Apply by '+deadline, row.questions[0]?.step && 'Step '+row.questions[0].step,
@@ -131,9 +142,9 @@ export function AgentPanel() {
       submit={answers => run(async () => {
         const state = useStore.getState();
         if (resolvedAlerts(state.jobs,[row]).has(row.key)) throw Error('Vacancy no longer needs review.');
-        if (row.state === 'blocked' && row.reason.startsWith('Verify and save the exact employer link')) {
+        if (needsEmployerLink(row)) {
           const job = state.jobs.find(j=>j.id===row.jobId);
-          if (!job || job.url !== row.url || job.applyUrl || !ready(uid)) throw Error('Destination changed.');
+          if (!job || job.url !== row.url || job.applyUrl || emailApplication(row,job) || !ready(uid)) throw Error('Destination changed.');
           state.updateJob(job.id,{applyUrl:row.url,applicationUpdatedAt:new Date().toISOString()});
         }
         await queue.answer(row.key,answers);
