@@ -1,5 +1,6 @@
 import type { Job } from '../types';
 import type { AgentPolicy, AgentRow } from './agentQueue';
+import { sourceListingKey } from './vacancy';
 import { posting } from './posting';
 import { normalize } from './text';
 import { employerApplicationTargetUrl } from './verifiedEmployerLinks';
@@ -25,11 +26,15 @@ export function applicationInbox(jobs: Job[], queue?: QueueView) {
   const originals = new Set<string>();
   const dismissed = new Set<string>();
   const tracked = new Set<string>();
+  const listings = new Map<string, { key: string; job: Job }>();
   let progress = 0, review = 0, receipts = 0;
 
   for (const job of jobs) {
+    const listing = sourceListingKey(job);
+    if (listing) listings.set(job.id, { key: listing, job });
     if (job.opportunityChannel === 'freelance' || (job.status === 'new' && !job.applicationUrl)) continue;
     const keys = job.status === 'dismissed' && !job.applicationUrl ? dismissed : tracked;
+    if (listing) keys.add(listing);
     for (const url of [job.url, employerApplicationTargetUrl(job), job.applicationUrl]) {
       if (url) keys.add(identity(job, url));
     }
@@ -54,6 +59,9 @@ export function applicationInbox(jobs: Job[], queue?: QueueView) {
       if (!row.url) continue;
       originals.add(JSON.stringify([row.jobId, row.url]));
       claimed.add(identity(row, row.url));
+      const listing = listings.get(row.jobId);
+      if (listing && row.company === listing.job.company && row.title === listing.job.title &&
+          [listing.job.url, employerApplicationTargetUrl(listing.job)].includes(row.url)) claimed.add(listing.key);
     }
   }
 
@@ -62,6 +70,9 @@ export function applicationInbox(jobs: Job[], queue?: QueueView) {
     return candidates.filter(job => {
       if (job.opportunityChannel === 'freelance') return true;
       if (job.applicationUrl || (job.status !== 'new' && !(includeClosed && job.status === 'dismissed'))) return false;
+      const listing = listings.get(job.id)?.key;
+      if (listing && (seen.has(listing) || claimed.has(listing) || tracked.has(listing) ||
+          (!job.manualImportAt && job.status !== 'dismissed' && dismissed.has(listing)))) return false;
       const target = employerApplicationTargetUrl(job);
       const key = identity(job, target);
       const source = identity(job, job.url);
@@ -72,6 +83,7 @@ export function applicationInbox(jobs: Job[], queue?: QueueView) {
       const upgraded = posting(job.url)?.site === 'linkedin' && key !== source;
       if (originals.has(JSON.stringify([job.id, target])) ||
           (!upgraded && (claimed.has(source) || originals.has(JSON.stringify([job.id, job.url]))))) return false;
+      if (listing) seen.add(listing);
       seen.add(key);
       return true;
     });

@@ -70,3 +70,22 @@ assert.equal(covered.summary, '');
 const mixed = applicationInbox([], queue([row('queued'),row('review'),row('reserved'),row('uncertain')]));
 assert.equal(mixed.summary, '1 in progress · 1 for daily review · 2 receipts to check');
 console.log('Application inbox passed alias, scope, lock, review, dismissal, upgrade and manual checks.');
+
+// Older eLearning Industry imports used the board detail page. Scheduled
+// copies carry the external vacancy instead, with the same source ID.
+const detail: Job = { ...base, id:'elearning-industry:16322', externalId:'16322', source:'eLearning Industry',
+  url:'https://jobs.elearningindustry.com/job/16322-instructional-designer' };
+const syndicated: Job = { ...detail, id:'scheduled:eLearningIndustry:16322', url:'https://dynamitejobs.com/apply/fixture-7' };
+assert.equal(select([detail,syndicated]).length,1);
+assert.equal(select([syndicated,detail]).length,1);
+assert.deepEqual(select([detail, {...syndicated,status:'applied'}]),[]);
+assert.deepEqual(select([{...detail,status:'dismissed'},syndicated]),[]);
+assert.deepEqual(select([syndicated, {...detail,status:'saved'}]),[]);
+assert.deepEqual(select([syndicated,detail],queue([row('blocked',{jobId:syndicated.id,url:syndicated.url})])),[]);
+for(const conflicting of [
+  {...syndicated,externalId:'23456'}, {...syndicated,source:'Unknown'}, {...syndicated,company:'Other'},
+  {...syndicated,title:'Learning Designer'}, {...syndicated,id:'scheduled:eLearningIndustry:16323',externalId:'16323'}
+]) assert.equal(select([detail,conflicting]).length,2,'a source ID needs independent matching evidence');
+assert.equal(select([{...detail,url:'https://jobs.elearningindustry.com/job/99999-other'},syndicated]).length,2);
+assert.equal(select([{...detail,url:'https://jobs.lever.co/academy/12345'},syndicated]).length,2);
+console.log('Native and scheduled eLearning Industry links share one inbox row without hiding different jobs.');

@@ -809,3 +809,24 @@ console.log('Cloud email recovery, eligibility, forms-only handoff, discovery an
   }
 }
 console.log('Desktop cloud email opt-in, deadline, stale-page and wrong-channel checks passed.');
+
+// Re-importing the same board listing with an external URL must not
+// bypass an older decision or restart the clock for standing permission.
+{
+  const saved = getState().jobs;
+  const detail = {...scheduled,id:'elearning-industry:3664',externalId:'3664',source:'eLearning Industry',
+    url:'https://jobs.elearningindustry.com/job/3664-instructional-designer'};
+  const outgoing = {...detail,id:'scheduled:eLearningIndustry:3664',url:'https://dynamitejobs.com/apply/demo'};
+  for (const previous of [
+    {...detail, status:'applied' as const}, {...detail,status:'saved' as const},
+    {...detail,status:'dismissed' as const}, {...detail,applicationDraftId:'existing'},
+    {...detail,firstSeenAt:undefined,fetchedAt:new Date(started-100).toISOString()}
+  ]) {
+    useStore.setState({jobs:[previous,outgoing]});
+    assert.equal(matches(getState(),[outgoing],started).length,0,'older eLearning listing must retain ownership');
+  }
+  useStore.setState({jobs:[detail,outgoing]});
+  assert.equal(matches(getState(),[detail,outgoing],started).length,1);
+  assert.equal(matches(getState(),[detail],started).length + matches(getState(),[outgoing],started).length,1);
+  useStore.setState({jobs:saved});
+}
