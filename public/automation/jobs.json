@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-30T22:17:03.745Z",
+  "generatedAt": "2026-12-30T23:17:04.501Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 223,
-  "eligible": 19,
+  "fetched": 224,
+  "eligible": 20,
   "unknownRemoteCandidates": 25,
-  "unknownRemoteCount": 24,
-  "count": 19,
+  "unknownRemoteCount": 23,
+  "count": 20,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 19,
-      "visibleCount": 15,
+      "count": 20,
+      "visibleCount": 16,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 119,
       "visibleCount": 2,
-      "unknownRemoteCount": 20
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -542,7 +542,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -705,6 +706,40 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/idelsoft/jobs/full-stack-developer-ux-europe",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Full Stack Developer - UX (Europe)",
+      "company": "iDelsoft",
+      "location": "Afghanistan, Albania, Algeria, Andorra, Angola, Antarctica, Armenia, Austria, Azerbaijan, Bahrain, Belarus, Belgium, Benin, Bosnia and Herzegovina, Botswana, Bouvet Island, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Central African Republic, Chad, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Croatia, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Egypt, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Guadeloupe, Guernsey, Guinea, Guinea-Bissau, Heard Island and McDonald Islands, Holy See (Vatican City State), Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Moldova, Monaco, Montenegro, Morocco, Mozambique, Namibia, Netherlands, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Poland, Portugal, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Martin (French part), Saint Pierre and Miquelon, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Sudan, Spain, Sudan, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Tunisia, Turkey, Turkmenistan, Uganda, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands",
+      "url": "https://himalayas.app/companies/idelsoft/jobs/full-stack-developer-ux-europe?utm_source=api",
+      "postedAt": "2026-12-10T00:27:50.000Z",
+      "expiresAt": "2027-02-08T00:27:50.000Z",
+      "tags": [
+        "Full-Stack-Developer",
+        "Front-End-Developer",
+        "UX-Engineer",
+        "React-Developer",
+        "JavaScript-Developer",
+        "Senior-Full-Stack-Development",
+        "Full-Stack-Developer-React-Node.Js",
+        "Frontend-Full-Stack-Engineer",
+        "Developer"
+      ],
+      "description": "You'll own the UX and much of the application logic for a highly interactive, spreadsheet-style table. Your north star is speed, polish, and correctness the experience should feel as smooth as the best modern tools (Notion, Google Sheets, Clay).\n What you'll do\n \n• Build a virtualized, configurable table that performs smoothly at scale (50k100k+ rows) with features like resize/reorder, hide/show, freeze, multi-select, bulk edit, and inline validation.\n\n• Deliver a rich filter and sort experience: multi-field, AND/OR groups, saved views, quick search, and faceting powered by a search backend.\n\n• Implement inline editing with optimistic updates, conflict resolution, and resilient fallbacks (e.g., retry queues).\n\n• Create advanced column operations: duplicate/rename, derived or computed fields, enrichment triggers per row/selection.\n\n• Maintain high UX standards, including empty/error/loading states, responsive layouts, and internationalization readiness.\n\n• Continuously instrument and optimize performance (virtual scrolling, memoization, batching) to meet TTI/LCP budgets, p95 latency goals, and fps targets while scrolling.\n\n You may be a fit if you have\n \n• 5+ years of experience building production React + JavaScript applications, with deep knowledge of state management.\n\n• Hands-on work with complex grid/table UIs (TanStack Table, ag-Grid, Handsontable, or custom solutions).\n\n• Strong understanding of rendering performance (virtualization, windowing, event batching) and core web fundamentals (layout, paint, compositing).\n\n• Comfort working with Node.js APIs (REST), Postgres, and Elasticsearch.\n\n• A strong product sense: you care about edge cases, usability, and discoverability.\n\n Nice to have\n \n• Experience with real-time collaboration (Yjs, Automerge, Liveblocks, WebSockets).\n\n• File handling expertise: import/export (CSV/Parquet), bulk operations, clipboard integration.\n\n• Familiarity with design systems (Radix, Headless UI), accessibility audits, and visual regression testing.\n\n• Knowledge of feature flags, product analytics (PostHog/Amplitude), and error monitoring tools.\n\n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Algeria, Andorra, Angola, Antarctica, Armenia, Austria, Azerbaijan, Bahrain, Belarus, Belgium, Benin, Bosnia and Herzegovina, Botswana, Bouvet Island, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Central African Republic, Chad, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Croatia, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Egypt, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Guadeloupe, Guernsey, Guinea, Guinea-Bissau, Heard Island and McDonald Islands, Holy See (Vatican City State), Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Moldova, Monaco, Montenegro, Morocco, Mozambique, Namibia, Netherlands, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Poland, Portugal, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Martin (French part), Saint Pierre and Miquelon, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Sudan, Spain, Sudan, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Tunisia, Turkey, Turkmenistan, Uganda, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands.",
+      "score": 51,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "Accessibility",
+        "AI-assisted learning"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -736,6 +771,33 @@
     }
   ],
   "restrictedJobs": [
+    {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
     {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
@@ -866,8 +928,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece/application"
+      ]
     },
     {
       "id": "linkedin:4505864741",
@@ -916,8 +977,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70/application"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -945,8 +1005,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe/application"
+      ]
     },
     {
       "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
@@ -1004,33 +1063,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1054,7 +1086,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1081,7 +1114,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1107,7 +1141,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1244,8 +1279,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      ]
     },
     {
       "id": "linkedin:4505847279",
@@ -1373,8 +1407,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      ]
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
