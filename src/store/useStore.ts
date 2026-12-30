@@ -578,7 +578,7 @@ export const useStore = create<Store>()(
               : current.profile,
             jobs: (state.jobs ?? current.jobs).filter(
               (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
-            ).filter((job) => !isExcludedByFeedback(job, irrelevantFeedback)),
+            ).filter((job) => keepWorkspaceJob(job, irrelevantFeedback)),
             preps: state.preps ?? current.preps,
             settings: state.settings
               ? restoreRecord(current.settings, { ...current.settings, ...state.settings }, 'settingsUpdatedAt')
@@ -705,6 +705,16 @@ function reconcileLocalTabs(latest: string, incoming: string) {
   return JSON.stringify({ ...next, state: mergeWorkspaceState(prior.state, next.state) });
 }
 
+// A board dismissal filters discovery. It must not remove the receipt or
+// duplicate guard of a separate submission with the same company and title.
+// Explicit deletions are checked by the caller before this predicate.
+function keepWorkspaceJob(job: Job, feedback: RelevanceFeedback[]) {
+  if (!isExcludedByFeedback(job, feedback)) return true;
+  return ['applied','interview','offer','rejected'].includes(job.status) &&
+    typeof job.applicationUrl === 'string' && !!job.applicationUrl.trim() &&
+    !feedback.some(item => item?.jobId === job.id);
+}
+
 function mergeWorkspaceState(state: AppState, remote: Partial<AppState>): AppState {
   const filterStarters = (jobs: Job[]) =>
     jobs.filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:'));
@@ -733,7 +743,7 @@ function mergeWorkspaceState(state: AppState, remote: Partial<AppState>): AppSta
     jobMap.set(job.id, hydrateSyncedJob(local ? mergeJobState(local, job) : job));
   }
   const jobs = filterStarters([...jobMap.values()]).filter(
-    (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
+    (job) => !deleted.has(job.id) && keepWorkspaceJob(job, irrelevantFeedback)
   );
 
   // Interview preps: per job, the newest copy wins per key; sparse fields never erase.

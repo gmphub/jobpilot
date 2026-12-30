@@ -1,3 +1,4 @@
+import { applicationView } from '../src/lib/applicationHistory.ts';
 import { strict as assert } from 'node:assert';
 import { useStore, mergeJobState, scoreSingle } from '../src/store/useStore.ts';
 import { buildBackupPayload, leanJobsForSync, SYNC_DRAFT_BYTE_CAP } from '../src/lib/backup.ts';
@@ -151,6 +152,36 @@ useStore.getState().mergeRemoteState({
 });
 assert.ok(useStore.getState().irrelevantFeedback.some((item) => item.jobId === 'board:role-1'), 'feedback must remain durable');
 assert.equal(useStore.getState().jobs.length, 0, 'a feedback-excluded job must stay out of the feed after a scan merge');
+
+// Feedback about a board copy must not erase the employer submission.
+// Reproduce it both on an empty browser and on a subsequent sync.
+{
+  const board=job({url:'https://jobicy.com/jobs/123-course-designer'});
+  const target='https://job-boards.greenhouse.io/examplelearning/jobs/1234567';
+  const employer=job({...applied,id:'employer:123',url:target,applicationUrl:target});
+  for (const restore of ['mergeRemoteState','importState'] as const) {
+    useStore.getState().resetAll();
+    useStore.setState({jobs:[board]});
+    useStore.getState().markJobNotRelevant(board.id,'location');
+    const irrelevantFeedback=useStore.getState().irrelevantFeedback;
+    useStore.getState().resetAll();
+    const data={jobs:[board,employer],irrelevantFeedback};
+    useStore.getState()[restore](data);
+    for (let i=0;i<2;i++) {
+      const {jobs,profile,irrelevantFeedback:feedback}=useStore.getState();
+      assert.equal(feedback.length,1);
+      assert.deepEqual(jobs.map(j=>j.id),[employer.id],restore);
+      const {history,pipeline}=applicationView(jobs);
+      assert.deepEqual([history.length,pipeline.length,history[0].evidence],[1,1,'recorded']);
+      assert.equal(availableJobs(jobs,profile,feedback).length,0);
+      assert.ok(isSubmitted(employer,submittedVacancies(jobs)));
+      useStore.getState().mergeRemoteState(data);
+    }
+    useStore.getState().mergeRemoteState({...data,deletedJobIds:[employer.id]});
+    assert.equal(useStore.getState().jobs.length,0,'explicit deletions win');
+  }
+  useStore.getState().resetAll();
+}
 
 useStore.getState().resetAll();
 useStore.setState({ jobs: [job({ status: 'applied', applicationUrl: 'https://example.test/old', userStateUpdatedAt: '2026-12-08T10:01:00.000Z' })] });
