@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-30T14:31:28.305Z",
+  "generatedAt": "2026-12-30T15:29:40.625Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 223,
   "eligible": 17,
   "unknownRemoteCandidates": 24,
-  "unknownRemoteCount": 23,
+  "unknownRemoteCount": 22,
   "count": 17,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 2,
-      "entries": 11,
-      "count": 11,
+      "emails": 3,
+      "entries": 15,
+      "count": 15,
       "visibleCount": 0,
       "unknownRemoteCount": 3
     },
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 119,
       "visibleCount": 2,
-      "unknownRemoteCount": 20
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -672,6 +672,33 @@
   ],
   "restrictedJobs": [
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
@@ -857,7 +884,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
     },
     {
       "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
@@ -915,33 +943,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -965,7 +966,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1157,8 +1159,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      ]
     },
     {
       "id": "UXJobs:dou:383546",
@@ -1294,7 +1295,6 @@
       "source": "UX Jobs",
       "title": "Senior Product Designer",
       "company": "ApartmentIQ",
-      "companyLogo": "https://www.google.com/s2/favicons?domain=apartmentiq.com&sz=128",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-apartmentiq-qqsb4x/",
