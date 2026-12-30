@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-30T18:26:03.174Z",
+  "generatedAt": "2026-12-30T19:25:05.622Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 223,
-  "eligible": 17,
-  "unknownRemoteCandidates": 24,
+  "fetched": 225,
+  "eligible": 18,
+  "unknownRemoteCandidates": 25,
   "unknownRemoteCount": 23,
-  "count": 17,
+  "count": 18,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 4,
-      "entries": 19,
-      "count": 19,
+      "emails": 5,
+      "entries": 22,
+      "count": 22,
       "visibleCount": 0,
-      "unknownRemoteCount": 3
+      "unknownRemoteCount": 4
     },
     {
       "name": "Curated verified listings",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 17,
-      "visibleCount": 13,
+      "count": 18,
+      "visibleCount": 14,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 119,
       "visibleCount": 2,
-      "unknownRemoteCount": 20
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -509,8 +509,43 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "UX/UI Designer - Web3 - UK/EU",
+      "company": "Axiom Recruit",
+      "location": "Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden, United Kingdom",
+      "url": "https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu?utm_source=api",
+      "postedAt": "2026-12-16T19:32:36.000Z",
+      "expiresAt": "2027-01-14T16:42:24.000Z",
+      "tags": [
+        "UX-Designer",
+        "UI-Designer",
+        "UI-UX-Designer",
+        "Product-Designer",
+        "Web3-Designer",
+        "Crypto-UI-UX-Designer",
+        "Web3-Design",
+        "Crypto-Product-Designer",
+        "Design",
+        "Design"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+      "description": "Fully remote role - across UK & ﻿EU. \n A successful and rapidly expanding international Web3 business is seeking an experienced UX/UI Designer. \n Work closely with product managers, engineers, and business teams to design, build, and enhance products and landing pages for a Web3 platform.\n Responsibilities\n \n• Lead the design process for our Web3 infrastructure products.\n\n• Define the design guideline to cultivate consistency in related services.\n\n• Define the visual and interaction methods for the products to cultivate\na better experience for their clients - developers\n\n• Lead/participate in user and market research to produce product analysis and constructive improvement practices.\n\n Requirements\n \n• ﻿﻿At least 3 + ﻿years in designing web / mobile products.\n\n• Design experience encompassing interaction design and visual design\nand how these elements impact product function\n\n• Experience in working collaboratively with product management,\nengineering, design, and business teams\n\n• Prior experience in SaaS or Web3 is a bonus\n\n On offer is a great company to be part of with rewards for success. The salary and package are attractive for the right person. \n For more information please apply directly or send an email to \n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden, United Kingdom.",
+      "score": 67,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
@@ -608,7 +643,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
     },
     {
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
@@ -636,7 +672,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631/application"
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
@@ -670,6 +706,33 @@
     }
   ],
   "restrictedJobs": [
+    {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
     {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
@@ -800,8 +863,28 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "linkedin:4505864741",
+      "source": "LinkedIn alert",
+      "title": "Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind",
+      "company": "Google DeepMind",
+      "location": "Sweden (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4505864741",
+      "postedAt": "2026-12-30T18:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece/application"
+      "description": "LinkedIn job alert match: Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind at Google DeepMind in Sweden (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -829,8 +912,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70/application"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -858,8 +940,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe/application"
+      ]
     },
     {
       "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
@@ -917,33 +998,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -967,7 +1021,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -994,7 +1049,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1069,7 +1125,7 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
+      "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -1158,8 +1214,29 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "linkedin:4505847279",
+      "source": "LinkedIn alert",
+      "title": "Training Accreditation and Governance Specialist",
+      "company": "GE Vernova",
+      "location": "Wilmington, NC (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4505847279",
+      "postedAt": "2026-12-30T08:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
       ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      "description": "LinkedIn job alert match: Training Accreditation and Governance Specialist at GE Vernova in Wilmington, NC (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "UXJobs:dou:383546",
@@ -1179,7 +1256,7 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -1205,7 +1282,7 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -1213,28 +1290,6 @@
       "missingKeywords": [
         "UX / usability"
       ]
-    },
-    {
-      "id": "linkedin:4505847279",
-      "source": "LinkedIn alert",
-      "title": "Training Accreditation and Governance Specialist",
-      "company": "GE Vernova",
-      "location": "Wilmington, NC (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4505847279",
-      "postedAt": "2026-12-30T08:35:58.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Training Accreditation and Governance Specialist at GE Vernova in Wilmington, NC (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "training"
-      ],
-      "missingKeywords": []
     },
     {
       "id": "UXJobs:dou:383429",
@@ -1287,8 +1342,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      ]
     },
     {
       "id": "UXJobs:apartmentiq:8499806",

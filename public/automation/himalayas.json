@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2026-12-30T18:25:52.620Z",
-  "fetchedAt": "2026-12-30T18:25:32.039Z",
+  "checkedAt": "2026-12-30T19:24:58.382Z",
+  "fetchedAt": "2026-12-30T19:24:37.275Z",
   "status": "ok",
-  "nextPage": 124,
+  "nextPage": 127,
   "cycleStartedAt": "2026-12-28T16:01:42.810Z",
   "requests": 6,
   "received": 120,
@@ -363,6 +363,64 @@
       "pubDate": 1797955664,
       "expiryDate": 1803139664,
       "seenAt": "2026-12-29T01:04:25.126Z"
+    },
+    {
+      "guid": "https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
+      "applicationLink": "https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu?utm_source=api",
+      "title": "UX/UI Designer - Web3 - UK/EU",
+      "description": "Fully remote role - across UK & ﻿EU. \n A successful and rapidly expanding international Web3 business is seeking an experienced UX/UI Designer. \n Work closely with product managers, engineers, and business teams to design, build, and enhance products and landing pages for a Web3 platform.\n Responsibilities\n \n• Lead the design process for our Web3 infrastructure products.\n\n• Define the design guideline to cultivate consistency in related services.\n\n• Define the visual and interaction methods for the products to cultivate\na better experience for their clients - developers\n\n• Lead/participate in user and market research to produce product analysis and constructive improvement practices.\n\n Requirements\n \n• ﻿﻿At least 3 + ﻿years in designing web / mobile products.\n\n• Design experience encompassing interaction design and visual design\nand how these elements impact product function\n\n• Experience in working collaboratively with product management,\nengineering, design, and business teams\n\n• Prior experience in SaaS or Web3 is a bonus\n\n On offer is a great company to be part of with rewards for success. The salary and package are attractive for the right person. \n For more information please apply directly or send an email to \n Originally posted on Himalayas",
+      "companyName": "Axiom Recruit",
+      "locationRestrictions": [
+        "Austria",
+        "Belgium",
+        "Bulgaria",
+        "Croatia",
+        "Cyprus",
+        "Czechia",
+        "Denmark",
+        "Estonia",
+        "Finland",
+        "France",
+        "Germany",
+        "Greece",
+        "Hungary",
+        "Ireland",
+        "Italy",
+        "Latvia",
+        "Lithuania",
+        "Luxembourg",
+        "Malta",
+        "Netherlands",
+        "Poland",
+        "Portugal",
+        "Romania",
+        "Slovakia",
+        "Slovenia",
+        "Spain",
+        "Sweden",
+        "United Kingdom"
+      ],
+      "categories": [
+        "UX-Designer",
+        "UI-Designer",
+        "UI-UX-Designer",
+        "Product-Designer",
+        "Web3-Designer",
+        "Crypto-UI-UX-Designer",
+        "Web3-Design",
+        "Crypto-Product-Designer",
+        "Design"
+      ],
+      "parentCategories": [
+        "Design"
+      ],
+      "seniority": [
+        "Mid-level"
+      ],
+      "employmentType": "Full Time",
+      "pubDate": 1797449556,
+      "expiryDate": 1799944944,
+      "seenAt": "2026-12-30T19:24:54.115Z"
     },
     {
       "guid": "https://himalayas.app/companies/karriere-tutor-gmbh/jobs/grafikdesigner-w-m-d-fur-digitale-lernmedien-und-e-learning-mit-schwerpunkt-ki",
