@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2026-12-30T03:30:32.976Z",
-  "fetchedAt": "2026-12-30T03:30:12.063Z",
+  "checkedAt": "2026-12-30T06:19:29.289Z",
+  "fetchedAt": "2026-12-30T06:19:09.015Z",
   "status": "ok",
-  "nextPage": 79,
+  "nextPage": 82,
   "cycleStartedAt": "2026-12-28T16:01:42.810Z",
   "requests": 6,
   "received": 120,
@@ -1378,7 +1378,7 @@
       "currency": "USD",
       "pubDate": 1796004526,
       "expiryDate": 1801188526,
-      "seenAt": "2026-12-30T03:30:32.974Z"
+      "seenAt": "2026-12-30T06:19:17.115Z"
     }
   ]
 }
