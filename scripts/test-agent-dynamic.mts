@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 import { canReviewProcessing, resolveAgentField } from '../runner/agentAnswers.mts';
 import { agentBridgeReady, runAgentForm } from '../runner/agentForms.mts';
+import type { AgentMaterials } from '../src/lib/agentMaterials';
 import type { AgentField, AgentValue } from '../src/lib/agentTypes';
 
 const profile = await mkdtemp(join(tmpdir(), 'jobpilot-dynamic-'));
@@ -82,6 +83,10 @@ const reviewed: Record<string,string> = {};
 let evidence = receipt;
 const resolveField = async (q: AgentField): Promise<AgentValue | undefined> => {
   fields.push(q);
+  if (/^(?:City|Città|Comune)/.test(q.label)) {
+    const sample = {profile:{city:'Sennori',province:'SS',country:'Italy',email:applicant.email}} as AgentMaterials;
+    return resolveAgentField(q, sample, reviewed, async()=>{ throw Error('Unexpected request') }, null);
+  }
   if (canReviewProcessing(q)) return resolveAgentField(q, {} as never, reviewed, async()=>{ throw Error('Unexpected request') });
   return ({
     'E-mail': applicant.email, 'Resume': cv, 'Select your country of employment':'Italy',
@@ -157,6 +162,36 @@ try {
   assert.equal((await run('<form method=post>'+email+sponsor+submit+'</form>')).state,'review');
   const restricted=await run('<form method=post>'+email+mode+'<p>New role is hybrid in Berlin.</p>'+submit+'</form>');
   assert.equal(restricted.state,'excluded');
+  // Exercise the real resolver in the isolated bridge. Stop at the final guard.
+  const town = combo('place','Città e provincia',['Sennori CA','Sennori SS']);
+  const city = '<label>City<select name=city required><option value="">Select</option><option>Sennori (SS)</option></select></label>';
+  const optional = '<label>Comune<input name=opt></label>';
+  let checked = false;
+  const beforeSubmit = async () => {
+    if (page.url()===url && await page.locator('[name=email]').inputValue()) {
+      checked=true;
+      throw Error('stop before submitting');
+    }
+  };
+  const townText='<label>Città e provincia<input name=town required pattern="[a-zA-Z ]+"></label>';
+  const places=await run('<form method=post>'+town+city+townText+optional+email+submit+'</form>',beforeSubmit);
+  assert.equal(checked,true,JSON.stringify(places));
+  assert.equal(await page.locator('#place').getAttribute('data-selected'),'Sennori SS');
+  assert.equal(await page.locator('[name=city]').inputValue(),'Sennori (SS)');
+  assert.equal(await page.locator('[name=town]').inputValue(),'Sennori SS');
+  assert.equal(await page.locator('[name=opt]').inputValue(),'');
+  checked=false;
+  const changedCity=email.replace('type=email', 'type=email oninput="place.value=&quot;Sennori CA&quot;"');
+  const altered=await run('<form method=post>'+town+changedCity+submit+'</form>',beforeSubmit);
+  assert.equal(altered.state,'blocked',JSON.stringify(altered));
+  assert.equal(await page.locator('#place').inputValue(),'Sennori CA');
+  assert.equal(checked,false);
+  const ambiguous=combo('place','City/Province',['Sennori (SS)','Sennori SS']);
+  const held=await run('<form method=post>'+ambiguous+email+submit+'</form>',beforeSubmit);
+  assert.equal(held.state,'review',JSON.stringify(held));
+  assert.equal(await page.locator('#place').getAttribute('data-selected'),null);
+  assert.equal(checked,false);
+  assert.equal(reservations,1);
   const ambiguousCity=combo('place','Location',['Parma, Emilia-Romagna, Italy','Parma, Emilia-Romagna, Italy']);
   const duplicate = await run('<form method=post>'+email+ambiguousCity+submit+'</form>');
   assert.equal(duplicate.state,'review',JSON.stringify(duplicate));

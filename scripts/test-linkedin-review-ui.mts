@@ -55,6 +55,17 @@ const testApp = `
       createdAt:candidate.updatedAt, updatedAt:candidate.updatedAt};
     useStore.setState({jobs, settings:{ ...settings, minScore:0, scanOnOpen:false },profile:candidate,cvs:[cv]});
   }
+  if (sessionStorage.getItem('board')) {
+    const url='https://himalayas.app/companies/coastal/jobs/instructional-designer';
+    const [opening]=scheduledJobsFromSnapshot({generatedAt:new Date(now-3000).toISOString(),jobs:[{
+      id:'himalayas:'+url, url:url+'?utm_source=api', source:'Himalayas', title:'Senior Instructional Designer',
+      company:'Coastal', description:'Create accessible learning programs for global remote teams using Moodle.',
+      tags:[], remoteScope:'worldwide', location:'Remote worldwide', employmentType:'full-time'
+    }]});
+    jobs.push(opening);
+    useStore.setState({jobs:[...useStore.getState().jobs,opening]});
+    window.inspectBoard=()=>useStore.getState().jobs.find(j=>j.id===opening.id).applyUrl;
+  }
   const policy={enabled:true,uid:'fixture',generation:'test',started:Date.parse(useStore.getState().jobs[0].firstSeenAt)-1000,
     filterKey:await filterKey(useStore.getState())};
   const rows=await Promise.all(jobs.map(async job=>({
@@ -258,6 +269,32 @@ try {
     assert.equal(await page.getByText(/^Prepared answers\b/).count(),0);
     assert.doesNotMatch(await page.getByRole('article').innerText(),/Lucia Testa|lucia@studio|012 345 6789/);
     assert.deepEqual(await inspect(),recorded,'reloading must not re-offer a duplicate or add a second application');
+    await page.evaluate(()=>sessionStorage.setItem('board','true'));
+    await page.reload();
+    const listing=page.getByRole('link',{name:'Open on Himalayas'});
+    await listing.waitFor();
+    assert.equal(await listing.getAttribute('href'),'https://himalayas.app/companies/coastal/jobs/instructional-designer?utm_source=api');
+    assert.equal(await page.getByText(/I verified this employer|Recheck after resolving/).count(),0);
+    await page.getByText('Have the employer link?').click();
+    const input=page.getByLabel('Direct employer form');
+    const grant=page.getByLabel('I checked the company',{exact:false});
+    const saveForm=page.getByRole('button',{name:'Save link and resume'});
+    const target='https://job-boards.greenhouse.io/coastal/jobs/5432109';
+    for (const bad of [await listing.getAttribute('href'),'https://access.mercor.com/',target.replace('coastal','other')]) {
+      await input.fill(bad!);
+      await grant.check();
+      await saveForm.click();
+      await page.getByText(/Couldn’t verify a new application/).waitFor();
+      assert.equal(await page.evaluate(()=>(window as any).inspectBoard()),undefined);
+    }
+    await input.fill(target+'?utm_source=referral');
+    assert.equal(await grant.isChecked(),false,'each new destination requires its own approval');
+    await layout('board');
+    await grant.check();
+    await saveForm.click();
+    await page.getByText(/Employer link saved/).waitFor();
+    assert.equal(await page.evaluate(()=>(window as any).inspectBoard()),target);
+    assert.deepEqual(await inspect(),recorded,'saving a form must not reopen the board row or create a receipt');
     assert.deepEqual(errors,[]);
     await context.close();
   }

@@ -201,6 +201,35 @@ for (const bad of [form+'?next=elsewhere',form.replace('brushyard','brushyards')
 const generic = {...base,source:'Jobicy',sourceUrl:'https://jobicy.com',company:'Maple Dots',
   id:'jobicy:5012',url:'https://jobicy.com/jobs/5012-illustration-designer'};
 const green = 'https://job-boards.greenhouse.io/mapledots/jobs/890101';
+// Metadata-only UX Jobs must point to a matching public Greenhouse job.
+// The scanner publishes the validated form URL, never the description.
+const gh = {...ux('Maple Dots','mapledots:890101','maple-dots'),description:'Metadata-only listing. Read the original posting.'};
+const ghApi = 'https://boards-api.greenhouse.io/v1/boards/mapledots/jobs/890101';
+const ghData = {id:890101,title:gh.title,company_name:gh.company,absolute_url:green,location:{name:'Remote - Europe'},
+  content:'&lt;p&gt;'+copy+'&lt;/p&gt;', application_deadline:'2099-01-01T10:00:00Z'};
+const checkGreen = data => run([gh],{[gh.url]:sticky(gh,green,'Greenhouse'),[ghApi]:data});
+const ghVerified = await checkGreen(ghData);
+assert.deepEqual(ghVerified.urls,[gh.url,ghApi]);
+assert.deepEqual(ghVerified.output,[{...gh,applyUrl:green}]);
+assert.equal((await checkGreen({...ghData,location:{name:'Italy (Remote)'},application_deadline:null})).output[0].applyUrl,green);
+for (const patch of [
+  {id:890102},{title:'Product Designer'},{company_name:'Maple'},{absolute_url:green+'1'},
+  {absolute_url:'https://example.invalid/'+green},{active:false},{application_deadline:'2020-01-01'},
+  {application_deadline:'invalid'},{location:{name:'Remote'}},{location:{name:'Remote - United States'}},
+  {location:{name:'Hybrid - Italy'}},{location:{name:'Italy'}},{content:'too short'},{content:'<script>'+copy+'</script>'},
+  {content:'&lt;script&gt;'+copy+'&lt;/script&gt;'},{isRemote:false},
+  {content:copy+' Applicants must reside in Canada.'}
+]) assert.deepEqual((await checkGreen({...ghData,...patch})).output,[gh]);
+assert.equal((await checkGreen({...ghData,content:copy+' Applicants must reside in the United States.'})).output[0].remoteScope,'country');
+for (const bad of [()=>Response.redirect('https://example.invalid/'),()=>html(JSON.stringify(ghData)),
+  ()=>new Response(null,{status:429}),()=>Response.json({...ghData,content:'x'.repeat(1_500_001)})])
+  assert.deepEqual((await checkGreen(bad)).output,[gh]);
+for (const patch of [{externalId:'other:890101'},{id:'UXJobs:unrelated:890101',externalId:'unrelated:890101'}]) {
+  const changed = {...gh,...patch};
+  const batch = await run([changed],{[gh.url]:sticky(gh,green,'Greenhouse')});
+  assert.deepEqual(batch.urls,patch.id ? [gh.url] : []);
+  assert.deepEqual(batch.output,[changed]);
+}
 const action = {'@type':'ApplyAction',target:{'@type':'EntryPoint',urlTemplate:green}};
 const structured = patch => ({
   '@type':'JobPosting',title:generic.title,hiringOrganization:{name:generic.company},...patch
@@ -210,6 +239,34 @@ const graph = (...entries) => '<script type="application/ld+json">'+
 const ld = graph({'@type':'WebPage'},structured({potentialAction:action}));
 assert.equal(inspectBoardPage(generic,ld).url,green);
 assert.equal((await run([generic],{[generic.url]:ld})).output[0].applyUrl,green);
+// ApplyAction.target may list more than one EntryPoint. Resolve the whole
+// set only when all application targets identify one employer requisition.
+const entry = url => ({'@type':'EntryPoint',url});
+const targets = target => graph(structured({potentialAction:[
+  {'@type':'ShareAction',target:'https://example.invalid/share'},
+  {'@type':'ApplyAction',target}
+]}));
+const several = targets([green,entry(green),{...action.target,urlTemplate:green+'?utm_source=board'}]);
+assert.equal(inspectBoardPage(generic,several).url,green);
+assert.deepEqual((await run([generic],{[generic.url]:several})).urls,[generic.url]);
+assert.equal((await run([generic],{[generic.url]:several})).output[0].applyUrl,green);
+assert.equal(inspectBoardPage(generic,targets(entry({'@id':green}))).url,green);
+assert.equal(inspectBoardPage(generic,graph(structured({
+  '@type':['Thing','https://schema.org/JobPosting'],
+  potentialAction:{'@type':['Action','ApplyAction'],target:{'@type':'https://schema.org/EntryPoint',url:green}}
+}))).url,green);
+for (const bad of [
+  null, {}, {'@type':'WebPage',urlTemplate:green}, {'@type':'EntryPoint','@id':'#unresolved'},
+  entry(green+'1'), entry(green.replace('mapledots','unrelated')), entry(green+'?target=other'),
+  entry({'@id':green,url:green+'1'}), {...entry(green),urlTemplate:green+'1'},
+  {...entry(green),httpMethod:'POST'}, {...entry(green),urlTemplate:green+'{?token}'}
+]) assert.equal(inspectBoardPage(generic,targets([entry(green),bad])).conflict,true);
+for (const bad of [
+  {target:[]}, {target:[entry(green)],endTime:'2001-01-01'}, {target:[entry(green)],actionStatus:'CompletedActionStatus'},
+  {'@type':['ApplyAction','ShareAction'],target:green}
+]) assert.equal(inspectBoardPage(generic,graph(structured({potentialAction:[action,{...action,...bad}]}))).conflict,true);
+for (const bad of [{validThrough:'2000-01-01'}, {title:'Graphic Artist'}, {hiringOrganization:{name:'Maple'}}])
+  assert.equal(inspectBoardPage(generic,graph(structured({...bad,potentialAction:{...action,target:[entry(green)]}}))).conflict,true);
 assert.equal(inspectBoardPage(generic,graph(structured({applicationUrl:green}))).url,green);
 for (const patch of [
   {title:'Graphic Artist'}, {hiringOrganization:{name:'Maple'}}, {validThrough:'2000-01-01'},

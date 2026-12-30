@@ -278,7 +278,15 @@ console.log('Employer evidence passed for queued and newly scanned listings, cou
 // records. No Firebase, queue, browser or external service is contacted.
 const { recoverBoards } = await import('../cloud/boardRecovery.mjs');
 const { filterKey } = await import('../src/lib/mailEligibility');
-const { vacancyKey } = await import('../src/lib/vacancy');
+const { vacancyKey, destinationProblem } = await import('../src/lib/vacancy');
+for (const applyUrl of [
+  job.url, 'https://himalayas.app/companies/studio/jobs/role',
+  'https://jobs.uxjobs.io/jobs/example-zz99zz/', 'https://weworkremotely.com/remote-jobs/designer',
+  'https://www.linkedin.com/jobs/view/123456789','https://it.linkedin.com/jobs/view/123456789',
+  'https://lnkd.in/abc','https://access.mercor.com/', 'https://auth.example.org/sign-in',
+  'https://auth.example.org/callback?authorization_session_id=example'
+]) assert.match(destinationProblem({...job,applyUrl} as any) ?? '', /^Verify and save the exact employer link/);
+assert.equal(destinationProblem({...job,applyUrl:employerUrl} as any),undefined);
 const now = Date.now();
 const first = new Date(now - 60000).toISOString();
 const updated = new Date(now).toISOString();
