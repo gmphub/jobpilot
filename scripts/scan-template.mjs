@@ -430,7 +430,7 @@ export async function reconcileScan(jobs, { minScore = MIN_SCORE, now = Date.now
   // A full listing may reveal an explicit restriction hidden by a short
   // alert. It can only narrow eligibility, never promote a rejected job.
   let resolved;
-  try { resolved = await resolve(selected,{ detectScope, existingJobs:jobs, now }); }
+  try { resolved = await resolve(selected,{ detectScope, existingJobs:jobs, now, priority:new Set(confirmed) }); }
   catch { resolved = selected; console.warn('Employer lookup incomplete. Retained original listings.'); }
   const restrictedJobs = resolved.filter(job => job.remoteScope === 'country');
   const publishable = resolved.filter((job,i) => {

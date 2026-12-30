@@ -2788,7 +2788,11 @@ var rules = (function(exports) {
 			const start = Math.floor(now / 36e5) * stride % (indices.length || 1);
 			return indices.slice(start).concat(indices.slice(0, start)).slice(0, limit);
 		}
-		const queue = batch(candidates.filter((i) => jobs[i].source !== "LinkedIn alert"), 32, 32).values();
+		const boards = candidates.filter((i) => jobs[i].source !== "LinkedIn alert");
+		const priority = boards.filter((i) => options.priority?.has(jobs[i]));
+		const others = boards.filter((i) => !options.priority?.has(jobs[i]));
+		const slots = Math.min(priority.length, Math.max(16, 32 - others.length));
+		const queue = [...batch(priority, slots, slots), ...batch(others, 32 - slots, 32 - slots)].values();
 		const linkedIn = batch(candidates.filter((i) => jobs[i].source === "LinkedIn alert"), 4, 1);
 		const deadline = Date.now() + 2e4;
 		const cache = /* @__PURE__ */ new Map();
@@ -3324,7 +3328,7 @@ export async function reconcileScan(jobs, { minScore = MIN_SCORE, now = Date.now
   // A full listing may reveal an explicit restriction hidden by a short
   // alert. It can only narrow eligibility, never promote a rejected job.
   let resolved;
-  try { resolved = await resolve(selected,{ detectScope, existingJobs:jobs, now }); }
+  try { resolved = await resolve(selected,{ detectScope, existingJobs:jobs, now, priority:new Set(confirmed) }); }
   catch { resolved = selected; console.warn('Employer lookup incomplete. Retained original listings.'); }
   const restrictedJobs = resolved.filter(job => job.remoteScope === 'country');
   const publishable = resolved.filter((job,i) => {

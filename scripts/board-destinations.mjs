@@ -309,7 +309,17 @@ export async function resolveBoardDestinations(jobs, options = {}) {
     const start = Math.floor(now / 3600000) * stride % (indices.length || 1);
     return indices.slice(start).concat(indices.slice(0,start)).slice(0,limit);
   }
-  const queue = batch(candidates.filter(i => jobs[i].source !== 'LinkedIn alert'),32,32).values();
+  // The public feed can have more board links than one lookup pass.
+  // Reserve half the rotation for confirmed eligibility. Share spare slots
+  // with the other group and keep both groups progressing independently.
+  const boards = candidates.filter(i => jobs[i].source !== 'LinkedIn alert');
+  const priority = boards.filter(i => options.priority?.has(jobs[i]));
+  const others = boards.filter(i => !options.priority?.has(jobs[i]));
+  const slots = Math.min(priority.length,Math.max(16,32-others.length));
+  const queue = [
+    ...batch(priority,slots,slots),
+    ...batch(others,32-slots,32-slots)
+  ].values();
   const linkedIn = batch(candidates.filter(i => jobs[i].source === 'LinkedIn alert'),4,1);
   const deadline = Date.now() + 20000;
   const cache = new Map();
