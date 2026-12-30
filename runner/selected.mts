@@ -1,3 +1,6 @@
+import { conflictingText, declaresConsent, priorApplication } from './formSafeguards.mts';
+import { italyRemoteEligibility } from '../src/lib/scoring';
+import { applicationFrames } from './formFrames.mts';
 import { chooseSavedResume, savedResumes } from './savedResumes.mts';
 export { chooseSavedResume, type ResumeChoice, type SavedResume } from './savedResumes.mts';
 import { resolveWwr, employerMatches } from './wwr.mts';
@@ -17,13 +20,13 @@ import { buildFillScript } from '../src/lib/atsAutofill';
 import { fillAshbyForm } from './ashby.mts';
 import { fillContextualProfessionalAnswers, fillExplicitLeverAnswers } from './explicitAnswers.mts';
 import { fillExtras } from './apply.mts';
-import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
+import { clickNonSubmit, fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { fieldsFromProfile } from './input.mts';
 import { autofillReportProblem, type AutofillReport } from './autofillReport.mts';
 import { clickNext } from './apply.mts';
 import { atInterview, stepKey, waitForTransition } from './progress.mts';
 import { attachToBrowser, JOBPILOT_HOME, launchPersistentRunnerContext, withTimeout } from './launcher.mts';
-import { runApprovedBatch, type BatchReconciliation } from './batchExecution.mts';
+import { receiptMatchesItem, runApprovedBatch, type BatchReconciliation } from './batchExecution.mts';
 
 
 const home = JOBPILOT_HOME;
@@ -65,10 +68,66 @@ const finalLabel = /^(submit application|submit my application|send application|
 const success =
   /^(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?[.!]?$|^thank you for applying[.!]?$|^we(?:'ve| have) received your application[.!]?$/i;
 
+// A visible title is insufficient if a form or its submit button posts to
+// another requisition. Check actual resolved URLs, including <base> and overrides.
+async function destinationMatches(scope: Locator, key: string, automatic: boolean) {
+  const links = await scope.evaluate((root, automatic) => {
+    const forms = [...root.querySelectorAll('form')].filter(f => {
+      const fields = [...f.querySelectorAll('input:not([type=hidden],[type=submit]), textarea, select')];
+      return fields.length > 0 && !fields.every(n => n.matches('input[type=search]'));
+    });
+    const controls = [...root.querySelectorAll<HTMLButtonElement|HTMLInputElement>('button[formaction],input[formaction]')]
+      .filter(n => !n.form || forms.includes(n.form));
+    if (forms.some(f => (automatic || f.hasAttribute('method') || f.hasAttribute('action')) && f.method !== 'post') ||
+        [...root.querySelectorAll('[formmethod]')].some(c => c.getAttribute('formmethod')?.toLowerCase() !== 'post'))
+      return null;
+    return { here:location.href, destinations:[
+      ...forms.map(f => f.action), ...controls.map(c => c.formAction)
+    ] };
+  }, automatic).catch(() => undefined);
+  if (!links) return false;
+  return links.destinations.every(dest => {
+    if (dest === links.here) return true;
+    const url = new URL(dest);
+    return posting(dest)?.key === key && url.origin === new URL(links.here).origin &&
+      ![...url.searchParams.keys()].some(k=>/^(?:job_?id|posting_?id|req_?id|redirect|returnurl|next)$/i.test(k));
+  });
+}
+
+// The approved vacancy snapshot cannot authorize a different declaration
+// or a new location restriction that appears only on the employer's form.
+async function batchPageBlocked(page: Page, title: string) {
+  const bodies = await Promise.all(applicationFrames(page).map(frame =>
+    frame.locator('body').innerText({timeout:1500}).catch(() => undefined)));
+  if (!bodies.length || bodies.some(body => !body)) return true;
+  const text = bodies.join(' ').replace(/\s+/g, ' ');
+  if (declaresConsent(text) || priorApplication.test(text) || CLOSED_TEXT.test(text) || CHALLENGE_TEXT.test(text)) return true;
+  const geo = italyRemoteEligibility({title, description:text, location:'', remoteEvidence:'', remoteScope:'unknown'});
+  return geo.reason === 'excludes Italy' || geo.reason === 'onsite' || geo.reason.startsWith('country-limited:');
+}
+
+// Pin the real button and its form. Unrelated site search controls and
+// filenames from a saved LinkedIn resume are not submission evidence.
+async function approvedAttachment(button: import('playwright').ElementHandle, s: Selection) {
+  return button.evaluate(async (el, file) => {
+    if (!(el instanceof HTMLButtonElement) || !file.hash) return false;
+    const form = el.form;
+    if (!form || form.method !== 'post' || (el.hasAttribute('formmethod') && el.formMethod !== 'post')) return false;
+    const action = el.hasAttribute('formaction') ? el.formAction : form.action;
+    if (action !== location.href) return false;
+    const files = Array.from(form.elements).flatMap(n =>
+      n instanceof HTMLInputElement && n.type === 'file' && !n.disabled ? Array.from(n.files ?? []) : []);
+    if (files.length !== 1 || files[0].name !== file.name || files[0].size > 10 * 1024 * 1024) return false;
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await files[0].arrayBuffer()));
+    return Array.from(digest,byte=>byte.toString(16).padStart(2,'0')).join('') === file.hash;
+  }, {name:s.file, hash:s.fileSha256}).catch(() => false);
+}
+
 async function confirmation(page: Page, company: string) {
   const texts = await Promise.all(
-    page.frames().map((frame) => frame.locator('body').innerText({ timeout: 1500 }).catch(() => ''))
+    applicationFrames(page).map((frame) => frame.locator('body').innerText({ timeout: 1500 }).catch(() => ''))
   );
+  if (conflictingText([await page.title(), ...texts].join('\n')) || texts.some(text => /(?:could not|failed to|unable to|not (?:yet )?(?:complete|received|submitted)|already (?:have|applied)|confirm your email|verify your email|finish your application|submission error|application (?:was |is )?unsuccessful|error occurred|saved as (?:a )?draft|previously applied|already sent an application)/i.test(text))) return;
   const lines = texts.join('\n').split('\n').map((line) => line.trim());
   return lines.find(
     (line) =>
@@ -142,9 +201,10 @@ async function fillPreparedAnswers(
   page: Page,
   answers: { question: string; answer: string }[],
   ats: string,
-  professionalContext?: Selection['professionalContext']
+  professionalContext?: Selection['professionalContext'],
+  coverLetter?: string
 ): Promise<{ filled: string[]; unanswered: string[]; answerEvidence: NonNullable<Selection['answerEvidence']> }> {
-  if (!answers.length && !professionalContext) return { filled: [], unanswered: [], answerEvidence: [] };
+  if (!answers.length && !professionalContext && !coverLetter) return { filled: [], unanswered: [], answerEvidence: [] };
   const map: Record<string, string> = {};
   for (const item of answers) {
     if (item.question.trim() && item.answer.trim()) map[item.question.trim()] = item.answer.trim();
@@ -152,11 +212,11 @@ async function fillPreparedAnswers(
   const exact = ats === 'lever'
     ? await fillExplicitLeverAnswers(page.locator('body'), answers).catch(() => 0)
     : 0;
-  const extras = await fillExtras(page, map).catch(() => undefined);
+  const extras = await fillExtras(page, map, coverLetter).catch(() => undefined);
   const widgets = await fillWidgetsWithPlaywright(page, map).catch(() => undefined);
   const contextual: { question: string; answer: string; source: string; confidence: 'high' | 'medium' }[] = [];
   if (professionalContext) {
-    for (const frame of page.frames()) {
+    for (const frame of applicationFrames(page)) {
       const result = await fillContextualProfessionalAnswers(frame.locator('body'), professionalContext).catch(() => []);
       contextual.push(...result);
     }
@@ -173,7 +233,7 @@ async function fillPreparedAnswers(
   const unanswered = (extras?.unanswered ?? [])
     .map((item) => item.label)
     .filter((label, index, all) => !!label && all.indexOf(label) === index);
-  if (filled.length) console.log('JobPilot approved form answers:', JSON.stringify(filled));
+  if (filled.length) console.log('JobPilot approved answer count:', filled.length);
   return { filled, unanswered, answerEvidence };
 }
 
@@ -185,7 +245,7 @@ async function fillPreparedAnswers(
  */
 async function applicationFormFrame(page: Page, ats: string): Promise<Frame | undefined> {
   if (ats !== 'greenhouse') return undefined;
-  const frames = page.frames().filter((frame) => frame !== page.mainFrame() && !frame.isDetached());
+  const frames = applicationFrames(page).filter((frame) => frame !== page.mainFrame() && !frame.isDetached());
   for (const frame of frames) {
     if (/^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname)) {
       const embed = new URL(frame.url());
@@ -222,15 +282,16 @@ export async function submitSelected(
   },
   getFile?: () => Promise<string | undefined>,
   batchAuthorization?: BatchSubmissionAuthorization,
-  verifyBatchBeforeSubmit?: () => Promise<boolean>
+  verifyBatchBeforeSubmit?: () => Promise<boolean>,
+  checkBatchBeforeDisclosure?: () => Promise<boolean>
 ): Promise<Receipt> {
   // Single-job mode remains supervised. Only the verified immutable-batch path may
   // authorize the final click, and it passes a cryptographic owner/digest binding.
   if (batchAuthorization) {
     const verifiedBatch = await verifyStoredApplicationBatch(batchAuthorization.batch, batchAuthorization.ownerId);
     const approvedItem = verifiedBatch.ok ? verifiedBatch.eligibleItems.find(item => item.jobId === s.jobId) : undefined;
-    const manifestAnswers = approvedItem?.answers.map(answer => [answer.question, answer.answer]) ?? [];
-    const selectedAnswers = (s.formAnswers ?? []).map(answer => [answer.question, answer.answer]);
+    const manifestAnswers = approvedItem?.answers.map(answer => [answer.question, answer.answer, answer.source, answer.confidence]) ?? [];
+    const selectedAnswers = (s.formAnswers ?? []).map(answer => [answer.question, answer.answer, answer.source, answer.confidence]);
     const approvedCvSha256 = approvedItem?.tailoredCvSha256 ?? approvedItem?.cvSha256;
     if (!verifiedBatch.ok || verifiedBatch.digest !== batchAuthorization.manifestSha256 ||
         batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem ||
@@ -239,6 +300,21 @@ export async function submitSelected(
         JSON.stringify(manifestAnswers) !== JSON.stringify(selectedAnswers)) {
       return receiptFor(s, 'blocked', 'Independent Runner verification of the owner-approved batch, destination, CV or answers failed. Nothing sent.');
     }
+  }
+  // Check the actual bytes before any identity input can trigger an autosave.
+  // Cache only the verified payload for this call, never a later/newer file.
+  if (batchAuthorization) {
+    const item = batchAuthorization.batch.manifest.items.find(item => item.jobId === s.jobId);
+    const data = await getFile?.().catch(() => undefined);
+    const bytes = data ? Buffer.from(data, 'base64') : undefined;
+    if (!item || !data || !bytes || bytes.length > 10 * 1024 * 1024 || bytes.subarray(0,5).toString() !== '%PDF-' ||
+        pdfHashProblem(s, bytes) || !s.coverLetter?.trim() ||
+        createHash('sha256').update(s.coverLetter.trim()).digest('hex') !== item.coverLetterSha256 ||
+        !checkBatchBeforeDisclosure || !await checkBatchBeforeDisclosure().catch(() => false))
+      return receiptFor(s, 'blocked', 'The approved documents or owner authorization changed. Review and approve the batch again before sharing data.');
+    getFile = async () => data;
+    // Do not generate any new answer after approval.
+    s = { ...s, professionalContext: undefined };
   }
   const challengeWait = limits.challengeWait ?? 30_000;
   const source = posting(s.url);
@@ -265,7 +341,7 @@ export async function submitSelected(
   }, limits.preparation).catch(() => undefined) : s;
   if (!destination) return blocked('Could not verify a unique WWR employer link. Nothing sent.');
   const target = posting(destination.url);
-  if (!target || target.site === 'wwr') return blocked('Unsupported employer. Nothing sent.');
+  if (!target || ['wwr','himalayas','uxjobs'].includes(target.site)) return blocked('Unsupported employer. Nothing sent.');
   const linkedIn = target.site === 'linkedin';
   const lock = join(directory, createHash('sha256').update(target.key).digest('hex') + '.attempt');
   const uncertain = receiptFor(
@@ -308,7 +384,7 @@ export async function submitSelected(
     let resumeStep = '';
     let resumeStepSince = 0;
     const unansweredQuestions = new Set<string>();
-    const answerEvidence: NonNullable<Selection['answerEvidence']> = [];
+    const answerEvidence: NonNullable<Selection['answerEvidence']> = [...(s.answerEvidence ?? [])];
     let challengeSince: number | undefined;
     const sameJob = () => posting(page.url())?.key === target.key;
     while (!page.isClosed() && Date.now() < deadline) {
@@ -330,15 +406,21 @@ export async function submitSelected(
       if (wwr && !(await employerMatches(page, destination.title, s.company))) continue;
       if (!text.includes(norm(destination.title)) || !text.includes(norm(s.company))) continue;
       if (linkedIn && !norm(await page.title()).includes(norm(s.title))) continue;
-      if (/already applied|you applied (?:on|for)|application already sent/i.test(text))
+      if (/previously applied|already sent an application|already applied|you applied (?:on|for)|application already sent/i.test(text))
         return blocked('Previous application detected. Nothing sent.');
       if (CLOSED_TEXT.test(text))
         return blocked('The employer posting is closed or no longer accepting applications. Nothing sent.');
       if (await confirmation(page, s.company)) return blocked('Existing confirmation detected. Nothing sent.');
+      if (batchAuthorization && await batchPageBlocked(page, s.title))
+        return blocked('Review new declarations, prior applications or location requirements before sharing any details.');
+      if (batchAuthorization && (!await checkBatchBeforeDisclosure?.().catch(() => false) || !sameJob()))
+        return blocked('The job, documents or permission changed. Review the current posting and approve a fresh batch.');
       const dialog = page.getByRole('dialog').filter({ visible: true });
       const formFrame = linkedIn || wwr ? undefined : await applicationFormFrame(page, target.site);
       if (/^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname) && !formFrame) continue;
       const scope = linkedIn ? dialog : formFrame?.locator('body') ?? body;
+      if ((!linkedIn || await dialog.count() === 1) && !(await destinationMatches(scope, target.key, !!batchAuthorization)))
+        return blocked('The form destination is not the verified employer posting. Check the link before sharing any details.');
       if (linkedIn && (await dialog.count()) !== 1) {
         if (opened) return blocked('The application was closed. Nothing sent.');
         const open = page.getByRole('button', {
@@ -401,7 +483,7 @@ export async function submitSelected(
       if (target.site === 'ashby' && !filledSteps.has(currentStepKey)) {
         // Ashby may render the application in a same-origin or cross-origin iframe.
         // Select the unique visible form scope instead of scanning an empty wrapper page.
-        const ashbyScopes: (Page | Frame)[] = [page, ...page.frames().filter((frame) => frame !== page.mainFrame() && !frame.isDetached())];
+        const ashbyScopes: (Page | Frame)[] = [page, ...applicationFrames(page).filter((frame) => frame !== page.mainFrame() && !frame.isDetached())];
         const scopedCounts = await Promise.all(ashbyScopes.map(async (candidate) =>
           candidate.locator('input:visible:not([type=hidden]):not([type=submit]),textarea:visible,[role=combobox]:visible,[role=textbox]:visible,[contenteditable=true]:visible,select:visible')
             .count().catch(() => 0)
@@ -413,6 +495,7 @@ export async function submitSelected(
           return blocked('Ashby application form controls were not detected. Nothing sent.');
         }
         const ashbyScope = winners[0];
+        if (!await destinationMatches(ashbyScope.locator('body'), target.key, !!batchAuthorization)) return blocked('Check the Ashby form destination before sharing details.');
         const fields = fieldsFromProfile(s);
         const data = getFile ? await getFile().catch(() => undefined) : undefined;
         if (!data && s.fileSha256) return blocked('The approved tailored CV could not be loaded from JobPilot. Nothing sent.');
@@ -435,10 +518,7 @@ export async function submitSelected(
         })));
         s.answerEvidence = answerEvidence;
         filledSteps.add(currentStepKey);
-        console.log('JobPilot Ashby fill report', JSON.stringify({
-          ...report,
-          answerEvidence: report.answerEvidence.map((item) => ({ ...item, answer: item.answer.slice(0, 180) }))
-        }));
+        console.log('JobPilot Ashby fill counts:', report.filled.length, report.unanswered.length);
         continue;
       }
       if (
@@ -462,7 +542,7 @@ export async function submitSelected(
           ? await formFrame.evaluate(() => (window as Window & { __jobpilotAutofillReport?: AutofillReport }).__jobpilotAutofillReport ?? null)
           : await page.evaluate(() => (window as Window & { __jobpilotAutofillReport?: AutofillReport }).__jobpilotAutofillReport ?? null);
         const reportProblem = autofillReportProblem(autofillReport, fields);
-        console.log('JobPilot profile autofill report', JSON.stringify(autofillReport));
+        console.log('JobPilot profile fields filled:', autofillReport?.filled?.length ?? 0);
         if (reportProblem) return blocked(`${reportProblem} Nothing sent.`);
         if (formFrame && /^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname)) await fillVeriff(formFrame, s);
         filledSteps.add(currentStepKey);
@@ -476,7 +556,7 @@ export async function submitSelected(
           : inputs;
         if (
           (await file.count()) === 1 &&
-          !(await scope.getByRole('radio', { name: s.file, exact: true }).count()) &&
+          (s.fileSha256 || !(await scope.getByRole('radio', { name: s.file, exact: true }).count())) &&
           (await file.evaluate((el: SVGElement | HTMLElement, hasApprovedHash: boolean) => {
             const input = el as HTMLInputElement;
             const label = [
@@ -507,7 +587,7 @@ export async function submitSelected(
               if (!attachedFile || attachedFile.name !== s.file || attachedFile.size !== buffer.length || attachedFile.size <= 0)
                 return blocked('The CV upload control did not retain the selected PDF. Nothing sent.');
               attached = attachedFile.name;
-              console.log('JobPilot CV attachment verified', JSON.stringify(attachedFile));
+              console.log('JobPilot CV attachment verified.');
               continue;
             }
           }
@@ -517,8 +597,8 @@ export async function submitSelected(
         const count = await fillExplicitLeverAnswers(scope, s.formAnswers);
         if (count) console.log(`JobPilot Lever: filled ${count} explicitly approved application answer(s).`);
       }
-      if (!wwr && (s.formAnswers?.length || s.professionalContext)) {
-        const answerPass = await fillPreparedAnswers(page, s.formAnswers ?? [], target.site, s.professionalContext);
+      if (!wwr && (s.formAnswers?.length || s.professionalContext || s.coverLetter)) {
+        const answerPass = await fillPreparedAnswers(page, s.formAnswers ?? [], target.site, s.professionalContext, s.coverLetter);
         for (const label of answerPass.unanswered) unansweredQuestions.add(label);
         answerEvidence.push(...answerPass.answerEvidence);
         s.answerEvidence = answerEvidence;
@@ -534,6 +614,8 @@ export async function submitSelected(
             !(await scope.locator(':invalid:visible,[aria-invalid=true]:visible').count())
           ) {
             if (formText.includes('upload resume')) {
+              if (s.fileSha256 && !attemptedUpload)
+                return blocked('The saved LinkedIn resume cannot be verified by filename. Upload the reviewed PDF before continuing.');
               const cv = scope.getByRole('radio', { name: s.file, exact: true });
               if ((await cv.count()) === 1) {
                 if (!(await cv.isChecked())) {
@@ -557,12 +639,11 @@ export async function submitSelected(
                   continue;
                 }
                 if (choice.kind === 'substitute') {
+                  if (batchAuthorization) return blocked('Saved resume is not the approved document. Verify it and approve a new batch.');
                   const radio = scope.getByRole('radio').nth(choice.resume.index);
                   attached = choice.resume.name;
                   if (!(await radio.isChecked())) {
-                    console.log(
-                      `LinkedIn saved resume: no "${s.file}" saved there. Picked "${choice.resume.name}" — ${choice.why}.`
-                    );
+                    console.log('Picked ' + JSON.stringify(choice.resume.name) + ' — ' + choice.why + '.');
                     await radio.check({ timeout: 3000 });
                     continue;
                   }
@@ -599,7 +680,7 @@ export async function submitSelected(
                 if (!(el instanceof HTMLButtonElement)) return false;
                 const label = (el.innerText || el.getAttribute('aria-label') || '').trim();
                 if (!/^(next(?: step)?|continue|save and continue|review)\s*[→›»]?$/i.test(label)) return false;
-                if (/^review$/i.test(label) && (el.type !== 'button' || el.hasAttribute('formaction'))) return false;
+                if (el.hasAttribute('formaction') || (el.form && el.type !== 'button')) return false;
                 return true;
               });
 
@@ -609,8 +690,8 @@ export async function submitSelected(
               }
 
               advanced.add(key);
-              await handle.click({ timeout: 3000 });
-              await handle.dispose();
+              const progressed = await clickNonSubmit(handle, 3000).finally(() => handle.dispose());
+              if (!progressed) return blocked('Navigation changed. Nothing sent.');
               await page.waitForTimeout(350);
               continue;
             }
@@ -635,12 +716,15 @@ export async function submitSelected(
         !finalLabel.test((await button.innerText()).trim())
       )
         continue;
+      if (batchAuthorization && !await approvedAttachment(button, s))
+        return blocked('Could not verify the exact approved PDF on this form. Review the attachment before submitting.');
       await button.click({ trial: true, timeout: 3000 });
       if (
         !(await stillSelected()) ||
         !sameJob() ||
         (await atInterview(page)) ||
         (await confirmation(page, s.company)) ||
+        !(await destinationMatches(scope, target.key, !!batchAuthorization)) ||
         !(await identityMatches(scope, s, linkedIn, attached)) ||
         (await submit.count()) !== 1 ||
         !(await button.isEnabled()) ||
@@ -708,6 +792,7 @@ async function handOver(
   stillSelected: () => Promise<boolean> = async () => true,
   verifyBatchBeforeSubmit: () => Promise<boolean> = async () => false
 ): Promise<Receipt> {
+  const verifiedPosting = posting(page.url())?.key;
   // Another process may have reserved this posting while this one was preparing it.
   if (existsSync(lock))
     return receiptFor(
@@ -794,8 +879,8 @@ async function handOver(
   if (batchAuthorization) {
     const verifiedBatch = await verifyStoredApplicationBatch(batchAuthorization.batch, batchAuthorization.ownerId);
     const approvedItem = verifiedBatch.ok ? verifiedBatch.eligibleItems.find(item => item.jobId === s.jobId) : undefined;
-    const manifestAnswers = approvedItem?.answers.map(answer => [answer.question, answer.answer]) ?? [];
-    const selectedAnswers = (s.formAnswers ?? []).map(answer => [answer.question, answer.answer]);
+    const manifestAnswers = approvedItem?.answers.map(answer => [answer.question, answer.answer, answer.source, answer.confidence]) ?? [];
+    const selectedAnswers = (s.formAnswers ?? []).map(answer => [answer.question, answer.answer, answer.source, answer.confidence]);
     const approvedCvSha256 = approvedItem?.tailoredCvSha256 ?? approvedItem?.cvSha256;
     if (!verifiedBatch.ok || verifiedBatch.digest !== batchAuthorization.manifestSha256 ||
         batchAuthorization.batch.id !== batchAuthorization.batchId || !approvedItem ||
@@ -806,17 +891,13 @@ async function handOver(
       return receiptFor(s, 'blocked', 'Batch authorization, destination, CV or answers changed. Nothing sent.');
     }
   }
-  saveReceipt(
-    directory,
-    receiptFor(
-      s,
-      'ready',
-      batchAuthorization
-        ? 'Verified owner-approved batch: final form checks passed; submission is being completed.'
-        : 'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
-          (note ? ' ' + note : '')
-    )
-  );
+  // The pending batch attempt is already durable. Publishing a progress
+  // receipt here could race the owner's draft revalidation before reservation.
+  if (!batchAuthorization) {
+    saveReceipt(directory, receiptFor(s, 'ready',
+      'Ready. Switch to the Edge window, review the filled form, then click Submit yourself.' +
+      (note ? ' ' + note : '')));
+  }
   const until = Date.now() + humanWait;
   let goneSince = 0;
   if (batchAuthorization) {
@@ -872,6 +953,8 @@ async function handOver(
     lockOwned = true;
     // The workspace and page can change while the network check is in flight.
     if (!await stillSelected().catch(() => false) || posting(page.url())?.key !== targetKey ||
+        await batchPageBlocked(page, s.title).catch(() => true) ||
+        !await approvedAttachment(button, s) ||
         !await button.isEnabled().catch(() => false) || !await button.isVisible().catch(() => false) ||
         await submit.count().catch(() => 0) !== 1 || await atInterview(page).catch(() => true) ||
         CHALLENGE_TEXT.test(norm(await page.locator('body').innerText().catch(() => 'captcha')))) {
@@ -920,7 +1003,8 @@ async function handOver(
   // sent", so the posting can never be prepared and sent a second time.
   const closedOutcome = async (): Promise<Receipt> => {
     const evidence = await confirmation(page, s.company).catch(() => undefined);
-    if (evidence) return confirmedOutcome(evidence);
+    if (evidence && verifiedPosting && posting(page.url())?.key === verifiedPosting && (ownerSubmitClick || possibleSend))
+        return confirmedOutcome(evidence);
     // The click flag travels over an async binding: give an in-flight call a moment to arrive.
     for (let wait = 0; wait < 6 && !ownerSubmitClick; wait += 1)
       await new Promise((done) => setTimeout(done, 125));
@@ -933,7 +1017,8 @@ async function handOver(
       await page.waitForTimeout(500).catch(() => {});
       if (page.isClosed()) return await closedOutcome();
       const evidence = await confirmation(page, s.company).catch(() => undefined);
-      if (evidence) return confirmedOutcome(evidence);
+      if (evidence && verifiedPosting && posting(page.url())?.key === verifiedPosting && (ownerSubmitClick || possibleSend))
+        return confirmedOutcome(evidence);
       const present = await submit.count().catch(() => 1);
       if (present) goneSince = 0;
       else if (!goneSince) goneSince = Date.now();
@@ -1145,16 +1230,23 @@ async function runApprovedBatches(desk: Page, directory: string) {
               authorization,
               async () => desk.evaluate(({ batchId, jobId, digest, selectionId }) =>
                 window.jobPilotVerifyBatchItem?.(batchId, jobId, digest, selectionId) ?? false,
+                { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256, selectionId: prepared.selection.id }),
+              async () => desk.evaluate(({ batchId, jobId, digest, selectionId }) =>
+                window.jobPilotCheckBatchItem?.(batchId, jobId, digest, selectionId) ?? false,
                 { batchId: batch.id, jobId: item.jobId, digest: authorization.manifestSha256, selectionId: prepared.selection.id })
             );
+            if (!receiptMatchesItem(item, receipt, prepared.selection.id))
+              throw new Error('The receipt did not match the prepared selection.');
             saveReceipt(directory, receipt);
             await desk.evaluate((value) => window.jobPilotRecordBatchReceipt?.(value), receipt);
             return receipt;
           },
           reconcile: async (item, previous): Promise<BatchReconciliation> => {
-            if (previous.receiptId) {
+            if (previous.receiptId && (uuid.test(previous.receiptId) || sha256Pattern.test(previous.receiptId))) {
               try {
                 const receipt = JSON.parse(readFileSync(join(directory, previous.receiptId + '.json'), 'utf8')) as Receipt;
+                if (!receiptMatchesItem(item, receipt, previous.receiptId))
+                  return {outcome:'unknown', authoritative:false, message:'Receipt mismatch. No retry was made.'};
                 await desk.evaluate((value) => window.jobPilotRecordBatchReceipt?.(value), receipt);
                 if (receipt.result === 'confirmed') return { outcome: 'confirmed', authoritative: true, receipt, message: receipt.message };
                 if (receipt.result === 'blocked') return { outcome: 'blocked', authoritative: true, receipt, message: receipt.message };

@@ -8,6 +8,8 @@ import {
 import { agentQueue, claimable } from '../src/lib/agentQueue.ts';
 import { OWNER_UIDS } from '../src/lib/access.ts';
 import { roleReservationKey } from '../src/lib/roleReservation.ts';
+import { vacancyKey } from '../src/lib/vacancy.ts';
+import { createMailStore } from '../cloud/mailStore.mts';
 
 const address = process.env.FIRESTORE_EMULATOR_HOST;
 assert.ok(address && /^127\.0\.0\.1:\d+$/.test(address), 'Use the loopback Firestore emulator only');
@@ -33,6 +35,83 @@ const vacancy = (key: string) => ({
   key, jobId: 'job-' + key, title: 'Designer', company: 'Example',
   url: 'https://example.invalid/' + key, discovered: Date.now()
 });
+
+// Exercise the real Cloudflare REST store against the same rules as both Mac
+// SDK clients. Every REST request goes to the isolated demo emulator.
+function cloudClient(started: number) {
+  const projectId = 'demo-jobpilot';
+  const now = Math.floor(Date.now()/1000);
+  const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const idToken = [b64({alg:'none',typ:'JWT'}),b64({iss:'https://securetoken.google.com/'+projectId,
+    aud:projectId,sub:owner,user_id:owner,iat:now,auth_time:now,exp:now+3600,firebase:{sign_in_provider:'custom'}}),''].join('.');
+  return createMailStore({projectId,uid:owner,ownerUid:owner,idToken,started:new Date(started).toISOString()},
+    async (input,init) => {
+      const url = new URL(String(input));
+      assert.equal(url.origin,'https://firestore.googleapis.com');
+      assert.match(url.pathname,/^\/v1\/projects\/demo-jobpilot\/databases\/\(default\)\/documents(?:\/|:)/);
+      assert.equal(init?.redirect,'error');
+      return fetch('http://127.0.0.1:'+port+url.pathname+url.search,init);
+    });
+}
+
+async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch') {
+  const name = 'race-' + (first ?? 'concurrent');
+  const listing = vacancy(name);
+  const key = await vacancyKey(listing.url);
+  const opening = {...listing,key,company:name};
+  await a.enqueue(opening);
+  const sends: string[] = [];
+  const crash = new Error('Simulated crash after dispatch, before receipt');
+  function dispatch(channel: string): never {
+    sends.push(channel);
+    throw crash;
+  }
+  async function attempt(mac: typeof a, batch: typeof b, lead?: typeof first) {
+    const mail = cloudClient(started);
+    const snap = await mail.snapshot();
+    const hosts = {
+      mail: async () => {
+        const token = await mail.claim(key,snap.policy);
+        if (!token) return;
+        await mail.guard(key,token,snap.policy,snap.version);
+        await mail.reserve(key,token,snap.policy,snap.version);
+        dispatch('mail');
+      },
+      mac: async () => {
+        const token = await mac.claim(key,120,Date.now()+60_000);
+        if (!token) return;
+        await mac.check(key,token);
+        await mac.reserve(key,token,'form');
+        dispatch('mac');
+      },
+      batch: async () => {
+        await batch.reserveLegacy(key,'approved-'+name,[],opening);
+        dispatch('batch');
+      }
+    };
+    // Run a real race and also force each possible winner so an untested
+    // code path cannot pass just by always losing the race.
+    if (lead) await assert.rejects(hosts[lead](),error => error === crash);
+    const results = await Promise.allSettled(Object.values(hosts).map(run => run()));
+    for (const result of results) {
+      if (result.status === 'fulfilled' || result.reason === crash) continue;
+      assert.match(String(result.reason),/attempt exists|permission-denied|storage request failed \(403\)/);
+    }
+  }
+  await attempt(a,b,first);
+  assert.equal(sends.length,1);
+  if (first) assert.equal(sends[0],first);
+  const restarted = client(owner).q;
+  const after = await restarted.get(key);
+  assert.equal(after?.state,sends[0]==='batch' ? 'excluded' : 'reserved');
+  if (sends[0]==='batch') {
+    assert.equal((await getDocFromServer(doc(bob.db,base,'legacy',key))).get('selectionId'),'approved-'+name);
+  }
+  await attempt(restarted,client(owner).q);
+  await assert.rejects(restarted.reserveLegacy(key,'new-approval-'+name,[],opening), /attempt exists/);
+  assert.equal(sends.length,1,'A missing receipt must stay locked across clients and restarts');
+  assert.deepEqual(await restarted.get(key),after);
+}
 setLogLevel('silent');
 try {
   assert.equal(await a.policy(), null, 'run in a fresh demo emulator');
@@ -199,6 +278,30 @@ try {
   await a.enqueue(vacancy('three'));
   const collision = await Promise.allSettled([a.claim('three'), b.reserveLegacy('three', 'batch')]);
   assert.equal(collision.filter((c,i) => c.status === 'fulfilled' && (i === 1 || c.value)).length, 1);
+  await setDoc(doc(alice.db,'users',owner,'workspace','main'),{version:2,
+    state:{profile:{email:'fixture@example.invalid'},settings:{},cvs:[],jobs:[]}});
+  for (const first of [undefined,'mail','mac','batch'] as const) await collisionAfterSend(policy.started,first);
+
+  // Both runners are prepared when a second authorized client pauses the
+  // policy. Re-enabling the same filters cannot revive either old token.
+  await a.enqueue(vacancy('pause-mail'));
+  await a.enqueue(vacancy('pause-mac'));
+  const mail = cloudClient(policy.started);
+  const snap = await mail.snapshot();
+  const mailLease = await mail.claim('pause-mail',snap.policy);
+  const macLease = await b.claim('pause-mac');
+  assert.ok(mailLease && macLease);
+  const history = await b.get('one');
+  await secondAccount.q.pause();
+  for (const resumed of [false,true]) {
+    if (resumed) await a.enable('filters');
+    await assert.rejects(mail.reserve('pause-mail',mailLease,snap.policy,snap.version),/stale/);
+    await assert.rejects(b.reserve('pause-mac',macLease),/paused|expired/);
+    assert.equal((await a.get('pause-mail'))?.state,'preparing');
+    assert.equal((await a.get('pause-mac'))?.state,'preparing');
+    assert.deepEqual(await b.get('one'),history);
+  }
+  console.log('Cloud email, Mac form and approved batch race, crash, restart and revocation passed.');
   await a.pause();
   await secondAccount.q.enable('changed');
   assert.ok((await a.policy())!.started > policy.started);

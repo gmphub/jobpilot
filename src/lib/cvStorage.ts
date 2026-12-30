@@ -1,7 +1,7 @@
 import type { CVAsset } from '../types';
 import { readCvPdf } from './cvFolder';
 import { CV_WORKER_URL, cvAuthHeaders, fetchCvBinary } from './cvCloud';
-import { cloudVerificationStatus, equalBytes, sha256Hex } from './cvIntegrity';
+import { isCvObjectUrl, cloudVerificationStatus, equalBytes, sha256Hex } from './cvIntegrity';
 
 /**
  * Cloud CV storage — private Cloudflare R2 behind the authenticated CV Worker.
@@ -28,7 +28,7 @@ export async function uploadCv(_cv: CVAsset, localDataUrl: string, fileName: str
   const sourceBytes = new Uint8Array(await blob.arrayBuffer());
   const headers = await cvAuthHeaders();
   const response = await fetch(`${CV_WORKER_URL}/cv/upload`, {
-    method: 'POST',
+    method: 'POST', redirect: 'error',
     headers: {
       ...headers,
       'Content-Type': blob.type || 'application/pdf',
@@ -153,10 +153,10 @@ export async function downloadCv(cv: CVAsset): Promise<CvDownload> {
 }
 
 export async function deleteCvStorage(cv: CVAsset): Promise<void> {
-  if (!cv.storageUrl || !cv.storageUrl.startsWith(CV_WORKER_URL)) return;
+  if (!cv.storageUrl || !isCvObjectUrl(cv.storageUrl)) return;
   try {
     const headers = await cvAuthHeaders();
-    await fetch(cv.storageUrl, { method: 'DELETE', headers });
+    await fetch(cv.storageUrl, { method: 'DELETE', headers, redirect: 'error' });
   } catch {
     // A missing object is harmless; deletion of the local library entry is separate.
   }

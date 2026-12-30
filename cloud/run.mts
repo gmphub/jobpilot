@@ -12,6 +12,8 @@ const home = 'https://gmphub.github.io/jobpilot/';
 const ownerHolds = new Set([
   'Possible prior application. Check the existing receipt.',
   'Submission includes a personal declaration or consent.',
+  'Application processing consent was declined.',
+  'Interview step detected. Review this application manually.',
   'This step needs personal confirmation or sign-in.',
   'Review prefilled personal information or consent.',
   'The applicant email or CV differs from the active profile.',

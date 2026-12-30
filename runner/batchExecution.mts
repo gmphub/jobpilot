@@ -14,6 +14,16 @@ export interface BatchReconciliation {
   message?: string;
 }
 
+// A status alone cannot tie a receipt to this posting or this attempt.
+export function receiptMatchesItem(item: BatchManifestItem, receipt: Receipt, expectedId?: string) {
+  return !!receipt && typeof receipt.id === 'string' && !!receipt.id &&
+    (!expectedId || receipt.id === expectedId) && receipt.jobId === item.jobId &&
+    receipt.url === item.employerUrl && Number.isFinite(Date.parse(receipt.at)) &&
+    ['ready','blocked','confirmed','uncertain'].includes(receipt.result) &&
+    typeof receipt.message === 'string' &&
+    (receipt.result !== 'confirmed' || (!!receipt.draftId && /^Confirmed · \S/.test(receipt.message)));
+}
+
 export interface BatchSubmissionAuthorization {
   batchId: string;
   ownerId: string;
@@ -134,7 +144,8 @@ export async function runApprovedBatch(
       } catch {
         reconciliation = { outcome: 'unknown', authoritative: false, message: 'Receipt reconciliation failed.' };
       }
-      if (reconciliation.outcome === 'confirmed' && reconciliation.receipt?.result === 'confirmed') {
+      if (reconciliation.outcome === 'confirmed' && reconciliation.authoritative && current.receiptId &&
+          reconciliation.receipt?.result === 'confirmed' && receiptMatchesItem(item, reconciliation.receipt, current.receiptId)) {
         const confirmedItem = executionItem(item.jobId, 'confirmed', now, {
           receiptId: reconciliation.receipt.id,
           receiptMessage: reconciliation.receipt.message
@@ -144,7 +155,8 @@ export async function runApprovedBatch(
         confirmed.push(item.jobId);
         continue;
       }
-      if (reconciliation.outcome === 'blocked') {
+      if (reconciliation.outcome === 'blocked' && reconciliation.authoritative && current.receiptId &&
+          reconciliation.receipt?.result === 'blocked' && receiptMatchesItem(item, reconciliation.receipt, current.receiptId)) {
         const held = executionItem(item.jobId, 'blocked', now, { receiptId: current.receiptId, receiptMessage: reconciliation.message || 'The previous attempt was blocked before submission.', blocker: reconciliation.message || 'Owner action is required before this item can resume.' });
         execution[item.jobId] = held;
         await dependencies.persist(held);
@@ -185,6 +197,15 @@ export async function runApprovedBatch(
       continue;
     }
 
+    if (!receiptMatchesItem(item, receipt)) {
+      const held = executionItem(item.jobId, 'uncertain', now, {
+        blocker: 'Receipt did not match this vacancy. Reconcile before retrying.'
+      });
+      execution[item.jobId] = held;
+      await dependencies.persist(held);
+      uncertain.push(item.jobId);
+      continue;
+    }
     const status: BatchExecutionItem['status'] =
       receipt.result === 'confirmed' ? 'confirmed' :
       receipt.result === 'uncertain' ? 'uncertain' :

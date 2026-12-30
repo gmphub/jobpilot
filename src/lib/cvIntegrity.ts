@@ -1,3 +1,13 @@
+export const CV_WORKER_URL = 'https://jobpilot-cvs.cyclicgmp.workers.dev';
+
+export function isCvObjectUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.origin === CV_WORKER_URL && !url.username && !url.password &&
+      /^\/cv\/.+/.test(url.pathname) && url.pathname !== '/cv/upload';
+  } catch { return false; }
+}
+
 /** Compare binary data without converting PDFs to text. */
 export function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
   if (left.byteLength !== right.byteLength) return false;

@@ -193,6 +193,9 @@ const MS_PER_DAY = 86_400_000;
 export function tokenHealth({ mintedOn, production = false, now = new Date(), linkedInStatus } = {}) {
   const reminter =
     'Re-mint: `node scripts/gmail-refresh-token.mjs`, then `gh secret set GMAIL_REFRESH_TOKEN` and `gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`.';
+  if (linkedInStatus === 'invalid-client') {
+    return { level: 'error', message: 'LinkedIn Gmail rejected the OAuth client (invalid_client). Check the importer client ID and matching client secret in Actions.' };
+  }
   if (linkedInStatus === 'token-expired') {
     return { level: 'expired', daysLeft: 0, message: `LinkedIn Gmail token was rejected by Google (invalid_grant) — LinkedIn jobs have stopped importing. ${reminter}` };
   }
@@ -227,12 +230,13 @@ export function tokenHealth({ mintedOn, production = false, now = new Date(), li
 
 /**
  * LinkedIn importer state as published in the feed's own `sources` health block (written by scan.mjs):
- * 'ok' | 'token-expired' (Google said invalid_grant) | 'error' | 'not-configured'.
+ * 'ok' | 'invalid-client' | 'token-expired' (Google said invalid_grant) | 'error' | 'not-configured'.
  */
 export function linkedInStatusFromFeed(feed) {
   const entry = feed?.sources?.find?.((source) => source.name === 'LinkedIn alert');
   if (!entry) return 'not-configured';
   if (entry.status === 'ok') return 'ok';
+  if (/\binvalid_client\b/.test(String(entry.message ?? ''))) return 'invalid-client';
   return /invalid_grant/.test(String(entry.message ?? '')) ? 'token-expired' : 'error';
 }
 

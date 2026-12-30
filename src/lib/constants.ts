@@ -13,10 +13,26 @@ export const TARGET_TITLE_PATTERNS = [
   'learning architect',
   'learning experience architect',
   'lx designer',
+  'lxd designer',
+  'head of learning',
+  'director of learning',
   'id designer',
   'learning content designer',
+  'learning content developer',
+  'learning content development',
+  'digital learning developer',
+  'e-learning developer',
+  'elearning developer',
+  'digital learning specialist',
+  'e-learning specialist',
+  'elearning specialist',
+  'l&d manager',
+  'learning and development manager',
+  'learning & development manager',
+  'it training specialist',
   'ux designer',
   'ui designer',
+  'user interface designer',
   'ux/ui designer',
   'product designer',
   'product design',
@@ -29,20 +45,6 @@ export const TARGET_TITLE_PATTERNS = [
   'ux research',
   'content designer',
   'service designer'
-];
-
-export const TITLE_NEGATIVE_PATTERNS = [
-  'instructional design manager',
-  'head of learning',
-  'director of learning',
-  'sales',
-  'account executive',
-  'nurse',
-  'clinical',
-  'warehouse',
-  'internship',
-  'trainee',
-  'apprentice'
 ];
 
 /**
@@ -133,30 +135,6 @@ export const COMPETENCY_TAXONOMY: { label: string; terms: string[]; group: strin
   { label: 'Onboarding', terms: ['onboarding', 'induction'], group: 'Delivery' },
   { label: 'Customer education', terms: ['customer education', 'customer academy', 'partner enablement'], group: 'Delivery' },
   { label: 'Compliance training', terms: ['compliance training', 'regulatory training', 'mandatory training'], group: 'Delivery' }
-];
-
-export const REMOTE_WORLDWIDE_SIGNALS = [
-  'work from anywhere',
-  'anywhere in the world',
-  'worldwide',
-  'world-wide',
-  'remote worldwide',
-  'globally remote',
-  'fully remote',
-  'fully-remote',
-  'remote first',
-  'remote-first',
-  'distributed team',
-  'distributed workforce',
-  'global team',
-  'international team',
-  'any location',
-  'location independent',
-  'location-independent',
-  'no location requirement',
-  'open to candidates worldwide',
-  'remote (global)',
-  'global remote'
 ];
 
 export const REMOTE_RESTRICTION_SIGNALS: { pattern: string; scope: 'region' | 'country' | 'onsite'; label: string }[] = [

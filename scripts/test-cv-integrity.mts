@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cloudVerificationStatus, equalBytes } from '../src/lib/cvIntegrity';
+import { CV_WORKER_URL, isCvObjectUrl, cloudVerificationStatus, equalBytes } from '../src/lib/cvIntegrity';
 
 const original = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0x01]);
 const exactCopy = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0x01]);
@@ -14,3 +14,8 @@ assert.equal(cloudVerificationStatus(true, false), 'cloud-verified', 'local orig
 assert.equal(cloudVerificationStatus(false, true), 'cloud-verified', 'trusted upload digest permits verification');
 assert.equal(cloudVerificationStatus(false, false), 'cloud-available', 'legacy cloud object without original or trusted hash is never falsely marked verified');
 console.log('CV byte-integrity checks passed: exact match, truncation and corruption detection.');
+
+assert.ok(isCvObjectUrl(CV_WORKER_URL + '/cv/cvs/owner/fixture.pdf'));
+for (const other of ['https://unrelated.invalid/cv/example', 'invalid', CV_WORKER_URL + '/cv/upload', CV_WORKER_URL + '/other']) {
+  assert.equal(isCvObjectUrl(other),false);
+}

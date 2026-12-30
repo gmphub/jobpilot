@@ -12,7 +12,7 @@ import { ApplicationInbox, useApplicationInbox } from '../hooks/useApplicationIn
 import { availableJobs } from '../lib/scoring';
 import { observeFirebaseUser, signInToFirebase, signOutOfFirebase, startFirebaseSync, stopFirebaseSync } from '../lib/firebaseSync';
 import type { User } from 'firebase/auth';
-import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBatchExecution, recordRunnerBatchReceipt, persistRunnerBatchState, verifyRunnerBatchItem, isRunnerBatchLive, recoverRunnerBatchBeforeSubmit } from '../lib/batchRunnerBridge';
+import { getRunnerApprovedBatches, prepareRunnerBatchSelection, persistRunnerBatchExecution, recordRunnerBatchReceipt, persistRunnerBatchState, checkRunnerBatchItem, verifyRunnerBatchItem, isRunnerBatchLive, recoverRunnerBatchBeforeSubmit } from '../lib/batchRunnerBridge';
 
 const NAV = [
   { num: '01', label: 'Dashboard', path: '/' },
@@ -54,6 +54,7 @@ export function Layout() {
     window.jobPilotPersistBatchExecution = persistRunnerBatchExecution;
     window.jobPilotRecordBatchReceipt = recordRunnerBatchReceipt;
     window.jobPilotPersistBatchState = persistRunnerBatchState;
+    window.jobPilotCheckBatchItem = checkRunnerBatchItem;
     window.jobPilotVerifyBatchItem = verifyRunnerBatchItem;
     window.jobPilotBatchLive = isRunnerBatchLive;
     window.jobPilotRecoverBatchBeforeSubmit = recoverRunnerBatchBeforeSubmit;
@@ -63,6 +64,7 @@ export function Layout() {
       delete window.jobPilotPersistBatchExecution;
       delete window.jobPilotRecordBatchReceipt;
       delete window.jobPilotPersistBatchState;
+      delete window.jobPilotCheckBatchItem;
       delete window.jobPilotVerifyBatchItem;
       delete window.jobPilotBatchLive;
       delete window.jobPilotRecoverBatchBeforeSubmit;

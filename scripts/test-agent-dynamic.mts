@@ -128,14 +128,14 @@ try {
   assert.equal(reservations,1);
   assert.ok(fields.some(f=>f.label==='Will you need sponsorship?' && f.employmentCountry==='Italy'));
   const consent = binary.replace('Can you work remotely?', 'Do you consent to processing your personal data for this application?');
-  const hold = await run('<form>'+email+consent+submit+'</form>');
+  const hold = await run('<form method=post>'+email+consent+submit+'</form>');
   assert.equal(hold.state,'review',JSON.stringify(hold));
   assert.equal(hold.questions?.length,1);
   assert.deepEqual(hold.questions?.[0].options,['Yes','No']);
   assert.equal(await page.locator('[name=email]').inputValue(),'');
   assert.equal(await page.locator('[aria-pressed=true]').count(),0);
   reviewed[hold.questions![0].id]='Yes';
-  const narrow = await run('<form>'+email+consent+'<button disabled>Submit Application</button></form>', async()=>{
+  const narrow = await run('<form method=post>'+email+consent+'<button disabled>Submit Application</button></form>', async()=>{
     if (page.url()===url && await page.locator('[aria-pressed=true]').count()) throw Error('stop before submitting');
   });
   assert.equal(narrow.state,'blocked');
@@ -150,25 +150,25 @@ try {
     '<iframe src="https://captcha.fixture.test/" title="CAPTCHA"></iframe>',
     '<p>'+receipt+'</p>'
   ]) {
-    const stopped=await run('<form>'+email+unsafe+submit+'</form>');
+    const stopped=await run('<form method=post>'+email+unsafe+submit+'</form>');
     assert.equal(stopped.state,'blocked',JSON.stringify(stopped));
     assert.equal(await page.locator('[name=email]').inputValue(),'');
   }
-  assert.equal((await run('<form>'+email+sponsor+submit+'</form>')).state,'review');
-  const restricted=await run('<form>'+email+mode+'<p>New role is hybrid in Berlin.</p>'+submit+'</form>');
+  assert.equal((await run('<form method=post>'+email+sponsor+submit+'</form>')).state,'review');
+  const restricted=await run('<form method=post>'+email+mode+'<p>New role is hybrid in Berlin.</p>'+submit+'</form>');
   assert.equal(restricted.state,'excluded');
   const ambiguousCity=combo('place','Location',['Parma, Emilia-Romagna, Italy','Parma, Emilia-Romagna, Italy']);
-  const duplicate = await run('<form>'+email+ambiguousCity+submit+'</form>');
+  const duplicate = await run('<form method=post>'+email+ambiguousCity+submit+'</form>');
   assert.equal(duplicate.state,'review',JSON.stringify(duplicate));
   assert.equal(await page.locator('#place').getAttribute('data-selected'),null);
-  const stale = await run('<form>'+email+location+submit+'</form>',async()=>{
+  const stale = await run('<form method=post>'+email+location+submit+'</form>',async()=>{
     if (page.url()===url && await page.locator('[role=option]').count()) {
       await page.locator('[role=option]').last().evaluate(el=>el.textContent='Other city');
     }
   });
   assert.equal(stale.state,'blocked');
   assert.equal(await page.locator('#place').getAttribute('data-selected'),null);
-  const changed = await run('<form>'+email+binary.replaceAll('this.setAttribute','void 0;this.removeAttribute')+submit+'</form>');
+  const changed = await run('<form method=post>'+email+binary.replaceAll('this.setAttribute','void 0;this.removeAttribute')+submit+'</form>');
   assert.equal(changed.state,'blocked');
   assert.equal(sends,1);
   assert.equal(reservations,1);

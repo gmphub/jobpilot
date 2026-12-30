@@ -236,6 +236,27 @@ assert.equal((await reconcile(excluded,{...germany,status:'saved'})).status,'sav
 assert.equal((await reconcile(excluded,{...germany,status:'applied',applicationUrl:target})).status,'applied');
 console.log('Explicit runner exclusion, recovery, owner overrides and distinct future vacancies passed.');
 
+// A source ID and URL can be reused. Restore only the exact employer and role,
+// including an unambiguous cross-device alias from an earlier authorization.
+const confirmedRow: AgentRow = {...excluded, state:'confirmed', reason:'Thank you for applying.',
+  generation:'prior', answers:{}, started:started-1000};
+for (const patch of [{reason:'Clicked submit'}, {reason:'Thank you for applying! Check the form for errors.'},
+  {updated:confirmedRow.discovered-1}, {updated:Number.MAX_SAFE_INTEGER}, {started:confirmedRow.discovered}]) {
+  assert.equal((await reconcile({...confirmedRow,...patch})).status,'new','Unverified queue rows cannot create a Pipeline application');
+}
+assert.equal((await reconcile(confirmedRow,germany,[{...confirmedRow,key:'duplicate'}])).status,'new');
+for (const patch of [{title:'Other role'}, {company:'Different business'}]) {
+  const changed = {...germany,...patch};
+  assert.deepEqual(await reconcile(confirmedRow,changed),changed,'A reused posting must not inherit the previous receipt');
+}
+for (const job of [germany,{...germany,id:'other-device'}]) {
+  const restored = await reconcile(confirmedRow,job);
+  assert.equal(restored.status,'applied');
+  assert.equal(restored.applicationUrl,target);
+  assert.equal(restored.timeline.filter(event=>event.id.endsWith('-applied')).length,1);
+}
+console.log('Confirmed receipt identity, cross-device aliases and historical reconciliation passed.');
+
 // A repeated scan may deliver a new ID for a board preview, even while the old
 // job is present only as a compact dismissed record in the synced workspace.
 for(const url of [
@@ -489,6 +510,26 @@ console.log('Public restrictions hold a cached application and preserve owner re
   assert.match(upgrade.row.reason,/^Verify and save the exact employer link/);
   assert.deepEqual(upgrade.added,[target],'a distinct verified employer key is queued once');
   assert.equal(resolvedAlerts([compact],[upgrade.row,employer]).get(board.key),'superseded');
+  const unknown: Job = {...germany,remoteScope:'unknown',remoteEvidence:'Remote',
+    description:'Design instructional materials. Fully remote.'};
+  assert.equal(matches(getState(),[unknown],started).length,1,'Unknown geography stays visible by preference');
+  assert.equal(matches({...getState(), settings:{...getState().settings,includeUnknownRemote:false}},[unknown],started).length,0);
+  const unresolved = (await poll(unknown,employer)).row;
+  assert.equal(unresolved.state,'review','A visible remote vacancy is not permission to disclose applicant data');
+  assert.match(unresolved.reason,/Italy/);
+  assert.equal(unresolved.questions.length,1);
+  const location = unresolved.questions[0];
+  assert.deepEqual(location.options,['Yes, I verified this', 'No, skip this vacancy']);
+  const verified = {[location.id]:location.options[0]};
+  assert.equal((await poll(unknown,{...employer,answers:{[location.id]:location.options[1]}})).row.state,'excluded');
+  const edited = (await poll({...unknown,description:unknown.description+' New terms.'},{...employer,answers:verified})).row;
+  assert.equal(edited.state,'review','Answers cannot carry over to changed eligibility evidence');
+  assert.notEqual(edited.questions[0].id,location.id);
+  const {eligibilityHold} = await import('../src/lib/mailEligibility.ts');
+  assert.equal(await eligibilityHold(unknown,verified),undefined);
+  assert.equal((await eligibilityHold({...unknown,applyUrl:otherRole.applyUrl},verified))?.state,'review');
+  assert.equal((await eligibilityHold({...unknown,remoteEvidence:'Remote, excluding Italy'},verified))?.state,'excluded');
+  assert.equal(await eligibilityHold({...unknown,location:'Remote within Europe'}),undefined);
   for (const row of [board,employer]) {
     for (const result of [await poll(compact,row,{restrict:true}),await poll({...compact,status:'dismissed'},row)]) {
       assert.equal(result.row.state,'excluded');
@@ -632,6 +673,49 @@ console.log('Email preflight preserves owner review, eligibility, duplicate and 
     title:job.title,company:job.company,url:job.url,state:'queued',token:'',reason:'',generation:current.generation});
   const emailRow = await queueRow(mail);
   const formRow = await queueRow(scheduled);
+  // Isolate only document construction. A submit click or a receipt from the
+  // other channel must be kept uncertain even if the runner reports success.
+  const materials = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === './agentMaterials') return {shortCircuit:true,
+        url:'data:text/javascript,export const agentMaterials=async job=>({jobId:job.id});'};
+      return next(specifier, context);
+    }
+  });
+  try {
+    const sent = 'Gmail confirmed dispatch of the application.';
+    const received = 'Thank you for applying.';
+    globalThis.fetch = async () => Response.json([]);
+    for (const [source,reason,expected] of [
+      [emailRow,received,'uncertain'], [formRow,sent,'uncertain'], [formRow,'Clicked submit','uncertain'],
+      [emailRow,sent,'confirmed'], [formRow,received,'confirmed']
+    ] as const) {
+      const row = {...source,answers:{}};
+      const desk = createDesk(uid,async()=>{},{
+        watch(callback:(p:AgentPolicy,rows:AgentRow[])=>void) { callback(current,[row]); return () => {}; },
+        async enqueue() {},
+        async claim() { return 'lease'; },
+        async get() { return {...row,state:'preparing',token:'lease',leaseUntil:Date.now()+60_000}; },
+        async policy() { return current; },
+        async reserve(_:string,token:string,channel:string) {
+          assert.equal(channel,source===emailRow?'email':'form');
+          assert.equal(token,'lease');
+          row.state='reserved';
+        },
+        async finish(_:string,token:string,outcome:AgentRow) {
+          assert.equal(row.state,'reserved');
+          assert.equal(token,'lease');
+          Object.assign(row,outcome);
+        }
+      } as unknown as Parameters<typeof createDesk>[2]);
+      const task = await desk.next();
+      assert.ok(task);
+      await desk.reserve(task.key,task.token);
+      await desk.finish(task.key,task.token,{state:'confirmed',reason});
+      assert.equal(row.state,expected);
+      desk.stop();
+    }
+  } finally { materials.deregister(); }
   const claims:[string, number | undefined][] = [];
   const enqueued:string[] = [];
   let rows: AgentRow[] = [emailRow,formRow];
@@ -660,7 +744,7 @@ console.log('Email preflight preserves owner review, eligibility, duplicate and 
   await discovery.nextForms();
   discovery.stop();
   assert.deepEqual(enqueued,[mail.id],'Forms-only discovery must still enqueue email applications');
-  rows = [{...emailRow,state:'confirmed'}];
+  rows = [{...emailRow,state:'confirmed',reason:'Gmail confirmed dispatch of the application.',answers:{}}];
   const receipts = makeDesk();
   await receipts.nextForms();
   const applied = getState().jobs.find(job=>job.id===mail.id)!;

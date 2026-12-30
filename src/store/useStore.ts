@@ -659,7 +659,7 @@ export const useStore = create<Store>()(
           const lastScan = mergeNewest(state.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
 
           return {
-            jobs,
+            jobs: restoreFeedScores(jobs, profile),
             preps,
             settings,
             lastScan,
@@ -706,15 +706,16 @@ export const useStore = create<Store>()(
         );
         const deleted = new Set(deletedJobIds);
         const deletedCvs = new Set(deletedCvIds);
+        const profile = saved.profile ? withCurrentContent({ ...current.profile, ...saved.profile }) : current.profile;
         return {
           ...current,
           ...saved,
           deletedJobIds,
           deletedCvIds,
-          profile: saved.profile ? withCurrentContent({ ...current.profile, ...saved.profile }) : current.profile,
-          jobs: (saved.jobs ?? current.jobs).filter(
+          profile,
+          jobs: restoreFeedScores((saved.jobs ?? current.jobs).filter(
             (job) => job.source !== 'Starter example' && !job.id.startsWith('starter:') && !deleted.has(job.id)
-          ).map(hydrateSyncedJob),
+          ).map(hydrateSyncedJob), profile),
           settings: {
             ...current.settings,
             ...savedSettings,
@@ -749,6 +750,15 @@ export const useStore = create<Store>()(
     }
   )
 );
+
+// Firestore omits derived scores. On a fresh browser an absent score would
+// otherwise act like zero, hiding every match until the next successful scan.
+// Keep richer local scores and never change job status or owner decisions.
+function restoreFeedScores(jobs: Job[], profile: Profile): Job[] {
+  return jobs.map(job => job.status === 'new' && !job.applicationUrl && !Number.isFinite(job.score?.total)
+    ? { ...job, score: scoreJob(job, profile, { remoteOnly: profile.remoteOnly }) }
+    : job);
+}
 
 export function rescoreAll(): void {
   const state = useStore.getState();

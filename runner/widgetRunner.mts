@@ -3,8 +3,9 @@
  * interaction here goes through Playwright, so the ATS receives trusted events
  * and its controlled components actually store the chosen values.
  */
-import type { Frame, Page } from 'playwright';
-import { bestMatcher, buildMatchers, scoreOption, type AnswerMatcher } from './match.mts';
+import { applicationFrames } from './formFrames.mts';
+import type { ElementHandle, Frame, Page } from 'playwright';
+import { bestMatcher, buildMatchers, exactAnswerOnly, scoreOption, type AnswerMatcher } from './match.mts';
 import { toIsoDate } from './widgets.mts';
 
 export interface WidgetFill {
@@ -30,6 +31,63 @@ const CLEANUP_SCRIPT = `(function(){var els=document.querySelectorAll('[data-jp-
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Navigation, skill and widget clicks must never submit a native form.
+ * Pin the node and check it again on click in case pointerdown changed its type. */
+export async function clickNonSubmit(target: ElementHandle<Element>, timeout: number): Promise<boolean> {
+  const guard = await target.evaluateHandle(el => {
+    let blocked = false;
+    const listeners = {
+      safe(node: Element) {
+        if (node.closest('[formaction],a[href],input[type="submit"],input[type="image"],input[type="reset"]')) return false;
+        const button = node.closest('button');
+        return !button || button.type === 'button' ||
+          (!button.form && !button.hasAttribute('form') && !button.hasAttribute('type'));
+      },
+      check(event: MouseEvent) {
+        if (!(event.target instanceof Element) || !el.contains(event.target) || listeners.safe(event.target)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        blocked = true;
+      },
+      stopSubmit(event: SubmitEvent) {
+        if (!event.submitter || (!el.contains(event.submitter) && !event.submitter.contains(el))) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        blocked = true;
+      }
+    };
+    const allowed = listeners.safe(el);
+    if (allowed) {
+      window.addEventListener('click', listeners.check, true);
+      window.addEventListener('submit', listeners.stopSubmit, true);
+    }
+    return {
+      allowed,
+      stop() {
+        window.removeEventListener('click', listeners.check, true);
+        window.removeEventListener('submit', listeners.stopSubmit, true);
+        return blocked;
+      }
+    };
+  });
+  let blocked: boolean;
+  try {
+    if (!await guard.evaluate(g => g.allowed)) return false;
+    await target.click({ timeout });
+  } finally {
+    blocked = await guard.evaluate(g => g.stop()).catch(() => false);
+    await guard.dispose();
+  }
+  return !blocked;
+}
+
+async function clickWidget(locator: import('playwright').Locator): Promise<boolean> {
+  const target = await locator.elementHandle({ timeout: 1500 });
+  if (!target) return false;
+  try { return await clickNonSubmit(target, 5000); }
+  finally { await target.dispose(); }
+}
+
 /** Embedded document viewers can leave evaluate pending; don't block the application. */
 async function bounded<T>(promise: Promise<T>, timeoutMs = 3000): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,6 +102,7 @@ function answerFor(label: string, matchers: AnswerMatcher[]): string | null {
 interface OptionInfo {
   index: number;
   text: string;
+  visibleText: string;
 }
 
 /** Tag visible options so they can be clicked through Playwright, and return their text. */
@@ -53,7 +112,7 @@ async function visibleOptions(frame: Frame): Promise<OptionInfo[]> {
 
 const OPTIONS_SCRIPT = `(function(){
 var options=[].slice.call(document.querySelectorAll('[role="option"], [role="listbox"] li')).filter(function(el){return el.offsetWidth||el.offsetHeight||el.getClientRects().length;});
-return options.map(function(el,index){el.setAttribute('data-jp-option',String(index));return {index:index,text:((el.textContent||'')+' '+(el.getAttribute('data-value')||'')).trim()};});
+return options.map(function(el,index){el.setAttribute('data-jp-option',String(index));return {index:index,visibleText:(el.innerText||'').trim(),text:((el.textContent||'')+' '+(el.getAttribute('data-value')||'')).trim()};});
 })()`;
 
 function COLLECT_SCRIPT(selector: string): string {
@@ -81,7 +140,7 @@ export async function fillWidgetsWithPlaywright(page: Page, answers: Record<stri
   const matchers = buildMatchers(answers);
   const report: WidgetReport = { filled: [], unanswered: [] };
   let counter = 0;
-  for (const frame of page.frames()) {
+  for (const frame of applicationFrames(page)) {
     let candidates: Candidate[] = [];
     try {
       candidates = (await bounded(frame.evaluate(COLLECT_SCRIPT(SELECTOR)))) as Candidate[];
@@ -111,13 +170,18 @@ export async function fillWidgetsWithPlaywright(page: Page, answers: Record<stri
         report.unanswered.push({ kind: 'combobox', label: candidate.label });
         continue;
       }
+      let original: string | undefined;
+      const search = answer.trim().split(/\s+/)[0];
       try {
         await locator.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => undefined);
-        await locator.click({ timeout: 5000 });
+        if (!await clickWidget(locator)) {
+          report.unanswered.push({ kind: 'combobox', label: candidate.label, note: 'unsafe widget control' });
+          continue;
+        }
         // Searchable comboboxes only list options after typing.
         if (await locator.evaluate((el) => el.tagName === 'INPUT' && !(el as HTMLInputElement).readOnly)) {
-          await locator.fill('').catch(() => undefined);
-          await locator.type(answer.split(' ')[0], { delay: 25 }).catch(() => undefined);
+          original = await locator.inputValue({ timeout: 1500 });
+          await locator.fill(search, { timeout: 1500 });
         }
         let options: OptionInfo[] = [];
         for (let attempt = 0; attempt < 15 && !options.length; attempt += 1) {
@@ -125,23 +189,20 @@ export async function fillWidgetsWithPlaywright(page: Page, answers: Record<stri
           options = await visibleOptions(frame);
         }
         if (!options.length) {
-          await locator.press('Enter').catch(() => undefined);
-          const typed = await locator.inputValue().catch(() => '');
-          if (typed && typed.toLowerCase().includes(answer.toLowerCase())) {
-            report.filled.push({ kind: 'combobox', label: candidate.label, value: typed });
-          } else {
-            report.unanswered.push({ kind: 'combobox', label: candidate.label, note: 'no options appeared' });
-          }
+          // Enter on a text input can activate the form's default Submit button.
+          report.unanswered.push({ kind: 'combobox', label: candidate.label, note: 'no options appeared' });
           continue;
         }
         let best: OptionInfo | null = null;
         let bestScore = 0;
+        const strict = exactAnswerOnly(candidate.label, answer);
         for (const option of options) {
-          const score = scoreOption(option.text, answer);
+          const score = strict ? (option.visibleText.toLowerCase() === answer.trim().toLowerCase() ? 10 : 0)
+            : scoreOption(option.text, answer);
           if (score > bestScore) {
             best = option;
             bestScore = score;
-          }
+          } else if (score && score === bestScore) best = null;
         }
         if (!best) {
           report.unanswered.push({
@@ -152,7 +213,11 @@ export async function fillWidgetsWithPlaywright(page: Page, answers: Record<stri
           });
           continue;
         }
-        await frame.locator(`[data-jp-option="${best.index}"]`).click({ timeout: 5000 });
+        if (!await clickWidget(frame.locator(`[data-jp-option="${best.index}"]`))) {
+          report.unanswered.push({ kind: 'combobox', label: candidate.label, note: 'unsafe option control' });
+          continue;
+        }
+        original = undefined;
         await wait(400);
         // Verify the ATS kept the value instead of resetting it: the widget or its
         // nearest container usually renders the chosen text somewhere.
@@ -173,6 +238,11 @@ export async function fillWidgetsWithPlaywright(page: Page, answers: Record<stri
         }
       } catch {
         report.unanswered.push({ kind: 'combobox', label: candidate.label, note: 'interaction failed' });
+      } finally {
+        // A search term alone is not an answer. Don't leave a partial value
+        // on the form when no safe option was selected.
+        if (original !== undefined && await locator.inputValue({ timeout: 500 }).catch(() => null) === search)
+          await locator.fill(original, { timeout: 500 }).catch(() => undefined);
       }
     }
 

@@ -11,6 +11,7 @@ export type HistoryEntry = {
   dateKind: 'applied' | 'recorded' | 'unknown';
   link?: string;
   evidence: 'automated' | 'assisted' | 'recorded';
+  receipt?: 'employer' | 'email-provider';
 };
 
 const stages = new Set(['applied', 'interview', 'offer', 'rejected']);
@@ -21,25 +22,41 @@ const boards = new Set(['linkedin', 'uxjobs', 'himalayas', 'wwr']);
 const receipt = /^(?:thank you for applying|thanks for applying|we(?:'ve| have) received your application|(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?|candidatura (?:inviata|ricevuta))[.!]?$/i;
 const ashby = /^your application was successfully submitted\. we['’]ll contact you if there are next steps\.$/i;
 
+/** A Gmail acknowledgement proves provider acceptance only. */
+export function receiptMethod(reason: string): HistoryEntry['receipt'] {
+  if (typeof reason !== 'string') return;
+  if (reason === 'Gmail confirmed dispatch of the application.') return 'email-provider';
+  if (receipt.test(reason) || ashby.test(reason)) return 'employer';
+}
+
+/** Require the same evidence before repairing Pipeline or attributing a submission. */
+export function receiptChannel(row: AgentRow, rows: readonly AgentRow[]): HistoryEntry['receipt'] {
+  if (row.state !== 'confirmed' || ![row.uid,row.key,row.jobId,row.url,row.title,row.company].every(
+    field => typeof field === 'string' && field.trim()) || !safeListingUrl(row.url)) return;
+  // Firestore timestamps can include fractional milliseconds.
+  const at = Math.trunc(row.updated);
+  if (!Number.isFinite(new Date(at).getTime()) || !Number.isSafeInteger(row.discovered) ||
+      !(row.started > 0 && row.discovered > row.started && at >= row.discovered)) return;
+  if (rows.filter(other => other.key === row.key || other.url === row.url).length !== 1) return;
+  return receiptMethod(row.reason);
+}
+
 function verifiedRows(jobs: Job[], rows: AgentRow[]) {
-  const result = new Map<Job, HistoryEntry['evidence']>();
+  const result = new Map<Job, Pick<HistoryEntry, 'evidence' | 'receipt'>>();
   for (const row of rows) {
-    if (row.state !== 'confirmed' || !row.uid || !row.key || !row.jobId ||
-        !row.title?.trim() || !row.company?.trim() || !safeListingUrl(row.url) ||
-        !(receipt.test(row.reason) || ashby.test(row.reason) || row.reason === 'Gmail confirmed dispatch of the application.')) continue;
-    // Firestore timestamps can include fractional milliseconds.
+    const channel = receiptChannel(row, rows);
+    if (!channel) continue;
     const at = Math.trunc(row.updated);
-    if (!Number.isSafeInteger(at) || !Number.isSafeInteger(row.discovered) ||
-        !(row.started > 0 && row.discovered > row.started && at >= row.discovered)) continue;
-    if (rows.filter(other => other.key === row.key || other.url === row.url).length !== 1) continue;
     const matches = jobs.filter(j => j.applicationUrl === row.url && j.title === row.title && j.company === row.company);
     if (matches.length !== 1) continue;
     const job = matches[0];
-    if (job.id !== row.jobId || !stages.has(job.status)) continue;
+    if (job.id !== row.jobId || !stages.has(job.status) || (channel === 'email-provider' && row.url !== job.url)) continue;
     if (Date.parse(job.applicationUpdatedAt ?? '') !== at &&
         !job.timeline?.some(t => t.id.endsWith('-applied') && Date.parse(t.date) === at)) continue;
     // Answers saved in Daily Review mean a person helped this attempt.
-    if (row.answers) result.set(job, Object.keys(row.answers).length ? 'assisted' : 'automated');
+    if (row.answers && typeof row.answers === 'object' && !Array.isArray(row.answers)) {
+      result.set(job, { evidence: Object.keys(row.answers).length ? 'assisted' : 'automated', receipt: channel });
+    }
   }
   return result;
 }
@@ -110,12 +127,13 @@ function combineOpening(group: HistoryEntry[]): HistoryEntry {
     Number(stages.has(b.job.status)) - Number(stages.has(a.job.status)) ||
     a.job.id.localeCompare(b.job.id));
   const current = copies[0];
-  const best = copies.reduce((a, b) => strength[b.evidence] > strength[a.evidence] ? b : a);
+  const best = copies.reduce((a, b) => strength[b.evidence] > strength[a.evidence] ||
+    (b.evidence === a.evidence && b.receipt && !a.receipt) ? b : a);
   const first = copies.reduce((a, b) => precision[b.dateKind] > precision[a.dateKind] ||
     (b.dateKind === a.dateKind && time(b) < time(a)) ? b : a);
   return {
     ...current, link: best.link ?? current.link, recordCount: copies.length,
-    date: first.date, dateKind: first.dateKind, evidence: best.evidence
+    date: first.date, dateKind: first.dateKind, evidence: best.evidence, receipt: best.receipt
   };
 }
 
@@ -131,8 +149,9 @@ export function applicationView(jobs: Job[], rows: AgentRow[] = []) {
     if (job.opportunityChannel === 'freelance' || (!hasHistory(job) && !preparing(job))) continue;
     const link = safeListingUrl(job.applicationUrl) ?? safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url);
     const key = identity(job, link, aliases);
-    const evidence = assisted(job) ? 'assisted' : verified.get(job) ?? 'recorded';
-    entries.push([key, { job, link, evidence, recordCount: 1, ...entryDate(job) }]);
+    const proof = verified.get(job);
+    const evidence = assisted(job) ? 'assisted' : proof?.evidence ?? 'recorded';
+    entries.push([key, { job, link, evidence, receipt: proof?.receipt, recordCount: 1, ...entryDate(job) }]);
   }
   const byOpening = new Map<string, HistoryEntry[]>();
   for (const [identityKey, entry] of entries) {

@@ -8,8 +8,78 @@
  * back to the noisier rules.
  */
 import assert from 'node:assert/strict';
+import { italyRemoteEligibility, titleMatchScore } from '../src/lib/scoring.ts';
 // @ts-expect-error - plain ESM script without type declarations.
-import { relevant, detectScope, classifyJobicyGeo, classifyHimalayasRestrictions, isItalyEligibleRemote, isUnknownRemoteCandidate } from '../public/automation/scan.mjs';
+import { dedupe, reconcileScan, relevant, detectScope, classifyJobicyGeo, classifyHimalayasRestrictions, isItalyEligibleRemote, isUnknownRemoteCandidate } from '../public/automation/scan.mjs';
+
+const job = {
+  id: 'remotive:1', source: 'Remotive', url: 'https://example.com/jobs/1',
+  company: 'Example Co', title: 'UX Designer', description: 'Fully remote.',
+  tags: [], location: 'Italy (remote)', remoteScope: 'region'
+};
+const usOnly = { ...job, id: 'remotive:2', url: 'https://example.com/jobs/2', location: 'US only', remoteScope: 'country' };
+const another = { ...job, id: 'remotive:3', url: 'https://example.com/jobs/3' };
+for (const rows of [[usOnly, job], [job, usOnly]]) {
+  assert.deepEqual(dedupe(rows).filter(isItalyEligibleRemote), [job], 'a restricted opening cannot mask an eligible namesake');
+}
+assert.deepEqual(dedupe([job, another, job]), [job, another], 'same employer and title, distinct requisitions');
+
+assert.deepEqual(dedupe([{ ...job, active: false }, job]), [job], 'an inactive cached copy cannot suppress an open job');
+assert.deepEqual(dedupe([job, { ...job, url: job.url + '?utm_source=social' }]), [job]);
+const query = (position: number) => ({ ...job, id: 'other:' + position, url: 'https://example.com/jobs?position=' + position });
+assert.equal(dedupe([query(1),query(2)]).length, 2, 'unknown portals keep requisition selectors');
+const target = 'https://jobs.lever.co/exampleco/ac05bd95-527f-4119-8d6a-7b64a020b169';
+const direct = { ...job, id:'direct:1', source:'Employer', url:target + '?utm_source=alert' };
+const alert = { ...job, id:'linkedin:123456', source:'LinkedIn alert', url:'https://www.linkedin.com/jobs/view/123456' };
+const verified = { ...alert, applyUrl:target + '/apply' };
+assert.deepEqual(dedupe([direct, verified]), [verified], 'board and direct URLs identify one verified employer opening');
+assert.equal(dedupe([direct, { ...alert, applyUrl:target.replace('exampleco','unrelated') }]).length, 2);
+const resolved = await reconcileScan([job, alert, direct], {
+  resolve: (rows: typeof job[]) => rows.map(row => row.id === direct.id ? row : { ...row, applyUrl:target + '/apply' })
+});
+assert.equal(resolved.scored.length, 1, 'discovery can prove a cross-board duplicate after scoring');
+assert.equal(resolved.counts.exclusions['same employer requisition'], 2);
+
+// Use an injected resolver. Never contact job boards or employers in these tests.
+const offline = { resolve: (rows: unknown[]) => rows, now: Date.parse('2026-12-01T12:00:00Z') };
+const mixed = await reconcileScan([
+  job, job, usOnly, another, { ...query(4), active:false }, { ...query(5), expiresAt:'2026-11-30T12:00:00Z' },
+  { ...query(6), remoteScope:'unknown', location:'Remote' }, { ...query(7), title:'Warehouse Associate' },
+  { ...query(8), url:'https://example.com/careers' }
+], offline);
+assert.deepEqual(mixed.counts, {
+  raw:9, unique:8, open:6, eligible:4, unknown:1, relevant:3, unknownRelevant:1, visible:2, visibleUnknown:1,
+  exclusions:{ 'duplicate listing':1, closed:1, expired:1, 'country-limited: one country only':1,
+    'role outside target families':1, 'not a vacancy link':1 }
+});
+assert.deepEqual(mixed.scored.map(({id}: typeof job) => id), [job.id, another.id]);
+assert.equal(mixed.scoredUnknown[0].id, 'other:6');
+assert.equal((await reconcileScan([usOnly], offline)).counts.visible, 0);
+const onFloor = { ...job, title:'UX Consultant', description:'Remote.', salary:'$50k' };
+assert.equal((await reconcileScan([onFloor], { ...offline, minScore:40 })).scored[0].score, 40);
+assert.equal((await reconcileScan([onFloor], { ...offline, minScore:41 })).scored.length, 0);
+const restricted = await reconcileScan([job], { resolve: (rows: typeof job[]) => rows.map(j => ({ ...j, remoteScope:'country' })) });
+assert.equal(restricted.counts.visible, 0);
+assert.equal(restricted.restrictedJobs.length, 1);
+
+for (const title of [
+  'Junior UI Designer', 'Mid-level User Interface Designer', 'UX/UI Designer', 'Senior UI/UX Designer',
+  'Learning Content Developer', 'Digital Learning Developer', 'eLearning Developer',
+  'UX Research', 'Digital Learning Specialist', 'eLearning Specialist', 'E-Learning Specialist',
+  'Senior L&D Manager', 'IT Training Specialist',
+  'LX Designer', 'LXD Designer', 'ID Designer', 'Instructional Design Manager', 'Head of Learning',
+  'Director of Learning Experience Design', 'Learning Experience Designer, Sales'
+]) {
+  assert.equal(relevant(title), true, title);
+  assert.equal(titleMatchScore(title, []).value, 1, title);
+}
+for (const title of [
+  'Linux Designer', 'Senior Sales Manager for UX Design', 'Customer Support Specialist, Product Design',
+  'Hospitality Operations Manager for Learning Design', 'Revenue Management Specialist, Product Designer'
+]) {
+  assert.equal(relevant(title), false, title);
+  assert.ok(titleMatchScore(title, []).value < 0.6, title);
+}
 
 // --- title gate: unrelated role families are rejected ----------------------
 for (const title of [
@@ -53,6 +123,38 @@ assert.equal(detectScope('Hybrid role, EU only.', 'Remote').scope, 'onsite', 'on
 assert.equal(detectScope('Hybrid role, US only.', 'Remote').scope, 'onsite', 'on-site evidence outranks a country signal');
 assert.equal(detectScope('You will spend two days a week in the office.', 'Remote').scope, 'onsite');
 assert.equal(detectScope('Office based in Berlin.', 'Berlin').scope, 'onsite');
+
+for (const description of ['Fully remote.', 'Remote first, international team.', 'Our customers are worldwide. Fully remote.']) {
+  const geo = detectScope(description, 'Remote');
+  assert.equal(geo.scope, 'unknown', description);
+  assert.equal(isItalyEligibleRemote({ ...job, location:'Remote', description, remoteScope:geo.scope, remoteEvidence:geo.evidence }), false);
+  const cached = { ...job, location:'Remote', description, remoteScope:'worldwide' as const, remoteEvidence:description };
+  assert.equal(italyRemoteEligibility(cached).reason, 'unknown: remote geography not stated');
+  assert.equal(isItalyEligibleRemote(cached), false);
+  assert.equal(isUnknownRemoteCandidate(cached), true);
+}
+for (const description of ['Work from anywhere in Germany.', 'Work from anywhere within the United States.', 'Remote within Germany only.',
+  'This position can only be performed from Germany.', 'This job is open to candidates in Brazil only.']) {
+  assert.equal(detectScope(description,'Remote').scope, 'country', description);
+  assert.equal(isItalyEligibleRemote({ ...job, description, remoteScope:'worldwide' }), false);
+  const cached = { ...job, location:'Remote', description, remoteScope:'worldwide' as const, remoteEvidence:description };
+  assert.match(italyRemoteEligibility(cached).reason, /^country-limited:/);
+  assert.equal(isUnknownRemoteCandidate(cached), false);
+}
+for (const location of ['Worldwide', 'Global', 'Worldwide, remote', 'Remote Europe']) {
+  const verified = { ...job, location, description:'Fully remote.', remoteScope:'worldwide' as const };
+  assert.equal(italyRemoteEligibility(verified).eligible, true, location);
+  assert.equal(isItalyEligibleRemote(verified), true, location);
+}
+for (const description of ['Remote within Germany or Italy only.', 'Remote within Europe only.']) {
+  const mixed = { ...job, location:'Remote', description, remoteScope:'worldwide' as const };
+  assert.equal(italyRemoteEligibility(mixed).eligible, true, description);
+  assert.equal(isItalyEligibleRemote(mixed), true, description);
+}
+assert.equal(classifyHimalayasRestrictions(['Anywhere in Canada']).scope,'country');
+assert.equal(classifyHimalayasRestrictions(['Worldwide except Italy']).scope,'country');
+assert.equal(classifyJobicyGeo('Worldwide except Italy','Remote').scope,'country');
+assert.equal(isItalyEligibleRemote({ ...job, location:'Remote',remoteScope:'unknown',description:'Work from anywhere in Europe.' }),true);
 
 // Country lock: non-European locations, the extended country list and a bare US token.
 assert.equal(detectScope('Remote role.', 'São Paulo, Brazil').scope, 'country', 'non-European location is a country lock');

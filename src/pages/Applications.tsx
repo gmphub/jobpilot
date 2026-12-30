@@ -66,7 +66,7 @@ function HistoryTable({ entries }: { entries: HistoryEntry[] }) {
           <th scope="col">Stage</th><th scope="col">Source</th><th scope="col">Method</th><th scope="col">Link</th>
         </tr></thead>
         <tbody>
-          {filtered.slice(first, last).map(({ job, date, dateKind, evidence, link }) => (
+          {filtered.slice(first, last).map(({ job, date, dateKind, evidence, receipt, link }) => (
             <tr key={job.id}>
               <th scope="row">
                 <Link to={'/jobs/' + encodeURIComponent(job.id)}>{job.title}</Link>
@@ -76,7 +76,10 @@ function HistoryTable({ entries }: { entries: HistoryEntry[] }) {
                 {dateKind === 'recorded' && <small>Record updated</small>}</time> : 'Unknown'}</td>
               <td data-label="Stage">{job.status === 'new' ? 'New' : <StatusPill status={job.status} />}</td>
               <td data-label="Source">{job.source || 'Unknown'}</td>
-              <td data-label="Method">{methods[evidence]}</td>
+              <td data-label="Method">{methods[evidence]}
+                {receipt === 'email-provider' && <small>Accepted by Gmail · Delivery unverified</small>}
+                {receipt === 'employer' && <small>Employer site confirmed</small>}
+              </td>
               <td data-label="Link">{link ? <a href={link} target="_blank" rel="noopener noreferrer"
                 aria-label={'Open posting for ' + job.title + ' at ' + job.company}>Posting <ArrowUpRight size={14} aria-hidden="true" /></a> : 'Unavailable'}</td>
             </tr>

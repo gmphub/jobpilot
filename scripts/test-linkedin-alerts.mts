@@ -189,3 +189,15 @@ await assert.rejects(
 );
 
 console.log('LinkedIn alert importer tests passed');
+
+// Client configuration and account grants have different recovery procedures.
+// Provider-controlled errors must not be copied into a published source report.
+for (const [providerError, expected] of [
+  ['invalid_client', /invalid_client.*client ID.*client secret/i],
+  ['arbitrary-provider-text-refresh-789', /HTTP 401/]
+] as const) {
+  await assert.rejects(() => li.getAccessToken(
+    { clientId:'id-123', clientSecret:'secret-456', refreshToken:'refresh-789' },
+    async () => ({ ok:false, status:401, json:async () => ({ error:providerError, error_description:'secret-456' }) })
+  ), (error: Error) => expected.test(error.message) && !/secret-456|refresh-789|id-123/.test(error.message));
+}

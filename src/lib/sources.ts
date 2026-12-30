@@ -736,7 +736,7 @@ export async function fetchAdzuna(terms: string[], now = Date.now()): Promise<Jo
   });
 }
 
-export async function scanSources(settings: Settings): Promise<SourceResult[]> {
+export async function scanSources(settings: Settings, previousGeneratedAt?: string): Promise<SourceResult[]> {
   const tasks: { name: string; run: () => Promise<Job[] | SourceResult> }[] = [];
   const terms = settings.searchTerms.length ? settings.searchTerms : ROLE_TERMS;
   if (settings.enabledSources.Remotive !== false) tasks.push({ name: 'Remotive', run: () => fetchRemotive(terms) });
@@ -757,7 +757,7 @@ export async function scanSources(settings: Settings): Promise<SourceResult[]> {
   if (settings.enabledSources['Remote Leaf'] !== false) tasks.push({ name: 'Remote Leaf', run: () => fetchRemoteLeaf(terms, settings.proxyUrl) });
   // Adzuna also needs the owner's own credentials; without them the source is skipped.
   if (settings.enabledSources.Adzuna !== false && readAdzunaCredentials()) tasks.push({ name: 'Adzuna', run: () => fetchAdzuna(terms) });
-  tasks.push({ name: 'Scheduled feed', run: fetchScheduledFeed });
+  tasks.push({ name: 'Scheduled feed', run: () => fetchScheduledFeed(previousGeneratedAt) });
 
   const results = await Promise.all(
     tasks.map(async (task) => {

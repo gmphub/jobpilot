@@ -88,6 +88,7 @@ jobs:
           export PATH="$JAVA_HOME_21_X64/bin:$PATH"
           npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx scripts/test-agent-e2e.mts"
           npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx scripts/test-agent-queue.mts"
+          npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx scripts/test-batch-live.mts"
 
       - name: Run ATS autofill tests
         if: steps.snapshot.outputs.only_feed != 'true'

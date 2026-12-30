@@ -50,6 +50,14 @@ assert.deepEqual(history.map(e => [e.job.id, e.dateKind, e.date]), [
   ['c','recorded',later], ['a','applied',date], ['b','unknown',undefined]
 ]);
 assert.equal(history[1].evidence, 'automated', 'exact timeline protects a later follow-up edit');
+assert.equal(history[1].receipt, 'employer');
+assert.equal(applicationHistory([base], [row])[0].receipt, undefined, 'manual Applied has no provider or employer receipt');
+const emailJob = { ...job, applicationUrl:board };
+const emailRow = { ...row, url:board, reason:'Gmail confirmed dispatch of the application.' };
+assert.equal(applicationHistory([emailJob], [emailRow])[0].receipt, 'email-provider');
+assert.equal(applicationHistory([emailJob], [{ ...emailRow, state:'uncertain' }])[0].receipt, undefined);
+assert.equal(applicationHistory([job], [{ ...emailRow, url:link }])[0].receipt, undefined,
+  'an email provider receipt cannot verify an unrelated destination');
 assert.deepEqual(jobs, before);
 assert(!JSON.stringify(history).includes(row.token));
 assert.equal(applicationHistory([job])[0].link, link);
@@ -97,6 +105,7 @@ for (const group of [mixed, [...mixed].reverse()]) {
   assert.equal(view.history.length, 3);
   assert.equal(view.byId.get(mirror.id)?.date, date, 'the first submission sets the date');
   assert.equal(view.byId.get(mirror.id)?.evidence, 'automated', 'the original receipt survives a stage move');
+  assert.equal(view.byId.get(mirror.id)?.receipt, 'employer');
   assert.equal(view.byId.get(mirror.id)?.recordCount, 2, 'bookmarks do not inflate history');
   assert.equal(view.byId.get(mirror.id)?.link, link, 'prefer the verified employer link');
 }

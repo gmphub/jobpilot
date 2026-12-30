@@ -2,7 +2,7 @@
  * JobPilot application runner (desktop, Playwright).
  *
  * Opens an ATS application page in your own browser profile, injects the same
- * autofill program the bookmarklet uses in EVERY frame, fills select/radio
+ * autofill program the bookmarklet uses in verified frames, fills select/radio
  * questions only when you supplied an answer, prints the reports and then
  * STOPS. The final Submit is always yours: this runner never clicks it. Use
  * --supervise to keep the window open and record the confirmation after you
@@ -13,6 +13,9 @@
  *   pnpm apply --job scheduled:jobicy:168154 --backup ~/jobpilot-backup.json --cv master
  *   pnpm apply --url "..." --backup ~/backup.json --answers ~/answers.json --auto-next
  */
+import { dedicatedEdgeOptions } from './launcher.mts';
+import { posting } from '../src/lib/posting';
+import { applicationFrames } from './formFrames.mts';
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -22,7 +25,7 @@ import { createInterface } from 'node:readline/promises';
 import { atsFromUrl, buildFillScript, detectATSFromPage } from '../src/lib/atsAutofill';
 import { cvFromAsset, fieldsFromProfile, normalizeAnswers, pickCv, selectDefaultsFromProfile, toBase64, type RunnerFields } from './input.mts';
 import { buildExtrasScript } from './extras.mts';
-import { fillWidgetsWithPlaywright } from './widgetRunner.mts';
+import { clickNonSubmit, fillWidgetsWithPlaywright } from './widgetRunner.mts';
 import { answersFromDraft, coverLetterFromDraft, findDraft, mergeAnswers } from './draft.mts';
 import { atInterview, observeProgress, stepKey, waitForTransition } from './progress.mts';
 import { looksLikeLoginWall, nextTexts, reviewTexts, submitSelectors, submitTexts } from './ats.mts';
@@ -145,10 +148,10 @@ interface BackupShape {
   applicationDrafts?: Record<string, ApplicationDraft>;
 }
 
-/** Fill every frame (top document, same-origin and cross-origin) and merge the reports. */
+/** Use only the posting and its verified application frame. */
 async function fillFrames(page: import('playwright').Page, ats: string, fields: Partial<RunnerFields>, cv: { fileName: string; base64: string; mime?: string } | undefined) {
   const reports: (FillReport & { url: string })[] = [];
-  for (const frame of page.frames()) {
+  for (const frame of applicationFrames(page)) {
     try {
       await frame.evaluate(buildFillScript({ ats, fields, cv, showBanner: false }));
       const report = (await frame.evaluate(
@@ -168,7 +171,7 @@ async function fillFrames(page: import('playwright').Page, ats: string, fields: 
 /** Ask select/radio questions; fill only the ones answered in the answers file. */
 export async function fillExtras(page: import('playwright').Page, answers: Record<string, string>, coverLetter?: string, profileDefaults?: ReturnType<typeof selectDefaultsFromProfile>) {
   const reports: (ExtrasReport & { url: string })[] = [];
-  for (const frame of page.frames()) {
+  for (const frame of applicationFrames(page)) {
     try {
       await frame.evaluate(buildExtrasScript({ answers, coverLetter, profileDefaults }));
       const report = (await frame.evaluate(
@@ -200,7 +203,7 @@ export async function fillSkillTags(page: import('playwright').Page, answers: Re
     { key: 'General Skills', placeholder: 'Type a skill and press Enter' },
     { key: 'Technical Skills', placeholder: 'Type a technical skill and press Enter' }
   ];
-  for (const frame of page.frames()) for (const type of types) {
+  for (const frame of applicationFrames(page)) for (const type of types) {
     if (/^(?:chrome|edge)-extension:|\.pdf(?:[?#]|$)|\/api\/resume\/view(?:[?#]|$)/i.test(frame.url())) continue;
     const values = (answers[type.key] ?? '').split('|').map((v) => v.trim()).filter(Boolean);
     if (!values.length) continue;
@@ -215,7 +218,10 @@ export async function fillSkillTags(page: import('playwright').Page, answers: Re
         const existing = (await section.innerText({ timeout: 3000 })).toLowerCase();
         if (existing.includes(skill.toLowerCase())) continue;
         await field.fill(skill, { timeout: 3000 });
-        await button.click({ timeout: 3000 });
+        const target = await button.elementHandle({ timeout: 1500 });
+        if (!target) break;
+        try { if (!await clickNonSubmit(target, 3000)) break; }
+        finally { await target.dispose(); }
         if ((await section.innerText({ timeout: 3000 })).toLowerCase().includes(skill.toLowerCase())) filled.push(skill);
       } catch (error) { console.warn(`Could not add ${type.key}:`, error); break; }
     }
@@ -227,7 +233,7 @@ export async function fillSkillTags(page: import('playwright').Page, answers: Re
 async function attachCoverLetterFile(page: import('playwright').Page, coverLetter: string | undefined): Promise<string[]> {
   if (!coverLetter) return [];
   const attached: string[] = [];
-  for (const frame of page.frames()) {
+  for (const frame of applicationFrames(page)) {
     try {
       const target = (await frame.evaluate(() => {
         const inputs = [...document.querySelectorAll('input[type=file]')];
@@ -304,28 +310,21 @@ export async function clickNext(page: import('playwright').Page, ats: string): P
   const scope = count ? dialogs : page;
   const control = scope.getByRole('button', { name: /^(?:next(?: step)?|continue|save and continue|review)\s*[→›»]?$/i });
   if (await control.count() !== 1 || !(await control.isEnabled())) return 'none';
-  const isReview = await scope.getByRole('button', { name: /^review\s*[→›»]?$/i }).count() === 1;
   const target = await control.elementHandle({ timeout: 1500 });
   if (!target) return 'none';
   // A real pointer click also triggers pointerdown handlers. Pin it to this
   // element so a rerender cannot silently retarget another control.
-  const allowed = await target.evaluate((el, isReview) => {
-    const label = el instanceof HTMLInputElement ? el.value : el.textContent;
-    if (/submit|send application|finish|interview/i.test(label || '')) return false;
-    const review = /^review\s*[→›»]?$/i;
+  const allowed = await target.evaluate(el => {
+    if (!(el instanceof HTMLButtonElement)) return false;
+    const navigation = /^(?:next(?: step)?|continue|save and continue|review)\s*[→›»]?$/i;
     const accessible = (el.getAttribute('aria-label') || '').trim();
-    if (isReview || review.test((label || '').trim()) || review.test(accessible)) {
-      if (!isReview || !review.test((label || '').trim()) || (accessible && !review.test(accessible))) return false;
-      if (!(el instanceof HTMLButtonElement) || el.hasAttribute('formaction') ||
-          (el.type !== 'button' && (el.form || el.hasAttribute('type')))) return false;
-    }
+    if (!navigation.test(el.innerText.trim()) || (accessible && !navigation.test(accessible))) return false;
     el.setAttribute('data-jp-advancing', '1');
     return true;
-  }, isReview);
+  });
   if (!allowed) { await target.dispose(); return 'none'; }
   try {
-    await target.click({ timeout: 2500 });
-    return 'next';
+    return await clickNonSubmit(target, 2500) ? 'next' : 'none';
   } finally {
     await target.evaluate(el => el.removeAttribute('data-jp-advancing')).catch(() => undefined);
     await target.dispose();
@@ -515,6 +514,7 @@ async function main(): Promise<void> {
 
   const context = await chromium.launchPersistentContext(args.profileDir, {
     channel: args.channel === 'chromium' ? undefined : args.channel,
+    ...dedicatedEdgeOptions(args.profileDir, args.channel),
     headless: args.headless,
     viewport: null
   });
@@ -597,6 +597,12 @@ async function main(): Promise<void> {
 
     const fill = async () => {
       if (await atInterview(page)) return;
+      const expected = posting(url);
+      const current = new URL(page.url());
+      const requested = new URL(url);
+      if (expected ? posting(current.href)?.key !== expected.key :
+          current.origin !== requested.origin || current.pathname !== requested.pathname || current.search !== requested.search)
+        throw new Error('The employer destination changed. Verify this vacancy before filling any field.');
       const report = await fillFrames(page, ats, filledFields, cv);
       const extras = await fillExtras(page, answers, coverLetter, selectDefaultsFromProfile(profile));
       if (extras.coverLetter && extras.coverLetter !== 'none') console.log('Cover letter:', extras.coverLetter);
@@ -604,17 +610,17 @@ async function main(): Promise<void> {
       const widgets = await fillWidgetsWithPlaywright(page, answers);
       console.log('Checking profile skills...');
       const skills = await fillSkillTags(page, answers);
-      if (skills.length) console.log('Skills added:', JSON.stringify(skills));
+      if (skills.length) console.log('Skills added:', skills.length);
       console.log('Autofill report:', JSON.stringify(report));
       if (report.missing.length) console.log('Missing text fields:', report.missing.join(', '));
-      if (extras.filled.length) console.log('Questions answered:', JSON.stringify(extras.filled));
+      if (extras.filled.length) console.log('Questions answered:', extras.filled.length);
       if (extras.unanswered.length) {
         console.log('Questions needing you:');
         for (const item of extras.unanswered) console.log(`  - [${item.type}] ${item.label}${item.options.length ? ` → ${item.options.join(' | ')}` : ''}${item.note ? ` (${item.note})` : ''}`);
       }
       const coverFiles = await attachCoverLetterFile(page, coverLetter);
       if (coverFiles.length) console.log('Cover letter file attached:', coverFiles.join(', '));
-      if (widgets.filled.length) console.log('Widgets answered:', JSON.stringify(widgets.filled));
+      if (widgets.filled.length) console.log('Widgets answered:', widgets.filled.length);
       if (widgets.unanswered.length) {
         console.log('Widgets needing you:');
         for (const item of widgets.unanswered) console.log(`  - [${item.kind}] ${item.label}${item.options?.length ? ` → ${item.options.join(' | ')}` : ''}${item.note ? ` (${item.note})` : ''}`);

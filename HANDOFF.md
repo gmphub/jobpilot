@@ -1,10 +1,19 @@
 # GMP JobPilot — Co-master Agent Handoff
 
-**Updated:** 2026-12-16
+**Updated:** 2026-12-30
 **Repository:** `https://github.com/gmphub/jobpilot`
 **Live app:** https://gmphub.github.io/jobpilot/
-**Current branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
+**Original handoff branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
+
+## Automation readiness review, 30 December 2026
+
+The release candidate for [#467](https://github.com/gmphub/jobpilot/issues/467) and [#331](https://github.com/gmphub/jobpilot/issues/331) starts from a26b853. Earlier dated notes describe historical states. Preserve existing grants and decisions. No employer action is part of verification. Keep the Rise interview deferred.
+
+1. Check the full test suite, the five Firestore emulator suites and the separate cloud checks in [cloud/README.md](cloud/README.md). Check generated scanner parity and both workflow copies. Use the protected release path. The rules have no schema change in this revision.
+2. Check Pages and the matching relay, then the private daily Worker, desk and dedicated runner bridge 1.0.1 as one coordinated release. Preserve active reservations and receipt files. A push to main can start production discovery and notifications. Use isolated fixtures for dispatch tests.
+3. Compare the next scheduled artifact, merged snapshot and Pages generation. A schedule trigger can be late even when a run succeeds. Inspect overdue warnings, adapter errors and unresolved employer links separately. Verify installed PWA updates and authenticated browser synchronization before marking the visual checks complete.
+4. For rollback, revert only the change through a reviewed PR. Restore matching compatible runner builds. Preserve feed history, private answers, existing consent, receipts and locks. Reconcile any uncertain outcome before retrying.
 
 > **2026-12-16 — CV cloud integrity:** CV uploads now require R2 read-back and byte-for-byte comparison before a record is marked `cloud-verified`. CV records distinguish `cloud-verified`, `cloud-available` (legacy object with no local source/hash), `local-only`, and `cloud-error`; each eligible card offers Verify cloud / Retry cloud upload. SHA-256 metadata is stored with the CV record. Existing objects are not deleted or re-uploaded automatically. Live second-browser verification remains PENDING in `docs/visual-verification.md`.
 

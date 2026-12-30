@@ -262,7 +262,12 @@ export async function getAccessToken({ clientId, clientSecret, refreshToken }, f
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    const code = body.error ?? `HTTP ${response.status}`;
+    // Only publish documented error categories. Never echo arbitrary provider text.
+    const code = ['invalid_client', 'invalid_grant', 'unauthorized_client', 'invalid_scope', 'invalid_request', 'temporarily_unavailable'].includes(body?.error)
+      ? body.error : `HTTP ${response.status}`;
+    if (code === 'invalid_client') {
+      throw new Error('Gmail token refresh failed: invalid_client (check the OAuth client ID and matching client secret for the alert importer)');
+    }
     const hint = code === 'invalid_grant' ? ' (refresh token revoked or expired — OAuth apps left in "Testing" expire tokens after 7 days; publish the app or re-mint the token)' : '';
     throw new Error(`Gmail token refresh failed: ${code}${hint}`);
   }

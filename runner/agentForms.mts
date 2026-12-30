@@ -1,9 +1,10 @@
+import { priorApplication, conflictingText, declaresConsent } from './formSafeguards.mts';
 import { createHash } from 'node:crypto';
 import type { BrowserContext, Page } from 'playwright';
 import type { AgentField, AgentQuestion, AgentValue } from '../src/lib/agentTypes';
 import { italyRemoteEligibility } from '../src/lib/scoring';
 import { vacancyIdentity } from '../src/lib/vacancy';
-import { applicationPortalKey, posting, teamtailorHost } from '../src/lib/posting';
+import { applicationBoardKey, applicationPortalKey, posting, teamtailorHost } from '../src/lib/posting';
 import { canReviewProcessing } from './agentAnswers.mts';
 
 const bridge = 'chrome-extension://nikeaokajaccfjjbipodehfmneokdgmn/bridge.html';
@@ -30,7 +31,7 @@ type Control = Omit<AgentField, 'id'> & {
 };
 type Action = {
   kind: 'submit' | 'next' | 'open'; text: string; url: string; target: string; disabled: boolean; wrongForm: boolean;
-  link: boolean; ambiguousNext: boolean;
+  link: boolean; ambiguousNext: boolean; ownerMethod: string; method: string;
 };
 type Snapshot = {
   token: string; url: string; title: string; text: string; unsupported: boolean; overflow: boolean;
@@ -72,6 +73,10 @@ const sameOrigin = (value: string, origin: string) => {
 const receipt = (snap: Snapshot) => snap.text.split('\n').map(line => line.trim()).find(line =>
   /^your application was successfully submitted\. we['’]ll contact you if there are next steps\.$/i.test(line) ||
   /^(?:thank you for applying|thanks for applying|we(?:'ve| have) received your application|(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?|candidatura (?:inviata|ricevuta))[.!]?$/i.test(line));
+function conflictingReceipt(snap: Snapshot) {
+  return conflictingText(snap.title + '\n' + snap.text) ||
+    snap.fields.some(field => field.required && (field.invalid || !field.value));
+}
 const personal = /\b(?:i (?:agree|accept|acknowledge|certify|consent|understand|declare|attest|confirm)|signature|attest|certify|agree|acknowledge|attestation|consent|privacy policy|terms (?:of use|and conditions)|captcha|sign here|assessment|security code|one.time (?:password|code)|password|passcode|ssn|passport|social security|bank|credit card|national id|tax id)\b/i;
 
 function sameRequisition(url: string, initial: string) {
@@ -86,16 +91,38 @@ function sameRequisition(url: string, initial: string) {
 
 function targetsOtherJob(url: string, initial: string) {
   const target = new URL(url);
+  // Posting identity intentionally ignores tracking parameters. It is not
+  // sufficient for a form that introduces a second selector or redirect.
+  const expected = new URL(initial);
+  for (const [key,value] of target.searchParams) {
+    if (/^(?:redirect(?:_?uri|_?url)?|return_?url|next|continue|destination)$/i.test(key)) return true;
+    if (/^(?:(?:current)?job(?:_?id)?|gh_jid|(?:req|requisition|posting|opportunity|vacancy|position)_?id|id)$/i.test(key) &&
+        (expected.searchParams.get(key) !== value || target.searchParams.getAll(key).length !== 1)) return true;
+  }
+  if (target.hash !== expected.hash && target.hash && !/^#(?:app|apply|apply-now|application)$/i.test(target.hash)) return true;
   return !!(posting(url) || /\/(?:jobs?|positions?|openings?|vacancies)\/[^/]+/i.test(target.pathname) ||
     [...target.searchParams.keys()].some(k => /^(?:job_?id|job|gh_jid|reqId)$/i.test(k))) &&
     !sameRequisition(url, initial);
 }
 
-function declaresConsent(text: string) {
-  const prose = text.replace(/\s+/g,' ');
-  return /\b(?:i (?:hereby )?understand|(?:i|you) (?:hereby |explicitly |solemnly )?(?:agree|accept|acknowledge|certify|consent|declare|attest|confirm|authori[sz]e|waive|affirm|swear))\b/i.test(prose) ||
-    /\b(?:by (?:clicking|applying|continuing|sending)|submitting|submission of)\b[^.!?]{0,150}\b(?:consent|agree|agreement|certify|certification|authori[sz]e|authori[sz]ation|acknowledge|acknowledgement|acknowledgment|accept|acceptance|attest|attestation|declare|declaration)\b/i.test(prose) ||
-    /\b(?:dichiaro|confermo|acconsento|autorizzo|accetto|attesto)\b/i.test(prose);
+function unrelatedDestination(url: string) {
+  // A board login or alert sign-up on the same origin is not an employer
+  // application, even when it contains the vacancy title and company name.
+  return !!applicationBoardKey(url) ||
+    /\/(?:sign[-_]?up|sign[-_]?in|login|register|registration|account\/create|subscribe|newsletter|job[-_]?alerts?|talent[-_]?pool)(?:\/|$)/i.test(decodeURIComponent(new URL(url).pathname));
+}
+
+function identifiesVacancy(snap: Snapshot, options: Options) {
+  const role = plain(options.title), company = plain(options.company);
+  if (!role || !company) return false;
+  // Avoid matching substrings of other roles and employers ("Designer" in
+  // "Senior Designer") or an incidental mention buried in a job description.
+  const headings = [snap.title,...snap.text.split('\n',20)].flatMap(line =>
+    [line,...line.replace(/\s+/g,' ').split(/ [|·•@–—-] /)]).map(line => plain(line).replace(/^(?:job application for|apply for|position) /,''));
+  if (headings.some(line => line === role + ' at ' + company ||
+      line === role + ' ' + company || line === company + ' ' + role)) return true;
+  return headings.includes(role) && headings.some(line => line === company ||
+    line.replace(/^(?:about|company|employer|careers at) /,'').replace(/ (?:ltd|llc|inc|limited|corp)$/,'') === company);
 }
 
 // The bridge has also checked the requisition ID, checkbox, link and form
@@ -116,14 +143,18 @@ function applicationDeclaration(snap: Snapshot, options: Options, origin: string
 }
 
 function checkPage(snap: Snapshot, options: Options, origin: string): Result | undefined {
-  if (!sameOrigin(snap.url, origin) || !sameRequisition(snap.url, options.url))
+  if (!sameOrigin(snap.url, origin) || !sameRequisition(snap.url, options.url) ||
+      unrelatedDestination(snap.url) || targetsOtherJob(snap.url, options.url))
     return blocked('Employer destination or vacancy changed.');
-  if (receipt(snap) || /already applied|already submitted an application/i.test(snap.text))
+  if (receipt(snap) || priorApplication.test((snap.title + '\n' + snap.text).replace(/\s+/g,' ')))
     return blocked('Possible prior application. Check the existing receipt.');
   if (/no longer (?:accepting applications|available)|(?:vacancy|position|posting|job) (?:is )?(?:closed|expired|filled)|applications? (?:are )?closed/i.test(snap.text))
     return {state:'excluded',reason:'The vacancy has closed.'};
+  if (/\b(?:start|begin|resume|record|complete|take) (?:(?:your|our|a|an|the|this) )?(?:(?:ai|voice|video|automated|recorded|one-way) )*(?:interview|assessment)\b/i.test(snap.text.replace(/\s+/g,' ')) ||
+      /\b(?:ai|voice|video|automated|recorded|one-way) interview\b/i.test(snap.title))
+    return blocked('Interview step detected. Review this application manually.');
   if (snap.overflow || snap.unsupported ||
-      /checking your browser|verify (?:that )?you are human|are you a robot|sign in to (?:apply|continue)|complete (?:the |this )?assessment|enter (?:the )?verification code/i.test(snap.text))
+      /checking your browser|verify (?:that )?you are (?:a )?human|are you a robot|i(?: am|['’]m) not a robot|(?:complete|solve) (?:the |this |a )?(?:re)?captcha|sign in to (?:apply|continue)|complete (?:the |this )?assessment|enter (?:the )?verification code/i.test(snap.text))
     return blocked('Review a browser challenge, embedded form or unsupported control.');
   // Only an exact, standalone, single-application question can be reviewed
   // separately. Any surrounding terms or declaration still stop the run.
@@ -140,8 +171,7 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   }
   if (declaresConsent(declarations))
     return blocked('Submission includes a personal declaration or consent.');
-  const content = ' ' + plain(snap.title + '\n' + snap.text) + ' ';
-  if (![options.title, options.company].every(s => plain(s) && content.includes(' ' + plain(s) + ' ')))
+  if (!identifiesVacancy(snap, options))
     return blocked('Cannot verify the employer and vacancy on this page.');
   // Remove only the work-permission question stem. The same line can also
   // contain an explicit hiring restriction, even after the question mark.
@@ -164,17 +194,23 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
     return {state:'excluded', reason:'The employer excludes applicants in Italy or requires on-site attendance.'};
   if (snap.actions.length !== 1) return blocked('Cannot identify a single application action.');
   const action = snap.actions[0];
+  // GET puts applicant details in browser history, request URLs and logs.
+  // Reject older bridges without method evidence and unsafe native defaults
+  // before requesting answers, uploading documents or touching controls.
+  if ((action.kind === 'submit' || snap.fields.some(field => field.form)) &&
+      (action.ownerMethod !== 'post' || action.method !== 'post'))
+    return blocked('The destination or form owner could not be verified.');
   if (action.kind === 'next' && action.ambiguousNext !== false)
     return blocked('This navigation control could submit the application.');
   if ((action.kind === 'open' || action.link) && !sameRequisition(action.url, options.url))
     return blocked('Cannot bind the application link to this vacancy.');
-  if (!sameOrigin(action.url, origin) || targetsOtherJob(action.url,options.url) || (action.target && action.target !== '_self') || action.wrongForm)
+  if (!sameOrigin(action.url, origin) || unrelatedDestination(action.url) || targetsOtherJob(action.url,options.url) || (action.target && action.target !== '_self') || action.wrongForm)
     return blocked('The destination or form owner could not be verified.');
   if (action.kind === 'submit' && /^submit$/i.test(action.text) &&
       !/\b(?:job application|application form|apply (?:now|for|to)|your application|apply|resume|curriculum vitae|cv)\b/i.test(snap.text))
     return blocked('This Submit button may be unrelated to the application.');
   for (const field of snap.fields) {
-    if ((field.form && (!sameOrigin(field.form, origin) || targetsOtherJob(field.form,options.url))) || (field.target && field.target !== '_self'))
+    if ((field.form && (!sameOrigin(field.form, origin) || unrelatedDestination(field.form) || targetsOtherJob(field.form,options.url))) || (field.target && field.target !== '_self'))
       return blocked('The form has an unexpected destination.');
     if (field.credential || (field !== consent && field.required && ((personal.test(field.label) && !canReviewProcessing(field)) || field.kind === 'checkbox')))
       return blocked('This step needs personal confirmation or sign-in.');
@@ -193,6 +229,7 @@ function question(f: Control, step: number, snap: Snapshot): AgentField {
   const label = kind === 'application-consent' ? f.label + '\nPrivacy Policy: ' + f.policyUrl : f.label;
   const scope = [vacancyIdentity(snap.url), step, snap.title, kind, label, options];
   if (kind === 'application-consent') scope.push(snap.url, f.form);
+  if (canReviewProcessing(f)) scope.push(snap.url, f.form, snap.actions[0]?.url);
   if (min != null || max != null) scope.push(JSON.stringify([min,max]));
   return {id:createHash('sha256').update(JSON.stringify(scope)).digest('hex'),kind,label,required,options,maxLength,min,max};
 }
@@ -219,7 +256,7 @@ const accepted = (field: Control, answer: AgentValue) => !field.invalid && (type
 
 // A reviewed reference address or a text question mentioning a résumé cannot
 // establish applicant identity. Require a matching label, value and read-back.
-function applicantField(field: AgentField) {
+function applicantField(field: Pick<AgentField, 'kind'|'label'>) {
   const label = plain(field.label.replace(/([a-z])([A-Z])/g, '$1 $2').normalize('NFD').replace(/\p{M}/gu,''))
     .replace(/\brequired$/, '').trim();
   if (['text','email'].includes(field.kind) &&
@@ -308,7 +345,8 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
         if (!raw.required) continue;
         const field: AgentField & { applicationRegion?: string } = question(raw,step,snap);
         if (applicationRegion && !raw.teamLocation) field.applicationRegion = applicationRegion;
-        if (raw.kind === 'application-consent' && raw.value && !written.has(field.id))
+        const processing = raw.kind === 'application-consent' || canReviewProcessing(raw);
+        if (processing && raw.value && !written.has(field.id))
           return blocked('Review prefilled personal information or consent.');
         if (employmentCountry && country !== raw) field.employmentCountry = employmentCountry;
         if (seen.has(field.id)) return blocked('Cannot distinguish two identical required questions.');
@@ -316,7 +354,7 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
         let answer = values.get(field.id) ?? await options.resolve(field);
         if (raw.teamLocation && answer && answer !== 'Europe')
           return blocked('Review the location and applicable work permission.');
-        if (raw.kind === 'application-consent' && answer === 'No')
+        if (processing && typeof answer === 'string' && /^no$/i.test(answer))
           return blocked('Application processing consent was declined.');
         if (typeof answer === 'string' && !validAnswer(field, answer))
           answer = compactCity(field,answer) ?? answer;
@@ -359,6 +397,9 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
         if (!fill || raw===country) fill = {index,answer,id:field.id};
       }
       if (questions.length) return {state:'review',reason:'Answer these required questions in Daily Review.',questions};
+      if (snap.actions[0].kind === 'submit' && !verifiedOnPriorStep &&
+          !snap.fields.some(f => f.required && applicantField(f)))
+        return blocked('No applicant email or CV was verified.');
       if (fill) {
         await options.guard();
         const raw = snap.fields[fill.index];
@@ -432,8 +473,9 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
           await page.waitForTimeout(200);
           const after = await read().catch(() => undefined);
           if (!after) continue;
-          if (!sameOrigin(after.url,origin) || targetsOtherJob(after.url,options.url)) return uncertain;
+          if (!sameOrigin(after.url,origin) || unrelatedDestination(after.url) || targetsOtherJob(after.url,options.url)) return uncertain;
           const proof = receipt(after);
+          if (proof && conflictingReceipt(after)) return uncertain;
           if (proof && !after.overflow && !after.unsupported && !after.actions.some(a => a.kind === 'submit')) return {state:'confirmed',reason:proof};
         }
         return uncertain;

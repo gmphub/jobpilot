@@ -36,6 +36,7 @@ export interface Selection {
   file: string;
   /** SHA-256 of the exact approved PDF bytes; the runner verifies the served payload before upload. */
   fileSha256?: string;
+  coverLetter?: string;
   name: string;
   email: string;
   phone: string;
@@ -126,6 +127,7 @@ declare global {
     jobPilotPersistBatchExecution?: (batchId: string, item: import('./batchApproval').BatchExecutionItem, state?: import('./batchApproval').StoredApplicationBatch['state']) => void;
     jobPilotRecordBatchReceipt?: (receipt: Receipt) => void;
     jobPilotPersistBatchState?: (batchId: string, state: import('./batchApproval').StoredApplicationBatch['state']) => void;
+    jobPilotCheckBatchItem?: (batchId: string, jobId: string, digest: string, selectionId: string) => Promise<boolean>;
     jobPilotVerifyBatchItem?: (batchId: string, jobId: string, digest: string, selectionId: string) => Promise<boolean>;
     jobPilotBatchLive?: (batchId: string, jobId: string, digest: string) => boolean;
     jobPilotRecoverBatchBeforeSubmit?: (batchId: string, jobId: string, receiptId: string) => boolean;

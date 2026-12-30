@@ -67,6 +67,27 @@ try {
   chmodSync(file,0o600);
   assert.equal((await run({...task,url:'https://other.example/job'})).state,'blocked');
   assert.equal((await run({...task,materials:{...task.materials,cv:{...cv,sha256:'bad'}}})).state,'blocked');
+  for (const description of [
+    'Please do not ever send your CV to careers@studio.example.',
+    'Never, under any circumstances, send your CV to careers@studio.example.',
+    'Please do not, under any condition, send your CV to careers@studio.example.',
+    'We are unable to accept applications by email. Send your CV to careers@studio.example.',
+    'Please refrain from sending applications by email. Send your CV to careers@studio.example.',
+    'If requested, send your CV to careers@studio.example.',
+    'Only shortlisted applicants should send your CV to careers@studio.example.',
+    'Once invited, please email your CV to careers@studio.example.',
+    'Unless we contact you, do not send your CV to careers@studio.example.',
+    'Please wait until invited to send your CV to careers@studio.example.',
+    'Email submissions are prohibited. Send your CV to careers@studio.example.',
+    'We will not review applications sent by email. Send your CV to careers@studio.example.',
+    'We no longer accept applications by email. Send your CV to careers@studio.example.',
+    'No applications by email. Send your CV to careers@studio.example.',
+    'We do not accept new applications by email. Send your CV to careers@studio.example.',
+    'Applications via email are closed. Send your CV to careers@studio.example.',
+    'Email applications will no longer be accepted. Send your CV to careers@studio.example.'
+  ]) {
+    assert.equal((await run({...task,email:{...job,description}})).state,'blocked',description);
+  }
   assert.deepEqual(events,[]);
   for (result of ['read','wrong']) assert.equal((await run()).state,'blocked');
   assert.ok(!events.includes('reserve'));
@@ -74,7 +95,7 @@ try {
   await assert.rejects(runEmailApplication(fresh('Changed'),{...gate,async reserve(){throw Error('paused')}}));
   assert.ok(!events.includes('send'));
   events.length = 0;
-  assert.equal((await run()).state,'confirmed');
+  assert.equal((await run({...task,email:{...job,description:'No prior experience required. '+job.description}})).state,'confirmed');
   assert.deepEqual(events,['guard','refresh','identity','guard','reserve','send']);
   assert.match(message,/^To: careers@studio.example\r$/m);
   assert.match(message,/^Subject: =\?UTF-8\?B\?RGVzaWduZXI=\?=/m);

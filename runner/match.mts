@@ -1,6 +1,6 @@
 /**
  * Question matching for the runner. The answer keys are user-written labels
- * ("Country of residence", "legally authorized"), so matching is exact first,
+ * ("Country of residence", "Professional summary"), so matching is exact first,
  * then substring, then token overlap. The page-side script mirrors these
  * scores with data precomputed here (see extras.mts).
  */
@@ -27,6 +27,16 @@ export interface AnswerMatcher {
   tokens: string[];
 }
 
+// Never infer a different jurisdiction, consent scope, date, pay, or the
+// opposite of an approved answer merely because the sentences share tokens.
+// extras.mts embeds these same patterns into the in-page matcher.
+export const EXACT_QUESTION = /\b(?:authori[sz](?:ed|ation)|legally|right to work|eligible to work|work permit|sponsor(?:s|ship|ed|ing)?|visa|citizenship|nationality|immigration|consent|agree|accept|acknowledge|privacy|declar(?:e|ation)|certify|salary|compensation|pay|hourly rate|availability|available|start date|when can you start|notice period|gender|sex|gender identity|race|ethnicity|veteran|disabilit(?:y|ies)|religion|demographics?|age|date of birth|criminal|conviction|not|never|without)\b/i;
+export const BINARY_ANSWER = /^(?:yes|no|true|false)\b/i;
+export const QUESTION_MARKS = /^[\s*✱]+|[\s*✱?:]+$/g;
+export function exactAnswerOnly(label: string, answer: string) {
+  return EXACT_QUESTION.test(label) || BINARY_ANSWER.test(answer.trim());
+}
+
 export function buildMatchers(answers: Record<string, string>): AnswerMatcher[] {
   return Object.entries(answers).map(([key, answer]) => ({
     key: key.toLowerCase().replace(/\s+/g, ' ').trim(),
@@ -40,6 +50,8 @@ export function scoreAnswerLabel(label: string, matcher: AnswerMatcher): number 
   const normalized = (label || '').toLowerCase().replace(/\s+/g, ' ').trim();
   if (!normalized || !matcher.key) return 0;
   if (normalized === matcher.key) return 10;
+  if (exactAnswerOnly(normalized, matcher.answer) || EXACT_QUESTION.test(matcher.key))
+    return normalized.replace(QUESTION_MARKS, '') === matcher.key.replace(QUESTION_MARKS, '') ? 10 : 0;
   // Generic identity labels are only safe on an exact field label; a long employer question
   // mentioning someone's "name" must never receive the applicant's own name as its answer.
   if (/^(?:name|email|phone|location|linkedin|portfolio)$/.test(matcher.key)) return 0;
@@ -60,7 +72,7 @@ export function bestMatcher(label: string, matchers: AnswerMatcher[]): AnswerMat
     if (score > bestScore) {
       best = matcher;
       bestScore = score;
-    }
+    } else if (score && score === bestScore && best?.answer !== matcher.answer) best = null;
   }
   return best;
 }

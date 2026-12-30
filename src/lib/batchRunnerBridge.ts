@@ -6,7 +6,8 @@ import { useStore } from '../store/useStore';
 import { downloadCv } from './cvStorage';
 import { sha256Hex, verifyApprovedTailored } from './tailoredReview';
 import { applicationTargetUrl, type Selection, type Receipt } from './selectedSubmission';
-import { batchJobSnapshotSha256, verifyStoredApplicationBatch, type BatchExecutionItem, type StoredApplicationBatch } from './batchApproval';
+import { eligibilityHold } from './mailEligibility';
+import { currentBatchSnapshot, sameApprovedAnswers, verifyStoredApplicationBatch, type BatchExecutionItem, type StoredApplicationBatch } from './batchApproval';
 import { buildStandingFormAnswers } from './formAnswers';
 import { standingAnswersOf } from './standingAnswers';
 
@@ -74,6 +75,12 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
   if (!job || !draft || !cv || !cv.active || draft.jobId !== jobId || draft.cvAssetId !== item.cvAssetId) {
     throw new Error('The live job, draft or active CV no longer matches the approved batch.');
   }
+  const hold = await eligibilityHold(job);
+  if (hold || job.active === false) throw new Error(hold?.reason ?? 'Vacancy is closed. Nothing sent.');
+  if (draft.answers.some(a => (a.requiresApproval || a.sensitive) && a.approved !== true) ||
+      draft.blockers.length || draft.checks.some(c => c.required && c.status !== 'pass')) {
+    throw new Error('Review outstanding questions and checks before approving this application again.');
+  }
   const previousExecution = batch.execution?.[jobId];
   if (draft.sendAttempt && !(draft.sendAttempt.status === 'blocked' && previousExecution?.status === 'queued')) {
     throw new Error('An application attempt already exists for this draft. Reconcile it before proceeding.');
@@ -81,17 +88,14 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
   if (job.title !== item.title || job.company !== item.employer || job.url !== item.sourceUrl || applicationTargetUrl(job) !== item.employerUrl) {
     throw new Error('The job or employer destination changed after batch approval. A fresh owner review is required.');
   }
-  const liveJobSnapshotSha256 = await batchJobSnapshotSha256({
-    jobId: job.id, title: job.title, employer: job.company, sourceUrl: job.url, employerUrl: applicationTargetUrl(job),
-    description: job.description ?? '', salary: job.salary ?? '', location: job.location ?? '',
-    postedAt: job.postedAt ?? '', fetchedAt: job.fetchedAt ?? '', status: job.status
-  });
+  const liveJobSnapshotSha256 = await currentBatchSnapshot(job, item.employerUrl, cv, draft);
   if (!item.jobSnapshotSha256 || liveJobSnapshotSha256 !== item.jobSnapshotSha256) {
     throw new Error('The posting details or freshness changed after batch approval. A fresh owner review is required.');
   }
   const eligibilityValue = (key: string) => item.eligibility.find(decision => decision.key === key)?.value ?? '';
   const standing = standingAnswersOf(state.settings);
-  if (eligibilityValue('location') !== `Owner standing decision: eligible for remote scope. Posting location: ${job.location || 'not stated'}.` ||
+  if (standing.locationEligibility !== 'pass' ||
+      eligibilityValue('location') !== `Owner standing decision: eligible for remote scope. Posting location: ${job.location || 'not stated'}.` ||
       eligibilityValue('workAuthorization') !== `Owner-confirmed work authorisation: ${standing.workAuthorisation}.` ||
       eligibilityValue('sponsorship') !== (standing.sponsorshipRequired ? 'Owner confirms sponsorship is required.' : 'Owner confirms sponsorship is not required.')) {
     throw new Error('Standing eligibility decisions changed after batch approval. A fresh owner review is required.');
@@ -105,7 +109,7 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
     throw new Error('Salary decision changed after batch approval. A fresh owner review is required.');
   }
   const liveAnswers = currentDraftAnswers(draft);
-  if (JSON.stringify(liveAnswers) !== JSON.stringify(item.answers)) {
+  if (!sameApprovedAnswers(liveAnswers, item.answers)) {
     throw new Error('Application answers or provenance changed after approval. A fresh owner review is required.');
   }
   const coverLetterSha256 = await sha256Hex(new TextEncoder().encode((draft.coverLetter ?? '').trim()));
@@ -136,22 +140,16 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
     location: value('location'), linkedin: value('linkedin'), portfolio: value('portfolio'),
     formAnswers: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: selectionAnswerSource(answer.source), confidence: answer.confidence })),
     answerEvidence: item.answers.map(answer => ({ question: answer.question, answer: answer.answer, source: answer.source === 'generated' ? 'generated' : answer.source === 'cv' ? 'cv' : answer.source === 'linkedin' ? 'profile' : answer.source === 'website' ? 'profile' : answer.source === 'profile' ? 'profile' : 'user-entered', confidence: answer.confidence })),
-    professionalContext: {
-      summary: cv.profile.summary || state.profile.summary || '',
-      skills: cv.profile.skills?.length ? cv.profile.skills : state.profile.skills,
-      tools: cv.profile.tools?.length ? cv.profile.tools : state.profile.tools,
-      languages: cv.profile.languages?.length ? cv.profile.languages : state.profile.languages,
-      experiences: cv.profile.experiences?.length ? cv.profile.experiences : state.profile.experiences,
-      education: cv.profile.education?.length ? cv.profile.education : state.profile.education,
-      certifications: cv.profile.certifications?.length ? cv.profile.certifications : state.profile.certifications,
-      portfolio: cv.profile.portfolio || state.profile.portfolio || '',
-      linkedin: cv.profile.linkedin || state.profile.linkedin || '',
-      targetRole: item.title, company: item.employer, jobDescription: job.description.slice(0, 6000)
-    }
+    coverLetter: (draft.coverLetter ?? '').trim()
   };
   if (!selection.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(selection.email) || !selection.phone.trim()) {
     throw new Error('Owner identity details are incomplete; this application remains blocked.');
   }
+  const current = useStore.getState();
+  if (!isRunnerBatchLive(batchId,jobId,verified.digest) || firebaseAuth.currentUser?.uid !== ownerId ||
+      current.applicationBatches[batchId] !== batch || current.applicationDrafts[draft.id] !== draft ||
+      current.jobs.find(j => j.id === job.id) !== job || current.settings !== state.settings ||
+      current.cvs.find(c => c.id === cv.id) !== cv) throw new Error('Review changed during preparation. Reopen this batch.');
   const at = new Date().toISOString();
   useStore.getState().updateApplicationDraft(draft.id, {
     state: 'approved',
@@ -170,6 +168,16 @@ export async function prepareRunnerBatchSelection(batchId: string, jobId: string
 /** Persist each per-job transition to the same owner workspace before the next item starts. */
 export function persistRunnerBatchExecution(batchId: string, item: BatchExecutionItem, state?: StoredApplicationBatch['state']) {
   const store = useStore.getState();
+  // The runner may have stopped after preparing the selection but before
+  // returning its receipt. Keep the live attempt key for reconciliation.
+  if (item.status === 'uncertain' && !item.receiptId) {
+    const current = store.applicationBatches[batchId]?.execution?.[item.jobId];
+    const job = store.jobs.find(j => j.id === item.jobId);
+    const draft = job && store.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`];
+    if (current?.status === 'confirmed') return;
+    if (current?.receiptId && draft?.jobId === item.jobId && draft.sendAttempt?.id === current.receiptId)
+      item = {...item, receiptId:current.receiptId};
+  }
   store.updateApplicationBatchItem(batchId, item);
   if (state) store.updateApplicationBatchState(batchId, state);
   if (item.status === 'blocked') {
@@ -188,8 +196,15 @@ export function recordRunnerBatchReceipt(receipt: Receipt) { useStore.getState()
 export function persistRunnerBatchState(batchId: string, state: StoredApplicationBatch['state']) { useStore.getState().updateApplicationBatchState(batchId, state); }
 
 
-/** Last-moment guard: a changed posting, draft, destination or approval cancels the final click. */
-export async function verifyRunnerBatchItem(batchId: string, jobId: string, digest: string, selectionId: string): Promise<boolean> {
+// Preflight has a distinct bridge name so a runner can never accidentally
+// consume a reservation on an older desk that ignores extra arguments.
+export function checkRunnerBatchItem(batchId: string, jobId: string, digest: string, selectionId: string) {
+  return verifyLiveBatchItem(batchId, jobId, digest, selectionId, false);
+}
+export function verifyRunnerBatchItem(batchId: string, jobId: string, digest: string, selectionId: string) {
+  return verifyLiveBatchItem(batchId, jobId, digest, selectionId, true);
+}
+async function verifyLiveBatchItem(batchId: string, jobId: string, digest: string, selectionId: string, reserve: boolean): Promise<boolean> {
   try {
     const ownerId = firebaseAuth.currentUser?.uid ?? '';
     if (!ownerId || !selectionId || !useStore.persist.hasHydrated() || !isWorkspaceHydrated()) return false;
@@ -202,16 +217,18 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
     const job = state.jobs.find(entry => entry.id === jobId);
     const draft = job ? state.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`] : undefined;
     const cv = item ? state.cvs.find(entry => entry.id === item.cvAssetId) : undefined;
+    const execution = batch.execution?.[jobId];
     if (!item || !job || !draft || !cv || !cv.active || draft.cvAssetId !== item.cvAssetId ||
+        draft.jobId !== jobId || draft.state !== 'approved' || draft.sendAttempt?.url !== item.employerUrl ||
+        execution?.jobId !== jobId || execution.receiptId !== selectionId ||
+        !['running','prepared'].includes(execution.status) ||
         draft.sendAttempt?.id !== selectionId || draft.sendAttempt.status !== 'pending' ||
         applicationTargetUrl(job) !== item.employerUrl) return false;
-    const snapshot = await batchJobSnapshotSha256({
-      jobId: job.id, title: job.title, employer: job.company, sourceUrl: job.url, employerUrl: applicationTargetUrl(job),
-      description: job.description ?? '', salary: job.salary ?? '', location: job.location ?? '',
-      postedAt: job.postedAt ?? '', fetchedAt: job.fetchedAt ?? '', status: job.status
-    });
-    if (snapshot !== item.jobSnapshotSha256) return false;
-    if (JSON.stringify(currentDraftAnswers(draft)) !== JSON.stringify(item.answers)) return false;
+    const snapshot = await currentBatchSnapshot(job, item.employerUrl, cv, draft);
+    if (snapshot !== item.jobSnapshotSha256 || job.active === false || await eligibilityHold(job)) return false;
+    if (draft.answers.some(a => (a.requiresApproval || a.sensitive) && !a.approved) ||
+        draft.blockers.length || draft.checks.some(c => c.required && c.status !== 'pass')) return false;
+    if (!sameApprovedAnswers(currentDraftAnswers(draft), item.answers)) return false;
     if (await sha256Hex(new TextEncoder().encode((draft.coverLetter ?? '').trim())) !== item.coverLetterSha256) return false;
     const standing = standingAnswersOf(state.settings);
     const eligibilityValue = (key: string) => item.eligibility.find(decision => decision.key === key)?.value ?? '';
@@ -238,6 +255,8 @@ export async function verifyRunnerBatchItem(batchId: string, jobId: string, dige
     if (!isRunnerBatchLive(batchId,jobId,digest) || firebaseAuth.currentUser?.uid !== ownerId ||
         latest.applicationDrafts[draft.id] !== draft || latest.jobs.find(j => j.id === jobId) !== job ||
         latest.cvs.find(c => c.id === cv.id) !== cv || latest.settings !== state.settings) return false;
+    if (latest.applicationBatches[batchId] !== batch || latest.applicationBatches[batchId].execution?.[jobId]?.receiptId !== selectionId) return false;
+    if (!reserve) return true;
     // An explicit owner reconciliation can replace only the exact old batch
     // receipt. An automatic application reservation can never be replaced.
     const prefix = `batch-retry:${batchId}:${jobId}:`;

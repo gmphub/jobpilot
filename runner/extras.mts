@@ -7,7 +7,7 @@
  * Matching scores mirror runner/match.mts; the answer keys are tokenised here
  * in Node and passed to the page as data so the page only does the scoring.
  */
-import { buildMatchers } from './match.mts';
+import { BINARY_ANSWER, buildMatchers, EXACT_QUESTION, QUESTION_MARKS } from './match.mts';
 
 export interface ExtrasPayload {
   /** Question label (or a distinctive part of it) → answer text or option value. */
@@ -21,10 +21,25 @@ export function buildExtrasScript(payload: ExtrasPayload): string {
   const matchers = JSON.stringify(buildMatchers(payload.answers ?? {}));
   return `(function(matchers,coverLetter,profileDefaults){
 var norm=function(t){return (t||'').toLowerCase().replace(/\\s+/g,' ').trim();};
+var exactQuestion=${EXACT_QUESTION},binaryAnswer=${BINARY_ANSWER},marks=${QUESTION_MARKS};
+var strict=function(label,answer){return exactQuestion.test(label)||binaryAnswer.test(norm(answer));};
+var questionText=function(node){
+  if(!node)return '';
+  var clone=node.cloneNode(true);
+  clone.querySelectorAll('select,textarea,input,button').forEach(function(control){control.remove();});
+  return (clone.textContent||'').trim();
+};
 var toks=function(t){return Array.from(new Set(norm(t).replace(/[^a-z0-9à-ÿ]+/g,' ').split(' ').filter(function(x){return x.length>2;}))); };
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var setValue=function(el,value){var proto=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;var s=Object.getOwnPropertyDescriptor(proto,'value');if(s&&s.set)s.set.call(el,value);else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
 var labelFor=function(el){
+var group=el.closest('fieldset,[role=radiogroup]'),legend=group&&group.querySelector('legend');
+if(el.type==='radio'&&legend)return questionText(legend);
+var direct=[el.getAttribute('aria-label')||''].concat(Array.from(el.labels||[]).map(questionText));
+var ids=(el.getAttribute('aria-labelledby')||'').split(/\\s+/).filter(Boolean);
+if(ids.length)direct.push(ids.map(function(id){return questionText(document.getElementById(id));}).join(' '));
+var questions=Array.from(new Set(direct.map(norm).filter(Boolean)));
+if(questions.length)return questions.join(' ');
 var parts=[];
 if(el.getAttribute&&el.getAttribute('aria-label'))parts.push(el.getAttribute('aria-label'));
 if(el.id){try{var l=document.querySelector('label[for="'+CSS.escape(el.id)+'"]');if(l)parts.push(l.textContent);}catch(e){}}
@@ -36,8 +51,10 @@ var parent=el.parentElement;if(parent){var lab=parent.querySelector('label,legen
 if(el.name)parts.push(el.name);
 return parts.join(' ').replace(/\\s+/g,' ').trim();
 };
-var scoreLabel=function(label,m){var n=norm(label);if(!n||!m.key)return 0;if(n===m.key)return 10;if(/^(?:name|email|phone|location|linkedin|portfolio)$/.test(m.key))return 0;if(!m.tokens.length)return 0;var lt=toks(label);if(m.tokens.every(function(t){return lt.indexOf(t)>=0;}))return 6;var hits=m.tokens.filter(function(t){return lt.indexOf(t)>=0;}).length;var ratio=hits/m.tokens.length;return ratio>=0.6?1+ratio*3:0;};
-var findAnswer=function(label){var best=null,bestScore=0;matchers.forEach(function(m){var s=scoreLabel(label,m);if(s>bestScore){best=m;bestScore=s;}});return best?best.answer:null;};
+var scoreLabel=function(label,m){var n=norm(label);if(!n||!m.key)return 0;if(n===m.key)return 10;
+if(strict(n,m.answer)||exactQuestion.test(m.key))return n.replace(marks,'')===m.key.replace(marks,'')?10:0;
+if(/^(?:name|email|phone|location|linkedin|portfolio)$/.test(m.key))return 0;if(!m.tokens.length)return 0;var lt=toks(label);if(m.tokens.every(function(t){return lt.indexOf(t)>=0;}))return 6;var hits=m.tokens.filter(function(t){return lt.indexOf(t)>=0;}).length;var ratio=hits/m.tokens.length;return ratio>=0.6?1+ratio*3:0;};
+var findAnswer=function(label){var best=null,bestScore=0;matchers.forEach(function(m){var s=scoreLabel(label,m);if(s>bestScore){best=m;bestScore=s;}else if(s&&s===bestScore&&best&&best.answer!==m.answer)best=null;});return best?best.answer:null;};
 var cleanOpt=function(t){return norm(t).replace(/[^a-z0-9à-ÿ]+/g,' ').replace(/\\s+/g,' ').trim();};
 var scoreOption=function(option,answer){var o=cleanOpt(option),a=cleanOpt(answer);if(!o||!a)return 0;if(o===a)return 10;var pre=function(lo,sh){return lo.indexOf(sh)===0&&(lo.length===sh.length||lo.charAt(sh.length)===' ');};if(pre(o,a)||pre(a,o))return 6;if((' '+o+' ').indexOf(' '+a+' ')>=0||(' '+a+' ').indexOf(' '+o+' ')>=0)return 4;var at=toks(a);if(!at.length)return 0;var ot=toks(o);var hits=at.filter(function(t){return ot.indexOf(t)>=0;}).length;var ratio=hits/at.length;return ratio>=0.75?1+ratio*3:0;};
 var profileAnswer=function(label,opts){
@@ -64,7 +81,8 @@ var defaultTarget=answer==null?profileAnswer(label,opts):null;
 if(defaultTarget){var defaultSetter=Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set;defaultSetter.call(sel,defaultTarget.value);sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));report.filled.push({type:'select',label:label.slice(0,120),value:(defaultTarget.textContent||'').trim()});continue;}
 if(answer==null){report.unanswered.push({type:'select',label:label.slice(0,120),options:opts.slice(0,10).map(function(o){return (o.textContent||'').trim();})});continue;}
 var target=null,targetScore=0;
-opts.forEach(function(o){var s=scoreOption((o.textContent||'')+' '+o.value,answer);if(s>targetScore){target=o;targetScore=s;}});
+opts.forEach(function(o){var s=strict(label,answer)?(norm(o.textContent)===norm(answer)?10:0):scoreOption((o.textContent||'')+' '+o.value,answer);if(s>targetScore){target=o;targetScore=s;}else if(s&&s===targetScore)target=null;});
+if(target&&opts.filter(function(o){return o.value===target.value;}).length!==1)target=null;
 if(!target){report.unanswered.push({type:'select',label:label.slice(0,120),options:opts.slice(0,10).map(function(o){return (o.textContent||'').trim();}),note:'no option matches "'+answer+'"'});continue;}
 var setter=Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set;
 setter.call(sel,target.value);sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));
@@ -74,12 +92,12 @@ var groups={};
 radios.forEach(function(r){if(r.disabled)return;var key=r.name||labelFor(r);(groups[key]=groups[key]||[]).push(r);});
 Object.keys(groups).forEach(function(key){var group=groups[key];if(group.some(function(r){return r.checked;}))return;
 var label=labelFor(group[0])||key;
-var entries=group.map(function(r){var text='';try{var l=document.querySelector('label[for="'+CSS.escape(r.id)+'"]');text=(l?l.textContent:r.value);}catch(e){text=r.value;}return {radio:r,text:(text||'').trim()};});
+var entries=group.map(function(r){var text=questionText(r.labels&&r.labels[0])||r.getAttribute('aria-label')||'';return {radio:r,text:text.trim()};});
 var opts=entries.map(function(e){return e.text;}).filter(Boolean);
 var answer=findAnswer(label);
 if(answer==null){report.unanswered.push({type:'radio',label:label.slice(0,120),options:opts.slice(0,10)});return;}
 var best=null,bestScore=0;
-entries.forEach(function(e){var s=scoreOption(e.text+' '+e.radio.value,answer);if(s>bestScore){best=e;bestScore=s;}});
+entries.forEach(function(e){var s=strict(label,answer)?(norm(e.text)===norm(answer)?10:0):scoreOption(e.text+' '+e.radio.value,answer);if(s>bestScore){best=e;bestScore=s;}else if(s&&s===bestScore)best=null;});
 if(!best){report.unanswered.push({type:'radio',label:label.slice(0,120),options:opts.slice(0,10),note:'no option matches "'+answer+'"'});return;}
 best.radio.click();best.radio.checked=true;best.radio.dispatchEvent(new Event('change',{bubbles:true}));
 report.filled.push({type:'radio',label:label.slice(0,120),value:best.text||best.radio.value});});
@@ -103,6 +121,5 @@ report.coverLetter='filled';
 } else report.coverLetter='no-textarea';
 }
 window.__jobpilotExtrasReport=report;
-console.log('JobPilot extras report',JSON.stringify(report));
 })(${matchers},${JSON.stringify(payload.coverLetter ?? '')},${JSON.stringify(payload.profileDefaults ?? {})});`;
 }

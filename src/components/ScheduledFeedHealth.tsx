@@ -1,9 +1,9 @@
-import { needsGmailReconnect } from '../lib/sourceHealth';
+import { gmailSourceIssue, needsGmailReconnect } from '../lib/sourceHealth';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import type { ScanReport } from '../types';
 
-const STALE_HOURS = 30;
+const STALE_HOURS = 2;
 
 /**
  * Health of the hourly scheduled feed (GitHub Action). Shows each source the
@@ -13,13 +13,16 @@ const STALE_HOURS = 30;
  */
 export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
   const feed = report?.scheduledFeed;
+  if (report?.sources.some(source => source.name === 'Scheduled feed' && source.status === 'error')) {
+    return <p className="hint mt-8" role="status">Scheduled feed update failed. Previous listings may be out of date. Check the hourly workflow and retry the scan.</p>;
+  }
   if (!feed || feed.sources.length === 0) return null;
 
   const generatedAt = feed.generatedAt ? new Date(feed.generatedAt) : null;
   const ageHours = generatedAt ? (Date.now() - generatedAt.getTime()) / 3_600_000 : null;
   const stale = ageHours !== null && ageHours > STALE_HOURS;
-  const linkedIn = feed.sources.find((source) => source.name === 'LinkedIn alert');
-  const reconnectGmail = needsGmailReconnect(linkedIn);
+  const failures = feed.sources.filter(source => source.status === 'error').length;
+  const gmailIssue = gmailSourceIssue(feed.sources.find(source => source.name === 'LinkedIn alert'));
   // Jobs of this source that reached the app, from the scan report's per-source
   // rows. Kept separate from what the feed reported: LinkedIn parses listings
   // out of alert emails and only some of them survive into the published feed.
@@ -51,6 +54,11 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
         {feed.minScore !== undefined ? ` · score floor ${feed.minScore}` : ''}
         {feed.snapshotSource ? ` · ${feed.snapshotSource === 'pages' ? 'Published snapshot' : 'Previous branch snapshot · rescan for published data'}` : ''}
       </div>
+      {failures > 0 && (
+        <p className="hint mb-8" role="status">
+          {failures} of {feed.sources.length} sources failed in the last scheduled scan.
+        </p>
+      )}
       <table className="table">
         <thead>
           <tr>
@@ -83,14 +91,14 @@ export function ScheduledFeedHealth({ report }: { report?: ScanReport }) {
       {(feed.unknownRemoteCount ?? 0) > 0 && (
         <p className="hint mt-8">{feed.unknownRemoteCount} additional remote listings have unconfirmed applicant-country eligibility; they are not included in confirmed Italy-eligible totals.</p>
       )}
-      {reconnectGmail && (
+      {gmailIssue && (
         <p className="hint mt-8" style={{ color: 'var(--danger, #e5484d)' }}>
-          <strong>LinkedIn alerts need attention.</strong> Google rejected Gmail access. Open Settings › Sources to reconnect.
+          <strong>LinkedIn alerts need attention.</strong> {gmailIssue}
         </p>
       )}
       {stale && (
         <p className="hint mt-8">
-          Scheduled feed is stale (last update older than {STALE_HOURS}h) — the job-scan workflow may be failing; check the Actions tab.
+          Scheduled feed is stale. The last update was over {STALE_HOURS} hours ago. Check the hourly workflow in GitHub Actions.
         </p>
       )}
     </div>

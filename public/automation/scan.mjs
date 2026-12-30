@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 var rules = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 	// src/lib/posting.ts
-	function posting$2(url) {
+	function posting(url) {
 		try {
 			const u = new URL(url);
 			if (u.protocol !== "https:" || u.username || u.password || u.port) return;
@@ -70,6 +70,20 @@ var rules = (function(exports) {
 		} catch {
 			return;
 		}
+	}
+	/** Board-only identity for application history and duplicate suppression.
+	* Jobicy is deliberately not a submission destination recognized by posting(). */
+	function applicationBoardKey(url) {
+		if (typeof url !== "string") return;
+		const listing = posting(url);
+		if (listing) return [
+			"linkedin",
+			"wwr",
+			"himalayas",
+			"uxjobs"
+		].includes(listing.site) ? listing.key : void 0;
+		const jobicy = /^https:\/\/jobicy\.com\/jobs\/(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*\/?(?:[?#]\S*)?$/i.exec(url);
+		if (jobicy) return "jobicy/" + jobicy[1];
 	}
 	function teamtailorHost(tenant) {
 		if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(tenant) || /^(?:www|jobs?|careers?|apply|api|admin|support|app|company|unknown|remote|confidential)$/.test(tenant)) return;
@@ -217,7 +231,7 @@ var rules = (function(exports) {
 				if (ux && ux[2] !== jobId) return;
 				return target.href;
 			}
-			if (posting$2(target.href)?.site === "bamboohr" && compact$1(owner) === company && (!ux || compact$1(ux[1]) === company && ux[2] === parts[1])) return target.href;
+			if (posting(target.href)?.site === "bamboohr" && compact$1(owner) === company && (!ux || compact$1(ux[1]) === company && ux[2] === parts[1])) return target.href;
 			const portal = applicationPortalKey(target.href);
 			if (!portal) return;
 			if (target.hostname.endsWith(".applytojob.com") && compact$1(owner) === company && compact$1(parts[2]) === compact$1(item.title ?? "") && (!ux || compact$1(ux[1]) === company && ux[2] === parts[1])) return target.href;
@@ -253,11 +267,11 @@ var rules = (function(exports) {
 			const id = item.id.replace(/^scheduled:/, "");
 			const linkedIn = /^\/jobs\/view\/(\d{6,16})\/?$/.exec(path);
 			if (host === "www.linkedin.com" && item.source === "LinkedIn alert" && !url.search && linkedIn && id === "linkedin:" + linkedIn[1] && (!item.externalId || item.externalId === linkedIn[1] || item.externalId === id)) return url.origin + path;
-			if (host === "jobs.uxjobs.io" && item.source === "UX Jobs" && /^UXJobs:[\w.-]+:[\w-]+$/.test(id) && (!item.externalId || item.externalId === id.slice(7) || item.externalId === id) && posting$2(item.url)?.site === "uxjobs") return url.origin + path;
-			if (host === "himalayas.app" && item.source === "Himalayas" && id === "himalayas:" + url.origin + path && posting$2(item.url)?.site === "himalayas") return url.origin + path;
+			if (host === "jobs.uxjobs.io" && item.source === "UX Jobs" && /^UXJobs:[\w.-]+:[\w-]+$/.test(id) && (!item.externalId || item.externalId === id.slice(7) || item.externalId === id) && posting(item.url)?.site === "uxjobs") return url.origin + path;
+			if (host === "himalayas.app" && item.source === "Himalayas" && id === "himalayas:" + url.origin + path && posting(item.url)?.site === "himalayas") return url.origin + path;
 			const jobicy = /^\/jobs\/(\d+)-[a-z0-9-]+\/?$/.exec(path);
 			if (host === "jobicy.com" && jobicy && item.source === "Jobicy" && id === "jobicy:" + jobicy[1]) return url.origin + path;
-			if (host === "weworkremotely.com" && item.source === "We Work Remotely" && posting$2(item.url)?.site === "wwr") return url.origin + path;
+			if (host === "weworkremotely.com" && item.source === "We Work Remotely" && posting(item.url)?.site === "wwr") return url.origin + path;
 			if (host === "remotive.com" && /^\/remote-jobs\/[\w-]+\/[\w-]+-\d+\/?$/.test(path) || host === "remoteok.com" && /^\/remote-jobs\/[\w-]+-\d+\/?$/.test(path) || host === "dynamitejobs.com" && /^\/company\/[\w-]+\/remote-jobs\/[\w-]+\/?$/.test(path) || host === "www.workingnomads.com" && /^\/jobs\/[\w-]+\/?$/.test(path)) return url.origin + path;
 		} catch {
 			return;
@@ -289,7 +303,7 @@ var rules = (function(exports) {
 			const site = canonicalAtsSite(target);
 			if (!site) {
 				const form = item.title && canonicalEmployerForm(item, item.applyUrl);
-				if (form && form === item.applyUrl && publicBoardPage(item) && (applicationPortalKey(form) || posting$2(form)?.site === "bamboohr")) return form;
+				if (form && form === item.applyUrl && publicBoardPage(item) && (applicationPortalKey(form) || posting(form)?.site === "bamboohr")) return form;
 				return;
 			}
 			if (target.href !== item.applyUrl || !slugMatchesCompany(target, item.company)) return;
@@ -298,6 +312,48 @@ var rules = (function(exports) {
 		} catch {
 			return;
 		}
+	}
+	// src/lib/jobLinks.ts
+	/** Accept only real public HTTPS listing URLs; reject search pages, paywalls and malformed links. */
+	function safeListingUrl(value) {
+		if (!value) return void 0;
+		try {
+			const url = new URL(value);
+			if (url.protocol !== "https:" || url.username || url.password) return void 0;
+			if (url.hostname.toLowerCase() === "gmphub.github.io" && url.pathname.startsWith("/jobpilot/apply/")) {
+				let scheduled = url.pathname.slice(16);
+				try {
+					scheduled = decodeURIComponent(scheduled);
+				} catch {
+					return;
+				}
+				const match = /^scheduled:[^:]+:(https:\/\/.+)$/i.exec(scheduled);
+				if (!match) return void 0;
+				return safeListingUrl(match[1]);
+			}
+			const host = url.hostname.toLowerCase();
+			if (/(^|\.)remoteok\.com$/.test(host)) return void 0;
+			if (host === "gmphub.github.io" && /^\/jobpilot(?:\/|$)/i.test(url.pathname)) return void 0;
+			if (!host.includes(".") || host === "localhost") return void 0;
+			if (/\/(?:premium|subscribe|subscription|pricing|checkout)(?:\/|$)/i.test(url.pathname)) return void 0;
+			if (url.searchParams.has("skip_url") || url.searchParams.has("paywall")) return void 0;
+			if (/^(?:my\.)?greenhouse\.io$/i.test(host) && /\/jobs\/search(?:\/|$)/i.test(url.pathname)) return void 0;
+			return url.href;
+		} catch {
+			return;
+		}
+	}
+	/** A safe external link (including a portfolio or historic receipt) need not
+	* be an individual opening. Only apply this gate to incoming vacancies. */
+	function vacancyListingUrl(value) {
+		const link = safeListingUrl(value);
+		if (!link) return;
+		const url = new URL(link);
+		if (/\/(?:sign-?up|sign-?in|log-?in|register|search)\/?$/i.test(url.pathname)) return;
+		if (/^\/(?:careers?|jobs|positions|openings|vacancies)?\/?$/i.test(url.pathname)) {
+			if (![...url.searchParams].some(([name, id]) => /^(?:id|job|job_?id|gh_jid|req_?id|position|position_?id|posting_?id|vacancy_?id|opportunity_?id)$/i.test(name) && id.trim()) && !/^#\/?(?:jobs?|positions?|openings?)\/[\w-]+/i.test(url.hash)) return;
+		}
+		return link;
 	}
 	// src/lib/constants.ts
 	var TARGET_TITLE_PATTERNS = [
@@ -315,10 +371,26 @@ var rules = (function(exports) {
 		"learning architect",
 		"learning experience architect",
 		"lx designer",
+		"lxd designer",
+		"head of learning",
+		"director of learning",
 		"id designer",
 		"learning content designer",
+		"learning content developer",
+		"learning content development",
+		"digital learning developer",
+		"e-learning developer",
+		"elearning developer",
+		"digital learning specialist",
+		"e-learning specialist",
+		"elearning specialist",
+		"l&d manager",
+		"learning and development manager",
+		"learning & development manager",
+		"it training specialist",
 		"ux designer",
 		"ui designer",
+		"user interface designer",
 		"ux/ui designer",
 		"product designer",
 		"product design",
@@ -331,19 +403,6 @@ var rules = (function(exports) {
 		"ux research",
 		"content designer",
 		"service designer"
-	];
-	var TITLE_NEGATIVE_PATTERNS = [
-		"instructional design manager",
-		"head of learning",
-		"director of learning",
-		"sales",
-		"account executive",
-		"nurse",
-		"clinical",
-		"warehouse",
-		"internship",
-		"trainee",
-		"apprentice"
 	];
 	/**
 	* Title phrases that sit outside the LXD/ID family even when a learning word
@@ -747,29 +806,6 @@ var rules = (function(exports) {
 			group: "Delivery"
 		}
 	];
-	var REMOTE_WORLDWIDE_SIGNALS = [
-		"work from anywhere",
-		"anywhere in the world",
-		"worldwide",
-		"world-wide",
-		"remote worldwide",
-		"globally remote",
-		"fully remote",
-		"fully-remote",
-		"remote first",
-		"remote-first",
-		"distributed team",
-		"distributed workforce",
-		"global team",
-		"international team",
-		"any location",
-		"location independent",
-		"location-independent",
-		"no location requirement",
-		"open to candidates worldwide",
-		"remote (global)",
-		"global remote"
-	];
 	var REMOTE_RESTRICTION_SIGNALS = [
 		{
 			pattern: "us only",
@@ -992,18 +1028,9 @@ var rules = (function(exports) {
 		}
 		return fallback;
 	}
-	var GENERIC_WORLDWIDE_SIGNALS = /* @__PURE__ */ new Set([
-		"fully remote",
-		"fully-remote",
-		"remote first",
-		"remote-first",
-		"distributed team",
-		"distributed workforce",
-		"global team",
-		"international team"
-	]);
-	var STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !GENERIC_WORLDWIDE_SIGNALS.has(signal));
-	var STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere(?! in (?!the world))|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+	var WORLDWIDE_LOCATION = /^(?:world-?wide|global|anywhere(?: in the world)?|any location|work from anywhere|remote \(global\))$/i;
+	var WORLDWIDE_HINT = /\b(?:remote[ ,·–-]{1,20}world-?wide|world-?wide[ ,·–-]{1,20}remote|(?:work|remote) from anywhere(?!\s+(?:in|within|across|outside|except|excluding)\b)|anywhere in the world|remote globally|globally remote|global remote|location[- ]independent|no location requirement|open to (?:candidates|applicants) worldwide)\b/i;
+	var LIMITED_REMOTE_LOCATION = /\b(?:(?:(?:work|remote) from anywhere|remote) (?:in|within|across)|(?:can|may) only be (?:performed|done) (?:in|from|within)|(?:only open to|open only to|open to) (?:candidates|applicants) (?:in|from|based in)) (?:the )?(?:united states|usa|us(?!\s+time)|canada|uk|united kingdom|france|germany|spain|india|ireland|australia|netherlands|brazil)\b/i;
 	var ITALY_EXCLUSION = new RegExp([
 		"(?:unable|not able|cannot|can't|can not|do not|don't|will not|won't|not)\\s+(?:to\\s+)?(?:consider|accept|hire|hiring|employ|engage)\\b(?:(?!outside|unless|only|aren't|are not)[^.;\\n]){0,140}?\\b(?:italy|italia)\\b",
 		"\\b(?:excluding|except|excepting|other than|not including)\\b[^.;\\n]{0,80}?\\b(?:italy|italia)\\b",
@@ -1033,25 +1060,21 @@ var rules = (function(exports) {
 			scope: restriction.scope,
 			evidence: evidenceFrom(text, location, restriction.pattern, restriction.label)
 		};
-		const strongWorldwide = STRONG_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
-		if (strongWorldwide) return {
-			scope: "worldwide",
-			evidence: evidenceFrom(text, location, strongWorldwide, strongWorldwide)
-		};
-		if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) return {
-			scope: "worldwide",
-			evidence: "Remote and open to international candidates."
-		};
-		if (!EUROPE_HINT.test(haystack) && !STRONG_WORLDWIDE_HINT.test(haystack) && hasNonEuropeLocation(location)) return {
+		const limited = LIMITED_REMOTE_LOCATION.exec(haystack);
+		if (limited && !EUROPE_HINT.test(haystack.slice(limited.index + limited[0].length).split(/[.!?\n]/, 1)[0])) return {
 			scope: "country",
-			evidence: `Location outside Europe: ${location}.`
+			evidence: evidenceFrom(text, location, limited[0], limited[0])
 		};
-		const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+		const worldwide = WORLDWIDE_LOCATION.test(String(location ?? "").trim()) ? location : WORLDWIDE_HINT.exec(haystack)?.[0];
 		if (worldwide) return {
 			scope: "worldwide",
 			evidence: evidenceFrom(text, location, worldwide, worldwide)
 		};
-		if (/\bremote\b/.test(haystack)) return {
+		if (!EUROPE_HINT.test(haystack) && hasNonEuropeLocation(location)) return {
+			scope: "country",
+			evidence: `Location outside Europe: ${location}.`
+		};
+		if (/\b(?:remote|distributed team|distributed workforce|work from home)\b/.test(haystack)) return {
 			scope: "unknown",
 			evidence: "Marked remote, but the eligible locations are not stated."
 		};
@@ -1085,7 +1108,6 @@ var rules = (function(exports) {
 	function hasPositiveOnsiteEvidence(value) {
 		return ONSITE_HINT.test(String(value || "").replace(NEGATED_ONSITE_HINT, " "));
 	}
-	var WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?! in (?!the world))|remote from anywhere(?! in (?!the world))|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
 	var EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 	var EUROPE_APPLICANT_HINT = /(?:applicants?|candidates?)\b[^.!?\n]{0,100}\b(?:europe|emea|european union)\b|\b(?:europe|emea|european union)\b[^.!?\n]{0,100}\b(?:applicants?|candidates?)\b/i;
 	var NON_EUROPE_COUNTRY_LOCATION = new RegExp(`\\b(${[
@@ -1181,7 +1203,7 @@ var rules = (function(exports) {
 		const restriction = /\b(?:must (?:currently )?(?:live|reside|be based|be located)|authori[sz]ed to work|right to work|permission to work) in (?:the )?(?:united states|usa|us|canada|uk|united kingdom|germany|france|spain|india|ireland|australia|netherlands)\b/i.exec(locationText);
 		const alsoEurope = /^[\s,/]+(?:(?:or|and|canada|uk|usa|germany|france)[\s,/]+)*(?:italy|italia|europe|eu|emea)\b/i;
 		const hardLimit = restriction && !alsoEurope.test(locationText.slice(restriction.index + restriction[0].length));
-		const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);
+		const countryLimit = LIMITED_REMOTE_LOCATION.exec(text) ?? APPLICANT_COUNTRY_RESTRICTION.exec(text);
 		const limited = countryLimit && !alsoEurope.test(text.slice(countryLimit.index + countryLimit[0].length));
 		if (hardLimit) return {
 			eligible: false,
@@ -1191,28 +1213,24 @@ var rules = (function(exports) {
 			eligible: false,
 			reason: countryLimitReason(countryLimit[0])
 		};
-		if (job.remoteScope === "worldwide") return {
-			eligible: true,
-			reason: "ok: worldwide"
-		};
-		if (WORLDWIDE_HINT.test(text)) return {
+		if ([job.location, evidence].some((value) => WORLDWIDE_LOCATION.test((value ?? "").trim())) || WORLDWIDE_HINT.test(text) || /\bworldwide applicants are eligible\b/i.test(evidence)) return {
 			eligible: true,
 			reason: "ok: worldwide"
 		};
 		const geographicEvidence = normalize(`${job.title ?? ""}\n${job.location}\n${evidence}`);
 		const explicitEuropeRemote = /\b(?:work from anywhere in (?:the )?(?:european union|europe|eu|emea|italy)|remote for italy only)\b/i.test(text) || mixed && REMOTE_HINT.test(text) || EUROPE_REMOTE_ELIGIBILITY_HINT.test(geographicEvidence) || EUROPE_HINT.test(geographicEvidence) && (REMOTE_HINT.test(geographicEvidence) || job.remoteScope === "region") || EUROPE_APPLICANT_HINT.test(text) && REMOTE_HINT.test(text);
-		if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? "")) return {
+		if (!explicitEuropeRemote && hasNonEuropeLocation(job.location ?? "")) return {
 			eligible: false,
 			reason: countryLimitReason(normalize(job.location ?? ""))
 		};
-		if (job.remoteScope === "region" || job.remoteScope === "unknown" && explicitEuropeRemote) return explicitEuropeRemote ? {
+		if (job.remoteScope === "region" || explicitEuropeRemote) return explicitEuropeRemote ? {
 			eligible: true,
 			reason: "ok: region covers Europe"
 		} : {
 			eligible: false,
 			reason: "region-limited: Europe not confirmed"
 		};
-		if (job.remoteScope === "unknown") return REMOTE_HINT.test(text) ? {
+		if (job.remoteScope === "unknown" || job.remoteScope === "worldwide") return REMOTE_HINT.test(text) ? {
 			eligible: false,
 			reason: "unknown: remote geography not stated"
 		} : {
@@ -1227,13 +1245,26 @@ var rules = (function(exports) {
 			reason: "no remote evidence"
 		};
 	}
+	/** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
+	function hasOffFamilyTitle(title) {
+		const t = normalize(title);
+		if (/(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/.test(t)) return true;
+		if (/^(?:(?:senior|junior|lead|principal|staff|head of|director of) )*(?:sales|(?:customer |technical |client )?support|hospitality operations|revenue management)\b/.test(t)) return true;
+		if (RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(t, pattern))) return false;
+		if (/\b(?:customer support|technical support|hospitality operations|revenue management)\b/.test(t)) return true;
+		if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
+		return includesPhrase(t, "enablement") && !/(learning|education|curriculum|instructional|training)/.test(t);
+	}
 	function titleMatchScore(title, targetTitles) {
 		const t = normalize(title);
-		if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p)) || /(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/i.test(title)) return {
+		if (hasOffFamilyTitle(title)) return {
 			value: .15,
 			reason: "Title falls outside the LXD/ID target family."
 		};
-		if (unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]).find((target) => target.length > 4 && t.includes(target))) return {
+		const targets = unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]);
+		const words = (value) => value.replace(/[^a-z0-9]+/g, " ").trim();
+		const normalizedTitle = " " + words(t) + " ";
+		if (targets.find((target) => target.length > 4 && words(target) && normalizedTitle.includes(" " + words(target) + " "))) return {
 			value: 1,
 			reason: `Title matches “${title}” to your target role.`
 		};
@@ -1475,11 +1506,11 @@ var rules = (function(exports) {
 			scope: "onsite",
 			evidence: "Jobicy posting contains explicit hybrid/on-site work requirements."
 		};
-		if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) return {
+		if (italyExclusionEvidence(geo) || /exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) return {
 			scope: "country",
 			evidence: "Jobicy geography explicitly excludes Italy: " + geo + "."
 		};
-		if (/\b(worldwide|global|anywhere in the world|work from anywhere|any location)\b/i.test(geo)) return {
+		if (WORLDWIDE_LOCATION.test(geo)) return {
 			scope: "worldwide",
 			evidence: "Jobicy remote listing permits worldwide work: " + geo + "."
 		};
@@ -1507,7 +1538,11 @@ var rules = (function(exports) {
 	}
 	function classifyHimalayasRestrictions(restrictions) {
 		const values = restrictions.filter(Boolean);
-		if (!values.length || values.some((value) => /worldwide|anywhere|global/i.test(value))) return {
+		if (italyExclusionEvidence(...values)) return {
+			scope: "country",
+			evidence: "Himalayas explicitly excludes Italy."
+		};
+		if (!values.length || values.some((value) => WORLDWIDE_LOCATION.test(value.trim()))) return {
 			scope: "worldwide",
 			evidence: "Himalayas lists the role without a country restriction; worldwide applicants are eligible."
 		};
@@ -1521,22 +1556,11 @@ var rules = (function(exports) {
 			evidence: "Himalayas requires candidates to be located in: " + location + "."
 		};
 	}
-	function hasCoreLearningTitle(title) {
-		const t = normalize(title);
-		return RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(t, pattern));
-	}
-	/** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
-	function hasOffFamilyTitle(title) {
-		const t = normalize(title);
-		if (/(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/.test(t)) return true;
-		if (hasCoreLearningTitle(title)) return false;
-		if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
-		return includesPhrase(t, "enablement") && !/(learning|education|curriculum|instructional|training)/.test(t);
-	}
 	function isRelevantTitle(title) {
 		const t = normalize(title);
 		if (hasOffFamilyTitle(title)) return false;
-		const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|ux|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
+		if (titleMatchScore(title, []).value === 1) return true;
+		const learningFamily = /(instructional|learning experience|digital learning|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|\b(?:lx|lxd|id) designer\b|\bux\b|\bui design|user interface design|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
 		const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer|researcher)/.test(t);
 		return learningFamily && roleFamily;
 	}
@@ -1699,6 +1723,52 @@ var rules = (function(exports) {
 			if (page === nextPage) nextPage++;
 		}
 		return finish();
+	}
+	// src/lib/scheduledFeed.ts
+	function usableJob(job) {
+		if (![
+			job?.title,
+			job?.company,
+			job?.description,
+			job?.source,
+			job?.url
+		].every((value) => typeof value === "string" && value.trim())) return false;
+		if ([
+			job.id,
+			job.externalId,
+			job.sourceUrl,
+			job.location,
+			job.remoteEvidence,
+			job.employmentType,
+			job.companyLogo,
+			job.salary,
+			job.postedAt
+		].some((value) => value != null && typeof value !== "string")) return false;
+		if (job.active !== void 0 && typeof job.active !== "boolean") return false;
+		if (job.remoteScope !== void 0 && ![
+			"worldwide",
+			"region",
+			"country",
+			"onsite",
+			"unknown"
+		].includes(job.remoteScope)) return false;
+		if (job.expiresAt !== void 0 && (job.source !== "Himalayas" || typeof job.expiresAt !== "string" || !Number.isFinite(Date.parse(job.expiresAt)))) return false;
+		if (job.tags !== void 0 && (!Array.isArray(job.tags) || !job.tags.every((tag) => typeof tag === "string"))) return false;
+		const employer = scheduledEmployerUrl(job);
+		if (job.applyUrl !== void 0 && !employer) return false;
+		return !!vacancyListingUrl(employer ?? job.url);
+	}
+	function usableScheduledSnapshot(data, now = Date.now()) {
+		const generated = typeof data?.generatedAt === "string" ? Date.parse(data.generatedAt) : NaN;
+		if (!Number.isFinite(generated) || generated > now + 3e5 || data.minScore !== void 0 && (!Number.isSafeInteger(data.minScore) || data.minScore < 0 || data.minScore > 100) || !Array.isArray(data.jobs) || data.unknownRemoteJobs !== void 0 && !Array.isArray(data.unknownRemoteJobs) || data.count !== void 0 && data.count !== data.jobs.length || data.unknownRemoteCount !== void 0 && data.unknownRemoteCount !== (data.unknownRemoteJobs?.length ?? 0)) return false;
+		const sources = data.sources ?? [];
+		if (!Array.isArray(sources) || !sources.every((s) => typeof s?.name === "string" && s.name.trim() && (s.status === "ok" || s.status === "error") && (s.message === void 0 || typeof s.message === "string") && [
+			s.count,
+			s.unknownRemoteCount,
+			s.emails,
+			s.entries
+		].every((n) => n === void 0 || Number.isSafeInteger(n) && n >= 0)) || data.sourceErrorCount !== void 0 && data.sourceErrorCount !== sources.filter((s) => s.status === "error").length) return false;
+		return data.jobs.every(usableJob) && (data.unknownRemoteJobs ?? []).every(usableJob);
 	}
 	// public/automation/linkedin-alerts.mjs
 	/**
@@ -1957,7 +2027,16 @@ var rules = (function(exports) {
 			})
 		});
 		if (!response.ok) {
-			const code = (await response.json().catch(() => ({}))).error ?? `HTTP ${response.status}`;
+			const body = await response.json().catch(() => ({}));
+			const code = [
+				"invalid_client",
+				"invalid_grant",
+				"unauthorized_client",
+				"invalid_scope",
+				"invalid_request",
+				"temporarily_unavailable"
+			].includes(body?.error) ? body.error : `HTTP ${response.status}`;
+			if (code === "invalid_client") throw new Error("Gmail token refresh failed: invalid_client (check the OAuth client ID and matching client secret for the alert importer)");
 			throw new Error(`Gmail token refresh failed: ${code}${code === "invalid_grant" ? " (refresh token revoked or expired — OAuth apps left in \"Testing\" expire tokens after 7 days; publish the app or re-mint the token)" : ""}`);
 		}
 		const data = await response.json();
@@ -2043,7 +2122,7 @@ var rules = (function(exports) {
 		};
 	}
 	// scripts/linkedin-filter.mjs
-	function posting$1(raw) {
+	function posting$2(raw) {
 		try {
 			const url = new URL(raw);
 			if (!/^(?:https?:)$/.test(url.protocol) || url.username || url.password || url.port || !/(^|\.)linkedin\.com$/i.test(url.hostname)) return;
@@ -2060,7 +2139,7 @@ var rules = (function(exports) {
 		const matches = /* @__PURE__ */ new Map();
 		for (const raw of jobs) {
 			if (!raw || raw.active === false || raw.source && raw.source !== "LinkedIn alert" || ["onsite", "country"].includes(raw.remoteScope)) continue;
-			const link = posting$1(raw.url);
+			const link = posting$2(raw.url);
 			const title = String(raw.title ?? "").trim();
 			if (!link || !relevant(title)) continue;
 			const location = String(raw.location ?? "").trim();
@@ -2113,7 +2192,7 @@ var rules = (function(exports) {
 		leverEU: (tenant) => "https://api.eu.lever.co/v0/postings/" + tenant + "?mode=json",
 		greenhouse: (tenant) => "https://boards-api.greenhouse.io/v1/boards/" + tenant + "/jobs?content=true"
 	};
-	function posting(url) {
+	function posting$1(url) {
 		const match = /^https:\/\/(jobs\.ashbyhq\.com|jobs(?:\.eu)?\.lever\.co|(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io)\/([a-zA-Z0-9_-]{3,63})\/(.+)$/.exec(url);
 		if (!match) return;
 		const [, host, tenant, tail] = match;
@@ -2156,11 +2235,11 @@ var rules = (function(exports) {
 		let target;
 		if (trmIds.has(match[1])) {
 			if (company !== "trm labs" || title !== norm(trmTitle)) return;
-			target = posting(trm);
+			target = posting$1(trm);
 		}
 		for (const other of existingJobs) {
 			if (other?.active === false || norm(other?.company) !== company || norm(other?.title) !== title) continue;
-			const ats = posting(other.applyUrl || other.url);
+			const ats = posting$1(other.applyUrl || other.url);
 			if (!ats || compact(ats.tenant.toLowerCase()) !== key) continue;
 			if (target && target.url !== ats.url) return;
 			target = ats;
@@ -2254,7 +2333,7 @@ var rules = (function(exports) {
 	function sameOpening(candidate, record, post, existingJobs, now) {
 		for (const other of existingJobs) {
 			if (norm(other?.company) !== candidate.company || norm(other?.title) !== candidate.title || !activeListing(other, now)) continue;
-			const known = posting(other.applyUrl || other.url);
+			const known = posting$1(other.applyUrl || other.url);
 			if (known && known.url !== post.url) return false;
 		}
 		if (candidate.id) return candidate.id === String(record.id);
@@ -2343,8 +2422,8 @@ var rules = (function(exports) {
 		if (rows.length !== 1) return;
 		const { site, tenant, job } = rows[0];
 		const info = fields(site, job);
-		const post = posting(info.url);
-		if (!post || post.site !== site || post.tenant !== tenant || post.id !== String(job.id) || post.url !== info.url || target && target.url !== post.url || job.applyUrl && posting(job.applyUrl)?.url !== post.url || original.applyUrl && posting(original.applyUrl)?.url !== post.url || job.active === false || job.isListed === false || job.application_deadline && !(Date.parse(job.application_deadline) > now) || typeof info.description !== "string" || !info.description.trim() || typeof info.locations[0] !== "string" || !info.locations[0].trim()) return;
+		const post = posting$1(info.url);
+		if (!post || post.site !== site || post.tenant !== tenant || post.id !== String(job.id) || post.url !== info.url || target && target.url !== post.url || job.applyUrl && posting$1(job.applyUrl)?.url !== post.url || original.applyUrl && posting$1(original.applyUrl)?.url !== post.url || job.active === false || job.isListed === false || job.application_deadline && !(Date.parse(job.application_deadline) > now) || typeof info.description !== "string" || !info.description.trim() || typeof info.locations[0] !== "string" || !info.locations[0].trim()) return;
 		if (info.company ? norm(info.company) !== company : !target && !(" " + words(info.description) + " ").includes(" " + words(company) + " ")) return;
 		if (info.work === "remote" && job.isRemote === false) return;
 		return info;
@@ -2482,7 +2561,7 @@ var rules = (function(exports) {
 		const [, , a, b, c] = matches[0];
 		return decode(a ?? b ?? c);
 	};
-	var key = (url) => posting$2(url)?.key ?? applicationPortalKey(url);
+	var key = (url) => posting(url)?.key ?? applicationPortalKey(url);
 	function restrictedToUS(value) {
 		const s = text(value).replace(/\bu\.s\.(?:a\.)?/g, "united states");
 		return /\bthis (?:role|position) is remote and may be located anywhere in the united states[.!]/.test(s) || /\b(?:applicants?|candidates?|you) must (?:have permanent (?:work )?authorization to work in|reside in) the united states(?:[.!]|$| and be authorized to work in the united states)/.test(s) || /\b(?:u\.?s\.?|united states) person required\s*[:=]\s*yes\b/.test(s);
@@ -2702,7 +2781,7 @@ var rules = (function(exports) {
 		const result = jobs.slice();
 		const candidates = [];
 		for (const [i, job] of jobs.entries()) {
-			if (!job || job.active === false || job.applyUrl || job.applicationUrl || !job.company || !job.title || job.expiresAt && !(Date.parse(job.expiresAt) > now) || job.status && job.status !== "new" || /\brise(?:\s*data\s*labs)?\b/i.test(job.company) || posting$2(job.url) && !publicBoardPage(job) || applicationPortalKey(job.url)) continue;
+			if (!job || job.active === false || job.applyUrl || job.applicationUrl || !job.company || !job.title || job.expiresAt && !(Date.parse(job.expiresAt) > now) || job.status && job.status !== "new" || /\brise(?:\s*data\s*labs)?\b/i.test(job.company) || posting(job.url) && !publicBoardPage(job) || applicationPortalKey(job.url)) continue;
 			candidates.push(i);
 		}
 		function batch(indices, limit, stride) {
@@ -2808,6 +2887,8 @@ var rules = (function(exports) {
 		}
 		return result;
 	}
+	exports.applicationBoardKey = applicationBoardKey;
+	exports.applicationPortalKey = applicationPortalKey;
 	exports.classifyHimalayasRestrictions = classifyHimalayasRestrictions;
 	exports.classifyJobicyGeo = classifyJobicyGeo;
 	exports.detectRemoteScope = detectRemoteScope;
@@ -2819,15 +2900,18 @@ var rules = (function(exports) {
 	exports.isRelevantTitle = isRelevantTitle;
 	exports.italyRemoteEligibility = italyRemoteEligibility;
 	exports.linkedInConfigFromEnv = linkedInConfigFromEnv;
+	exports.posting = posting;
 	exports.resolveBoardDestinations = resolveBoardDestinations;
 	exports.scanHimalayas = scanHimalayas;
 	exports.scheduledEmployerUrl = scheduledEmployerUrl;
 	exports.scoreJob = scoreJob;
+	exports.usableScheduledSnapshot = usableScheduledSnapshot;
+	exports.vacancyListingUrl = vacancyListingUrl;
 	return exports;
 })({});
 
 const {fetchLinkedInAlertJobs, linkedInConfigFromEnv} = rules;
-export const {resolveBoardDestinations, inspectBoardPage, inspectPublicListing, scheduledEmployerUrl, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
+export const {resolveBoardDestinations, inspectBoardPage, inspectPublicListing, scheduledEmployerUrl, usableScheduledSnapshot, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
 export const relevant = (title = '') => rules.isRelevantTitle(title);
 function eligibility(job) {
   const {description = '', location = ''} = job;
@@ -2931,19 +3015,6 @@ const strip = (html = '') =>
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-
-const norm = (value = '') => {
-  // Public job APIs are inconsistent: some return company/title as arrays or
-  // nested objects. A malformed field must not crash the entire hourly scan.
-  const text = typeof value === 'string' || typeof value === 'number'
-    ? String(value)
-    : Array.isArray(value)
-      ? value.map((item) => typeof item === 'string' || typeof item === 'number' ? String(item) : item?.name || item?.label || item?.value || '').filter(Boolean).join(' ')
-      : value && typeof value === 'object'
-        ? String(value.name || value.label || value.value || value.title || '')
-        : '';
-  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-};
 
 // Keep a single durable, public, role-filtered snapshot for all JobPilot
 // clients. A downloaded scanner can also resume from its own output folder.
@@ -3181,18 +3252,98 @@ export async function linkedInFeedJobs(rawJobs, existingJobs, minScore = DEFAULT
   });
 }
 
-// Preserve distinct requisitions and unmatched regional variants until the employer
-// destination is known. A rejected or metadata-only copy must never hide a verified one.
-export function dedupe(jobs) {
-  const seen = new Set();
-  return jobs.filter((job) => {
-    const key = job.source === 'LinkedIn alert'
-      ? 'linkedin:' + (job.applyUrl || job.url)
-      : `${norm(job.company)}|${norm(job.title)}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
+// Exact requisitions, not employer/title pairs, identify vacancies. Unknown
+// portals may use a query or a fragment as their only vacancy selector.
+function vacancyKey(job) {
+  const raw = scheduledEmployerUrl(job) ?? job.url;
+  const known = rules.posting(raw)?.key ?? rules.applicationPortalKey(raw) ?? rules.applicationBoardKey(raw);
+  if (known) return known;
+  try {
+    const url = new URL(raw);
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^utm_(?:source|medium|campaign|content|term)$/i.test(key)) url.searchParams.delete(key);
+    }
+    return url.href;
+  } catch { return job; }
+}
+
+function expired(job, now) {
+  return [job.expiresAt,job.curatedExpiresAt].some(value => value != null && !(Date.parse(value) > now));
+}
+
+export function dedupe(jobs, now = Date.now()) {
+  const unique = new Map();
+  for (const job of jobs) {
+    const key = vacancyKey(job);
+    const previous = unique.get(key);
+    if (!previous) { unique.set(key,job); continue; }
+    // A cached closed listing must not mask a current open copy. Among
+    // conflicting live copies, retain express restrictions over vague labels.
+    const rank = item => {
+      if (item.active === false || expired(item,now)) return 0;
+      const decision = eligibility(item);
+      if (!decision.eligible && decision.reason !== 'unknown: remote geography not stated') return 4;
+      return decision.eligible ? (scheduledEmployerUrl(item) ? 3 : 2) : 1;
+    };
+    if (rank(job) > rank(previous)) unique.set(key,job);
+  }
+  return [...unique.values()];
+}
+
+// Counts start at the records returned by each adapter. Visibility here means
+// published candidates, before any private workspace status or search preferences.
+export async function reconcileScan(jobs, { minScore = MIN_SCORE, now = Date.now(), resolve = resolveBoardDestinations } = {}) {
+  const exclusions = {};
+  const exclude = (reason, count = 1) => {
+    if (count) exclusions[reason] = (exclusions[reason] ?? 0) + count;
+  };
+  const valid = jobs.filter(job => ['title','company','description','url'].every(field =>
+    typeof job?.[field] === 'string' && job[field].trim()));
+  exclude('invalid record',jobs.length - valid.length);
+  const unique = dedupe(valid,now);
+  exclude('duplicate listing',valid.length - unique.length);
+  const counts = { raw:jobs.length, unique:unique.length, open:0, eligible:0, unknown:0, relevant:0, unknownRelevant:0 };
+  const confirmed = [], unknown = [];
+  for (const job of unique) {
+    if (job.active === false) { exclude('closed'); continue; }
+    if (expired(job,now)) { exclude('expired'); continue; }
+    counts.open++;
+    const decision = eligibility(job);
+    if (!decision.eligible && decision.reason !== 'unknown: remote geography not stated') {
+      exclude(decision.reason); continue;
+    }
+    if (decision.eligible) counts.eligible++; else counts.unknown++;
+    if (!relevant(job.title)) { exclude('role outside target families'); continue; }
+    if (decision.eligible) counts.relevant++; else counts.unknownRelevant++;
+    const scored = { ...job, ...scoreJob(job) };
+    if (scored.score < minScore) { exclude('below score floor'); continue; }
+    (decision.eligible ? confirmed : unknown).push(scored);
+  }
+  const byScore = (a,b) => b.score - a.score;
+  const selected = [...confirmed.sort(byScore), ...unknown.sort(byScore)];
+  // A full listing may reveal an explicit restriction hidden by a short
+  // alert. It can only narrow eligibility, never promote a rejected job.
+  let resolved;
+  try { resolved = await resolve(selected,{ detectScope, existingJobs:jobs, now }); }
+  catch { resolved = selected; console.warn('Employer lookup incomplete. Retained original listings.'); }
+  const restrictedJobs = resolved.filter(job => job.remoteScope === 'country');
+  const publishable = resolved.filter((job,i) => {
+    if (!(i < confirmed.length ? isItalyEligibleRemote(job) : isUnknownRemoteCandidate(job))) {
+      exclude('employer restriction'); return false;
+    }
+    if (!rules.vacancyListingUrl(scheduledEmployerUrl(job) ?? job.url)) {
+      exclude('not a vacancy link'); return false;
+    }
     return true;
   });
+  // Employer discovery can prove that previously distinct board URLs point
+  // at one requisition. Never collapse other jobs merely sharing that title.
+  const published = dedupe(publishable,now);
+  exclude('same employer requisition',publishable.length - published.length);
+  const scored = published.filter(isItalyEligibleRemote);
+  const scoredUnknown = published.filter(isUnknownRemoteCandidate);
+  return { scored, scoredUnknown, restrictedJobs,
+    counts:{ ...counts, visible:scored.length, visibleUnknown:scoredUnknown.length, exclusions } };
 }
 
 function digest(jobs, errors) {
@@ -3307,25 +3458,11 @@ async function main() {
     }
   }
 
-  // The scheduled artifact and digest must never publish jobs that the app itself
-  // would reject for Italy: role-family fit, remote evidence and country locks
-  // are applied before scoring, not merely used as a low score component.
-  const dedupedJobs = dedupe(jobs);
-  const eligible = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isItalyEligibleRemote(job));
-  const unknownRemote = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isUnknownRemoteCandidate(job));
-  const scoreCandidates = (items) => items.map((job) => ({ ...job, ...scoreJob(job) }))
-    .filter((job) => job.score >= MIN_SCORE)
-    .sort((a, b) => b.score - a.score);
-  const confirmed = scoreCandidates(eligible);
-  const unknown = scoreCandidates(unknownRemote);
-  // A full listing may reveal an explicit restriction hidden by a short
-  // alert. It can only narrow eligibility, never promote a rejected job.
-  const selected = [...confirmed, ...unknown];
-  const resolved = await resolveBoardDestinations(selected,{detectScope,existingJobs:jobs}).catch(() => selected);
-  const restrictedJobs = resolved.filter(job => job.remoteScope === 'country');
-  const scored = resolved.slice(0, confirmed.length).filter(isItalyEligibleRemote);
-  const scoredUnknown = resolved.slice(confirmed.length).filter(isUnknownRemoteCandidate);
-  console.log('Verified application links: %d of %d', resolved.filter(j => j.applyUrl).length, selected.length);
+  const { scored, scoredUnknown, restrictedJobs, counts } = await reconcileScan(jobs);
+  const published = [...scored, ...scoredUnknown];
+  console.log('Verified application links: %d of %d', published.filter(j => j.applyUrl).length, published.length);
+  const reconciliation = JSON.stringify({ ...counts, sourceErrors: errors.length });
+  console.log('Adapter records to published feed:', reconciliation);
 
   const sourceHealth = sourceResults.map((result) => ({
     name: result.name,
@@ -3351,8 +3488,8 @@ async function main() {
     sourceErrorCount: errors.length,
     sourceErrors: errors,
     fetched: jobs.length,
-    eligible: eligible.length,
-    unknownRemoteCandidates: unknownRemote.length,
+    eligible: counts.relevant,
+    unknownRemoteCandidates: counts.unknownRelevant,
     unknownRemoteCount: scoredUnknown.length,
     count: scored.length,
     sources: sourceHealth,
@@ -3370,7 +3507,7 @@ async function main() {
 ### Remote roles with unknown applicant-country eligibility
 ${scoredUnknown.length} scored listings retained separately; these are not confirmed Italy-eligible and the app's include-unknown preference controls visibility.
 `;
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors) + unknownSummary);
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors) + unknownSummary + '\n### Adapter records to published feed\n\n    ' + reconciliation + '\n');
   }
 }
 

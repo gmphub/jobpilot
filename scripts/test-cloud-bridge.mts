@@ -70,11 +70,11 @@ try {
   assert.equal(sent,1);
   assert.equal(reserved,1);
   assert.ok(posted[0].includes(pdf) && posted[0].includes(applicant.email));
-  assert.equal((await run('<form>'+email+submit+submit+'</form>',lever)).state,'blocked');
-  assert.equal((await run('<form>'+email+'<label>I agree to the terms<input type=checkbox required></label>'+submit+'</form>',greenhouse)).state,'blocked');
-  assert.equal((await run('<form>'+email+'<label>Unknown answer<input name=unknown required></label>'+submit+'</form>')).state,'review');
-  assert.equal((await run('<form action="https://127.0.0.1/post">'+email+submit+'</form>')).state,'blocked');
-  assert.equal((await run('<form>'+email+'<button>Continue</button></form>')).state,'blocked');
+  assert.equal((await run('<form method=post>'+email+submit+submit+'</form>',lever)).state,'blocked');
+  assert.equal((await run('<form method=post>'+email+'<label>I agree to the terms<input type=checkbox required></label>'+submit+'</form>',greenhouse)).state,'blocked');
+  assert.equal((await run('<form method=post>'+email+'<label>Unknown answer<input name=unknown required></label>'+submit+'</form>')).state,'review');
+  assert.equal((await run('<form method=post action="https://127.0.0.1/post">'+email+submit+'</form>')).state,'blocked');
+  assert.equal((await run('<form method=post>'+email+'<button>Continue</button></form>')).state,'blocked');
   assert.equal((await run('<p>Verify you are human</p>'+form)).state,'blocked');
   assert.equal((await run('<iframe title="captcha" height="250"></iframe>'+form)).state,'blocked');
   assert.equal((await run(form,ashby,undefined,inspect,false)).state,'blocked');

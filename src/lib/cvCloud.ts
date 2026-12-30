@@ -8,7 +8,8 @@
  */
 import { firebaseAuth } from './firebase';
 
-export const CV_WORKER_URL = 'https://jobpilot-cvs.cyclicgmp.workers.dev';
+import { isCvObjectUrl } from './cvIntegrity';
+export { CV_WORKER_URL } from './cvIntegrity';
 
 /** Firebase ID token — the Worker trusts nothing else. */
 export async function cvAuthHeaders(): Promise<Record<string, string>> {
@@ -20,7 +21,7 @@ export async function cvAuthHeaders(): Promise<Record<string, string>> {
 
 /** Fetch a CV binary, authenticating only for our own Worker (never for third-party hosts). */
 export async function fetchCvBinary(url: string): Promise<Response> {
-  if (!url.startsWith(CV_WORKER_URL)) return fetch(url);
+  if (!isCvObjectUrl(url)) throw new Error('Review the saved CV storage link before downloading.');
   const headers = await cvAuthHeaders();
-  return fetch(url, { headers });
+  return fetch(url, { headers, redirect: 'error' });
 }

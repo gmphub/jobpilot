@@ -276,3 +276,10 @@ for (const [status, level] of [['ok', 'ok'], ['token-expired', 'expired'], ['err
   assert.equal(result.level,level);
   assert.equal(result.expiresOn,undefined);
 }
+
+const clientFailure = n.linkedInStatusFromFeed({sources:[{name:'LinkedIn alert',status:'error',message:'Gmail token refresh failed: invalid_client'}]});
+assert.equal(clientFailure,'invalid-client');
+const clientHealth = n.tokenHealth({linkedInStatus:clientFailure,production:true});
+assert.equal(clientHealth.level, 'error');
+assert.match(clientHealth.message, /OAuth client/i);
+assert.doesNotMatch(clientHealth.message,/expired|re-mint/i);

@@ -104,13 +104,16 @@ export function Feed() {
   const inbox = useContext(ApplicationInbox);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = availableJobs(jobs, profile, irrelevantFeedback, {
+    // Choose the same vacancy IDs as Dashboard before sorting and applying
+    // local search controls. A different board copy must not replace a row
+    // just because that copy sorts first or matches a source chip.
+    const list = inbox.select(availableJobs(jobs, profile, irrelevantFeedback, {
       includeClosed: showClosed,
       includeCountryLimited: showLimited,
       includeUnknownRemote: settings.includeUnknownRemote,
       minScore,
       channel
-    }).filter((job) => {
+    }), showClosed).filter((job) => {
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
       if (source !== 'all' && job.source !== source) return false;
@@ -122,7 +125,7 @@ export function Feed() {
         ? fitOrder(a, b)
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
-    return inbox.select(list, showClosed);
+    return list;
   }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote, channel, inbox]);
 
   const toggleSelect = (id: string) => {

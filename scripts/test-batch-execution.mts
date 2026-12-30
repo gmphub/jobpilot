@@ -33,7 +33,7 @@ const batch: StoredApplicationBatch = {
 };
 const persisted: string[] = [];
 const receipt: Receipt = { id: 'receipt-a', jobId: 'job-a', draftId: 'draft-a', url: manifest.items[0].employerUrl,
-  at: approval.approvedAt, result: 'confirmed', message: 'Employer confirmation fixture' };
+  at: approval.approvedAt, result: 'confirmed', message: 'Confirmed · Thank you for applying!' };
 const result = await runApprovedBatch(batch, {
   ownerId: 'owner-1',
   execute: async () => receipt,
@@ -59,6 +59,29 @@ const uncertain = await runApprovedBatch(uncertainBatch, {
 });
 assert.equal(executions, 0, 'uncertain submissions are never retried without authoritative reconciliation');
 assert.deepEqual(uncertain.uncertain, ['job-a']);
+
+for (const [label, suspect, authoritative] of [
+  ['another job', {...receipt, jobId:'job-b'}, true],
+  ['another posting', {...receipt, url:manifest.items[1].employerUrl}, true],
+  ['another attempt', {...receipt, id:'other-id'}, true],
+  ['no evidence', {...receipt, message:'Pending'}, true],
+  ['unverified record', receipt, false]
+] as const) {
+  const prior = structuredClone(uncertainBatch);
+  prior.execution['job-a'].receiptId = receipt.id;
+  const outcome = await runApprovedBatch(prior, {
+    ownerId:'owner-1', execute:async () => { executions++; return receipt; },
+    reconcile:async () => ({outcome:'confirmed', authoritative, receipt:suspect}),
+    persist:async () => {}
+  });
+  assert.deepEqual(outcome.uncertain, ['job-a'], label);
+  assert.equal(executions,0);
+}
+const crossed = await runApprovedBatch(batch, {
+  ownerId:'owner-1', execute:async () => ({...receipt, jobId:'job-b'}), persist:async () => {}
+});
+assert.deepEqual(crossed.uncertain, ['job-a']);
+assert.equal(crossed.execution['job-a'].receiptId, undefined);
 
 const tampered = structuredClone(batch);
 tampered.manifest.items[0].title = 'Tampered title';

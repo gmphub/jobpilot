@@ -2,6 +2,8 @@ import { observeProgress, atInterview, stepKey, waitForTransition } from '../run
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { buildExtrasScript } from '../runner/extras.mts';
+import { bestMatcher, buildMatchers } from '../runner/match.mts';
+import { buildStandingFormAnswers } from '../src/lib/formAnswers';
 import { buildFillScript } from '../src/lib/atsAutofill';
 import { selectDefaultsFromProfile } from '../runner/input.mts';
 import { fillWidgetsWithPlaywright } from '../runner/widgetRunner.mts';
@@ -118,6 +120,37 @@ try {
   await page.setContent('<label>Name<input id="exact-name"></label>');
   await page.evaluate(buildExtrasScript({ answers: { 'Name': 'Verified Candidate' } }));
   assert.equal(await page.locator('#exact-name').inputValue(), 'Verified Candidate', 'an exact Name field still receives its explicit answer');
+  const standing = buildStandingFormAnswers({ standingAnswers: {
+    locationEligibility: 'pass', workAuthorisation: 'yes', sponsorshipRequired: false, availability: 'immediate', salaryNotStated: 'proceed'
+  } });
+  const answers = Object.fromEntries(standing.map(a => [a.question, a.answer]));
+  for (const question of [
+    'Can you confirm you will NOT require visa sponsorship now or in the future?',
+    'Are you legally authorized to work in the country where this job is located (United States)?',
+    'When can you start working in Canada?'
+  ]) {
+    assert.equal(bestMatcher(question, buildMatchers(answers)), null);
+    await page.setContent('<select aria-label="' + question + '"><option value="">Select</option><option>Yes</option><option>No</option><option>Immediately</option></select>');
+    await page.evaluate(buildExtrasScript({ answers }));
+    assert.equal(await page.locator('select').inputValue(), '', question);
+  }
+  const exact = 'Will you now or in the future require visa sponsorship?';
+  await page.setContent('<label>' + exact + ' *<select name="visa"><option value="">Select</option><option>Yes</option><option>No</option></select></label>');
+  await page.evaluate(buildExtrasScript({ answers }));
+  assert.equal(await page.locator('select').inputValue(), 'No', 'exact sponsorship question stays answerable');
+  await page.setContent('<select aria-label="' + exact + '"><option value="">Select</option><option value="No">Yes</option><option>No, I also consent to marketing</option></select>');
+  await page.evaluate(buildExtrasScript({ answers }));
+  assert.equal(await page.locator('select').inputValue(), '', 'do not expand the scope of consent through a partial option or an internal label');
+  for (const [question, count] of [[exact, 1], [exact.replace('require', 'NOT require'), 0]] as const) {
+    await page.setContent('<fieldset><legend>' + question + '</legend><label><input type="radio" name="sponsor" value="Y">Yes</label><label><input type="radio" name="sponsor" value="N">No</label></fieldset>');
+    await page.evaluate(buildExtrasScript({ answers }));
+    assert.equal(await page.locator('input[value=N]:checked').count(), count, question);
+    assert.equal(await page.locator('input[value=Y]:checked').count(), 0, question);
+  }
+  await page.setContent('<input role="combobox" aria-label="' + exact + '"><button type="button" role="option" data-value="No">Yes</button>');
+  const ambiguous = await fillWidgetsWithPlaywright(page, answers);
+  assert.equal(ambiguous.filled.length, 0, 'widget option values never override the visible answer');
+  assert.equal(await page.locator('input').inputValue(), '');
   await page.setContent(`<section><label>General Skills *</label><div id="tags"></div><div><input placeholder="Type a skill and press Enter…"><button type="button" onclick="document.querySelector('#tags').textContent += ' '+this.previousElementSibling.value;this.previousElementSibling.value=''">Add</button></div></section>`);
   assert.deepEqual(await fillSkillTags(page, { 'General Skills': 'User-Centred Design|Accessibility' }), ['User-Centred Design', 'Accessibility']);
   assert.deepEqual(await fillSkillTags(page, { 'General Skills': 'User-Centred Design|Accessibility' }), [], 'skills are not duplicated');
@@ -194,9 +227,16 @@ try {
   assert.ok(statusEvents.includes('Next: enabled, invalid fields: 0'));
   assert.ok(!statusEvents.join(' ').includes('Never log'));
   await statusPage.close();
-  const stalledFrame = { evaluate: () => new Promise(() => {}) };
+  let stalledEvaluations = 0;
+  const stalledFrame = {
+    isDetached: () => false,
+    evaluate: () => { stalledEvaluations++; return new Promise(() => {}); }
+  };
   const started = Date.now();
-  const stalledReport = await fillWidgetsWithPlaywright({ frames: () => [stalledFrame] } as never, {});
+  const stalledReport = await fillWidgetsWithPlaywright({
+    url: () => 'about:blank', mainFrame: () => stalledFrame, frames: () => [stalledFrame]
+  } as never, {});
+  assert.equal(stalledEvaluations, 1, 'exercise the timeout rather than excluding the mock frame');
   assert.deepEqual(stalledReport.filled, []);
   assert.ok(Date.now() - started < 5000, 'unresponsive frame must not hang supervision');
   console.log('Runner browser signal checks passed.');
