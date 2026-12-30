@@ -3,6 +3,7 @@ import type { Job, RemoteScope, Settings } from '../types';
 import { classifyJobicyGeo, classifyHimalayasRestrictions, hasOffFamilyTitle, isRelevantTitle } from './sourceRules';
 export { classifyJobicyGeo, classifyHimalayasRestrictions, isRelevantTitle } from './sourceRules';
 import { detectRemoteScope } from './scoring';
+import { vacancyListingUrl } from './jobLinks';
 import { earlier, roleKey } from './vacancy';
 import { normalize, stripHtml } from './text';
 
@@ -293,9 +294,47 @@ export async function fetchHimalayas(terms: string[], proxyUrl: string): Promise
     : { name: 'Himalayas', jobs, status: 'ok' };
 }
 
-async function fetchElearningIndustry(terms: string[], proxyUrl: string): Promise<Job[]> {
-  const data = await fetchRelay<{ jobs: ElearningRelayJob[] }>('elearning-industry', terms, proxyUrl);
-  return (data.jobs ?? []).flatMap((item) => {
+// The hosted relay already normalizes board records. Its listing URL can be
+// external, so keep the board ID and never infer approval from the destination.
+function normalizedElearningJob(item: SiteRelayJob & { source?: string }): Job | undefined {
+  const externalId = typeof item.id === 'string' && /^eLearningIndustry:(\d+)$/.exec(item.id)?.[1];
+  const url = typeof item.url === 'string' && vacancyListingUrl(item.url);
+  if (!externalId || !url || (item.externalId != null && item.externalId !== externalId)
+    || (item.source != null && item.source !== 'eLearning Industry')
+    || typeof item.company !== 'string' || !item.company.trim()
+    || ![item.title, item.description].every(value => typeof value === 'string' && value.trim())
+    || [item.location, item.remoteEvidence, item.salary, item.postedAt, item.employmentType].some(value => value != null && typeof value !== 'string')
+    || (item.active !== undefined && typeof item.active !== 'boolean')
+    || (item.remoteScope !== undefined && !['worldwide', 'region', 'country', 'onsite', 'unknown'].includes(item.remoteScope))
+    || (item.tags !== undefined && (!Array.isArray(item.tags) || !item.tags.every(tag => typeof tag === 'string')))) return;
+  const listing = new URL(url);
+  if (listing.hostname === 'jobs.elearningindustry.com' && /^\/job\/(\d+)(?:-|\/|$)/.exec(listing.pathname)?.[1] !== externalId) return;
+  return makeJob({
+    id: item.id, externalId, source: 'eLearning Industry', sourceUrl: 'https://jobs.elearningindustry.com/',
+    title: item.title, company: item.company, url, description: item.description,
+    location: item.location || 'Remote — eligible countries not stated', remoteScope: item.remoteScope ?? 'unknown',
+    remoteEvidence: item.remoteEvidence, tags: item.tags ?? [], active: item.active !== false,
+    postedAt: item.postedAt, employmentType: item.employmentType, salary: item.salary
+  });
+}
+
+async function fetchElearningIndustry(terms: string[], proxyUrl: string): Promise<SourceResult> {
+  const name = 'eLearning Industry';
+  const data = await fetchRelay<{ jobs: (ElearningRelayJob | SiteRelayJob)[]; status?: string; source?: string }>('elearning-industry', terms, proxyUrl);
+  if (data?.status && data.status !== 'live') throw new Error(`${name}: ${data.status}`);
+  if (!Array.isArray(data?.jobs) || (data.source != null && data.source !== name)) throw new Error(`${name}: invalid response`);
+  let invalid = false;
+  const jobs = data.jobs.flatMap((item) => {
+    if (!item || typeof item !== 'object') {
+      invalid = true;
+      return [];
+    }
+    if (!('description_html' in item)) {
+      const job = 'description' in item ? normalizedElearningJob(item) : undefined;
+      if (!job) invalid = true;
+      return job ? [job] : [];
+    }
+    // The local proxy still returns the raw board format.
     if (!item.title || !item.description_html) return [];
     const description = stripHtml(item.description_html);
     const location = item.remote_required_location || item.location_name || 'Remote';
@@ -333,6 +372,9 @@ async function fetchElearningIndustry(terms: string[], proxyUrl: string): Promis
       contacts: item.apply_email ? [{ id: `email:${item.id}`, name: 'Application contact', role: 'Apply by email', email: item.apply_email }] : []
     })];
   });
+  return invalid
+    ? { name, jobs, status: 'error', message: 'Invalid eLearning Industry listing. Results may be incomplete.' }
+    : { name, jobs, status: 'ok' };
 }
 
 async function fetchLxdGuild(proxyUrl: string): Promise<Job[]> {

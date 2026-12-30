@@ -767,6 +767,60 @@ assert.ok(jobScanWorkflow.includes('Snapshot PR was not merged; the feed is not 
   'a scan cannot report successful publication while its snapshot PR remains unmerged');
 
 {
+  const { dedupeJobs, scanSources } = await import('../src/lib/sources.ts');
+  const source = 'eLearning Industry';
+  const original = globalThis.fetch;
+  const scan = async (payload: unknown) => {
+    globalThis.fetch = async (url) => {
+      assert.equal(String(url), 'https://fixture.test/api/relay/elearning-industry?term=design');
+      return Response.json(payload);
+    };
+    const [result] = await scanSources({ ...useStore.getState().settings, proxyUrl: 'https://fixture.test',
+      searchTerms: ['design'], enabledSources: new Proxy({}, { get: (_, name) => name === source }) });
+    assert.equal(result.name, source);
+    return result;
+  };
+  try {
+    const modern = {
+      id: 'eLearningIndustry:8001203', externalId: '8001203', source, sourceUrl: 'https://jobs.elearningindustry.com/',
+      company: 'Fixture Studio', title: 'Instructional Designer', url: 'https://dynamitejobs.com/apply/fixture-only',
+      description: 'Fully remote.', location: 'Europe', remoteScope: 'region' as const,
+      remoteEvidence: 'eLearning Industry explicitly lists Europe/EMEA: Europe.', tags: ['Design'], active: true
+    };
+    const restricted = { ...modern, id: 'eLearningIndustry:8001204', externalId: '8001204',
+      url: 'https://jobs.elearningindustry.com/job/8001204-designer-studio', remoteScope: 'country',
+      location: 'Germany', remoteEvidence: 'Remote within Germany only.', active: false };
+    const result = await scan({ source, jobs: [
+      { ...modern, applyUrl: 'https://example.test/other', status: 'applied' }, restricted,
+      { id: 8001205, slug: 'training', title: 'Learning Designer', description_html: '<p>Remote in Europe</p>',
+        company_name: 'Legacy Studio', remote_only: true, is_filled: true }
+    ] });
+    assert.equal(result.status, 'ok');
+    assert.deepEqual(result.jobs.map(job => job.id), [modern.id, restricted.id, 'elearning-industry:8001205']);
+    const [live, closed, legacy] = result.jobs;
+    for (const [key, value] of Object.entries(modern)) assert.deepEqual(live[key as keyof typeof live], value, key);
+    assert.equal(live.applyUrl, undefined);
+    assert.equal(live.status, 'new');
+    assert.equal(italyRemoteEligibility(live).eligible, true);
+    assert.equal(italyRemoteEligibility(closed).eligible, false);
+    assert.equal(closed.active, false);
+    assert.equal(legacy.url, 'https://jobs.elearningindustry.com/job/8001205-training');
+    assert.equal(legacy.active, false);
+    assert.equal(dedupeJobs([live, ...scheduledJobsFromSnapshot({ jobs: [modern] })]).length, 1);
+    const mixed = await scan({ status: 'live', jobs: [null, { ...modern, active: 'false' },
+      { ...modern, remoteScope: 'unknown', location: 'Remote', remoteEvidence: 'Eligible countries not stated.' }] });
+    assert.equal(mixed.status, 'error');
+    assert.equal(mixed.jobs.length, 1, 'a malformed row cannot mask another valid result');
+    assert.equal(italyRemoteEligibility(mixed.jobs[0]).eligible, false);
+    assert.equal((await scan({ status: 'live', jobs: [] })).status, 'ok');
+    for (const payload of [{ status: 'partial', jobs: [] }, {}, { jobs: [{ ...modern, externalId: '9' }] },
+      { jobs: [{ ...modern, url: restricted.url }] }, { jobs: [{ ...modern, url: 'javascript:void(0)' }] }]) {
+      assert.equal((await scan(payload)).status, 'error', 'invalid responses cannot retire older vacancies');
+    }
+  } finally { globalThis.fetch = original; }
+}
+
+{
   const { dedupeJobs, fetchHimalayas } = await import('../src/lib/sources.ts');
   const { buildScanSourceRows, buildSourceActivity } = await import('../src/hooks/useScan.ts');
   const original = globalThis.fetch;

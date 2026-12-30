@@ -3,6 +3,23 @@ import { applicationBoardKey, applicationPortalKey, posting } from './posting';
 import { normalize } from './text';
 import { employerApplicationTargetUrl, verifiedEmployerApplicationUrl, slugMatchesCompany } from './verifiedEmployerLinks';
 
+// The old direct importer kept the board detail URL. The current relay
+// returns the outgoing listing instead. This is a suppression key only. It
+// never grants permission to apply or changes a stored job or a send lock.
+export function sourceListingKey(job: Job): string | undefined {
+  if (job.source !== 'eLearning Industry' || job.opportunityChannel === 'freelance') return;
+  const match = /^(?:scheduled:)?(elearning-industry|eLearningIndustry):(\d+)$/.exec(job.id);
+  if (!match || match[2] !== job.externalId || !job.company?.trim() || !job.title?.trim()) return;
+  try {
+    const url = new URL(job.url);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return;
+    if (url.hostname === 'jobs.elearningindustry.com') {
+      if (/^\/job\/(\d+)(?:-|\/?$)/.exec(url.pathname)?.[1] !== match[2]) return;
+    } else if (match[1] === 'elearning-industry') return;
+  } catch { return; }
+  return JSON.stringify(['eLearning Industry', match[2], normalize(job.company), normalize(job.title)]);
+}
+
 // An ATS requisition is stronger evidence than a title shared by several openings.
 export function roleKey(job: Job) {
   // For unknown portals even the query or fragment may identify the role.
@@ -19,6 +36,8 @@ export function dismissalKeys(jobs: Job[]) {
   for (const job of jobs) {
     if (job.status !== 'dismissed' || job.applicationUrl || job.opportunityChannel === 'freelance') continue;
     keys.add(roleKey(job));
+    const listing = sourceListingKey(job);
+    if (listing) keys.add(listing);
     for (const url of [job.url,job.applyUrl]) {
       const known = url && posting(url);
       if (known) keys.add(known.key);
@@ -65,6 +84,8 @@ export function submittedVacancies(jobs: Job[]) {
   const submitted = new Set<string>();
   for (const job of jobs) {
     if (!job.applicationUrl && !['applied', 'interview', 'offer', 'rejected'].includes(job.status)) continue;
+    const listing = sourceListingKey(job);
+    if (listing) submitted.add(listing);
     for (const raw of [job.applicationUrl, job.applyUrl, job.url]) {
       const key = submittedKey(raw);
       if (key) submitted.add(key);
@@ -78,6 +99,8 @@ export function submittedVacancies(jobs: Job[]) {
 }
 
 export function isSubmitted(job: Job, submitted: Set<string>) {
+  const listing = sourceListingKey(job);
+  if (listing && submitted.has(listing)) return true;
   return [job.url,job.applyUrl].some(raw => {
     const key = submittedKey(raw);
     return !!key && submitted.has(key);

@@ -6,6 +6,10 @@
 **Original handoff branch:** `main` (see `git log` — this file is updated in-place per handoff; the header commit is not bumped on every merge)
 **Working tree at handoff creation:** clean
 
+## Release follow-up, 30 December 2026
+
+[PR #594](https://github.com/gmphub/jobpilot/pull/594) passed [main checks](https://github.com/gmphub/jobpilot/actions/runs/52692420465). Live verification surfaced a previous board detail URL and an outgoing URL for one eLearning Industry listing. The follow-up supports the hosted and local relay formats, groups the two IDs for display, and prevents rediscovery from overriding the original application state. Keep the saved jobs, grant start and dispatch locks intact. Verify the signed-in Dashboard and Feed after sync, then check [#467](https://github.com/gmphub/jobpilot/issues/467) for the latest publication evidence. An earlier listing is not a new opt-in. The first unattended receipt still needs independent production evidence.
+
 ## Automation readiness review, 30 December 2026
 
 The release candidate for [#467](https://github.com/gmphub/jobpilot/issues/467) and [#331](https://github.com/gmphub/jobpilot/issues/331) starts from a26b853. Earlier dated notes describe historical states. Preserve existing grants and decisions. No employer action is part of verification. Keep the Rise interview deferred.

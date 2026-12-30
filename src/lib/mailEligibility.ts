@@ -2,7 +2,7 @@
 // This module must not hydrate a browser store or initialize Firebase.
 import type { AppState as State, Job } from '../types';
 import type { AgentRow } from './agentQueue';
-import { agentHash, dismissalKeys, wasDismissed, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity } from './vacancy';
+import { agentHash, dismissalKeys, wasDismissed, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, sourceListingKey, submittedVacancies, vacancyIdentity } from './vacancy';
 import { availableJobs, currentLocationBlock, isSearchMatch, italyRemoteEligibility, rescoreJobs } from './scoring';
 import { jobSearchPreferences } from './jobSearch';
 import { applicationPortalKey, posting } from './posting';
@@ -41,8 +41,28 @@ export function matches(state: State, jobs: Job[], started: number) {
   // workspace, including applications confirmed manually before discovery.
   const submitted = submittedVacancies(state.jobs);
   const dismissed = dismissalKeys(state.jobs);
+  // An older direct import and an outgoing link may have different URLs.
+  // Choose one owner across the workspace, including single-job rechecks.
+  const owners = new Map<string, Job | null>();
+  for (const candidate of state.jobs) {
+    const key = sourceListingKey(candidate);
+    if (!key || owners.get(key) === null) continue;
+    if (candidate.status !== 'new' || candidate.applicationUrl || candidate.manualImportAt ||
+        manualApplicationOwns(candidate, state) || !(Date.parse(firstSeen(candidate)) > started)) {
+      owners.set(key, null);
+      continue;
+    }
+    const current = owners.get(key);
+    if (candidate.active !== false && (!current ||
+        Number(!!candidate.applyUrl) > Number(!!current.applyUrl) ||
+        (!!candidate.applyUrl === !!current.applyUrl && candidate.id < current.id))) owners.set(key, candidate);
+  }
+  function ownsListing(job: Job) {
+    const key = sourceListingKey(job);
+    return !key || !owners.has(key) || owners.get(key)?.id === job.id;
+  }
   return availableJobs(rescoreJobs(jobs.filter(j =>
-    j.status === 'new' && !j.applicationUrl && !j.manualImportAt && !!j.firstSeenAt && !wasDismissed(j,dismissed) && !isSubmitted(j,submitted) &&
+    ownsListing(j) && j.status === 'new' && !j.applicationUrl && !j.manualImportAt && !!j.firstSeenAt && !wasDismissed(j,dismissed) && !isSubmitted(j,submitted) &&
     settings.enabledSources[j.source] !== false &&
     Date.parse(firstSeen(j)) > started && Date.parse(firstSeen(j)) <= Date.now()
   ), profile, { remoteOnly: profile.remoteOnly }), profile, irrelevantFeedback,
