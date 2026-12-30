@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-29T07:06:24.964Z",
+  "generatedAt": "2026-12-30T07:16:44.619Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 218,
-  "eligible": 8,
-  "unknownRemoteCandidates": 19,
+  "fetched": 220,
+  "eligible": 16,
+  "unknownRemoteCandidates": 21,
   "unknownRemoteCount": 19,
-  "count": 8,
+  "count": 16,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 9,
+      "count": 5,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -49,7 +49,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 1,
+      "count": 0,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 4,
-      "visibleCount": 4,
+      "count": 15,
+      "visibleCount": 12,
       "unknownRemoteCount": 0
     },
     {
@@ -105,44 +105,12 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 124,
+      "count": 120,
       "visibleCount": 2,
       "unknownRemoteCount": 19
     }
   ],
   "jobs": [
-    {
-      "id": "himalayas:https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027",
-      "source": "Himalayas",
-      "sourceUrl": "https://himalayas.app",
-      "title": "Product Designer - January 2027",
-      "company": "SafetyWing",
-      "location": "Worldwide, remote",
-      "url": "https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027?utm_source=api",
-      "postedAt": "2026-12-25T21:37:20.000Z",
-      "expiresAt": "2027-02-23T21:37:19.000Z",
-      "tags": [
-        "Product-Designer",
-        "UX-Designer",
-        "Interaction-Designer",
-        "Design"
-      ],
-      "description": "At SafetyWing , we’re building a global social safety net for remote workers—simple health, insurance, and retirement products designed to replace national welfare systems. Our mission is to remove geographical borders as a barrier to equal opportunity and freedom for everyone. If we succeed, we believe this will be one of the most important tasks of our time.\n As the Product Designer at SafetyWing , you will drive the design and development of our products. Your role extends beyond crafting exceptional designs; it's about adding depth and meaning to the experience while maintaining our core values.\n 👨‍🎤 As our Product Designer, you will:\n \n• Lead product design initiatives from conception to final execution\n\n• Drive continuous improvements in our design processes, proposing strategies to elevate the quality of outputs\n\n• Ensure consistency in design outputs by collaborating closely with product managers, other designers and engineers\n\n• Drive the evolution and adherence to SafetyWing 's design system\n\n• Present product design ideas to cross-functional teams and senior leadership\n\n 🧪 We are looking for someone who:\n \n• Has advanced product design experience demonstrated through a portfolio of impactful design solutions\n\n• Has experience designing user experiences within insurance, finance or other compliance regulated sectors\n\n• Designs beyond the screen, considering dependencies, user flows, and long-term product architecture to create coherent and scalable solutions\n\n• Is proficient in using design and prototyping tools such as Figma and is committed to continuous learning of new features\n\n• Has experience conducting usability testing\n\n• Can communicate design ideas clearly and champion design principles across diverse audiences, including design and non-design stakeholders\n\n• Can think beyond the immediate design task and understand the bigger business and product strategy\n\n 😀 We like to work with people who:\n \n• Want to help build a global social safety net on the internet\n\n• Think for themselves instead of copying others\n\n• Are willing to try new things, even with the risk of failure\n\n• Are intellectually curious and open to new ideas\n\n• Are creative and bold in the face of any problems\n\n• Have strong integrity and do the right thing\n\n 🧘 What we offer:\n \n• Fully remote work environment – work from anywhere globally\n\n• Competitive compensation and equity compensation\n\n• A minimum of four weeks of vacation per year\n\n• A personal development budget\n\n• Premium health insurance that travels with you\n\n• Travel insurance any time you travel outside of your home country\n\n• New laptop, office allowance and more!\n\n• Multiple team gatherings per year in amazing locations - our previous meetups were in Argentina, Iceland and Vietnam\n\n 🚀 We look forward to hearing from you!\n Originally posted on Himalayas",
-      "remoteScope": "worldwide",
-      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
-      "score": 81,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Figma",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "design",
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
     {
       "id": "himalayas:https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo",
       "source": "Himalayas",
@@ -181,6 +149,97 @@
         "designer",
         "instructional",
         "adult"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Product Designer - January 2027",
+      "company": "SafetyWing",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027?utm_source=api",
+      "postedAt": "2026-12-25T21:37:20.000Z",
+      "expiresAt": "2027-02-23T21:37:19.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "Interaction-Designer",
+        "Design"
+      ],
+      "description": "At SafetyWing , we’re building a global social safety net for remote workers—simple health, insurance, and retirement products designed to replace national welfare systems. Our mission is to remove geographical borders as a barrier to equal opportunity and freedom for everyone. If we succeed, we believe this will be one of the most important tasks of our time.\n As the Product Designer at SafetyWing , you will drive the design and development of our products. Your role extends beyond crafting exceptional designs; it's about adding depth and meaning to the experience while maintaining our core values.\n 👨‍🎤 As our Product Designer, you will:\n \n• Lead product design initiatives from conception to final execution\n\n• Drive continuous improvements in our design processes, proposing strategies to elevate the quality of outputs\n\n• Ensure consistency in design outputs by collaborating closely with product managers, other designers and engineers\n\n• Drive the evolution and adherence to SafetyWing 's design system\n\n• Present product design ideas to cross-functional teams and senior leadership\n\n 🧪 We are looking for someone who:\n \n• Has advanced product design experience demonstrated through a portfolio of impactful design solutions\n\n• Has experience designing user experiences within insurance, finance or other compliance regulated sectors\n\n• Designs beyond the screen, considering dependencies, user flows, and long-term product architecture to create coherent and scalable solutions\n\n• Is proficient in using design and prototyping tools such as Figma and is committed to continuous learning of new features\n\n• Has experience conducting usability testing\n\n• Can communicate design ideas clearly and champion design principles across diverse audiences, including design and non-design stakeholders\n\n• Can think beyond the immediate design task and understand the bigger business and product strategy\n\n 😀 We like to work with people who:\n \n• Want to help build a global social safety net on the internet\n\n• Think for themselves instead of copying others\n\n• Are willing to try new things, even with the risk of failure\n\n• Are intellectually curious and open to new ideas\n\n• Are creative and bold in the face of any problems\n\n• Have strong integrity and do the right thing\n\n 🧘 What we offer:\n \n• Fully remote work environment – work from anywhere globally\n\n• Competitive compensation and equity compensation\n\n• A minimum of four weeks of vacation per year\n\n• A personal development budget\n\n• Premium health insurance that travels with you\n\n• Travel insurance any time you travel outside of your home country\n\n• New laptop, office allowance and more!\n\n• Multiple team gatherings per year in amazing locations - our previous meetups were in Argentina, Iceland and Vietnam\n\n 🚀 We look forward to hearing from you!\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
+      "score": 80,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist-ai-trainer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Content Designer - Editorial Specialist - AI Trainer",
+      "company": "Mercor",
+      "location": "Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam",
+      "url": "https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist-ai-trainer?utm_source=api",
+      "salary": "USD 75–75",
+      "postedAt": "2026-12-02T05:24:27.000Z",
+      "expiresAt": "2027-01-31T05:24:26.000Z",
+      "tags": [
+        "Content-Designer",
+        "Editorial-Specialist",
+        "AI-Training",
+        "Design",
+        "Data Science"
+      ],
+      "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: Content Designer\n Type: Contract \n Compensation: $75/hour \n Location: Remote \n Commitment: 25 hours/week \n Role Responsibilities\n \n• Review paired AI-generated in-product writing for voice, tone, and adherence to editorial standards.\n\n• Judge and select preferred samples, providing concise reasons and applying tags.\n\n• Clear the calibration gate to ensure quality before data goes live.\n\n• Work independently and asynchronously to meet deadlines and improve AI model performance .\n\n• Collaborate with teams to refine and enhance AI-generated content .\n\n Qualifications\n \n Must-Have \n \n• Experience setting voice and tone for in-product writing at a major tech or consumer product company. \n\n• Experience rating or rewriting AI-generated text against editorial standards. \n\n Compensation & Legal \n • Hourly contractor \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n \n\n#hiringmercor Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
+      "score": 80,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Content Designer - Editorial Specialist",
+      "company": "Mercor",
+      "location": "Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam",
+      "url": "https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist?utm_source=api",
+      "salary": "USD 75–75",
+      "postedAt": "2026-12-01T05:03:07.000Z",
+      "expiresAt": "2027-01-30T05:03:06.000Z",
+      "tags": [
+        "Content-Designer",
+        "Editorial-Specialist",
+        "Content-Editor",
+        "AI-Content-Reviewer",
+        "Design",
+        "Content Creator"
+      ],
+      "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: Content Designer\n Type: Contract \n Compensation: $75/hour \n Location: Remote \n Commitment: 25 hours/week \n Role Responsibilities\n \n• Review paired AI-generated in-product writing for voice, tone, and adherence to editorial standards.\n\n• Judge and select preferred samples, providing concise reasons and applying tags.\n\n• Clear the calibration gate to ensure quality before data goes live.\n\n• Work independently and asynchronously to meet deadlines and improve AI model performance .\n\n• Collaborate with teams to refine and enhance AI-generated content .\n\n Qualifications\n \n Must-Have \n \n• Experience setting voice and tone for in-product writing at a major tech or consumer product company. \n\n• Experience rating or rewriting AI-generated text against editorial standards. \n\n Compensation & Legal \n • Hourly contractor \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
+      "score": 80,
+      "verdict": "Strong fit — worth tailoring today",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "designer"
       ],
       "missingKeywords": []
     },
@@ -295,6 +354,105 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/soupah/jobs/ui-ux-designer-wealth-dashboard",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "UI/UX Designer, wealth dashboard",
+      "company": "Soupah",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/soupah/jobs/ui-ux-designer-wealth-dashboard?utm_source=api",
+      "salary": "GBP 1000–2000",
+      "postedAt": "2026-12-12T12:26:51.000Z",
+      "expiresAt": "2027-01-10T17:38:53.000Z",
+      "tags": [
+        "Financial-UI-Designer",
+        "UI-UX-Designer",
+        "UI-Designer",
+        "UX-Designer",
+        "Design"
+      ],
+      "description": "We're looking for a UI designer who can make a screen full of numbers beautiful. It takes an eye for type, spacing, colour, the shape of a chart and how figures line up. A tidy template will not do it.\n We're building Soupah for family offices, the small teams that each look after one wealthy family's money. It will show everything a family owns in one read-only view: banks, custodians, funds, property and private holdings. Every figure will show its date and source. It will never move money, trade or give advice.\n You'd be our first designer. The bar is high because the people we're building for are used to things that are beautifully made.\n What you'll design:\n \n• The main screens on desktop and phone, with charts and dense numbers.\n\n• How each figure shows its date and source.\n\n• Adding a statement and seeing what it changed.\n\n• The list of figures that need a second look.\n\n• The states most design portfolios skip: nothing there yet, still loading, out of date, two sources that disagree.\n\n What we're looking for:\n \n• Your best-looking screen is also the one with the most numbers on it.\n\n• You can tell us why that size, that gap and that colour.\n\n• You show charts you drew yourself, not a library's defaults.\n\n• You keep going after a screen looks finished. The last details are where you do your best work.\n\n• Your screens say when a figure is old, missing or disputed.\n\n How we work:\n \n• You work remotely as a contractor to DROSAMY LIMITED, the company behind Soupah.\n\n• Ideally you're in or near London or Cape Town, where the founder is based, so we can work in person now and then and build the team there. Elsewhere is fine if you can give a few hours of overlap with London on the days you work.\n\n• You work directly with the founder. Our developer builds what you design.\n\n• You work in Figma. Prototyping in HTML, CSS or React is a plus, not a must.\n\n• You sign a confidentiality agreement before you see our screens, and you only ever work with a made-up family's figures.\n\n Pay:\n £1,000 to £2,000 a month to start. Tell us how much of your time that buys. If you're at a higher level, we can work out an increase as time goes on and the company grows.\n How we choose:\n \n• Your portfolio and three short answers.\n\n• A short written test, unpaid, 45 minutes at most. No design work asked for.\n\n• A call with the founder.\n\n• A paid first month on contract. Then both sides decide whether to carry on.\n\n Tell us if you need any changes to how you apply, the test or the call.\n Your three short answers:\n Email these to with \"UI designer\" as the subject.\n \n• Link to your portfolio and to the best-looking number-heavy screen you designed. What was your own part in it? If it's private, send the closest one you can share.\n\n• Name a product whose charts or numbers you find beautiful. Point to one detail and say what it gets right.\n\n• How many days a week could you give us at £1,000 a month, and at £2,000 a month?\n\n Your data:\n Your application comes by email to DROSAMY LIMITED, the Cyprus company behind Soupah. We use it only to consider you for this work. AI tools help us read applications and a person makes every decision. If you don't join us, we delete it six months after you apply. Our email and AI tools may handle it in the United States, and you can email to see, correct or delete it.\n Originally posted on Himalayas",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
+      "score": 73,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/karriere-tutor-gmbh/jobs/grafikdesigner-w-m-d-fur-digitale-lernmedien-und-e-learning-mit-schwerpunkt-ki",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Grafikdesigner (w/m/d) für digitale Lernmedien und E-Learning mit Schwerpunkt KI",
+      "company": "karriere tutor GmbH",
+      "location": "Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden",
+      "url": "https://himalayas.app/companies/karriere-tutor-gmbh/jobs/grafikdesigner-w-m-d-fur-digitale-lernmedien-und-e-learning-mit-schwerpunkt-ki?utm_source=api",
+      "postedAt": "2026-12-12T16:38:02.000Z",
+      "expiresAt": "2027-02-10T16:38:02.000Z",
+      "tags": [
+        "Graphic-Designer",
+        "Digital-Designer",
+        "Instructional-Designer",
+        "E-Learning-Designer",
+        "Design",
+        "Education"
+      ],
+      "description": "deine rolle bei karriere tutor\n Du gestaltest die digitalen Lernmedien für unsere Kurse – vom ersten Layout bis zur Freigabe. Aus einem komplexen Fachtext entwickelst du eine verständliche Infografik, aus einem Kursmanuskript eine klar strukturierte Präsentation. Du bist sicher in Typografie, Layout und Informationsdesign und kannst Lernmedien eigenständig in Illustrator, PowerPoint, Word und einem E-Learning-Authoring-Tool umsetzen.\nGerade zu Beginn liegt dein Schwerpunkt auf der laufenden Produktion. Gleichzeitig hilfst du maßgeblich mit, diese Produktion schrittweise umzustellen. Gemeinsam mit dem Team entwickelt ihr Workflows, in denen KI-Werkzeuge und KI-Agenten wiederkehrende Aufgaben übernehmen und die Produktion beschleunigen. Deine gestalterische Erfahrung ist dafür entscheidend. Du kannst beurteilen, welche Layoutentscheidungen sich in einer Vorlage abbilden lassen, wo eine Visualisierung neu gedacht werden muss und wann ein Lernmedium bereit für die Freigabe ist.\n \n• Du konzipierst, gestaltest und überarbeitest Präsentationen, Dokumente, Infografiken, Illustrationen, Lernstrecken und interaktive E-Learning-Inhalte. Dabei begleitest du die Umsetzung vom Entwurf bis zum einsatzfertigen Lernmedium.\n\n• Du arbeitest die Kernaussage eines Fachinhalts heraus und findest eine Darstellung, mit der Lernende sie erfassen können. Je nach Lernziel entwickelst du etwa ein Schaubild, eine Schritt-für-Schritt-Illustration oder eine interaktive Übung in unterschiedlichen Tools.\n\n• Du entwickelst PowerPoint-Master, Word-Vorlagen und Gestaltungselemente für E-Learning-Module weiter. Du prüfst fertige Medien auf Verständlichkeit, Corporate Design und Barrierefreiheit und setzt Korrekturen selbst um.\n\n• Du stimmst Entwürfe und Übergaben mit den beteiligten Produktionsteams ab, bündelst Rückmeldungen und koordinierst die Überarbeitung bis zur Freigabe.\n\n• Du identifizierst zeitaufwendige Routinen und hohen manuellen Aufwand und entwickelst dafür KI-gestützte und agentenbasierte Workflows. Dabei greifst du auf unsere internen KI Tools zurück bringst aber auch dein Wissen und deine Erfahrungen mit effizienten KI-Lösungen proaktiv mit ein.\n\n• Du testest gemeinsam mit den KI-Champions im Team solche Abläufe an realen Kursmaterialien und vergleichst Produktionszeit, Nacharbeit und gestalterische Qualität. Bewährte Abläufe hilfst du im Team einzuführen und zeigst deinen Kolleginnen und Kollegen, wie sie Ergebnisse prüfen und bei Bedarf eingreifen.\n\n Hinweis: Diese Stelle ist als Schwangerschaftsvertretung für 12 Monate befristet.\n dein profil\n Das bringst du mit\n Grafikdesign und Lernmedienproduktion\n \n• Du hast eine abgeschlossene Ausbildung oder ein Studium in Grafikdesign, Mediengestaltung oder Kommunikationsdesign oder eine vergleichbare Qualifikation. Du bringst mehrjährige Berufserfahrung in der Gestaltung digitaler Medien mit.\n\n• Du beherrschst Typografie, Layout und Informationsdesign. Dein Portfolio zeigt, wie du umfangreiche Inhalte strukturierst, visuelle Hierarchien aufbaust und komplexe Zusammenhänge verständlich illustrierst.\n\n• Du verfügst über sehr gute Kenntnisse der Adobe Creative Cloud, insbesondere in Illustrator . In PowerPoint erstellst du Folienmaster und präsentationsreife Foliensätze. In Word arbeitest du sicher mit Format- und Dokumentvorlagen. Excel nutzt du routiniert, um Daten für Tabellen und Diagramme aufzubereiten.\n\n• Du nutzt ganz selbstverständlich verschiedene KI-Tools und Plug-Ins , um die Produktion stetig schneller und besser werden zu lassen.\n\n• Du hast praktische Erfahrung mit Articulate Rise oder einem vergleichbaren Authoring-Tool und kannst interaktive Lerninhalte eigenständig umsetzen.\n\n• Du kannst digitale Medien barrierefrei gestalten und prüfen. Den Umgang mit Kontrasten, Lesereihenfolgen, Überschriftenstrukturen und Alternativtexten kennst du aus deiner gestalterischen Praxis.\n\n KI und Weiterentwicklung der Produktion\n \n• Du hast bereits in mehrstufigen KI-gestützten Workflows gearbeitet. Du weiß",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "SAM",
+        "Articulate Rise",
+        "Adobe Creative Suite"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-web-product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Web Product Designer",
+      "company": "ART2HIRE",
+      "location": "Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands",
+      "url": "https://himalayas.app/companies/art2hire/jobs/senior-web-product-designer?utm_source=api",
+      "postedAt": "2026-12-01T14:47:50.000Z",
+      "expiresAt": "2027-01-30T14:47:49.000Z",
+      "tags": [
+        "Senior-Web-Product-Designer",
+        "Web-Product-Designer",
+        "Product-Designer",
+        "UX-Designer",
+        "Email-Designer",
+        "Design"
+      ],
+      "description": "Our client, a new Silicon Valley based profitable B2C product startup building innovative mobile solutions for the planet, is now looking for a talented and experienced Web Product Designer.\n﻿﻿ \n Location: Europe\\Asia ﻿ \n Type: Remote, Full-time\n Start date: ASAP\n About Company: \n Headquartered in Silicon Valley, the company boasts a leadership and investor team with former executives from Rakuten and Dropbox. Its flagship product, a VPN service, is a leading solution downloaded more than 100M times a year, ensuring online privacy and anonymity for users by creating a private network from a public internet connection. Its eSIM brand provides seamless global connectivity for travelers and digital nomads. \nThe company operates fully remotely, with a strong presence in Singapore, Hong Kong, Poland, and Ukraine.\n About Role: \n\n﻿Own web and email across our product family, on desktop, tablet, and mobile web. That covers websites, landing pages, pricing and checkout, account and billing, the web dashboard, and all our emails. \n﻿This is a senior, self-directed role for someone with 7 years of web product design experience. You treat web and email as a product, not a set of pages. You spot what needs fixing before being asked, make sound decisions without sign-off on every step, and hold a high bar for responsive layout, polish, and accessibility. You learn new domains quickly and use AI tools as standard. \n﻿How they work: tickets are a starting point. You question the brief, explore options, and own the result until it is live and polished, pushing back on compromises along the way. This role is not for you if you prefer detailed specs.\n Responsibilities:\n \n• Set a long-term design vision for web and email.\n\n• Own work end to end, from problem framing to launch and iteration. Agree priorities with PMs and marketing and raise risks early. \n\n• Find UX problems and bring proposals backed by data, research, or competitive analysis. \n\n• Design polished, responsive pages and flows with complete states: edge cases, logged-out states, forms and validation, and WCAG accessibility.\n\n• Design account, billing, and subscription management. \n\n• Improve conversion on landing, pricing, and checkout pages through A/B tests, with SEO, page speed, and localization in mind. \n\n• Brief and review external partners on landing pages. \n\n• Deliver production-ready specs, review builds so what ships matches the design, and maintain web patterns and content block templates in our design system. \n\n• \n Email: own all emails across the product family as one trusted brand: ﻿ \n﻿- transactional emails: verification, password reset, receipts, renewals, payment failures, 1/2 refunds, and eSIM delivery and activation \n﻿- lifecycle emails: onboarding, trial ending, renewal reminders, and win-back, coordinated with in-app messages and push \n﻿- campaign emails: newsletters, launches, and seasonal sales such as Black Friday\n\n• Build a modular email template system. Design for real inboxes: mobile-first; Gmail, Outlook, and Apple Mail; dark mode; images off; and many languages, including right-to-left. \n\n• A/B test emails with marketing, hand off to CleverTap, and QA before sending. \n\n• Use AI tools (such as Claude and Figma Make) to research, concept, and prototype faster. Raise the team's quality bar through critique and example.\n\n \n Requirements: ﻿\n \n• 7 years as a Web Product Designer, with a portfolio of shipped responsive web and email work showing problems, decisions, and measured outcomes.\n\n• Proven transactional and marketing email design at scale, including modular templates and email client constraints. \n\n• Excellent visual and interaction craft, with close attention to detail. \n\n• Deep knowledge of responsive design, and working knowledge of HTML and CSS, including HTML email. \n\n• Advanced Figma skills, and hands-on AI tool use with examples. \n\n• A track record of owning work end to end with minimal supervision, ideally remote. \n\n• Strong prioritization and comf",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "Accessibility",
+        "AI-assisted learning",
+        "Localisation",
+        "Onboarding",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "source": "UX Jobs",
@@ -320,7 +478,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
@@ -351,6 +510,73 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Mobile Product Designer",
+      "company": "ART2HIRE",
+      "location": "Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands",
+      "url": "https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer?utm_source=api",
+      "postedAt": "2026-11-24T20:03:26.000Z",
+      "expiresAt": "2027-01-23T20:03:24.000Z",
+      "tags": [
+        "Mobile-Product-Designer",
+        "Product-Designer",
+        "Mobile-UX-Designer",
+        "Mobile-UI-Designer",
+        "UX-Designer",
+        "Design"
+      ],
+      "description": "Our client, a new Silicon Valley based profitable B2C product startup building innovative mobile solutions for the planet, is now looking for a talented and experienced Mobile Product Designer.\n﻿﻿ \n Location: Europe\\Asia ﻿ \n Type: Remote, Full-time\n Start date: ASAP\n About Company: \n Headquartered in Silicon Valley, the company boasts a leadership and investor team with former executives from Rakuten and Dropbox. Its flagship product, a VPN service, is a leading solution downloaded more than 100M times a year, ensuring online privacy and anonymity for users by creating a private network from a public internet connection. Its eSIM brand provides seamless global connectivity for travelers and digital nomads. \nThe company operates fully remotely, with a strong presence in Singapore, Hong Kong, Poland, and Ukraine.\n About Role:\n ﻿\n Own mobile experiences across product family on iOS and Android, starting with the VPN core app (connection, locations, onboarding, settings, widgets) and expanding to eSIM and 2nd Line. \n This is a senior, self-directed role for someone with 7 years of mobile app design experience. You spot what needs fixing before being asked, make sound decisions without sign-off on every step, and hold a high bar for UI used by millions every day. You learn new domains quickly and use AI tools as standard. \n How the company work: tickets are a starting point. You question the brief, explore options, and own the result until it is live and polished, pushing back on compromises along the way. \n﻿This role is not for you if you prefer detailed specs.\n Responsibilities:\n \n• Set a long-term design vision for the mobile apps. \n\n• Own features end to end, from problem framing to launch and iteration. \n\n• Agree priorities with PMs and raise risks early. \n\n• Find UX problems on your own and bring proposals backed by data, research, or competitive analysis. \n\n• Design polished iOS and Android interfaces, with interactions and micro-interactions that make the product feel fast, and complete flows: edge cases, empty, loading, error and offline states, permissions, and accessibility. \n\n• Deliver production-ready specs, review builds so what ships matches the design, and maintain our design system. \n\n• \n VPN: the core connection experience, locations, onboarding, settings, and diagnostics. \n\n• Paywalls are owned by Mobile Growth; you partner closely.\n\n• \n eSIM: plan purchase, installation, activation, usage tracking, and top-ups. \n\n• \n 2nd Line: calling, messaging, voicemail, and contacts that feel as familiar as native apps. \n\n• Run user research, and use analytics and A/B tests to measure impact. \n\n• Use AI tools (such as Figma Make, Claude, Cursor, or v0 to research, concept, and prototype faster. \n\n• Raise the team's quality bar through critique and example.\n\n \n Requirements: ﻿\n \n• 7 years as a Mobile Product Designer, with a portfolio of shipped iOS and Android work showing problems, decisions, and measured outcomes. \n\n• Excellent visual and interaction craft, with close attention to detail. \n\n• Deep knowledge of iOS HIG, Material Design, and native capabilities such as widgets, notifications, and system settings. \n\n• Advanced Figma skills, and hands-on AI tool use with examples. \n\n• A track record of owning work end to end with minimal supervision, ideally remote. \n\n• Strong prioritization and comfort with data: you can read a funnel, judge whether a design worked, and say why.\n\n• Experience with user research, usability testing, and accessibility. \n\n• Excellent written and spoken English, including a sync updates, and the ability to present your reasoning and trade-offs clearly to PMs, engineers, and leadership.\n\n Preferred Qualifications:﻿\n • Motion design; consumer subscription apps at scale; telecom, eSIM, travel, or calling apps; app families or privacy products; front-end code.\n Why Join:﻿ ﻿﻿\n \n• Scale: small UX improvements reach millions of people.\n\n• Ownership and range: real autonomy across three consumer products.",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands.",
+      "score": 67,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "Accessibility",
+        "AI-assisted learning",
+        "Onboarding",
+        "design",
+        "designer",
+        "onboarding"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Product Design Lead",
+      "company": "InvestEngine",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/investengine/jobs/product-design-lead?utm_source=api",
+      "postedAt": "2026-12-12T04:10:35.000Z",
+      "expiresAt": "2027-02-10T04:10:34.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "Design-Systems-Lead",
+        "Design"
+      ],
+      "description": "About InvestEngine \n\n InvestEngine is everything the modern investor should need. Unbeatable value, market-leading automation, and built for easy, long-term investing. We’ve built a strong foundation, have over £3.5 billion invested and over 150,000 customers, award-winning service, and a passionate team, now we’re ready to scale.\n About the Role\n We’re looking for a Product Design Lead to lead our product design team while still designing. You’ll own the quality and craft of product design across our product streams – Growth, Portfolio, Funding, Pensions and Business – and make sure what reaches Product and Engineering is evidence-based, consistent with our design system and build-ready.\n This is a player-coach role, reporting to our Chief Design Officer. You’ll lead a team of product designers, and about a third of your time will be hands-on design: the highest-risk work, design system work and stream cover. You’ll work closely with Heads of Product, Engineering and Research.\n What You’ll Do\n \n• Lead and coach the product designers embedded in our product streams, with weekly reviews, critique and 1:1s\n\n• Own product design quality before work reaches Product: review flows, unhappy paths, edge cases, content and design system use, not only visual quality\n\n• Design the highest-stakes and cross-stream initiatives end to end yourself, from problem framing through implementation review\n\n• Run product design planning and keep the work visible, so everyone can see who is on what, what is next and what is at risk\n\n• Make sure key work starts with a clear hypothesis, success criteria and evidence, working with Research rather than around it\n\n• Help each designer grow: agree a development focus, give specific feedback and raise performance concerns early\n\n• Be Design’s day-to-day owner of the design system: define and fix components, review AI-built screens and agree changes with Engineering\n\n• Use AI daily to design, prototype, audit and write, and help the team do the same\n\n What We’re Looking For\n \n• Strong product design craft on complex digital products, with your own work as the standard the team measures against\n\n• Experience leading or line-managing product designers while still designing hands-on\n\n• The ability to give specific, constructive critique that improves a designer’s work without taking it over\n\n• Product thinking: you understand the product logic, rules and edge cases before designing, and partner with PMs rather than act as a delivery function\n\n• Practical, everyday AI fluency in your design workflow – for example, building or fixing screens from code components with AI tools\n\n• Experience with design systems and working close to code (e.g. Storybook, GitHub), including reviewing implementation\n\n• An evidence-based approach: hypotheses, success criteria and proportionate testing\n\n• Clear written communication and the habit of making status visible and flagging slips early\n\n• English fluency (C1 level and above)\n\n Nice to Have\n \n• Experience in financial services, investing or personal finance\n\n• Experience designing in a regulated environment, making complex products clear and fair\n\n How We Work\n We’re a lean, fast-moving team that values clarity, ownership, and transparency. You’ll have the freedom to experiment, the responsibility to follow through, and the backing of a team that values clear thinking and open dialogue. We believe in solving problems at the root, not just treating the symptoms.\n What We Offer\n Impact from day one\n You’ll shape how product design is done across the whole product and see the results quickly.\n Room to grow\n As we scale, you’ll have opportunities to expand your responsibilities, influence how we work, and help shape our long-term direction.\n Transparent and open culture\n We share decisions openly, keep communication channels clear, and encourage collaboration across every part of the business.\n Supportive, high-calibre team\n Work alongside talented professionals who are experts in ",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 66,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Learning analytics",
+        "design"
+      ],
+      "missingKeywords": [
+        "UX / usability"
       ]
     },
     {
@@ -371,7 +597,7 @@
       "tags": [
         "remote"
       ],
-      "score": 67,
+      "score": 65,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -379,31 +605,115 @@
       "missingKeywords": [
         "UX / usability"
       ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "AI Assistant User Experience Rater",
+      "company": "Mercor",
+      "location": "Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam",
+      "url": "https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater?utm_source=api",
+      "salary": "USD 30–35",
+      "postedAt": "2026-12-01T11:05:45.000Z",
+      "expiresAt": "2027-01-30T11:05:44.000Z",
+      "tags": [
+        "AI-Data-Annotator",
+        "AI-Evaluator",
+        "Data-Rater",
+        "QA-Specialist",
+        "Data Science"
+      ],
+      "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: AI Assistant User – Weekly Feedback Study\n Type: Contract \n Compensation: $30–$35/hour \n Location: Remote \n Role Responsibilities\n \n• Use Meta Muse or Instinct across at least three life areas weekly (e.g., work, health, errands, social).\n\n• Log and rate proactive messages from the assistant.\n\n• Export weekly conversations with personal details removed.\n\n• Participate in an ongoing study with the same group of raters each week.\n\n• Work independently and asynchronously to meet deadlines.\n\n Qualifications\n \n Must-Have \n • Experience using Meta Muse or Instinct for at least 2 weeks. \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
+      "score": 46,
+      "verdict": "Low priority for your search",
+      "matchedKeywords": [
+        "AI-assisted learning"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    }
+  ],
+  "restrictedJobs": [
+    {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Argentina.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     }
   ],
   "unknownRemoteJobs": [
     {
-      "id": "UXJobs:dou:383333",
-      "externalId": "dou:383333",
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
       "source": "UX Jobs",
-      "title": "AI-driven UI/UX Designer",
-      "company": "WinWin.Travel",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/winwin.travel.png",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ai-driven-ui-ux-designer-winwin-travel-dr99xa/",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-20T19:12:21.967Z",
+      "postedAt": "2026-12-30T02:13:09.907Z",
       "active": true,
       "remoteScope": "unknown",
       "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$80k–$115k",
       "tags": [
         "remote"
       ],
-      "score": 66,
+      "score": 65,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
-        "AI-assisted learning",
         "designer"
       ],
       "missingKeywords": [
@@ -437,7 +747,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -465,7 +776,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -493,7 +805,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
     },
     {
       "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
@@ -514,90 +827,6 @@
         "remote"
       ],
       "score": 64,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:codekeeper:siACr079l6",
-      "externalId": "codekeeper:siACr079l6",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Codekeeper",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-codekeeper-rl07re/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-21T13:51:24.597Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$10k–$100k",
-      "tags": [
-        "remote"
-      ],
-      "score": 64,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:codekeeper:0BXwPB2CAj",
-      "externalId": "codekeeper:0BXwPB2CAj",
-      "source": "UX Jobs",
-      "title": "UI/UX Designer",
-      "company": "Codekeeper",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/codekeeper.co.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-codekeeper-a3fyll/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-21T13:51:24.597Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$10k–$100k",
-      "tags": [
-        "remote"
-      ],
-      "score": 64,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:thinkofus:4736183006",
-      "externalId": "thinkofus:4736183006",
-      "source": "UX Jobs",
-      "title": "UI/UX Designer",
-      "company": "Think of Us",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/thinkofus.org.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-think-of-us-p5orc0/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-18T20:10:15.000Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$150k–$180k",
-      "tags": [
-        "remote"
-      ],
-      "score": 62,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -635,6 +864,33 @@
       ]
     },
     {
+      "id": "UXJobs:dou:383843",
+      "externalId": "dou:383843",
+      "source": "UX Jobs",
+      "title": "Product Designer (UX/UI)",
+      "company": "AmA Invest",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-ux-ui-ama-invest-dr9e5g/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T10:12:40.526Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
+    },
+    {
       "id": "UXJobs:sortitt:198",
       "externalId": "sortitt:198",
       "source": "UX Jobs",
@@ -659,7 +915,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
@@ -685,7 +942,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
     },
     {
       "id": "UXJobs:dou:381079",
@@ -693,7 +951,7 @@
       "source": "UX Jobs",
       "title": "Senior Product Designer (Web & Mobile)",
       "company": "ROZETKA",
-      "companyLogo": "https://www.google.com/s2/favicons?domain=rozetka.ua&sz=128",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/rozetka.ua.png",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-web-mobile-rozetka-dr7o1v/",
@@ -712,7 +970,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -753,6 +1012,33 @@
       "url": "https://jobs.uxjobs.io/jobs/product-designer-ui-ux-mint-source-l2ycuh/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "postedAt": "2026-12-24T19:41:53.540Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:safetywing:643904",
+      "externalId": "safetywing:643904",
+      "source": "UX Jobs",
+      "title": "Product Designer - January 2027",
+      "company": "SafetyWing",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/safetywing.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-january-2027-safetywing-lcu21m/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-24T10:50:54.543Z",
       "active": true,
       "remoteScope": "unknown",
       "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
@@ -865,7 +1151,7 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -892,7 +1178,34 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:apartmentiq:8499806",
+      "externalId": "apartmentiq:8499806",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer",
+      "company": "ApartmentIQ",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=apartmentiq.com&sz=128",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-apartmentiq-qqsb4x/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-19T03:04:12.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"

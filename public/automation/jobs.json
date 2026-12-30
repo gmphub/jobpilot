@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-30T06:19:32.647Z",
+  "generatedAt": "2026-12-30T07:16:44.619Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 219,
-  "eligible": 15,
+  "fetched": 220,
+  "eligible": 16,
   "unknownRemoteCandidates": 21,
-  "unknownRemoteCount": 20,
-  "count": 15,
+  "unknownRemoteCount": 19,
+  "count": 16,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 14,
-      "visibleCount": 11,
+      "count": 15,
+      "visibleCount": 12,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 120,
       "visibleCount": 2,
-      "unknownRemoteCount": 20
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -514,6 +514,42 @@
       "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Mobile Product Designer",
+      "company": "ART2HIRE",
+      "location": "Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands",
+      "url": "https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer?utm_source=api",
+      "postedAt": "2026-11-24T20:03:26.000Z",
+      "expiresAt": "2027-01-23T20:03:24.000Z",
+      "tags": [
+        "Mobile-Product-Designer",
+        "Product-Designer",
+        "Mobile-UX-Designer",
+        "Mobile-UI-Designer",
+        "UX-Designer",
+        "Design"
+      ],
+      "description": "Our client, a new Silicon Valley based profitable B2C product startup building innovative mobile solutions for the planet, is now looking for a talented and experienced Mobile Product Designer.\n﻿﻿ \n Location: Europe\\Asia ﻿ \n Type: Remote, Full-time\n Start date: ASAP\n About Company: \n Headquartered in Silicon Valley, the company boasts a leadership and investor team with former executives from Rakuten and Dropbox. Its flagship product, a VPN service, is a leading solution downloaded more than 100M times a year, ensuring online privacy and anonymity for users by creating a private network from a public internet connection. Its eSIM brand provides seamless global connectivity for travelers and digital nomads. \nThe company operates fully remotely, with a strong presence in Singapore, Hong Kong, Poland, and Ukraine.\n About Role:\n ﻿\n Own mobile experiences across product family on iOS and Android, starting with the VPN core app (connection, locations, onboarding, settings, widgets) and expanding to eSIM and 2nd Line. \n This is a senior, self-directed role for someone with 7 years of mobile app design experience. You spot what needs fixing before being asked, make sound decisions without sign-off on every step, and hold a high bar for UI used by millions every day. You learn new domains quickly and use AI tools as standard. \n How the company work: tickets are a starting point. You question the brief, explore options, and own the result until it is live and polished, pushing back on compromises along the way. \n﻿This role is not for you if you prefer detailed specs.\n Responsibilities:\n \n• Set a long-term design vision for the mobile apps. \n\n• Own features end to end, from problem framing to launch and iteration. \n\n• Agree priorities with PMs and raise risks early. \n\n• Find UX problems on your own and bring proposals backed by data, research, or competitive analysis. \n\n• Design polished iOS and Android interfaces, with interactions and micro-interactions that make the product feel fast, and complete flows: edge cases, empty, loading, error and offline states, permissions, and accessibility. \n\n• Deliver production-ready specs, review builds so what ships matches the design, and maintain our design system. \n\n• \n VPN: the core connection experience, locations, onboarding, settings, and diagnostics. \n\n• Paywalls are owned by Mobile Growth; you partner closely.\n\n• \n eSIM: plan purchase, installation, activation, usage tracking, and top-ups. \n\n• \n 2nd Line: calling, messaging, voicemail, and contacts that feel as familiar as native apps. \n\n• Run user research, and use analytics and A/B tests to measure impact. \n\n• Use AI tools (such as Figma Make, Claude, Cursor, or v0 to research, concept, and prototype faster. \n\n• Raise the team's quality bar through critique and example.\n\n \n Requirements: ﻿\n \n• 7 years as a Mobile Product Designer, with a portfolio of shipped iOS and Android work showing problems, decisions, and measured outcomes. \n\n• Excellent visual and interaction craft, with close attention to detail. \n\n• Deep knowledge of iOS HIG, Material Design, and native capabilities such as widgets, notifications, and system settings. \n\n• Advanced Figma skills, and hands-on AI tool use with examples. \n\n• A track record of owning work end to end with minimal supervision, ideally remote. \n\n• Strong prioritization and comfort with data: you can read a funnel, judge whether a design worked, and say why.\n\n• Experience with user research, usability testing, and accessibility. \n\n• Excellent written and spoken English, including a sync updates, and the ability to present your reasoning and trade-offs clearly to PMs, engineers, and leadership.\n\n Preferred Qualifications:﻿\n • Motion design; consumer subscription apps at scale; telecom, eSIM, travel, or calling apps; app families or privacy products; front-end code.\n Why Join:﻿ ﻿﻿\n \n• Scale: small UX improvements reach millions of people.\n\n• Ownership and range: real autonomy across three consumer products.",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands.",
+      "score": 67,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "Accessibility",
+        "AI-assisted learning",
+        "Onboarding",
+        "design",
+        "designer",
+        "onboarding"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -541,8 +577,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
+      ]
     },
     {
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
@@ -569,8 +604,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
@@ -604,6 +638,33 @@
     }
   ],
   "restrictedJobs": [
+    {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
     {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
@@ -687,7 +748,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece/application"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -716,7 +777,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70/application"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -745,7 +806,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe/application"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
     },
     {
       "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
@@ -803,33 +864,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -853,7 +887,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -880,7 +915,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
@@ -989,8 +1025,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
+      ]
     },
     {
       "id": "UXJobs:safetywing:643904",
@@ -1044,8 +1079,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      ]
     },
     {
       "id": "UXJobs:dou:383546",
@@ -1151,8 +1185,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      ]
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
@@ -1179,8 +1212,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://job-boards.greenhouse.io/apartmentiq/jobs/8499806"
+      ]
     }
   ]
 }
