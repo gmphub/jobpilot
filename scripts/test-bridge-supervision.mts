@@ -47,13 +47,14 @@ try {
   const ctx = await browser.newContext();
   ctx.setDefaultTimeout(7500);
   let sends = 0;
+  let formAttrs = '';
   await ctx.route('**/*', (route) => {
     const dest = route.request().url();
     if (dest === pageUrl)
       return route.fulfill({
         contentType: 'text/html',
         body: `<title>Learning Designer | Fixture Labs</title><h1>Learning Designer</h1><p>Fixture Labs</p>
-        <form><label>Full name<input name="name" required></label>
+        <form ${formAttrs}><label>Full name<input name="name" required></label>
         <label>Email<input type="email" name="email" required></label>
         <label>Resume<input type="file" name="resume" required></label>
         <button type="submit">Submit application</button></form>
@@ -67,6 +68,20 @@ try {
   });
   const page = await ctx.newPage();
   const selection: Selection = { ...baseSelection, id: randomUUID(), fileSha256: pdfSha };
+  for (const attrs of ['', 'method="get"']) {
+    formAttrs = attrs;
+    const unsafe = await submitSelected(
+      page, { ...selection, id: randomUUID() }, dir, async () => true,
+      { ...bridgeSubmitLimits(selection), humanWait: 0 }, async () => pdf.toString('base64')
+    );
+    assert.equal(unsafe.result, 'blocked');
+    assert.equal(await page.locator('input[name=name]').inputValue(), '', 'GET form received personal data');
+    assert.equal(await page.locator('input[name=email]').inputValue(), '');
+    assert.equal(await page.locator('input[type=file]').evaluate(el => (el as HTMLInputElement).files?.length), 0);
+    assert.match(unsafe.message, /form destination/i);
+    assert.equal(sends, 0);
+  }
+  formAttrs = 'method="post"';
   const receipt = await submitSelected(
     page,
     selection,

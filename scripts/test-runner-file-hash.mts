@@ -34,7 +34,7 @@ try {
       return route.fulfill({
         contentType: 'text/html',
         body: `<title>Learning Designer | Fixture Labs</title><h1>Learning Designer</h1><p>Fixture Labs</p>
-        <form><label>Full name<input name="name" required></label>
+        <form method="post"><label>Full name<input name="name" required></label>
         <label>Email<input type="email" name="email" required></label>
         <label>Resume<input type="file" name="resume" required></label>
         <button type="submit">Submit application</button></form>

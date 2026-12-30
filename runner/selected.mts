@@ -70,21 +70,23 @@ const success =
 
 // A visible title is insufficient if a form or its submit button posts to
 // another requisition. Check actual resolved URLs, including <base> and overrides.
-async function destinationMatches(scope: Locator, key: string, automatic: boolean) {
-  const links = await scope.evaluate((root, automatic) => {
+async function destinationMatches(scope: Locator, key: string) {
+  const links = await scope.evaluate(root => {
     const forms = [...root.querySelectorAll('form')].filter(f => {
       const fields = [...f.querySelectorAll('input:not([type=hidden],[type=submit]), textarea, select')];
       return fields.length > 0 && !fields.every(n => n.matches('input[type=search]'));
     });
     const controls = [...root.querySelectorAll<HTMLButtonElement|HTMLInputElement>('button[formaction],input[formaction]')]
       .filter(n => !n.form || forms.includes(n.form));
-    if (forms.some(f => (automatic || f.hasAttribute('method') || f.hasAttribute('action')) && f.method !== 'post') ||
+    // A missing method defaults to GET even in owner-supervised mode.
+    // Avoid placing answers in a URL if a site's submit handler never runs.
+    if (forms.some(f => f.method !== 'post') ||
         [...root.querySelectorAll('[formmethod]')].some(c => c.getAttribute('formmethod')?.toLowerCase() !== 'post'))
       return null;
     return { here:location.href, destinations:[
       ...forms.map(f => f.action), ...controls.map(c => c.formAction)
     ] };
-  }, automatic).catch(() => undefined);
+  }).catch(() => undefined);
   if (!links) return false;
   return links.destinations.every(dest => {
     if (dest === links.here) return true;
@@ -419,7 +421,7 @@ export async function submitSelected(
       const formFrame = linkedIn || wwr ? undefined : await applicationFormFrame(page, target.site);
       if (/^(www\.)?veriff\.com$/.test(new URL(page.url()).hostname) && !formFrame) continue;
       const scope = linkedIn ? dialog : formFrame?.locator('body') ?? body;
-      if ((!linkedIn || await dialog.count() === 1) && !(await destinationMatches(scope, target.key, !!batchAuthorization)))
+      if ((!linkedIn || await dialog.count() === 1) && !(await destinationMatches(scope, target.key)))
         return blocked('The form destination is not the verified employer posting. Check the link before sharing any details.');
       if (linkedIn && (await dialog.count()) !== 1) {
         if (opened) return blocked('The application was closed. Nothing sent.');
@@ -495,7 +497,7 @@ export async function submitSelected(
           return blocked('Ashby application form controls were not detected. Nothing sent.');
         }
         const ashbyScope = winners[0];
-        if (!await destinationMatches(ashbyScope.locator('body'), target.key, !!batchAuthorization)) return blocked('Check the Ashby form destination before sharing details.');
+        if (!await destinationMatches(ashbyScope.locator('body'), target.key)) return blocked('Check the Ashby form destination before sharing details.');
         const fields = fieldsFromProfile(s);
         const data = getFile ? await getFile().catch(() => undefined) : undefined;
         if (!data && s.fileSha256) return blocked('The approved tailored CV could not be loaded from JobPilot. Nothing sent.');
@@ -724,7 +726,7 @@ export async function submitSelected(
         !sameJob() ||
         (await atInterview(page)) ||
         (await confirmation(page, s.company)) ||
-        !(await destinationMatches(scope, target.key, !!batchAuthorization)) ||
+        !(await destinationMatches(scope, target.key)) ||
         !(await identityMatches(scope, s, linkedIn, attached)) ||
         (await submit.count()) !== 1 ||
         !(await button.isEnabled()) ||

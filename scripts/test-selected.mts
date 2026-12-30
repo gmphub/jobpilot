@@ -180,7 +180,7 @@ try {
           if(email!=='person@fixturelabs.org')return;
           document.getElementById('application').innerHTML=
             '<h2>Personal details</h2>'+
-            '<form><label>Full name<input name="name" required></label>'+
+            '<form method="post"><label>Full name<input name="name" required></label>'+
             '<label>Email<input type="email" name="email" required value="'+email+'"></label>'+
             '<label>Current location<input name="location" required></label>'+
             '<label>LinkedIn URL<input name="linkedin" required></label>'+
@@ -220,7 +220,7 @@ try {
       return route.fulfill({
         contentType: 'text/html',
         body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
-      <form><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
+      <form method="post"><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
       <button type="submit">Submit application</button></form>
       <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/race-send',{method:'POST'})}</script>`
       });
@@ -783,7 +783,7 @@ try {
         return route.fulfill({
           contentType: 'text/html',
           body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
-        <form><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
+        <form method="post"><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
         <button type="submit">Submit application</button></form>
         <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/attach-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
         });
