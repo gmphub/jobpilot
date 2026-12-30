@@ -14,8 +14,10 @@ function notice(job) {
   const click = 'https://www.linkedin.com/jobs/view/' + match[1];
   if (click !== job.url) throw Error('Invalid LinkedIn link');
   const uncertain = job.remoteScope === 'unknown' ? ' · Check country eligibility' : '';
+  const easy = Array.isArray(job.tags) && job.tags.includes('LinkedIn Easy Apply');
   return { key: fingerprint(match[1]), title: 'JobPilot | New LinkedIn match', click,
-    message: [clean(job.company), clean(job.title), (clean(job.location) || 'Remote') + uncertain, click].join('\n') };
+    message: [clean(job.company), clean(job.title), (clean(job.location) || 'Remote') + uncertain,
+      ...(easy ? ['Easy Apply shown in alert · Review on LinkedIn'] : []), click].join('\n') };
 }
 
 // One opt-in delivery check. Re-running verification must not manufacture a second alert.

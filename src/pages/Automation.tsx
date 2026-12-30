@@ -128,8 +128,8 @@ public/automation/scan.mjs
             <div className="mono mb-16">LinkedIn job alerts (Gmail)</div>
             <p className="small muted mb-16">
               The same hourly Action also reads your LinkedIn job-alert emails from a Gmail mailbox and adds those jobs
-              to the scored feed. It is read-only (<code>gmail.readonly</code>: list and read messages, nothing else)
-              and it never opens LinkedIn — no browsing, no applications.
+              to the scored feed. The importer has read-only email access. When the alert identifies Easy Apply,
+              Daily Review prioritizes current matches that still need you to submit on LinkedIn.
             </p>
             <p className="small muted mb-16">
               It needs three repository secrets: <code>GMAIL_CLIENT_ID</code>, <code>GMAIL_CLIENT_SECRET</code> and{' '}
@@ -238,8 +238,8 @@ gh variable set GMAIL_TOKEN_MINTED_ON --body "$(date +%F)"`}
           </tbody>
         </table>
         <p className="hint mt-16">
-          LinkedIn and Indeed prohibit automated applying in their terms. JobPilot deliberately keeps those as assisted
-          flows: you paste the posting, the app does the tailoring and tracking, and you press send.
+          For LinkedIn and Indeed, check the listing and submit on the site. JobPilot can help tailor your
+          documents and track the outcome. A verified direct employer form can follow your automatic apply settings.
         </p>
       </section>
     </div>

@@ -96,6 +96,9 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
       }
       // A letter or activity can predate pipeline entry. Keep both on cold reload.
       if (job.status === 'new') {
+        // Keep only the fixed alert evidence across devices, never private mail or arbitrary tags.
+        if (record.source === 'LinkedIn alert' && Array.isArray(record.tags) && record.tags.includes('LinkedIn Easy Apply'))
+          compact.tags = ['LinkedIn job alert', 'LinkedIn Easy Apply'];
         const block = locationBlock(record as unknown as Job);
         if (block) compact.locationBlock = block;
         // A cold device needs the same hiring geography to apply strict filters.

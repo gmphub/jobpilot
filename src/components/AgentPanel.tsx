@@ -5,6 +5,8 @@ import { isOwner } from '../lib/access';
 import { resolvedAlerts, filterKey, filteredQueueKeys, ready } from '../lib/agentDesk';
 import { emailApplication, needsEmployerLink } from '../lib/emailApplication';
 import { useStore } from '../store/useStore';
+import { isLinkedInRow, linkedInReviews, linkedInReviewView } from '../lib/linkedInReview';
+import { LinkedInReview } from './LinkedInReview';
 import './agentPanel.css';
 
 const label: Record<AgentRow['state'], string> = {
@@ -23,7 +25,7 @@ function closingDate(text: string) {
 function Review({row, deadline, allowed, submit}: {row:AgentRow; deadline?:string; allowed:boolean; submit:(answers:Record<string,string>)=>void}) {
   const job = useStore(s => s.jobs.find(j => j.id === row.jobId));
   const email = emailApplication(row, job);
-  const verifyLink = row.url.startsWith('https://') && needsEmployerLink(row);
+  const verifyLink = !isLinkedInRow(row) && row.url.startsWith('https://') && needsEmployerLink(row);
   const [values,set] = useState<Record<string,string>>({});
   if (email) return <div className="agent-review">
     <div><strong>{row.title}</strong> · {row.company}</div>
@@ -32,6 +34,11 @@ function Review({row, deadline, allowed, submit}: {row:AgentRow; deadline?:strin
     {email.subject && <div className="small">Use “{email.subject}” as the subject.</div>}
     {email.listing && <a className="small" href={email.listing} target="_blank" rel="noreferrer">View original listing</a>}
     <a className="small" href={import.meta.env.BASE_URL+'jobs/'+encodeURIComponent(row.jobId)}>Open in JobPilot to update the status</a>
+  </div>;
+  if (isLinkedInRow(row)) return <div className="agent-review">
+    <strong>{row.title} · {row.company}</strong>
+    <p className="hint">{row.reason}</p>
+    <a className="small" href={import.meta.env.BASE_URL+'jobs/'+encodeURIComponent(row.jobId)}>Check this job in JobPilot</a>
   </div>;
   return <form className="agent-review" onSubmit={event => {event.preventDefault(); submit(values);}}>
     <div><strong>{row.title}</strong> · {row.company}</div>
@@ -98,10 +105,12 @@ export function AgentPanel() {
   const resolved = useMemo(() => resolvedAlerts(jobs,rows),[jobs,rows]);
   const unresolved = rows.filter(r=>r.started===policy?.started && r.uid===policy.uid && !resolved.has(r.key));
   const filtered = filteredQueueKeys(useStore.getState(), unresolved);
-  const current = unresolved.filter(row => !filtered.has(row.key));
+  const {handoffs, hidden} = linkedInReviewView(useStore.getState(), rows, policy);
+  const current = unresolved.filter(row => !filtered.has(row.key) && !hidden.has(row.key));
   const deadlines = useMemo(() => new Map(jobs.map(j => [j.id,closingDate(j.description || '')])),[jobs]);
   const review = current.filter(r => ['review','blocked'].includes(r.state) && r.uid === uid)
-    .sort((a,b) => (deadlines.get(a.jobId) ?? '9999').localeCompare(deadlines.get(b.jobId) ?? '9999') ||
+    .sort((a,b) => Number(!!handoffs.get(b.key)?.easyApply) - Number(!!handoffs.get(a.key)?.easyApply) ||
+      (deadlines.get(a.jobId) ?? '9999').localeCompare(deadlines.get(b.jobId) ?? '9999') ||
       a.discovered - b.discovered);
   const locked = rows.filter(r => r.state === 'reserved' || r.state === 'uncertain');
   const permitted = !!snapshot && !busy && same && active;
@@ -115,7 +124,7 @@ export function AgentPanel() {
     <div className="row-between wrap"><h2 className="card-title">Automatic applications</h2>
       <span className={'pill '+(active?'interview':'')}>{!snapshot?'Checking status':active?'Enabled':policy?'Paused':'Off'}</span>
     </div>
-    <p className="small">{runner ? 'Dedicated runner · '+runner : 'Use the dedicated Mac runner to enable automatic submission. You can pause or review applications here.'}</p>
+    <p className="small">{runner ? 'Dedicated runner · '+runner : active ? 'Automatic applications are enabled. You can pause or review them here.' : 'Use the dedicated Mac runner to enable automatic submission. You can pause or review applications here.'}</p>
     {error && <p role="alert">{error}</p>}
     {active && <div>
       <button className="btn" disabled={busy} onClick={() => run(() => queue.pause())}>Pause automatic applications</button>
@@ -145,26 +154,39 @@ export function AgentPanel() {
     <p className="small">Email applications require a connected Gmail sender. With cloud email enabled, Cloudflare sends them even when the Mac is off.
       Check unverified addresses in Daily Review. A sent email confirms dispatch only.</p>
     <h3 className="card-title">Daily Review · {review.length}</h3>
+    <div className="small" id="linkedin-review"><strong>LinkedIn Easy Apply · {review.filter(row => handoffs.get(row.key)?.easyApply).length}</strong>
+      <p className="hint">Matches from your alerts appear here after JobPilot checks your apply settings and prior applications. Verified employer forms stay in the automatic queue. Submit LinkedIn applications yourself.</p>
+    </div>
     {!review.length && <span className="hint">{snapshot?'No pending questions for this account.':'Waiting for the private queue.'}</span>}
-    {review.map(row => <Review key={row.key+row.updated} row={row} deadline={deadlines.get(row.jobId)} allowed={permitted}
+    {review.map(row => {
+      const match = handoffs.get(row.key);
+      if (match && policy) return <LinkedInReview key={row.key+row.updated} {...match} allowed={permitted}
+        current={changes => {
+          if (!permitted || !ready(uid)) return;
+          const state = useStore.getState();
+          const next = changes ? {...state, jobs:state.jobs.map(job=>job.id===row.jobId?{...job,...changes}:job)} : state;
+          return linkedInReviews(next, rows, policy).get(row.key)?.job;
+        }}/>;
+      return <Review key={row.key+row.updated} row={row} deadline={deadlines.get(row.jobId)} allowed={permitted}
       submit={answers => run(async () => {
         const state = useStore.getState();
-        if (resolvedAlerts(state.jobs,[row]).has(row.key)) throw Error('Vacancy no longer needs review.');
+        if (isLinkedInRow(row) || resolvedAlerts(state.jobs,[row]).has(row.key)) throw Error('Vacancy no longer needs review.');
         if (needsEmployerLink(row)) {
           const job = state.jobs.find(j=>j.id===row.jobId);
           if (!job || job.url !== row.url || job.applyUrl || emailApplication(row,job) || !ready(uid)) throw Error('Destination changed.');
           state.updateJob(job.id,{applyUrl:row.url,applicationUpdatedAt:new Date().toISOString()});
         }
         await queue.answer(row.key,answers);
-      })}/>)}
+      })}/>;
+    })}
     {locked.map(row => <div key={row.key} className="agent-review" role="status"><strong>{label[row.state]} · {row.company} · {row.title}</strong>
       <p className="small">Check the employer receipt before taking any action. JobPilot will not retry this attempt.</p></div>)}
     {rows.length>0 && <details><summary>Automation activity · {rows.length}</summary>
       {rows.slice().reverse().map(row => {
         const resolution = resolved.get(row.key);
-        const title = filtered.has(row.key) ? 'Filtered out' : resolution === 'applied' ? 'Already applied' : resolution === 'dismissed' ? 'Dismissed' :
+        const title = filtered.has(row.key) ? 'Filtered out' : !resolution && hidden.has(row.key) ? 'LinkedIn · set aside' : resolution === 'applied' ? 'Already applied' : resolution === 'dismissed' ? 'Dismissed' :
           resolution === 'superseded' ? 'Employer link found' : label[row.state];
-        const detail = resolution === 'applied' ? 'The employer posting is already in your application history.' :
+        const detail = !resolution && hidden.has(row.key) ? 'No separate action needed. Check your settings, application history and other routes for this role.' : resolution === 'applied' ? 'The employer posting is already in your application history.' :
           resolution === 'superseded' ? 'Follow the employer entry for this vacancy. This earlier listing needs no action.' :
           resolution === 'dismissed' ? 'Original queue status · ' + label[row.state] + '. ' + row.reason : row.reason;
         return <p className="small" key={row.key}><strong>{title}</strong> · {row.company} · {row.title}<br/>{detail}</p>;
