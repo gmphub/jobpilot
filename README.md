@@ -27,7 +27,7 @@ Settings can export and restore a JSON backup. Confirmed restores can change syn
 
 ## Privacy and data
 
-- **Browser storage.** The working copy uses `gmp-jobpilot-v1`. Clearing local data leaves cloud copies intact.
+- **Browser storage.** JobPilot saves the full workspace in IndexedDB (`jobpilot-workspace` → `snapshots`). On first use it reads the existing `gmp-jobpilot-v1` browser copy, including compressed versions. The old copy stays intact. A new save is confirmed only when its transaction completes. If a save fails, keep that tab open and export a private backup from Settings. Clearing site data can remove local-only information.
 - **Firestore.** The owner’s profile, jobs, notes, pipeline, feedback, drafts, settings, CV metadata and extracted text sync to `users/{uid}/workspace/main`. The workspace payload omits local CV binaries and job descriptions.
 - **Original CVs.** Uploading a CV also attempts to store its original bytes in Cloudflare R2 through the authenticated CV Worker. If that upload fails, the original stays local. Connecting a folder keeps the original files on disk while metadata and extracted text can sync.
 - **Network calls.** Scans contact public job boards and the configured relay. Opening or filling an external application can share information with the hiring site before submission.

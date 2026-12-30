@@ -4,7 +4,7 @@ import { applicationTargetUrl } from '../lib/selectedSubmission';
 import { isDraftSyncSummary, mergeApplicationBatches, mergeNewest, mergeProfile, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { browserWorkspaceStorage } from '../lib/localWorkspace';
+import { browserWorkspaceStorage, workspaceKey } from '../lib/localWorkspace';
 import type { AppState, ApplicationDraft, CVAsset, Job, JobStatus, InterviewPrep, NotRelevantReason, Profile, RelevanceFeedback, ScanReport, Settings, TailoredBullet } from '../types';
 import { dedupeJobs } from '../lib/sources';
 import { isExcludedByFeedback, rescoreJobs, sanitizeRelevanceFeedback, scoreJob, titleSignalsForFeedback } from '../lib/scoring';
@@ -575,111 +575,13 @@ export const useStore = create<Store>()(
         });
       },
 
-      mergeRemoteState: (remote) =>
-        set((state) => {
-          const filterStarters = (jobs: Job[]) =>
-            jobs.filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:'));
-
-          // Union of deletion tombstones, filtered out everywhere below.
-          const deletedJobIds = Array.from(
-            new Set([...(state.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])])
-          );
-          const deletedCvIds = Array.from(
-            new Set([...(state.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])])
-          );
-          const deleted = new Set(deletedJobIds);
-          const deletedCvs = new Set(deletedCvIds);
-
-          // Feedback: union, de-duplicated by jobId+createdAt (and by jobId alone for legacy entries).
-          const feedbackMap = new Map<string, RelevanceFeedback>();
-          for (const item of sanitizeRelevanceFeedback([...(state.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])])) {
-            feedbackMap.set(`${item.jobId}|${item.createdAt ?? ''}`, item);
-          }
-          const irrelevantFeedback = [...feedbackMap.values()];
-
-          // Jobs: source fields follow fetchedAt; user fields follow explicit mutation evidence.
-          const jobMap = new Map(state.jobs.map((job) => [job.id, job]));
-          for (const job of remote.jobs ?? []) {
-            const local = jobMap.get(job.id);
-            jobMap.set(job.id, hydrateSyncedJob(local ? mergeJobState(local, job) : job));
-          }
-          const jobs = filterStarters([...jobMap.values()]).filter(
-            (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
-          );
-
-          // Interview preps: per job, the newest copy wins per key; sparse fields never erase.
-          const preps: Record<string, InterviewPrep> = { ...state.preps };
-          for (const [jobId, prep] of Object.entries(remote.preps ?? {})) {
-            const local = preps[jobId];
-            preps[jobId] = local ? mergeNewest(local, prep, (entry) => entry.updatedAt ?? '') : prep;
-          }
-
-          // CVs: union by id, newest updatedAt wins per key (local-only bytes survive).
-          const cvMap = new Map(state.cvs.map((cv) => [cv.id, cv]));
-          for (const cv of remote.cvs ?? []) {
-            const local = cvMap.get(cv.id);
-            cvMap.set(cv.id, withCurrentCv(local ? mergeNewest(local, cv, (entry) => entry.updatedAt ?? '') : cv));
-          }
-          // Re-normalize local CVs too (e.g. portfolio links) while we are here.
-          for (const [id, cv] of cvMap) cvMap.set(id, withCurrentCv(cv));
-
-          // Application drafts: union by id, newest updatedAt wins. A size-capped sync
-          // summary is not browser state: never materialise it over (or instead of) a draft.
-          const draftMap = new Map(Object.entries(state.applicationDrafts));
-          for (const [id, draft] of Object.entries(remote.applicationDrafts ?? {})) {
-            if (isDraftSyncSummary(draft)) continue;
-            const local = draftMap.get(id);
-            const localIsSummary = local !== undefined && isDraftSyncSummary(local);
-            draftMap.set(id, !local || localIsSummary ? draft : mergeNewest(local, draft, (entry) => entry.updatedAt ?? ''));
-          }
-
-          // Application rules: union by id, remote wins (rules are rarely device-specific).
-          const ruleMap = new Map(state.applicationRules.map((rule) => [rule.id, rule]));
-          for (const rule of remote.applicationRules ?? []) ruleMap.set(rule.id, rule);
-          const applicationRules = [...ruleMap.values()].sort((a, b) => a.priority - b.priority);
-
-          // Profile: newest updatedAt wins per key; a sparse newer copy keeps local fields.
-          const remoteProfile = remote.profile;
-          const profile = remoteProfile
-            ? withCurrentContent(mergeProfile(state.profile, remoteProfile))
-            : state.profile;
-
-          // Settings: the newest explicit preference mutation wins. This prevents
-          // a stale browser snapshot from reverting a freshly selected theme.
-          const settings = remote.settings &&
-            (remote.settings.settingsUpdatedAt ?? '') >= (state.settings.settingsUpdatedAt ?? '')
-            ? {
-                ...state.settings,
-                ...remote.settings,
-                enabledSources: withoutRetiredSources({ ...state.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) })
-              }
-            : state.settings;
-
-          // Last scan: newest report wins per key (a sparse report keeps the rest).
-          const lastScan = mergeNewest(state.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
-
-          return {
-            jobs: restoreFeedScores(jobs, profile),
-            preps,
-            settings,
-            lastScan,
-            cvs: withoutSyntheticCv([...cvMap.values()]).filter((cv) => !deletedCvs.has(cv.id)),
-            applicationDrafts: Object.fromEntries(draftMap),
-            applicationBatches: mergeApplicationBatches(state.applicationBatches, remote.applicationBatches ?? {}),
-            irrelevantFeedback,
-            applicationRules,
-            applicationAssetConfig: remote.applicationAssetConfig ?? state.applicationAssetConfig,
-            profile,
-            deletedJobIds,
-            deletedCvIds
-          };
-        }),
+      mergeRemoteState: (remote) => set(state => mergeWorkspaceState(state, remote)),
 
       resetAll: () => set({ profile: defaultProfile, jobs: [], preps: {}, settings: defaultSettings, lastScan: undefined, cvs: [], applicationDrafts: {}, applicationBatches: {}, irrelevantFeedback: [], applicationRules: DEFAULT_APPLICATION_RULES, applicationAssetConfig: DEFAULT_APPLICATION_ASSET_CONFIG, deletedJobIds: [], deletedCvIds: [] })
     }),
     {
-      name: 'gmp-jobpilot-v1',
-      storage: createJSONStorage(browserWorkspaceStorage),
+      name: workspaceKey,
+      storage: createJSONStorage(() => browserWorkspaceStorage(reconcileLocalTabs)),
       version: 8,
       migrate: (persisted) => {
         const migrated = migratePersistedState(persisted);
@@ -772,3 +674,111 @@ export function scoreSingle(job: Job): Job {
 }
 
 export { defaultProfile, defaultSettings, dedupeJobs };
+
+// Use the same job, draft, CV and deletion rules for competing browser tabs
+// as for cloud snapshots, without ever projecting a full copy down for sync.
+function reconcileLocalTabs(latest: string, incoming: string) {
+  const prior = JSON.parse(latest);
+  const next = JSON.parse(incoming);
+  if (prior.version !== next.version) throw new Error('Incompatible workspace versions');
+  return JSON.stringify({ ...next, state: mergeWorkspaceState(prior.state, next.state) });
+}
+
+function mergeWorkspaceState(state: AppState, remote: Partial<AppState>): AppState {
+  const filterStarters = (jobs: Job[]) =>
+    jobs.filter((job) => job.source !== 'Starter example' && !job.id.startsWith('starter:'));
+
+  // Union of deletion tombstones, filtered out everywhere below.
+  const deletedJobIds = Array.from(
+    new Set([...(state.deletedJobIds ?? []), ...(remote.deletedJobIds ?? [])])
+  );
+  const deletedCvIds = Array.from(
+    new Set([...(state.deletedCvIds ?? []), ...(remote.deletedCvIds ?? [])])
+  );
+  const deleted = new Set(deletedJobIds);
+  const deletedCvs = new Set(deletedCvIds);
+
+  // Feedback: union, de-duplicated by jobId+createdAt (and by jobId alone for legacy entries).
+  const feedbackMap = new Map<string, RelevanceFeedback>();
+  for (const item of sanitizeRelevanceFeedback([...(state.irrelevantFeedback ?? []), ...(remote.irrelevantFeedback ?? [])])) {
+    feedbackMap.set(`${item.jobId}|${item.createdAt ?? ''}`, item);
+  }
+  const irrelevantFeedback = [...feedbackMap.values()];
+
+  // Jobs: source fields follow fetchedAt; user fields follow explicit mutation evidence.
+  const jobMap = new Map(state.jobs.map((job) => [job.id, job]));
+  for (const job of remote.jobs ?? []) {
+    const local = jobMap.get(job.id);
+    jobMap.set(job.id, hydrateSyncedJob(local ? mergeJobState(local, job) : job));
+  }
+  const jobs = filterStarters([...jobMap.values()]).filter(
+    (job) => !deleted.has(job.id) && !isExcludedByFeedback(job, irrelevantFeedback)
+  );
+
+  // Interview preps: per job, the newest copy wins per key; sparse fields never erase.
+  const preps: Record<string, InterviewPrep> = { ...state.preps };
+  for (const [jobId, prep] of Object.entries(remote.preps ?? {})) {
+    const local = preps[jobId];
+    preps[jobId] = local ? mergeNewest(local, prep, (entry) => entry.updatedAt ?? '') : prep;
+  }
+
+  // CVs: union by id, newest updatedAt wins per key (local-only bytes survive).
+  const cvMap = new Map(state.cvs.map((cv) => [cv.id, cv]));
+  for (const cv of remote.cvs ?? []) {
+    const local = cvMap.get(cv.id);
+    cvMap.set(cv.id, withCurrentCv(local ? mergeNewest(local, cv, (entry) => entry.updatedAt ?? '') : cv));
+  }
+  // Re-normalize local CVs too (e.g. portfolio links) while we are here.
+  for (const [id, cv] of cvMap) cvMap.set(id, withCurrentCv(cv));
+
+  // Application drafts: union by id, newest updatedAt wins. A size-capped sync
+  // summary is not browser state: never materialise it over (or instead of) a draft.
+  const draftMap = new Map(Object.entries(state.applicationDrafts));
+  for (const [id, draft] of Object.entries(remote.applicationDrafts ?? {})) {
+    if (isDraftSyncSummary(draft)) continue;
+    const local = draftMap.get(id);
+    const localIsSummary = local !== undefined && isDraftSyncSummary(local);
+    draftMap.set(id, !local || localIsSummary ? draft : mergeNewest(local, draft, (entry) => entry.updatedAt ?? ''));
+  }
+
+  // Application rules: union by id, remote wins (rules are rarely device-specific).
+  const ruleMap = new Map(state.applicationRules.map((rule) => [rule.id, rule]));
+  for (const rule of remote.applicationRules ?? []) ruleMap.set(rule.id, rule);
+  const applicationRules = [...ruleMap.values()].sort((a, b) => a.priority - b.priority);
+
+  // Profile: newest updatedAt wins per key; a sparse newer copy keeps local fields.
+  const remoteProfile = remote.profile;
+  const profile = remoteProfile
+    ? withCurrentContent(mergeProfile(state.profile, remoteProfile))
+    : state.profile;
+
+  // Settings: the newest explicit preference mutation wins. This prevents
+  // a stale browser snapshot from reverting a freshly selected theme.
+  const settings = remote.settings &&
+    (remote.settings.settingsUpdatedAt ?? '') >= (state.settings.settingsUpdatedAt ?? '')
+    ? {
+        ...state.settings,
+        ...remote.settings,
+        enabledSources: withoutRetiredSources({ ...state.settings.enabledSources, ...(remote.settings.enabledSources ?? {}) })
+      }
+    : state.settings;
+
+  // Last scan: newest report wins per key (a sparse report keeps the rest).
+  const lastScan = mergeNewest(state.lastScan, remote.lastScan, (entry) => entry.finishedAt ?? '');
+
+  return {
+    jobs: restoreFeedScores(jobs, profile),
+    preps,
+    settings,
+    lastScan,
+    cvs: withoutSyntheticCv([...cvMap.values()]).filter((cv) => !deletedCvs.has(cv.id)),
+    applicationDrafts: Object.fromEntries(draftMap),
+    applicationBatches: mergeApplicationBatches(state.applicationBatches, remote.applicationBatches ?? {}),
+    irrelevantFeedback,
+    applicationRules,
+    applicationAssetConfig: remote.applicationAssetConfig ?? state.applicationAssetConfig,
+    profile,
+    deletedJobIds,
+    deletedCvIds
+  };
+}
