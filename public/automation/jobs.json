@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-30T20:21:50.789Z",
+  "generatedAt": "2026-12-30T21:20:45.826Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 225,
-  "eligible": 18,
+  "fetched": 226,
+  "eligible": 19,
   "unknownRemoteCandidates": 25,
-  "unknownRemoteCount": 23,
-  "count": 18,
+  "unknownRemoteCount": 24,
+  "count": 19,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 18,
-      "visibleCount": 14,
+      "count": 19,
+      "visibleCount": 15,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 119,
       "visibleCount": 2,
-      "unknownRemoteCount": 19
+      "unknownRemoteCount": 20
     }
   ],
   "jobs": [
@@ -387,6 +387,39 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/defuse-labs/jobs/senior-product-designer-full-stack",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer (Full-Stack)",
+      "company": "Defuse Labs",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/defuse-labs/jobs/senior-product-designer-full-stack?utm_source=api",
+      "postedAt": "2026-12-15T16:45:26.000Z",
+      "expiresAt": "2027-02-13T16:45:26.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "UI-UX-Designer",
+        "Design"
+      ],
+      "description": "About Defuse Labs \n Defuse Labs builds NEAR Intents, the universal transaction layer for the AI economy — intent-based infrastructure that enables people, agents, and applications to move value across chains and assets without bridges, fragmented liquidity, or manual routing.\n At the center of our product ecosystem is near.com .\n near.com is building a permissionless financial account: one place to hold, grow, invest, trade and use assets across blockchains, with privacy and control at its core. Our ambition is to make sophisticated financial capabilities feel like parts of one coherent product, increasingly accessible through conversation and trusted agents.\n Our initial customers are comfortable with crypto and value their time, privacy and independence. They want access to what financial technology makes possible without having to manage its complexity.\n We also build NEAR Intents , the universal transaction layer for the AI economy — intent-based infrastructure that enables people, agents, and applications to move value across chains and assets without bridges, fragmented liquidity, or manual routing. Instead of specifying a transaction path, users simply express what they want to achieve, and a competitive network of solvers fulfills the intent with competitive execution across available liquidity.\n We operate in startup mode: high ownership, fast execution, and high standards. We’re a small, globally distributed team that moves quickly, takes initiative, and adapts as the product and market evolve. \n Responsibilities \n \n• Own the end-to-end design process across , from discovery and product definition to interaction design, visual design, prototyping, and delivery.\n\n• Turn complex financial and cross-chain functionality into clear, intuitive, and trustworthy user experiences.\n\n• Design user journeys, information architecture, flows, wireframes, prototypes, and production-ready interfaces for web and mobile experiences.\n\n• Help shape how users interact with conversational interfaces and AI-powered financial agents.\n\n• Conduct user research, test assumptions, analyze product behavior, and use insights to improve the experience.\n\n• Build and evolve a scalable design system that supports a consistent experience across the product.\n\n• Contribute to product strategy and challenge requirements when a simpler or more effective solution is possible.\n\n• Work closely with Product, Engineering, and Growth to define problems, explore solutions, and bring new features to market.\n\n• Help users understand what near.com makes possible and why it matters through thoughtful UX, product language, and visual communication.\n\n Requirements \n \n• 7+ years of experience designing and shipping complex digital products, ideally within fintech, crypto, or consumer finance.\n\n• A strong portfolio demonstrating end-to-end product ownership, excellent interaction and visual design, and measurable product impact.\n\n• Proven ability to simplify complex systems and technical concepts into intuitive, trustworthy user experiences.\n\n• Strong proficiency in Figma, prototyping, and design systems, with experience partnering closely with Product and Engineering teams.\n\n• High level of ownership, sound product judgment, and familiarity with blockchain products, wallets, trading, DeFi, or cross-chain applications.\n\n Nice to Have \n \n• Experience designing financial dashboards, wallets, trading products, portfolio tools, or AI-powered interfaces.\n\n• Knowledge of blockchain concepts such as signing, bridging, swaps, gas, permissions, and transaction states.\n\n• Experience with user research, product analytics, experimentation, or conversion optimization.\n\n• Ability to create high-fidelity interactive prototypes.\n\n• Familiarity with front-end technologies such as HTML, CSS, React, or design-to-code workflows.\n\n• Experience establishing or scaling a design system in an early-stage product.\n\n \n Recruitment Disclaimer\n\n All personal data submitted by you as part of a job a",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
+      "score": 72,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Learning analytics",
+        "design"
+      ],
+      "missingKeywords": [
+        "Information design",
+        "UX / usability"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/j-recruit-recruitment-agency/jobs/game-ui-designer-slot-social-casino-remote-european-region",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -613,8 +646,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -644,8 +676,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
+      ]
     },
     {
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
@@ -673,7 +704,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631/application"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
@@ -727,33 +758,6 @@
         "remote"
       ],
       "score": 65,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -977,6 +981,33 @@
       ]
     },
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1000,8 +1031,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
+      ]
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1028,8 +1058,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
+      ]
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1215,7 +1244,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "linkedin:4505847279",
@@ -1343,7 +1373,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
