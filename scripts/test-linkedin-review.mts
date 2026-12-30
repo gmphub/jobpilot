@@ -5,6 +5,7 @@ import { DEFAULT_APPLICATION_ASSET_CONFIG } from '../src/lib/applicationAssistan
 import { defaultProfile, defaultSettings } from '../src/store/workspaceMigration.ts';
 import { applicationInbox } from '../src/lib/applicationInbox.ts';
 import { linkedInReviewView, linkedInReviews, isLinkedInRow } from '../src/lib/linkedInReview.ts';
+import { recoverHistory } from '../src/lib/mailEligibility.ts';
 import { scheduledJobsFromSnapshot } from '../src/lib/scheduledFeed.ts';
 import { destinationProblem } from '../src/lib/vacancy.ts';
 
@@ -34,6 +35,15 @@ const state: AppState = {
   applicationBatches:{}, applicationRules:[], applicationAssetConfig:DEFAULT_APPLICATION_ASSET_CONFIG,
   irrelevantFeedback:[], deletedJobIds:[], deletedCvIds:[]
 };
+{
+  const owner = {...job, tags:['Personal tag'], description:'Saved owner text', capturedDescriptionAt:first};
+  const upgrade = recoverHistory({...state,jobs:[owner]},[job],policy.started);
+  assert.deepEqual(upgrade,[{...owner,tags:['Personal tag','LinkedIn Easy Apply']}]);
+  assert.deepEqual(recoverHistory({...state,jobs:upgrade},[job],policy.started),[]);
+  assert.deepEqual(recoverHistory({...state,jobs:upgrade},[{...job,tags:['LinkedIn job alert']}],policy.started),[owner]);
+  assert.deepEqual(recoverHistory({...state,jobs:[{...owner,status:'applied'}]},[job],policy.started),[]);
+  assert.deepEqual(recoverHistory({...state,jobs:[owner]},[{...job,title:'Different role'}],policy.started),[]);
+}
 const before = structuredClone({state,task,policy});
 function review(change: Partial<AppState> = {}, rows = [task], grant = policy) {
   return linkedInReviews({...state,...change},rows,grant);

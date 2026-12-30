@@ -9,6 +9,7 @@ import { createMailStore } from './mailStore.mts';
 import { boardRecord, recoverBoards } from './boardRecovery.mjs';
 import { openDesk } from './workspace.mjs';
 import { processDesk } from './run.mts';
+import { notifyLinkedInPrep } from './notice/linkedInPrep.mts';
 import { deliverFirst, storageLedger, readFirstRest } from './notice/first.mjs';
 import { activity, budget, canLaunch, checkQueue, fingerprint, free, refresh, handoff, heldSignature, searchRevision, needsBrowser, nextAlarm, slot, withinAllowance } from './schedule.mjs';
 
@@ -88,11 +89,12 @@ export class Daily extends DurableObject {
     if(result.busy && await this.store.get('enabled'))await this.store.setAlarm(nextAlarm(Date.now(),true));
   }
   async status(){
-    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards','scanClock']);
+    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards','scanClock','linkedInPrep']);
     const next=await this.store.getAlarm();
     return {revision:this.env.REVISION,next,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
       probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),boards:state.get('boards'),
       scanClock:scanStatus(this.env.GH_SCAN_DISPATCH,state.get('scanClock')),
+      linkedInPrep:state.get('linkedInPrep'),
       notification:storageLedger(this.store).status(),seconds:Math.ceil(budget(state.get('budget'),Date.now()).spent/1000),
       mail:await mailStatus(this.store),busy:this.busy};
   }
@@ -256,6 +258,16 @@ export class Daily extends DurableObject {
                 }catch{
                   await this.store.put('boards',{at:now,error:true});
                 }
+              }
+            }
+            // Preparation has its own receipt ledger. A notification outage
+            // must never block the browser, email or first-application alerts.
+            if(enabled && verifiedMax==='4' && (command==='cron' || command==='tick')){
+              try{
+                const counts=await notifyLinkedInPrep({store:this.store,auth,topic:cfg.topic,records,version:metadata.version});
+                await this.store.put('linkedInPrep',{at:now,...counts});
+              }catch{
+                await this.store.put('linkedInPrep',{at:now,error:true}).catch(()=>{});
               }
             }
             const previous=await this.store.get('processed');

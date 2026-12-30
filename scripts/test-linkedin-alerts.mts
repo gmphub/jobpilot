@@ -101,8 +101,41 @@ const easyTag = 'LinkedIn Easy Apply';
 const hasEasy = (entry: any) => li.toFeedJob(entry).tags.includes(easyTag);
 const firstUrl = fromText[0].url;
 const secondUrl = fromText[1].url;
+const plain = (url: string, company = 'Acme') =>
+  ['Senior Instructional Designer', company, 'Italy (Remote)', 'Easy Apply', 'View job: '+url].join('\n');
+for (const wrapper of ['https://tracker.example/?url=', 'https://tracker.example/path/', '//tracker.example/#']) {
+  assert.equal(li.canonicalJobUrl(wrapper+firstUrl), null);
+  assert.deepEqual(li.parseAlertMessage({text:plain(wrapper+firstUrl)}), []);
+}
+assert.equal(li.canonicalJobUrl('View job: '+firstUrl+'?trk=abc')?.url, firstUrl);
+for (const suffix of ['/redirect/987654321', '5'.repeat(20)]) {
+  assert.equal(li.canonicalJobUrl(firstUrl+suffix), null);
+}
+// A malformed alert can shift a recipient, contact link or footer into any
+// of the three public fields. Drop just that card before merging variants.
+for (const leak of [
+  'recipient@example.org', 'recipient&#64;example.org', 'recipient%40example.org',
+  'https://example.org/unsubscribe/999', 'example.org/manage?id=123', '+39 300 123 4567',
+  'This email was intended for A. B.', 'Questa email è destinata a A. B.',
+  'Este e-mail foi enviado para A. B.', 'Manage your notifications', 'token=private',
+  'CV-private.pdf', 'hidden\u202econtent'
+]) {
+  for (const key of ['title','company','location']) {
+    const unsafe = {...fromText[0], location:'Italy (Remote)', [key]:leak};
+    assert.equal(li.toFeedJob(unsafe), null, key + ' must not reach public job metadata');
+  }
+  const text = plain(firstUrl,leak)+'\n\n'+plain(secondUrl, 'L’Atelier.ai & C. S.p.A.');
+  const jobs = li.parseAlertMessage({text}).map(li.toFeedJob);
+  assert.deepEqual(jobs.map((job: any) => job.company), ['L’Atelier.ai & C. S.p.A.'],leak);
+  assert.deepEqual(linkedinMatches(jobs, 40).map((job: any) => job.url),[secondUrl]);
+}
 const card = (url: string, label: string) =>
   `<div><a href="${url}">Product Designer</a><p>Acme · Italy (Remote)</p>${label}</div>`;
+const unsafeHtml = card(firstUrl, '<p>Easy Apply</p>').replace('Acme', 'recipient&#64;example.org');
+assert.deepEqual(li.parseAlertHtml(unsafeHtml), []);
+const safeVariant = li.parseAlertMessage({text:plain(firstUrl, 'recipient@example.org'), html:card(firstUrl, '')});
+assert.equal(safeVariant[0].company, 'Acme');
+assert.equal(hasEasy(safeVariant[0]), false, 'a rejected card cannot supply a badge');
 for (const label of ['Easy Apply', 'Candidatura semplice', 'Candidatura facilitata', 'Candidatura simplificada']) {
   const alert = li.parseAlertMessage({
     text: textBody.replace('2 days ago', label),

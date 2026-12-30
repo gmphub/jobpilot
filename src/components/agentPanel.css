@@ -9,3 +9,12 @@
 .agent-review .input { min-width:0; max-width:100%; }
 .agent-review .btn { justify-self:start; }
 .agent-panel button { white-space: normal; }
+#linkedin-review, .agent-linkedin { scroll-margin-top:96px; }
+.agent-linkedin:focus { outline:2px solid var(--accent); outline-offset:3px; }
+.linkedin-answers { border:1px solid var(--line); padding:12px; background:var(--surface); border-radius:8px; min-width:0; }
+.linkedin-answers dl { margin:0; font-size:14px; }
+.linkedin-answers dl > div { border-top:1px solid var(--line); padding:8px 0; }
+.linkedin-answers dt { font-weight:600; }
+.linkedin-answers dd { display:flex; margin:0; align-items:center; justify-content:space-between; gap:12px; }
+.linkedin-answers dd span { user-select:text; line-height:1.45; }
+.linkedin-answers dd button { flex-shrink:0; min-height:36px; }

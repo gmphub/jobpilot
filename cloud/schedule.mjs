@@ -99,6 +99,9 @@ export function activity(records, started, now, revision='') {
     if (arrival > Date.parse(started) && arrival <= now) {
       const identity=[job.id,job.url,job.applyUrl||'',job.active!==false,job.title,job.company];
       if (revision) identity.push(job.employmentType,job.location,job.remoteScope,job.remoteEvidence,job.description);
+      // A repeated email may add or withdraw only the Easy Apply badge.
+      if (job.source==='LinkedIn alert' && Array.isArray(job.tags) && job.tags.includes('LinkedIn Easy Apply'))
+        identity.push('LinkedIn Easy Apply');
       list.push(JSON.stringify(identity));
     }
   }

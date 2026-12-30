@@ -12,6 +12,16 @@ The importer adds the `LinkedIn Easy Apply` tag when a listing in the alert has 
 
 An unmarked job has an unknown application method. A generic Apply button or a mention elsewhere in the email gives no confirmation. The tag records what the alert said. It does not confirm eligibility, current availability or submission. Check the listing on LinkedIn before applying.
 
+## Prepared answers in Daily Review
+
+Open **Automation → Daily Review → LinkedIn Easy Apply** in the signed-in workspace. A tagged match has a **Prepared answers** section. Expand it to see contact details, saved answers labelled by country, experience and the selected CV. Check the question before copying. The PDF is generated from verified profile content. Pasting a full description rechecks the match and enables relevant examples and a tailored PDF when enabled. Saved edits take priority.
+
+[LinkedIn's saved answers](https://www.linkedin.com/help/linkedin/answer/a507694) can fill previously answered questions. Check the actual CV, any new questions and the final submission there. JobPilot follows [LinkedIn's automation restrictions](https://www.linkedin.com/help/linkedin/answer/a1341387). It cannot see the form or verify the final click. Record a submission only after LinkedIn confirms it.
+
+The private worker checks recent tagged alerts from the last seven days during normal scheduled checks. It requires the enabled owner policy, current synced workspace, matching queue row, saved search settings, contact information and a verified CV. Explicitly excluded locations never qualify. An unclear location requires both records to agree and the user to have opted in to uncertain remote matches. Always check eligibility on the posting.
+
+The preparation notice is separate from the new-vacancy alert and first automated receipt. Tap the notification to open the canonical job, or choose **My answers** to open the exact Daily Review card. The link carries only the posting ID. No personal details or attachments go to ntfy. If the role is already handled or no longer a match, the link reports it as unavailable. The worker reserves each posting once and suppresses other IDs for the same company and title for seven days. An ambiguous delivery stays reserved until the exact receipt appears. An explicit rate limit allows a later attempt.
+
 ## One-time setup
 
 1. **Google Cloud → Google Auth Platform**

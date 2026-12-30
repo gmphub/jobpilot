@@ -32,6 +32,10 @@ test('stable history across ordering and repeated scans, wakes on an upgraded li
   assert.equal(key([old,later]),'[]');
   assert.equal(key([old,entry,next]),key([next,{...entry,job:{...entry.job,postedAt:'today'}}]));
   assert.notEqual(key([entry]),key([{...entry,job:{...entry.job,applyUrl:'https://example.org/apply'}}]));
+  const listing={...entry,job:{...entry.job,source:'LinkedIn alert',tags:['LinkedIn job alert']}};
+  const tagged={...listing,job:{...listing.job,tags:['LinkedIn job alert','LinkedIn Easy Apply']}};
+  assert.notEqual(key([listing]),key([tagged]));
+  assert.equal(key([listing]),key([{...listing,job:{...listing.job,tags:['other']}}]));
   assert.throws(()=>key([{first:'invalid'}]));
 });
 test('a session for another account is never accepted',async()=>{

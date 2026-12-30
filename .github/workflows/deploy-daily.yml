@@ -61,6 +61,7 @@ jobs:
           node --test scripts/test-scan-watch.mjs
           pnpm exec tsx scripts/test-cloud-bridge.mts
           pnpm exec tsx cloud/test-run.mts
+          pnpm exec tsx cloud/notice/test-linkedInPrep.mts
           node --test cloud/test-schedule.mjs cloud/notice/test-first.mjs
 
       - name: Check deployment target and bundle without credentials

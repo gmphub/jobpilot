@@ -37,9 +37,11 @@ const JOB_URL_RE = /https?:\/\/(?:[a-z0-9-]+\.)*linkedin\.com\/(?:comm\/)?jobs\/
  */
 export function canonicalJobUrl(value = '') {
   const match = JOB_URL_RE.exec(value);
-  if (!match) return null;
+  // A text label such as "View job:" may precede the URL. A nested target
+  // inside another URL's path, query or fragment is not a LinkedIn link.
+  if (!match || /[\\/?#=&@]/.test(value.slice(0, match.index))) return null;
   const segment = match[1].replace(/\/+$/, '');
-  const id = /(\d{6,})$/.exec(segment)?.[1];
+  const id = /^(?:[^/]+-)?(\d{6,16})$/.exec(segment)?.[1];
   if (!id) return null;
   return { id, url: `https://www.linkedin.com/jobs/view/${id}` };
 }
@@ -115,6 +117,19 @@ function mergeLabels(...labels) {
 
 const isNoise = (line) => NOISE_LINE.test(line) || Boolean(applyLabel(line));
 
+// Alert layouts can shift mail footers into apparent job fields. Reject the
+// card before combining text and HTML so a clean alternative can still win.
+// The same fields are used in both public feed text and immediate notices.
+function publicLabels({title, company, location}) {
+  return [title, company, location].every(value => {
+    if (value == null || value === '') return true;
+    if (typeof value !== 'string' || value.length > 200) return false;
+    const text = decodeEntities(value).normalize('NFKC');
+    return !/[\p{Cc}\p{Cf}<>@]|%40|(?:https?|mailto|tel|file):|\/\/|www\.|\.[a-z]{2,}[/?#]|\.(?:pdf|docx?)\b|(?:\d[ ().-]*){7}|\b(?:token|secret|password)\s*=/iu.test(text) &&
+      !/\b(?:this (?:e-?mail|message)|you(?:'re| are) receiving|unsubscribe|manage (?:your )?(?:alerts|notifications|preferences)|questa (?:e-?mail|comunicazione)|annulla iscrizione|este e-?mail|cancelar inscrição)\b/iu.test(text);
+  });
+}
+
 function splitCompanyLocation(line) {
   const parts = line.split(/\s+·\s+/);
   return { company: parts[0].trim(), location: (parts[1] ?? '').trim() };
@@ -171,7 +186,7 @@ export function parseAlertText(text = '') {
     const parsed = interpretBlock(block);
     entries.push({ ...found, title: parsed?.title ?? '', company: parsed?.company ?? '', location: parsed?.location ?? '', applyLabel: label });
   });
-  return entries;
+  return entries.filter(publicLabels);
 }
 
 // Stop at the end of the enclosing card even when the next job's title is
@@ -227,7 +242,7 @@ export function parseAlertHtml(html = '') {
   for (const anchor of anchors) {
     if (!byId.has(anchor.id)) byId.set(anchor.id, { id: anchor.id, url: anchor.url, title: '', company: '', location: '' });
   }
-  return [...byId.values()].map(entry => ({ ...entry, applyLabel: labels.get(entry.id) }));
+  return [...byId.values()].filter(publicLabels).map(entry => ({ ...entry, applyLabel: labels.get(entry.id) }));
 }
 
 const complete = (entry) => Boolean(entry?.title && entry?.company);
@@ -265,6 +280,7 @@ export function dedupeEntries(entries) {
 
 /** Shape matches the other scan.mjs sources (scan.mjs adds remoteScope + score). */
 export function toFeedJob(entry) {
+  if (!publicLabels(entry)) return null;
   const title = entry.title || 'LinkedIn job (open to see title)';
   const company = entry.company || 'Unknown company';
   const location = entry.location || '';
@@ -383,7 +399,7 @@ export async function fetchLinkedInAlertEntries(config, fetchImpl = fetch) {
 /** Convenience wrapper used by scan.mjs. Returns { jobs, stats } in feed shape. */
 export async function fetchLinkedInAlertJobs(config, fetchImpl = fetch) {
   const { entries, stats } = await fetchLinkedInAlertEntries(config, fetchImpl);
-  return { jobs: entries.map(toFeedJob), stats };
+  return { jobs: entries.map(toFeedJob).filter(Boolean), stats };
 }
 
 // ---------------------------------------------------------------------------
