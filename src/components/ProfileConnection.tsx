@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useContactProfile } from './ExtensionReport';
 import { sources, tailor, type CvProfile as Profile, type Posting } from '../lib/extensionCv';
+import { ensureLato } from '../lib/lato';
 import { renderCv } from '../lib/extensionPdf';
 
 function Ready({profile}:{profile:Profile}) {
   useContactProfile(profile,'',true,true);
+  useEffect(() => { void ensureLato(); }, []);
   const [title,setTitle]=useState('');
   const [description,setDescription]=useState('');
   const [preview,setPreview]=useState<ReturnType<typeof prepare>>();
@@ -41,7 +43,7 @@ function Ready({profile}:{profile:Profile}) {
     <textarea className="input" aria-label="Job description" placeholder="Job description" rows={5} value={description} onChange={e=>{setDescription(e.target.value);setPreview(undefined);}}/>
     <button className="btn btn-primary" onClick={()=>setPreview(prepare({title,description}))}>Preview tailored CV</button>
     {preview?.error && <p>{preview.error}</p>}
-    {preview?.copy && <section><h3>{preview.copy.source}</h3>
+    {preview?.copy && <section className="document-text"><h3>{preview.copy.source}</h3>
       <a download={preview.copy.filename} href={'data:application/pdf;base64,'+preview.pdf}>Download tailored PDF</a>
       {preview.copy.rows.map(([kind,value],i)=>kind==='heading'?<h4 key={i}>{value}</h4>:<p key={i}>{value}</p>)}</section>}
   </main>;

@@ -6,11 +6,22 @@ const base = '/jobpilot/';
 
 export default defineConfig({
   base,
+  // The font data can be cached across releases. Keep each script within
+  // the existing offline cache limit, including on an app update.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'lato', test: /\/src\/lib\/fonts\/lato(?:Regular|Bold)\.ts$/ }]
+        }
+      }
+    }
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['Lato-OFL.txt', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'GMP JobPilot',
         short_name: 'JobPilot',

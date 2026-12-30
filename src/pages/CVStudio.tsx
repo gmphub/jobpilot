@@ -14,6 +14,7 @@ import { copyText, downloadText } from '../lib/export';
 import { AtsPanel } from '../components/AtsPanel';
 import { connectCvFolder, disconnectCvFolder, downloadCvAsset, getConnectedFolderName, isCvFolderSupported, listCvPdfs, readCvPdf } from '../lib/cvFolder';
 import { toast } from '../components/Toast';
+import { ensureLato } from '../lib/lato';
 import { extractPdfText } from '../lib/pdf';
 import type { CVAsset, CVCategory, Experience, Profile, TailoredBullet } from '../types';
 
@@ -25,6 +26,7 @@ function categoryForFileName(name: string): CVCategory {
 }
 
 export function CVStudio() {
+  useEffect(() => { void ensureLato(); }, []);
   const [params, setParams] = useSearchParams();
   const profile = useStore((state) => state.profile);
   const jobs = useStore((state) => state.jobs);
@@ -424,7 +426,7 @@ export function CVStudio() {
   }
 
   return (
-    <div className="page">
+    <div className="page cv-editor">
       <header className="page-head">
         <div>
           <div className="eyebrow">06 · CV studio</div>
@@ -858,7 +860,7 @@ export function CVStudio() {
                 <div className="stack">
                   {bullets.map((bullet) => (
                     <div key={bullet.id} className="card card-pad">
-                      <div className="mono mb-16">{bullet.role}</div>
+                      <div className="mono mb-16 document-text">{bullet.role}</div>
                       <textarea
                         className="textarea"
                         rows={3}

@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { latoText, registerLato } from './lato';
 import type { CVAsset, Job, Profile, Settings } from '../types';
 import type { AgentFile } from './agentTypes';
 import { profileForApplication, selectCV } from './applicationAssistant';
@@ -108,11 +109,12 @@ export async function agentLetter(materials: AgentMaterials, indices?: number[])
   if (!examples.length) throw Error('No concise examples available for the letter.');
   const text = renderLetter.get(materials)?.(examples);
   if (!text?.trim()) throw Error('Review the posting and letter before attaching it.');
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });
+  registerLato(doc);
   doc.setCreationDate(new Date(TAILORED_PDF_CREATED_AT));
   doc.setFileId((await sha256Hex(new TextEncoder().encode(text))).slice(0, 32));
-  doc.setFont('helvetica', 'normal').setFontSize(11);
-  const lines: string[] = doc.splitTextToSize(text, 485);
+  doc.setFont('Lato', 'normal').setFontSize(11);
+  const lines: string[] = doc.splitTextToSize(latoText(text), 485);
   if (lines.length > 44) throw Error('Review the letter length before attaching it.');
   doc.text(lines, 54, 65, { lineHeightFactor: 1.4 });
   const bytes = new Uint8Array(doc.output('arraybuffer'));

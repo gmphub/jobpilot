@@ -82,7 +82,7 @@ function tailoredInput(job: TailoredJobInput, cv: CVAsset): string {
   const profile = cv.profile;
   const saved = savedTailoringFor(job, cv);
   return JSON.stringify({
-    version: 2,
+    version: 3, // Embedded Lato changes text metrics, line breaks and approved PDF bytes.
     layout: 'ats',
     fileName: tailoredFileName(cv, job),
     cv: {

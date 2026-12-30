@@ -38,7 +38,12 @@ const verify = (file: AgentFile) => {
   const bytes = Buffer.from(file.base64, 'base64');
   assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
   assert.equal(file.sha256, createHash('sha256').update(bytes).digest('hex'));
-  assert.doesNotMatch(bytes.toString('latin1'), /Invent a PhD|Stale content/);
+  const raw = bytes.toString('latin1');
+  assert.doesNotMatch(raw, /Invent a PhD|Stale content/);
+  const fonts = [...raw.matchAll(/\/BaseFont\s*\/([^\s/]+)/g)].map(match => match[1]);
+  assert.deepEqual([...new Set(fonts)], ['Lato'], 'both automated attachments must use Lato');
+  assert.match(raw, /\/FontFile2\s+\d+\s+0\s+R/, 'attachment embeds the font');
+  assert.match(raw, /\/ToUnicode\s+\d+\s+0\s+R/, 'attachment includes a Unicode mapping');
 };
 const pdfText = async (file: AgentFile) => {
   const pages = await readPdfLayout(Buffer.from(file.base64, 'base64'), {
@@ -58,10 +63,13 @@ await assert.rejects(() => agentMaterials({ ...job, selectedCvId: 'missing' }, p
 await assert.rejects(() => agentMaterials(job, profile, [cv], { ...settings, attachTailoredCv: false }), /disabled/);
 // Only a deliberate, job-bound edit is eligible. A stray letter on a
 // legacy record, a stale label or a syndicated copy cannot authorize reuse.
-const manual = { ...job, coverLetter: 'My saved letter for this role.', letterSavedFor: letterTarget(job) };
+const manual = { ...job, coverLetter: 'My saved letter for this role.\n\nJoão’s “Fluência” — São Paulo.', letterSavedFor: letterTarget(job) };
 const manualMaterial = await agentMaterials(manual, profile, [cv], settings);
-assert.equal((await agentLetter(manualMaterial)).text, manual.coverLetter);
-assert.match(await pdfText((await agentLetter(manualMaterial)).file), /My saved letter for this role/);
+const savedLetter = await agentLetter(manualMaterial);
+verify(savedLetter.file);
+assert.equal(savedLetter.text, manual.coverLetter);
+assert.equal(await pdfText(savedLetter.file), manual.coverLetter.replace(/\s+/g, ' '));
+assert.deepEqual(await agentLetter(manualMaterial), savedLetter, 'identical inputs produce identical attachments');
 assert.ok(!JSON.stringify(manualMaterial).includes(manual.coverLetter), 'do not pass the letter to the model');
 const different = await agentMaterials({ ...manual, company: 'Different Employer' }, profile, [cv], settings);
 assert.ok(!(await agentLetter(different)).text.includes(manual.coverLetter));
