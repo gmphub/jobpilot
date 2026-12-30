@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-29T22:43:44.311Z",
+  "generatedAt": "2026-12-30T00:47:45.802Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 216,
-  "eligible": 14,
+  "fetched": 217,
+  "eligible": 15,
   "unknownRemoteCandidates": 18,
-  "unknownRemoteCount": 17,
-  "count": 14,
+  "unknownRemoteCount": 16,
+  "count": 15,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 12,
-      "visibleCount": 10,
+      "count": 13,
+      "visibleCount": 11,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 118,
       "visibleCount": 2,
-      "unknownRemoteCount": 17
+      "unknownRemoteCount": 16
     }
   ],
   "jobs": [
@@ -417,6 +417,42 @@
       "missingKeywords": []
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-web-product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Web Product Designer",
+      "company": "ART2HIRE",
+      "location": "Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands",
+      "url": "https://himalayas.app/companies/art2hire/jobs/senior-web-product-designer?utm_source=api",
+      "postedAt": "2026-12-01T14:47:50.000Z",
+      "expiresAt": "2027-01-30T14:47:49.000Z",
+      "tags": [
+        "Senior-Web-Product-Designer",
+        "Web-Product-Designer",
+        "Product-Designer",
+        "UX-Designer",
+        "Email-Designer",
+        "Design"
+      ],
+      "description": "Our client, a new Silicon Valley based profitable B2C product startup building innovative mobile solutions for the planet, is now looking for a talented and experienced Web Product Designer.\n﻿﻿ \n Location: Europe\\Asia ﻿ \n Type: Remote, Full-time\n Start date: ASAP\n About Company: \n Headquartered in Silicon Valley, the company boasts a leadership and investor team with former executives from Rakuten and Dropbox. Its flagship product, a VPN service, is a leading solution downloaded more than 100M times a year, ensuring online privacy and anonymity for users by creating a private network from a public internet connection. Its eSIM brand provides seamless global connectivity for travelers and digital nomads. \nThe company operates fully remotely, with a strong presence in Singapore, Hong Kong, Poland, and Ukraine.\n About Role: \n\n﻿Own web and email across our product family, on desktop, tablet, and mobile web. That covers websites, landing pages, pricing and checkout, account and billing, the web dashboard, and all our emails. \n﻿This is a senior, self-directed role for someone with 7 years of web product design experience. You treat web and email as a product, not a set of pages. You spot what needs fixing before being asked, make sound decisions without sign-off on every step, and hold a high bar for responsive layout, polish, and accessibility. You learn new domains quickly and use AI tools as standard. \n﻿How they work: tickets are a starting point. You question the brief, explore options, and own the result until it is live and polished, pushing back on compromises along the way. This role is not for you if you prefer detailed specs.\n Responsibilities:\n \n• Set a long-term design vision for web and email.\n\n• Own work end to end, from problem framing to launch and iteration. Agree priorities with PMs and marketing and raise risks early. \n\n• Find UX problems and bring proposals backed by data, research, or competitive analysis. \n\n• Design polished, responsive pages and flows with complete states: edge cases, logged-out states, forms and validation, and WCAG accessibility.\n\n• Design account, billing, and subscription management. \n\n• Improve conversion on landing, pricing, and checkout pages through A/B tests, with SEO, page speed, and localization in mind. \n\n• Brief and review external partners on landing pages. \n\n• Deliver production-ready specs, review builds so what ships matches the design, and maintain web patterns and content block templates in our design system. \n\n• \n Email: own all emails across the product family as one trusted brand: ﻿ \n﻿- transactional emails: verification, password reset, receipts, renewals, payment failures, 1/2 refunds, and eSIM delivery and activation \n﻿- lifecycle emails: onboarding, trial ending, renewal reminders, and win-back, coordinated with in-app messages and push \n﻿- campaign emails: newsletters, launches, and seasonal sales such as Black Friday\n\n• Build a modular email template system. Design for real inboxes: mobile-first; Gmail, Outlook, and Apple Mail; dark mode; images off; and many languages, including right-to-left. \n\n• A/B test emails with marketing, hand off to CleverTap, and QA before sending. \n\n• Use AI tools (such as Claude and Figma Make) to research, concept, and prototype faster. Raise the team's quality bar through critique and example.\n\n \n Requirements: ﻿\n \n• 7 years as a Web Product Designer, with a portfolio of shipped responsive web and email work showing problems, decisions, and measured outcomes.\n\n• Proven transactional and marketing email design at scale, including modular templates and email client constraints. \n\n• Excellent visual and interaction craft, with close attention to detail. \n\n• Deep knowledge of responsive design, and working knowledge of HTML and CSS, including HTML email. \n\n• Advanced Figma skills, and hands-on AI tool use with examples. \n\n• A track record of owning work end to end with minimal supervision, ideally remote. \n\n• Strong prioritization and comf",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "Accessibility",
+        "AI-assisted learning",
+        "Localisation",
+        "Onboarding",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
       "source": "UX Jobs",
@@ -442,8 +478,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
@@ -474,8 +509,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -591,6 +625,31 @@
       "matchedKeywords": [
         "designer"
       ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Argentina.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -878,31 +937,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:mintsource:197",
       "externalId": "mintsource:197",
       "source": "UX Jobs",
@@ -927,7 +961,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
     },
     {
       "id": "UXJobs:dou:383569",
@@ -954,7 +989,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "UXJobs:dou:383546",
@@ -1060,7 +1096,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
     }
   ]
 }
