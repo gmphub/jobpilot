@@ -222,11 +222,13 @@ try {
   assert.throws(() => right.save(b)); // Even simultaneous identical writes must conflict.
   await assert.rejects(scan([job(100005)], {topic:'bad/topic'}));
   await assert.rejects(scan([{...job(100005), url:'https://example.invalid/'}]));
-  const jobs = [job(100000),job(100001),job(100002,300001),job(100003),job(100003),{...job(100004),remoteScope:'unknown'}];
+  const jobs = [job(100000),job(100001),job(100002,300001),job(100003),job(100003),{...job(100004),remoteScope:'unknown',tags:['LinkedIn Easy Apply']}];
   assert.deepEqual(await scan(jobs, {verify:true}), {matches:6,skipped:4,sent:2,recovered:0,rejected:0,pending:0,test:true});
   assert.equal(history[0].click, job(100003).url);
   assert.equal(history[0].message, 'Classroom\nLearning Designer\nEurope (Remote)\n' + job(100003).url);
   assert.match(history[1].message, /Check country eligibility/);
+  assert.match(history[1].message, /Easy Apply shown in alert/);
+  assert.equal((await scan([job(100004)])).sent,0,'badge changes must not repeat a notification');
   assert.match(history[2].title, /alert test/);
   await scan([]);
   assert.equal((await scan([...jobs,{...job(100003),title:'Revised title'}], {verify:true})).test, false);

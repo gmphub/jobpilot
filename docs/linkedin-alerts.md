@@ -4,9 +4,13 @@ The hourly scan (`public/automation/scan.mjs`) can also read LinkedIn **job-aler
 mailbox and add those jobs to the same scored feed the app already reads. Issue #183 completed the OAuth setup;
 the seven-day expiry applies only to grants issued in Testing. After publishing, authorize again and verify a fresh production token before switching the scheduled importer.
 
-What is kept: title, company, location, canonical `https://www.linkedin.com/jobs/view/<id>` link.
-What is never stored or published: email bodies, senders, recipients. (The feed branch is public.)
-The alert email has no job description, so scoring leans on title/company/location; open the LinkedIn link for the full text.
+The public feed keeps the title, company, location, canonical `https://www.linkedin.com/jobs/view/<id>` link and any explicit Easy Apply hint. It excludes email bodies, senders and recipients. Job alerts lack a full job description, so scoring relies on the available details.
+
+## Easy Apply labels
+
+The importer adds the `LinkedIn Easy Apply` tag when a listing in the alert has an explicit English, Italian or Portuguese badge. It associates links by job ID and limits unlinked badges to the listing's own details. It merges evidence across plain text, HTML and repeat alerts for the same ID. A conflicting instruction to apply on the company website suppresses the tag.
+
+An unmarked job has an unknown application method. A generic Apply button or a mention elsewhere in the email gives no confirmation. The tag records what the alert said. It does not confirm eligibility, current availability or submission. Check the listing on LinkedIn before applying.
 
 ## One-time setup
 

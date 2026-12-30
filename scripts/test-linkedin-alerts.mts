@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 // @ts-expect-error — plain ESM scripts without type declarations.
 import * as li from '../public/automation/linkedin-alerts.mjs';
 // @ts-expect-error — plain ESM script without type declarations.
-import { scoreJob } from '../public/automation/scan.mjs';
+import { scoreJob, linkedinMatches } from '../public/automation/scan.mjs';
 
 // --- canonical URLs -------------------------------------------------------
 assert.deepEqual(li.canonicalJobUrl('https://www.linkedin.com/comm/jobs/view/3912345678/?trackingId=abc%3D%3D&refId=x&midToken=y'), {
@@ -95,6 +95,51 @@ assert.deepEqual(li.parseAlertMessage({}), []);
 assert.equal(li.parseAlertMessage({ html: htmlBody }).length, 2);
 assert.equal(li.parseAlertMessage({ text: textBody }).length, 2);
 
+// Easy Apply is a per-listing hint. An ordinary LinkedIn URL, a neighbouring
+// card or an advert for the feature does not establish how a job accepts CVs.
+const easyTag = 'LinkedIn Easy Apply';
+const hasEasy = (entry: any) => li.toFeedJob(entry).tags.includes(easyTag);
+const firstUrl = fromText[0].url;
+const secondUrl = fromText[1].url;
+const card = (url: string, label: string) =>
+  `<div><a href="${url}">Product Designer</a><p>Acme · Italy (Remote)</p>${label}</div>`;
+for (const label of ['Easy Apply', 'Candidatura semplice', 'Candidatura facilitata', 'Candidatura simplificada']) {
+  const alert = li.parseAlertMessage({
+    text: textBody.replace('2 days ago', label),
+    html: card(firstUrl, '<p>Apply</p>') + card(secondUrl, '')
+  });
+  assert.deepEqual(alert.map(hasEasy), [false, true], label);
+  assert.equal(alert[1].title, 'Learning Experience Designer');
+  assert.equal(alert[1].company, 'Globex');
+  assert.deepEqual(li.parseAlertHtml(card(firstUrl, `<p>${label}</p>`) + card(secondUrl, '')).map(hasEasy), [true, false]);
+}
+const markedHtml = card(firstUrl, '') + card(secondUrl, `<a href="${secondUrl}?trk=xyz">Easy&nbsp;Apply</a>`);
+const fromBoth = li.parseAlertMessage({ text: textBody, html: markedHtml });
+assert.deepEqual(fromBoth.map(hasEasy), [false, true], 'preserve HTML badge when plain text wins metadata');
+assert.equal(fromBoth[1].company, 'Globex');
+assert.deepEqual(li.dedupeEntries([...merged, ...fromBoth]).map(hasEasy), [false, true]);
+assert.deepEqual(li.dedupeEntries([...fromBoth, ...merged]).map(hasEasy), [false, true]);
+assert.deepEqual(li.parseAlertText(textBody.replace('View job:', 'Easy Apply:')).map(hasEasy), [true, false]);
+assert.deepEqual(li.parseAlertText('Easy Apply\n' + textBody).map(hasEasy), [false, false]);
+assert.deepEqual(li.parseAlertText(`Easy Apply\n\nView job: ${firstUrl}`).map(hasEasy), [false]);
+assert.deepEqual(li.parseAlertHtml(card(firstUrl, '') + '<div>Easy Apply</div>' + card(secondUrl, '')).map(hasEasy), [false, false]);
+const imageLink = `<a href="${secondUrl}"><img alt="Easy Apply" src="badge.png"></a>`;
+assert.deepEqual(li.parseAlertHtml(card(firstUrl, imageLink) + card(secondUrl, '')).map(hasEasy), [false, true], 'bind linked badge by ID');
+assert.deepEqual(li.parseAlertHtml(card(firstUrl, '<p>Easy Apply</p><a href="https://example.org/">Apply on company site</a>')).map(hasEasy), [false]);
+assert.deepEqual(li.parseAlertHtml(card(firstUrl, `<!-- <a href="${firstUrl}">Easy Apply</a> -->`)).map(hasEasy), [false]);
+for (const href of [`data-href="${firstUrl}" href="https://example.org/"`, `href="https://example.org/?url=${firstUrl}"`]) {
+  assert.deepEqual(li.parseAlertHtml(card(firstUrl, `<a ${href}>Easy Apply</a>`)).map(hasEasy), [false]);
+}
+const markedJobs = li.parseAlertMessage({html: markedHtml}).map(li.toFeedJob);
+const matched = linkedinMatches(markedJobs, 0);
+assert.equal(matched.length, 2);
+assert.deepEqual(matched.filter((j: any) => j.tags.includes(easyTag)).map((j: any) => j.url), [secondUrl]);
+for (const other of ['Apply now', 'Apply on company site', 'Try Easy Apply today', '<a href="https://example.org/">Easy Apply</a>']) {
+  assert.deepEqual(li.parseAlertHtml(card(firstUrl, other)).map(hasEasy), [false], other);
+}
+const conflict = li.parseAlertMessage({text: textBody.replace('2 days ago', 'Apply on company website'), html: markedHtml});
+assert.deepEqual(li.dedupeEntries([...fromBoth, ...conflict]).map(hasEasy), [false, false], 'external evidence wins');
+
 // --- cross-email dedupe keeps the most complete record ----------------------
 const deduped = li.dedupeEntries([
   { id: '1000001', url: 'u1', title: '', company: '', location: '' },
@@ -138,7 +183,7 @@ const messages: Record<string, any> = {
       ],
       parts: [
         { mimeType: 'text/plain', body: { data: b64(textBody) } },
-        { mimeType: 'multipart/related', parts: [{ mimeType: 'text/html', body: { data: b64(htmlBody) } }] }
+        { mimeType: 'multipart/related', parts: [{ mimeType: 'text/html', body: { data: b64(markedHtml) } }] }
       ]
     }
   },
@@ -177,6 +222,7 @@ const result = await li.fetchLinkedInAlertJobs(li.linkedInConfigFromEnv(gmailEnv
 assert.equal(result.stats.messages, 3);
 assert.equal(result.stats.skippedSender, 1);
 assert.equal(result.jobs.length, 2, 'duplicates across emails and the foreign sender are dropped');
+assert.deepEqual(result.jobs.map((item: any) => item.tags), [['LinkedIn job alert'], ['LinkedIn job alert', easyTag]]);
 assert.ok(!result.jobs.some((item: any) => item.url.includes('9999999999')));
 assert.ok(calls.every((href) => href.startsWith('https://oauth2.googleapis.com/') || href.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/')));
 assert.ok(calls.every((href) => !/\bmodify|\bsend|\bdelete/i.test(href)), 'importer only reads');

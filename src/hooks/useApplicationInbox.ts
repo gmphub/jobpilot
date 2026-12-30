@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { isOwner } from '../lib/access';
 import { agentQueue, type AgentPolicy, type AgentRow } from '../lib/agentQueue';
 import { applicationView } from '../lib/applicationHistory';
+import { linkedInReviewView } from '../lib/linkedInReview';
 import { applicationInbox } from '../lib/applicationInbox';
 import { firebaseDb } from '../lib/firebase';
 import { useStore } from '../store/useStore';
@@ -53,7 +54,8 @@ export function useApplicationInbox(uid: string, offline: boolean) {
   return useMemo(() => {
     const unavailable = isOwner(uid) && (failed || offline);
     const queue = snapshot?.uid === uid ? {
-      ...snapshot, scope: unavailable ? '' : scope, covered: snapshot.helpers.coveredAlerts(jobs, snapshot.rows)
+      ...snapshot, hiddenReviews: linkedInReviewView(useStore.getState(), snapshot.rows, snapshot.policy).hidden,
+      scope: unavailable ? '' : scope, covered: snapshot.helpers.coveredAlerts(jobs, snapshot.rows)
     } : undefined;
     if (queue) {
       const filtered = queue.helpers.filteredQueueKeys(useStore.getState(), queue.rows);

@@ -6,7 +6,7 @@
  * seen in several emails is only imported once, and converts the entries to the
  * feed shape that scan.mjs already scores and publishes.
  *
- * Only title / company / location / canonical URL are kept. Email bodies,
+ * Only title / company / location / canonical URL and the Easy Apply hint are kept. Email bodies,
  * senders and recipients are never written anywhere (the published feed is
  * public).
  *
@@ -84,7 +84,6 @@ const NOISE_LINE = new RegExp(
       'view jobs?',
       'view job:?',
       'apply(?: now)?',
-      'easy apply',
       'see all jobs?',
       'see more jobs?',
       'unsubscribe',
@@ -102,7 +101,19 @@ const NOISE_LINE = new RegExp(
   'i'
 );
 
-const isNoise = (line) => NOISE_LINE.test(line);
+// Only exact button/badge labels are evidence. A plain "Apply", tracking
+// parameter, job title or promotional sentence does not imply Easy Apply.
+function applyLabel(line) {
+  if (/^(?:(?:linkedin\s+)?easy\s+apply|candidatura\s+(?:semplice|facile|facilitata|simplificada))$/i.test(line)) return 'easy';
+  if (/^(?:apply on (?:the )?company (?:web)?site|candidati sul sito (?:web )?dell[’']azienda|candidate-se no site da empresa)$/i.test(line)) return 'external';
+}
+
+function mergeLabels(...labels) {
+  if (labels.includes('external')) return 'external';
+  if (labels.includes('easy')) return 'easy';
+}
+
+const isNoise = (line) => NOISE_LINE.test(line) || Boolean(applyLabel(line));
 
 function splitCompanyLocation(line) {
   const parts = line.split(/\s+·\s+/);
@@ -141,30 +152,62 @@ export function parseAlertText(text = '') {
     const found = canonicalJobUrl(line);
     if (!found) return;
     const block = [];
+    const prefix = line.slice(0, JOB_URL_RE.exec(line).index);
+    let label = applyLabel(prefix.replace(/[:\s]+$/, ''));
+    let footer = true;
     for (let i = index - 1; i >= 0 && block.length < 3; i -= 1) {
       const prior = lines[i];
       if (!prior) {
         if (block.length) break;
+        footer = false;
         continue;
       }
       if (canonicalJobUrl(prior)) break;
+      // Scanning backwards, only accept a footer between details and URL.
+      if (footer && !block.length) label = mergeLabels(label, applyLabel(prior));
       if (isNoise(prior)) continue;
       block.unshift(prior);
     }
     const parsed = interpretBlock(block);
-    entries.push({ ...found, title: parsed?.title ?? '', company: parsed?.company ?? '', location: parsed?.location ?? '' });
+    entries.push({ ...found, title: parsed?.title ?? '', company: parsed?.company ?? '', location: parsed?.location ?? '', applyLabel: label });
   });
   return entries;
 }
 
+// Stop at the end of the enclosing card even when the next job's title is
+// preceded by a badge or promotion. Linked buttons are handled by ID instead.
+function cardLabel(detail) {
+  let depth = 0;
+  for (const tag of detail.matchAll(/<(\/?)(?:div|tr|td|li|table|section)\b[^>]*>|<footer\b/gi)) {
+    if (tag[1] === undefined || (tag[1] === '/' && !depth)) {
+      detail = detail.slice(0, tag.index);
+      break;
+    }
+    depth += tag[1] ? -1 : 1;
+  }
+  let linkedLabel;
+  const unlinked = detail.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, (_, content) => {
+    if (applyLabel(htmlToLines(content).join(' ')) === 'external') linkedLabel = 'external';
+    return ' ';
+  });
+  return mergeLabels(linkedLabel, ...htmlToLines(unlinked).map(applyLabel));
+}
+
 /** HTML part: title link followed by company / location lines. */
 export function parseAlertHtml(html = '') {
-  const anchorRe = /<a\b[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi;
+  html = html.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/gi, ' ');
+  const anchorRe = /<a\b[^>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi;
   const anchors = [];
+  const labels = new Map();
   for (const match of html.matchAll(anchorRe)) {
-    const found = canonicalJobUrl(decodeEntities(match[1] ?? match[2] ?? ''));
+    const href = decodeEntities(match[1] ?? match[2] ?? '').trim();
+    if (JOB_URL_RE.exec(href)?.index !== 0) continue;
+    const found = canonicalJobUrl(href);
     if (!found) continue;
     const text = htmlToLines(match[3]).join(' ').trim();
+    const imageAlt = /<img\b[^>]*\salt\s*=\s*["']([^"']+)["']/i.exec(match[3])?.[1];
+    const label = applyLabel(text || decodeEntities(imageAlt).trim());
+    if (label) labels.set(found.id, mergeLabels(labels.get(found.id), label));
     anchors.push({ ...found, start: match.index, end: match.index + match[0].length, text });
   }
 
@@ -174,7 +217,9 @@ export function parseAlertHtml(html = '') {
     if (!anchor.text || isNoise(anchor.text) || anchor.text.length > 200) return;
     const next = anchors.slice(index + 1).find((other) => other.id !== anchor.id);
     const detailEnd = Math.min(next ? next.start : html.length, anchor.end + 1500);
-    const detail = htmlToLines(html.slice(anchor.end, detailEnd)).filter((line) => !isNoise(line));
+    const fragment = html.slice(anchor.end, detailEnd);
+    const detail = htmlToLines(fragment).filter((line) => !isNoise(line));
+    labels.set(anchor.id, mergeLabels(labels.get(anchor.id), cardLabel(fragment)));
     const parsed = interpretBlock([anchor.text, ...detail]);
     byId.set(anchor.id, { id: anchor.id, url: anchor.url, ...parsed });
   });
@@ -182,21 +227,21 @@ export function parseAlertHtml(html = '') {
   for (const anchor of anchors) {
     if (!byId.has(anchor.id)) byId.set(anchor.id, { id: anchor.id, url: anchor.url, title: '', company: '', location: '' });
   }
-  return [...byId.values()];
+  return [...byId.values()].map(entry => ({ ...entry, applyLabel: labels.get(entry.id) }));
 }
 
 const complete = (entry) => Boolean(entry?.title && entry?.company);
 
 /** Merge the plain-text and HTML parses of one email, one entry per job id. */
 export function parseAlertMessage({ text = '', html = '', receivedAt } = {}) {
-  const fromText = new Map(parseAlertText(text).map((entry) => [entry.id, entry]));
+  const fromText = new Map(dedupeEntries(parseAlertText(text)).map((entry) => [entry.id, entry]));
   const fromHtml = new Map(parseAlertHtml(html).map((entry) => [entry.id, entry]));
   const ids = [...new Set([...fromText.keys(), ...fromHtml.keys()])];
   return ids.map((id) => {
     const a = fromText.get(id);
     const b = fromHtml.get(id);
     const best = complete(a) ? a : complete(b) ? b : a?.title ? a : (b ?? a);
-    return { ...best, id, url: `https://www.linkedin.com/jobs/view/${id}`, postedAt: receivedAt };
+    return { ...best, id, url: `https://www.linkedin.com/jobs/view/${id}`, postedAt: receivedAt, applyLabel: mergeLabels(a?.applyLabel, b?.applyLabel) };
   });
 }
 
@@ -210,7 +255,10 @@ export function dedupeEntries(entries) {
   for (const entry of entries) {
     const existing = seen.get(entry.id);
     if (!existing) seen.set(entry.id, entry);
-    else if (!complete(existing) && complete(entry)) seen.set(entry.id, { ...entry, postedAt: existing.postedAt ?? entry.postedAt });
+    else {
+      const best = !complete(existing) && complete(entry) ? entry : existing;
+      seen.set(entry.id, { ...best, postedAt: existing.postedAt ?? entry.postedAt, applyLabel: mergeLabels(existing.applyLabel, entry.applyLabel) });
+    }
   }
   return [...seen.values()];
 }
@@ -229,7 +277,7 @@ export function toFeedJob(entry) {
     location,
     url: entry.url,
     postedAt: entry.postedAt,
-    tags: ['LinkedIn job alert'],
+    tags: entry.applyLabel === 'easy' ? ['LinkedIn job alert', 'LinkedIn Easy Apply'] : ['LinkedIn job alert'],
     description: `LinkedIn job alert match: ${title} at ${company}${where}. The alert email carries no job description — open the posting on LinkedIn for the full text.`
   };
 }

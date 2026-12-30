@@ -12,6 +12,7 @@ interface QueueView {
   scope: string;
   rows: Row[];
   covered: Set<string>;
+  hiddenReviews?: Set<string>;
 }
 
 // Unknown portals can use a query or a fragment to distinguish openings.
@@ -51,7 +52,7 @@ export function applicationInbox(jobs: Job[], queue?: QueueView) {
         progress++;
       } else if (row.state === 'review' || row.state === 'blocked') {
         if (!current) continue;
-        review++;
+        if (!queue.hiddenReviews?.has(row.key)) review++;
       } else if (row.state === 'reserved' || row.state === 'uncertain') {
         // These locks survive pauses and changes in authorization.
         receipts++;
