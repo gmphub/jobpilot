@@ -94,7 +94,7 @@ export function ExtensionReport({job,profile}: {job:Job;profile:Profile}) {
         const {copy,letter}=JSON.parse(item.detail!);
         return <details key={item.id}><summary>Latest extension documents</summary>
           {copy && <a download={copy.filename} href={'data:application/pdf;base64,'+renderCv(copy)}>Download {copy.filename}</a>}
-          {letter && <p style={{whiteSpace:'pre-wrap'}}>{letter}</p>}</details>;
+          {letter && <p className="document-text" style={{whiteSpace:'pre-wrap'}}>{letter}</p>}</details>;
       }catch{return null;}
     })}
     <p className="hint">{version ? 'Contact Fill ' + version + ' connected' : 'Extension version unavailable. Refresh this tab after installing or updating Contact Fill.'}</p>

@@ -1,16 +1,18 @@
 import { jsPDF } from 'jspdf';
+import { latoText, registerLato } from './lato';
 import type { CvCopy } from './extensionCv';
 
 export function renderCv(copy:CvCopy){
   const pdf=new jsPDF({unit:'pt',format:'a4',compress:true,putOnlyUsedFonts:true});
+  registerLato(pdf);
   pdf.setProperties({title:copy.filename.replace(/_/g,' ').replace(/\.pdf$/i,''),author:copy.rows[0][1]});
   let y=48;
   const left=45,width=505;
   for(const [i,[kind,raw]] of copy.rows.entries()){
-    const text=raw.replace(/\s+/g,' ').trim();
+    const text=latoText(raw).replace(/\s+/g,' ').trim();
     const section=kind==='heading',role=kind==='role',bullet=kind==='bullet';
     const size=kind==='name'?22:section?12:role?10.2:kind==='contact'?9.5:10.5;
-    pdf.setFont('helvetica',section||role||kind==='name'?'bold':'normal');
+    pdf.setFont('Lato',section||role||kind==='name'?'bold':'normal');
     pdf.setFontSize(size);
     const lines=pdf.splitTextToSize(text,width-(bullet?14:0)) as string[];
     const step=size*1.27, space=section?12:role?7:3;

@@ -82,7 +82,6 @@ export async function prepareTailoredReview(
   const audit = await auditPdfBytes(built.bytes, postingText ?? tailoredPostingText(job), pdfjs);
   const tailored = tailorCV(job, cv.profile);
   const saved = savedTailoringFor(job, cv);
-  const chosenBullets = saved.tailoredBullets?.length ? saved.tailoredBullets : tailored.bullets;
   const originalSummary = cv.profile.summary;
   const skillsReordered = tailored.skills.some((value, index) => value !== cv.profile.skills[index]);
   const toolsReordered = tailored.tools.some((value, index) => value !== cv.profile.tools[index]);
@@ -104,7 +103,7 @@ export async function prepareTailoredReview(
       tailoredSummary: built.summary,
       summaryEditedByOwner: !!saved.tailoredSummary?.trim(),
       bulletsEditedByOwner: !!saved.tailoredBullets?.length,
-      selectedBulletCount: chosenBullets.length,
+      selectedBulletCount: built.selectedBulletCount,
       originalBulletCount: cv.profile.experiences.reduce((count, experience) => count + experience.bullets.length, 0),
       skillsOrdered: tailored.skills,
       toolsOrdered: tailored.tools,

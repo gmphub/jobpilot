@@ -9,6 +9,9 @@ import { leanJobsForSync } from '../src/lib/backup.ts';
 import { tailorCV, postingTerms, postingRequirements } from '../src/lib/tailoring.ts';
 import { agentMaterials } from '../src/lib/agentMaterials.ts';
 import { readPdfLayout } from '../src/lib/atsAudit.ts';
+import { buildLetterPdf } from '../src/lib/letterPdf.ts';
+import { buildCvPdf } from '../src/lib/cvPdf.ts';
+import { renderCv as renderExtensionCv } from '../src/lib/extensionPdf.ts';
 import type { CVAsset, Job } from '../src/types/index.ts';
 
 const profile = { ...useStore.getState().profile, name: 'Gian Mario Pintus', email: 'owner@example.org', phone: '+39 333 000 0000' };
@@ -110,6 +113,26 @@ assert.ok(!b.bullets.some(bullet => bullet.matchedKeywords.includes('Figma')));
 assert.deepEqual(candidate.tools, ['Moodle', 'Figma']);
 const textOf = async (data: Uint8Array) =>
   (await readPdfLayout(data, pdfjs)).flatMap(p => p.items.map(item => item.str)).join(' ').replace(/\s+/g, ' ');
+// Both Lato faces must travel with the PDF. An ATS still needs to read
+// diacritics and punctuation without a local installation of the typeface.
+const sample = 'João’s “Fluência” — São Paulo';
+async function verifyLatoCv(bytes: Uint8Array) {
+  const raw = Buffer.from(bytes).toString('latin1');
+  const fonts = [...raw.matchAll(/\/BaseFont\s*\/([^\s/]+)/g)].map(match => match[1]);
+  assert.deepEqual([...new Set(fonts)], ['Lato']);
+  const embedded = [...raw.matchAll(/\/FontFile2\s+(\d+)\s+0\s+R/g)].map(match => match[1]);
+  assert.equal(new Set(embedded).size, 2, 'regular and bold fonts are embedded separately');
+  assert.ok((await textOf(bytes)).includes(sample), 'CV extracts Unicode text exactly');
+}
+for (const layout of ['ats', 'designed'] as const) {
+  const doc = buildCvPdf({ ...candidate, summary: sample }, { filename: 'Fixture.pdf', layout });
+  await verifyLatoCv(new Uint8Array(doc.output('arraybuffer')));
+}
+const extensionPdf = renderExtensionCv({
+  filename: 'Extension.pdf', source: 'fixture', rows: [['name', candidate.name], ['body', sample]],
+});
+await verifyLatoCv(new Uint8Array(Buffer.from(extensionPdf, 'base64')));
+
 const pdfA = await textOf(buildTailoredCv(ux, asset).bytes);
 const pdfB = await textOf(buildTailoredCv(training, asset).bytes);
 assert.notEqual(pdfA, pdfB);
@@ -164,3 +187,34 @@ assert.equal(current().tailoredCvId, otherAsset.id);
 assert.deepEqual(savedTailoringFor(current(), asset), {});
 assert.equal(savedTailoringFor(current(), otherAsset).tailoredSummary, 'Saved on the alternate.');
 console.log('Tailored PDF, qualification ranking, CV-bound edits, sync and unattended document checks passed.');
+
+// A long manual edit uses as many pages as needed and stays machine-readable.
+{
+  const owner = { ...profile, name: 'André Example', location: 'São Paulo' };
+  const draft = ['Hello,', ...Array.from({ length: 28 }, (_, i) =>
+    'Example ' + (i + 1) + '. I tested this lesson with instructors and revised the course after their feedback.'),
+    'Kind regards,', owner.name].join('\n\n');
+  const bytes = new Uint8Array(buildLetterPdf(draft, { title: 'Designer', company: 'Estúdio' }, owner).output('arraybuffer'));
+  const structure = Buffer.from(bytes).toString('latin1');
+  assert.match(structure, /\/FontFile2/);
+  assert.match(structure, /\/BaseFont \/Lato/);
+  assert.doesNotMatch(structure, /\/BaseFont \/Helvetica|\/Subtype \/Image/);
+  const pages = await readPdfLayout(bytes, pdfjs);
+  assert.ok(pages.length > 1);
+  const text = pages.flatMap(page => page.items.map(item => item.str)).join(' ').replace(/\s+/g,' ');
+  for (const phrase of ['André Example', 'São Paulo', 'Estúdio', 'Hello,', 'Example 28.', 'Kind regards,']) {
+    assert.ok(text.includes(phrase), phrase);
+  }
+  console.log('Long cover letter keeps every page selectable in embedded Lato.');
+}
+
+// A summary taken from work history should appear once if the role has other
+// selected examples. Explicit owner text is preserved exactly.
+const highlights = { ...ux, description: 'Build dashboards for customer retention and coach classroom instructors on feedback.' };
+const source = { ...asset, profile: { ...candidate, skills: [], tools: [] } };
+const example = buildTailoredCv(highlights, source);
+const copy = await textOf(example.bytes);
+assert.ok(copy.includes(example.summary));
+assert.equal(copy.split(example.summary).length, 2);
+const manual = buildTailoredCv({ ...highlights, tailoredSummary: example.summary, tailoredBullets: tailorCV(highlights, source.profile).bullets }, source);
+assert.ok((await textOf(manual.bytes)).split(example.summary).length >= 3);

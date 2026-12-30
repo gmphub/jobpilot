@@ -7,6 +7,8 @@ A local-first job-search workspace for fully remote Learning Experience Design (
 
 Built for a Europe-based, fully remote Learning Experience Design search — local-first, private by default, and explicit about everything your data does and does not leave the device.
 
+Generated CVs and cover letters use [Lato](https://github.com/google/fonts/tree/main/ofl/lato) by Łukasz Dziedzic under the [SIL Open Font License](public/Lato-OFL.txt). Both weights are bundled locally. Offline previews and PDFs use the same fonts. Original uploads and previously sent documents are preserved.
+
 ## One-job submission
 
 Launch the [desktop runner](runner/README.md) with `pnpm run selected`. In its JobPilot tab, **Apply** prepares one named application. The runner fills the form and stops before Submit; you review and click Submit yourself, and the confirmed receipt is recorded in Pipeline. A missing receipt never triggers an automatic retry. Browser-only sessions can still prepare applications. Use automation only where the site permits it.

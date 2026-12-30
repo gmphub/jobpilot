@@ -13,8 +13,10 @@ import { letterTarget } from '../lib/autoDraft';
 import { matchReceipt } from '../lib/employerReceipt';
 import { useWorkspaceHydration } from '../lib/workspaceHydration';
 import { buildTailoredCv, canTailorPdf } from '../lib/tailoredCv';
-import { downloadBlob, copyText, escapeHtml, paragraphsToHtml, savePdf } from '../lib/export';
+import { downloadBlob, copyText } from '../lib/export';
+import { buildLetterPdf } from '../lib/letterPdf';
 import { toast } from '../components/Toast';
+import { ensureLato } from '../lib/lato';
 import type { Job, Tone } from '../types';
 
 const TONES: { value: Tone; label: string; note: string }[] = [
@@ -24,6 +26,7 @@ const TONES: { value: Tone; label: string; note: string }[] = [
 ];
 
 export function CoverLetter() {
+  useEffect(() => { void ensureLato(); }, []);
   const [params] = useSearchParams();
   const mode = params.get('document');
   if (mode === 'letter' || mode === 'cv') return <ExtensionDocuments mode={mode} />;
@@ -139,18 +142,13 @@ function Editor({mode, jobs, job, onEditing}: {
     toast(localSaveFailed() ? 'Local save failed. Export a backup from Settings.' : 'Letter saved to this job');
   }
 
-  async function saveLetterPdf() {
-    if (!job) return;
-    const html = `<div class="letter">
-      <h1>${escapeHtml(profile.name)}</h1>
-      <div class="meta">${escapeHtml([profile.location, profile.email, profile.phone, profile.linkedin].filter(Boolean).join(' · '))}</div>
-      <p>${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <p><strong>${escapeHtml(job.title)}</strong><br>${escapeHtml(job.company)}</p>
-      ${paragraphsToHtml(letter)}
-    </div>`;
+  function saveLetterPdf() {
+    if (!job || !letter.trim()) return;
     try {
-      await savePdf(`Cover letter — ${job.company}`, html, `Cover letter — ${job.company}.pdf`);
-      toast('Cover letter saved as PDF');
+      const pdf = buildLetterPdf(letter, job, profile);
+      const company = job.company.replace(/[\\/:*?"<>|\r\n]/g, '_').trim();
+      downloadBlob(`Cover letter — ${company}.pdf`, pdf.output('blob'));
+      toast('Cover letter PDF downloaded');
     } catch {
       toast('Could not create the PDF in this browser');
     }
@@ -175,7 +173,7 @@ function Editor({mode, jobs, job, onEditing}: {
           <button className="btn btn-ghost" onClick={() => copyText(letter).then(() => toast('Letter copied'))} disabled={!letter}>
             <Copy size={14} /> Copy
           </button>
-          <button className="btn btn-ghost" onClick={saveLetterPdf} disabled={!letter}>
+          <button className="btn btn-ghost" onClick={saveLetterPdf} disabled={!job || !letter.trim()}>
             <FileDown size={14} /> Save letter PDF
           </button>
           <button className="btn" onClick={() => void save()} disabled={!job || !letter.trim()}>
@@ -241,13 +239,13 @@ function Editor({mode, jobs, job, onEditing}: {
               <div className="mono">{tone} tone</div>
             </div>
             <textarea
-              className="textarea"
+              className="textarea document-text"
               rows={22}
               value={letter}
               aria-label="Cover letter text"
               onChange={(event) => setEdit(event.target.value)}
               placeholder="Write or edit your cover letter here."
-              style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, lineHeight: 1.7 }}
+              style={{ fontSize: 14.5, lineHeight: 1.7 }}
             />
             <p className="hint mt-8">
               {!canGenerate ? 'A full job description is needed before JobPilot can tailor your documents.' :

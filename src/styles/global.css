@@ -1181,6 +1181,21 @@ ol {
 
 /* ---------- Document preview ---------- */
 
+/* Only document content uses Lato. Keep the studio controls and interview preview independent. */
+.document-text,
+.cv-editor .input,
+.cv-editor .textarea,
+.cv-editor .doc,
+.cv-editor .doc-title,
+.cv-editor .doc-meta {
+  font-family: 'Lato', var(--font-body);
+}
+
+.cv-editor .doc-title {
+  font-weight: 700;
+}
+
+
 .doc {
   background: #fffdf8;
   color: #1b1714;

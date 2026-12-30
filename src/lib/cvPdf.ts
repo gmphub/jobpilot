@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { latoText, registerLato } from './lato';
 import type { Profile } from '../types';
 
 export interface CvPdfOptions {
@@ -46,14 +47,6 @@ const MUTED = '#6f675b';
 const FAINT = '#c8c1b4';
 const ACCENT = '#b4470f'; // deep terracotta — reads well in grayscale too
 
-/** Strip characters outside WinAnsi so core Helvetica never renders garbage. */
-function pdfSafe(s: string): string {
-  return s.normalize('NFKD').replace(/[^\x20-\x7E\xA0-\xFFÀ-ÿ]/g, (ch) => {
-    const map: Record<string, string> = { '–': '-', '—': '-', '‘': "'", '’': "'", '“': '"', '”': '"', '…': '...', '•': '-' };
-    return map[ch] ?? '';
-  });
-}
-
 /**
  * Renders the CV directly with jsPDF. Everything is drawn at absolute
  * coordinates with baselines advanced by real font metrics, so nothing
@@ -63,7 +56,8 @@ function pdfSafe(s: string): string {
 function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: jsPDF; bottom: number } {
   const p = profile;
   const summary = options.summaryOverride ?? p.summary;
-  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true, putOnlyUsedFonts: true });
+  registerLato(doc);
   applyDeterministicMetadata(doc, options);
   doc.setProperties({ title: options.filename.replace(/\.pdf$/i, ''), author: p.name });
 
@@ -77,10 +71,10 @@ function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: js
   const sideX = MARGIN_X + colW + GUTTER;
 
   const text = (value: string, x: number, baseline: number, size: number, style: 'normal' | 'bold' = 'normal', color = INK, maxW?: number, lineH = lineBody * (size / BODY)) => {
-    doc.setFont('helvetica', style);
+    doc.setFont('Lato', style);
     doc.setFontSize(size);
     doc.setTextColor(color);
-    const lines = maxW !== undefined ? doc.splitTextToSize(pdfSafe(value), maxW) as string[] : [pdfSafe(value)];
+    const lines = maxW !== undefined ? doc.splitTextToSize(latoText(value), maxW) as string[] : [latoText(value)];
     let yy = baseline;
     for (const ln of lines) {
       doc.text(ln, x, yy);
@@ -96,7 +90,7 @@ function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: js
   };
 
   const section = (title: string, x: number, y: number, width: number) => {
-    doc.setFont('helvetica', 'bold');
+    doc.setFont('Lato', 'bold');
     doc.setFontSize(s(HEAD));
     doc.setTextColor(ACCENT);
     doc.text(title.toUpperCase(), x, y, { charSpace: s(1.15) });
@@ -106,15 +100,15 @@ function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: js
 
   // ---------- header ----------
   let y = MARGIN_TOP + s(NAME);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Lato', 'bold');
   doc.setFontSize(s(NAME));
   doc.setTextColor(INK);
-  doc.text(pdfSafe(p.name.toUpperCase()), mainX, y, { charSpace: s(0.7) });
+  doc.text(latoText(p.name.toUpperCase()), mainX, y, { charSpace: s(0.7) });
   y += s(10.5);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Lato', 'bold');
   doc.setFontSize(s(HEAD + 0.4));
   doc.setTextColor(MUTED);
-  doc.text(pdfSafe(p.headline.toUpperCase()), mainX, y, { charSpace: s(1.0) });
+  doc.text(latoText(p.headline.toUpperCase()), mainX, y, { charSpace: s(1.0) });
   const contact = [p.location, p.email, p.phone].filter((v) => v && v.trim()).join('   ·   ');
   y += s(10);
   text(contact, mainX, y, s(SMALL), 'normal', MUTED);
@@ -138,11 +132,11 @@ function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: js
     mainY = text(exp.role.toUpperCase(), mainX, mainY, s(ROLE), 'bold', INK, colW, s(9.6));
     mainY = text(`${exp.period}${exp.location ? `  ·  ${exp.location}` : ''}  ·  ${exp.organisation}`, mainX, mainY + s(1.5), s(SMALL), 'normal', MUTED, colW, s(lineSmall));
     mainY += s(2.5);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('Lato', 'normal');
     doc.setFontSize(s(BODY));
     doc.setTextColor(INK);
     for (const bullet of bullets) {
-      const lines = doc.splitTextToSize(pdfSafe(`– ${bullet}`), colW - s(7)) as string[];
+      const lines = doc.splitTextToSize(latoText(`– ${bullet}`), colW - s(7)) as string[];
       for (const ln of lines) {
         doc.text(ln, mainX + s(7), mainY);
         mainY += s(lineBody);
@@ -201,20 +195,21 @@ function renderCv(profile: Profile, options: CvPdfOptions, k: number): { doc: js
 
 /**
  * ATS-safe layout. Everything is drawn top to bottom in reading order, in a single column, in plain
- * Helvetica at body size 10.5 pt, with ordinary headings (no letter-spacing, no sidebar, no icons,
+ * Lato at body size 10.5 pt, with ordinary headings (no letter-spacing, no sidebar, no icons,
  * no tables, no text boxes). Parsers that read by position or by content stream get the same order.
  */
-function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
+function renderAtsCv(profile: Profile, options: CvPdfOptions, compact = false): jsPDF {
   const p = profile;
-  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true, putOnlyUsedFonts: true });
+  registerLato(doc);
   applyDeterministicMetadata(doc, options);
   doc.setProperties({ title: options.filename.replace(/\.pdf$/i, ''), author: p.name, subject: p.headline });
-  const X = 50;
+  const X = compact ? 42 : 50;
   const W = PAGE_W - X * 2;
-  const TOP = 54;
-  const BOTTOM = PAGE_H - 54;
+  const TOP = compact ? 44 : 54;
+  const BOTTOM = PAGE_H - (compact ? 36 : 54);
   const BODY = 10.5;
-  const LEAD = 14;
+  const LEAD = compact ? 13 : 14;
   let y = TOP;
 
   const ensure = (height: number) => {
@@ -224,10 +219,10 @@ function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
     }
   };
   const lines = (value: string, size: number, style: 'normal' | 'bold', indent = 0, color = INK) => {
-    doc.setFont('helvetica', style);
+    doc.setFont('Lato', style);
     doc.setFontSize(size);
     doc.setTextColor(color);
-    return doc.splitTextToSize(pdfSafe(value), W - indent) as string[];
+    return doc.splitTextToSize(latoText(value), W - indent) as string[];
   };
   const paragraph = (value: string, size = BODY, style: 'normal' | 'bold' = 'normal', gapAfter = 0, color = INK) => {
     if (!value.trim()) return;
@@ -240,6 +235,7 @@ function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
   };
   const bullet = (value: string) => {
     const wrapped = lines(value, BODY, 'normal', 14);
+    ensure(Math.min(wrapped.length, 3) * LEAD);
     wrapped.forEach((line, index) => {
       ensure(LEAD);
       if (index === 0) doc.text('-', X + 2, y);
@@ -248,16 +244,16 @@ function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
     });
   };
   const heading = (title: string) => {
-    ensure(40);
-    y += 8;
-    doc.setFont('helvetica', 'bold');
+    ensure(title === 'EXPERIENCE' ? 78 : 60);
+    y += compact ? 6 : 8;
+    doc.setFont('Lato', 'bold');
     doc.setFontSize(11.5);
     doc.setTextColor(INK);
     doc.text(title, X, y);
     doc.setDrawColor(INK);
     doc.setLineWidth(0.8);
     doc.line(X, y + 4, X + W, y + 4);
-    y += 19;
+    y += compact ? 17 : 19;
   };
 
   // Header: name, headline, one contact line, one links line.
@@ -279,6 +275,7 @@ function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
 
   heading('EXPERIENCE');
   for (const exp of p.experiences) {
+    ensure(LEAD * 3 + 5);
     paragraph(exp.role, 11, 'bold', 0);
     paragraph([exp.organisation, exp.location, exp.period].filter((value) => value && value.trim()).join(' | '), BODY, 'normal', 2, MUTED);
     for (const text of options.bulletsByExperience?.get(exp.id) ?? exp.bullets) bullet(text);
@@ -287,6 +284,7 @@ function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
 
   heading('EDUCATION');
   for (const edu of p.education) {
+    ensure(LEAD * 2 + 4);
     paragraph(edu.degree, BODY, 'bold', 0);
     paragraph([edu.institution, edu.period].filter((value) => value && value.trim()).join(' | '), BODY, 'normal', 4, MUTED);
   }
@@ -298,8 +296,15 @@ function renderAtsCv(profile: Profile, options: CvPdfOptions): jsPDF {
 }
 
 export function buildCvPdf(profile: Profile, options: CvPdfOptions): jsPDF {
-  if (options.layout !== 'designed') return renderAtsCv(profile, options);
-  const steps = [1, 0.94, 0.88, 0.82, 0.76, 0.7];
+  if (options.layout !== 'designed') {
+    // When just a few lines spill onto another page, tighten the margins and
+    // whitespace first. Keep 10.5 pt text and let longer CVs flow naturally.
+    const normal = renderAtsCv(profile, options);
+    if (normal.getNumberOfPages() === 1) return normal;
+    const compact = renderAtsCv(profile, options, true);
+    return compact.getNumberOfPages() < normal.getNumberOfPages() ? compact : normal;
+  }
+  const steps = [0.94, 0.88, 0.82, 0.76, 0.7];
   let result = renderCv(profile, options, 1);
   for (const k of steps) {
     if (result.bottom <= PAGE_H - MARGIN_BOTTOM) break;

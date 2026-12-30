@@ -82,7 +82,7 @@ function tailoredInput(job: TailoredJobInput, cv: CVAsset): string {
   const profile = cv.profile;
   const saved = savedTailoringFor(job, cv);
   return JSON.stringify({
-    version: 2,
+    version: 3, // Embedded Lato changes text metrics, line breaks and approved PDF bytes.
     layout: 'ats',
     fileName: tailoredFileName(cv, job),
     cv: {
@@ -134,6 +134,7 @@ export function tailoredFileIdentity(job: TailoredJobInput, cv: CVAsset): { crea
 }
 
 export interface TailoredBuild {
+  selectedBulletCount: number;
   bytes: Uint8Array;
   fileName: string;
   summary: string;
@@ -159,6 +160,14 @@ export function buildTailoredCv(
   const createdAt = identity.createdAt ?? defaults.createdAt;
   const fileId = identity.fileId ?? defaults.fileId;
   const summary = saved.tailoredSummary?.trim() || tailored.summary;
+  // A work-history highlight may already serve as the generated summary.
+  // Keep the remaining examples under that role and never trim owner edits.
+  if (!saved.tailoredBullets?.length && !saved.tailoredSummary?.trim()) {
+    for (const [id, lines] of bullets) {
+      const remaining = lines.filter(text => text.trim() !== summary.trim());
+      if (remaining.length) bullets.set(id, remaining);
+    }
+  }
   const doc = buildCvPdf(cv.profile, {
     filename: fileName,
     layout: 'ats',
@@ -171,6 +180,7 @@ export function buildTailoredCv(
   });
   return {
     bytes: new Uint8Array(doc.output('arraybuffer')),
+    selectedBulletCount: [...bullets.values()].reduce((count, lines) => count + lines.length, 0),
     fileName,
     summary,
     contentKey: defaults.contentKey,

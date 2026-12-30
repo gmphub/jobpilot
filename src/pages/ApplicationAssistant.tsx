@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ExtensionReport } from '../components/ExtensionReport';
 import { SubmitSelection } from '../components/SubmitSelection';
 import { toast } from '../components/Toast';
+import { ensureLato } from '../lib/lato';
 import { markSubmissionOutcome, markSubmissionSent, prepareApplicationDraft, retryAllowed, timelineEvent } from '../lib/applicationAssistant';
 import { shouldRepointDraftCv } from '../lib/draftRepair';
 import { tailoredApprovalIssue } from '../lib/tailoredReview';
@@ -19,6 +20,7 @@ const OPEN_STATES: ApplicationDraft['state'][] = ['created', 'assets-selected', 
  * standing answers; whatever it cannot decide for you is listed here read-only, never as another control.
  */
 export function ApplicationAssistant() {
+  useEffect(() => { void ensureLato(); }, []);
   const { id = '' } = useParams();
   const job = useStore((state) => state.jobs.find((item) => item.id === id));
   const hydration = useWorkspaceHydration(!!job);
@@ -255,7 +257,7 @@ export function ApplicationAssistant() {
         <label className="field mt-16">
           <span className="hint">Written for this job. Edit it here if you want; it is used as it stands.</span>
           <textarea
-            className="textarea"
+            className="textarea document-text"
             rows={10}
             disabled={locked}
             value={activeDraft.coverLetter ?? ''}
