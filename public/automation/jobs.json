@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-30T10:01:42.672Z",
+  "generatedAt": "2026-12-30T11:00:21.608Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 221,
+  "fetched": 223,
   "eligible": 16,
-  "unknownRemoteCandidates": 22,
-  "unknownRemoteCount": 21,
+  "unknownRemoteCandidates": 24,
+  "unknownRemoteCount": 22,
   "count": 16,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 1,
-      "entries": 5,
-      "count": 5,
+      "emails": 2,
+      "entries": 11,
+      "count": 11,
       "visibleCount": 0,
-      "unknownRemoteCount": 1
+      "unknownRemoteCount": 3
     },
     {
       "name": "Curated verified listings",
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 120,
       "visibleCount": 2,
-      "unknownRemoteCount": 20
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -604,7 +604,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
@@ -639,6 +640,33 @@
   ],
   "restrictedJobs": [
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
@@ -665,6 +693,54 @@
     }
   ],
   "unknownRemoteJobs": [
+    {
+      "id": "linkedin:4490106982",
+      "source": "LinkedIn alert",
+      "title": "Senior Learning Experience Designer",
+      "company": "ChenMed",
+      "location": "Miami, FL (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4490106982",
+      "postedAt": "2026-12-30T10:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Senior Learning Experience Designer at ChenMed in Miami, FL (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 78,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Learning experience design",
+        "AI-assisted learning",
+        "learning",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4491509617",
+      "source": "LinkedIn alert",
+      "title": "Senior Instructional Designer",
+      "company": "Cushman & Wakefield",
+      "location": "Creve Coeur, MO (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4491509617",
+      "postedAt": "2026-12-30T10:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Senior Instructional Designer at Cushman & Wakefield in Creve Coeur, MO (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 78,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
     {
       "id": "UXJobs:tallwave:P3sqEkPd2C",
       "externalId": "tallwave:P3sqEkPd2C",
@@ -748,7 +824,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -776,7 +853,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
     },
     {
       "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
@@ -828,33 +906,6 @@
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "design"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
       ],
       "missingKeywords": [
         "UX / usability"
@@ -1077,8 +1128,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      ]
     },
     {
       "id": "UXJobs:dou:383546",
