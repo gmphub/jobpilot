@@ -1801,9 +1801,9 @@ var rules = (function(exports) {
 	*/
 	function canonicalJobUrl(value = "") {
 		const match = JOB_URL_RE.exec(value);
-		if (!match) return null;
+		if (!match || /[\\/?#=&@]/.test(value.slice(0, match.index))) return null;
 		const segment = match[1].replace(/\/+$/, "");
-		const id = /(\d{6,})$/.exec(segment)?.[1];
+		const id = /^(?:[^/]+-)?(\d{6,16})$/.exec(segment)?.[1];
 		if (!id) return null;
 		return {
 			id,
@@ -1863,6 +1863,18 @@ var rules = (function(exports) {
 		if (labels.includes("easy")) return "easy";
 	}
 	var isNoise = (line) => NOISE_LINE.test(line) || Boolean(applyLabel(line));
+	function publicLabels({ title, company, location }) {
+		return [
+			title,
+			company,
+			location
+		].every((value) => {
+			if (value == null || value === "") return true;
+			if (typeof value !== "string" || value.length > 200) return false;
+			const text = decodeEntities(value).normalize("NFKC");
+			return !/[\p{Cc}\p{Cf}<>@]|%40|(?:https?|mailto|tel|file):|\/\/|www\.|\.[a-z]{2,}[/?#]|\.(?:pdf|docx?)\b|(?:\d[ ().-]*){7}|\b(?:token|secret|password)\s*=/iu.test(text) && !/\b(?:this (?:e-?mail|message)|you(?:'re| are) receiving|unsubscribe|manage (?:your )?(?:alerts|notifications|preferences)|questa (?:e-?mail|comunicazione)|annulla iscrizione|este e-?mail|cancelar inscrição)\b/iu.test(text);
+		});
+	}
 	function splitCompanyLocation(line) {
 		const parts = line.split(/\s+·\s+/);
 		return {
@@ -1922,7 +1934,7 @@ var rules = (function(exports) {
 				applyLabel: label
 			});
 		});
-		return entries;
+		return entries.filter(publicLabels);
 	}
 	function cardLabel(detail) {
 		let depth = 0;
@@ -1985,7 +1997,7 @@ var rules = (function(exports) {
 			company: "",
 			location: ""
 		});
-		return [...byId.values()].map((entry) => ({
+		return [...byId.values()].filter(publicLabels).map((entry) => ({
 			...entry,
 			applyLabel: labels.get(entry.id)
 		}));
@@ -2026,6 +2038,7 @@ var rules = (function(exports) {
 	}
 	/** Shape matches the other scan.mjs sources (scan.mjs adds remoteScope + score). */
 	function toFeedJob(entry) {
+		if (!publicLabels(entry)) return null;
 		const title = entry.title || "LinkedIn job (open to see title)";
 		const company = entry.company || "Unknown company";
 		const location = entry.location || "";
@@ -2162,7 +2175,7 @@ var rules = (function(exports) {
 	async function fetchLinkedInAlertJobs(config, fetchImpl = fetch) {
 		const { entries, stats } = await fetchLinkedInAlertEntries(config, fetchImpl);
 		return {
-			jobs: entries.map(toFeedJob),
+			jobs: entries.map(toFeedJob).filter(Boolean),
 			stats
 		};
 	}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { firebaseAuth, firebaseDb } from '../lib/firebase';
 import { agentQueue, type AgentPolicy, type AgentRow } from '../lib/agentQueue';
 import { isOwner } from '../lib/access';
@@ -114,6 +114,24 @@ export function AgentPanel() {
       a.discovered - b.discovered);
   const locked = rows.filter(r => r.state === 'reserved' || r.state === 'uncertain');
   const permitted = !!snapshot && !busy && same && active;
+  // The URL is only a selector within already authorized results. Do not
+  // substitute another job or pass arbitrary query text to a destination.
+  const ids = new URLSearchParams(window.location.search).getAll('linkedin');
+  const requested = ids.length === 1 && /^\d{6,16}$/.test(ids[0]) ? ids[0] : '';
+  const found = requested && permitted && review.some(row => {
+    const match = handoffs.get(row.key);
+    return match?.easyApply && match.job.url === 'https://www.linkedin.com/jobs/view/'+requested;
+  });
+  const focus = ids.length && same && active && !busy ? (found ? 'linkedin-'+requested : 'linkedin-review') : '';
+  const lastFocus = useRef('');
+  useEffect(() => {
+    if (!focus || lastFocus.current === focus) return;
+    const target = document.getElementById(focus);
+    if (!target) return;
+    lastFocus.current = focus;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  },[focus]);
   const run = async (action:()=>Promise<void>) => {
     setBusy(true); setError('');
     try { await action(); setGrant(''); }
@@ -154,8 +172,10 @@ export function AgentPanel() {
     <p className="small">Email applications require a connected Gmail sender. With cloud email enabled, Cloudflare sends them even when the Mac is off.
       Check unverified addresses in Daily Review. A sent email confirms dispatch only.</p>
     <h3 className="card-title">Daily Review · {review.length}</h3>
-    <div className="small" id="linkedin-review"><strong>LinkedIn Easy Apply · {review.filter(row => handoffs.get(row.key)?.easyApply).length}</strong>
-      <p className="hint">Matches from your alerts appear here after JobPilot checks your apply settings and prior applications. Verified employer forms stay in the automatic queue. Submit LinkedIn applications yourself.</p>
+    <div className="small" id="linkedin-review" tabIndex={-1}><strong>LinkedIn Easy Apply · {review.filter(row => handoffs.get(row.key)?.easyApply).length}</strong>
+      <p className="hint">Matches from your alerts appear here after JobPilot checks your apply settings and prior applications. JobPilot prepares your answers here. Review and submit on LinkedIn.</p>
+      <a href="https://www.linkedin.com/jobs/application-settings/" target="_blank" rel="noreferrer">Check LinkedIn’s saved answers and résumés</a>
+      {ids.length > 0 && permitted && !found && <p role="status">This Easy Apply match is unavailable. It may have been handled already or no longer match your settings.</p>}
     </div>
     {!review.length && <span className="hint">{snapshot?'No pending questions for this account.':'Waiting for the private queue.'}</span>}
     {review.map(row => {

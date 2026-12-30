@@ -10,6 +10,7 @@ import { findDuplicateApplication } from './applicationAssistant';
 import { byEmailOnly } from './emailApplication';
 import { normalize } from './text';
 import { applicationTargetUrl } from './selectedSubmission';
+import { publicBoardPage } from './verifiedEmployerLinks';
 import { scheduledJobsFromSnapshot } from './scheduledFeed';
 
 // A role can still be marked new after the owner has started a manual submission.
@@ -193,7 +194,15 @@ export function recoverHistory(state: State, history: Job[], started: number, in
     const needsText = (!existing.description?.trim() || refreshSource) && !!job.description?.trim();
     const restoreType = !existing.employmentType && job.employmentType && existing.url === job.url &&
       existing.title === job.title && existing.company === job.company;
-    if (needsText || upgrade || restoreType || existing.firstSeenAt !== firstSeenAt) {
+    // A repeat alert may change only the badge. Replace just that signal on
+    // the same posting. Leave owner edits and unrelated tags untouched.
+    const badge = 'LinkedIn Easy Apply';
+    const oldTags = existing.tags ?? [];
+    const refreshBadge = job.source === 'LinkedIn alert' && existing.source === job.source &&
+      openingKey(existing) === openingKey(job) && publicBoardPage(job) === job.url &&
+      publicBoardPage(existing) === existing.url && Array.isArray(job.tags) &&
+      oldTags.includes(badge) !== job.tags.includes(badge);
+    if (needsText || upgrade || restoreType || refreshBadge || existing.firstSeenAt !== firstSeenAt) {
       restored.push({
         ...existing, firstSeenAt,
         ...(restoreType ? { employmentType: job.employmentType } : {}),
@@ -203,8 +212,9 @@ export function recoverHistory(state: State, history: Job[], started: number, in
         } : {}),
         ...(needsText ? {
           description: job.description, remoteEvidence: refreshSource ? job.remoteEvidence : existing.remoteEvidence || job.remoteEvidence,
-          tags: existing.tags?.length ? existing.tags : job.tags
-        } : {})
+          tags: oldTags.length ? oldTags : job.tags
+        } : {}),
+        ...(refreshBadge ? {tags:job.tags.includes(badge) ? [...oldTags,badge] : oldTags.filter(tag => tag !== badge)} : {})
       });
     }
   }

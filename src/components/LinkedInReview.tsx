@@ -4,6 +4,7 @@ import { hasPostingText } from '../lib/documentCv';
 import { detectRemoteScope, scoreJob, italyRemoteEligibility } from '../lib/scoring';
 import { waitForLocalSave, localSaveFailed } from '../lib/localWorkspace';
 import { useStore } from '../store/useStore';
+import { LinkedInAnswers } from './LinkedInAnswers';
 import { toast } from './Toast';
 import type { Job } from '../types';
 
@@ -44,7 +45,8 @@ export function LinkedInReview({ job, easyApply, allowed, current }: {
     await waitForLocalSave();
     toast(localSaveFailed() ? 'Check sync before leaving. Local save failed.' : 'Recorded in Pipeline as a manual application.');
   }
-  return <article className="agent-review agent-linkedin" aria-label={job.title+' at '+job.company}>
+  const id = easyApply && job.url.match(/^https:\/\/www\.linkedin\.com\/jobs\/view\/(\d{6,16})$/)?.[1];
+  return <article id={id ? 'linkedin-'+id : undefined} tabIndex={id ? -1 : undefined} className="agent-review agent-linkedin" aria-label={job.title+' at '+job.company}>
     <div className="row-between wrap">
       <strong>{job.title} · {job.company}</strong>
       <span className="pill">{easyApply ? 'Easy Apply · from alert' : 'LinkedIn · check apply method'}</span>
@@ -60,6 +62,7 @@ export function LinkedInReview({ job, easyApply, allowed, current }: {
       {full && <a className="btn btn-ghost btn-sm" href={import.meta.env.BASE_URL+'cover-letter?document=letter&job='+encodeURIComponent(job.id)}
         target="_blank" rel="noreferrer">Tailor CV and letter</a>}
     </div>
+    {easyApply && allowed && <LinkedInAnswers job={job} current={current}/>}
     {!full && <details>
       <summary>Paste the description to tailor your documents</summary>
       <label className="field small">Job description for {job.company}

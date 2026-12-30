@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
+// @ts-expect-error — legacy PDF.js build ships without types
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { readPdfLayout } from '../src/lib/atsAudit.ts';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { build } from 'vite';
@@ -33,8 +36,24 @@ const testApp = `
   ] });
   if (!useStore.getState().jobs.some(j => j.id === jobs[1].id)) {
     const {settings,profile} = useStore.getState();
-    useStore.setState({jobs, settings:{ ...settings, minScore:0, scanOnOpen:false },
-      profile:{...profile,jobSearch:{titles:['instructional'],levels:['senior'],types:['full-time'],confirmedRemoteOnly:true}}});
+    const candidate = {
+      ...profile, name:'Lucia Testa', firstName:'Lucia', lastName:'Testa', verifiedName:true,
+      email:'lucia@studio.invalidmail', phone:'+39 012 345 6789', location:'Pisa, Italy',
+      city:'Pisa', country:'Italy', timezone:'Europe/Rome', portfolio:'https://studio.invalidmail/work',
+      linkedin:'https://www.linkedin.com/in/lucia-testa', countryAnswers:{IT:{authorisation:'Yes',sponsorship:'No'}},
+      headline:'Learning designer', summary:'I make training for distributed teams.',
+      skills:['Curriculum design','Instructional design'], tools:['Figma','Moodle'],
+      languages:[{name:'Italian',level:'Native'},{name:'English',level:'Fluent'}],
+      experiences:[{id:'one',role:'Learning designer',organisation:'Learning Lab',period:'2020–2025',location:'Italy',
+        bullets:['Organised travel for colleagues.', 'Designed interactive courses in Moodle for adult learners.']}],
+      education:[{id:'degree',degree:'BA Education',institution:'Teaching Academy',period:'2017–2020'}],
+      certifications:['Course design'], updatedAt:new Date(now-4000).toISOString(),
+      jobSearch:{titles:['instructional'],levels:['senior'],types:['full-time'],confirmedRemoteOnly:true}
+    };
+    const cv = {id:'training', label:'Learning CV', fileName:'Lucia_Testa.pdf', profile:candidate,
+      category:'lxd', active:true, isMaster:true, defaultForCategories:['lxd'],
+      createdAt:candidate.updatedAt, updatedAt:candidate.updatedAt};
+    useStore.setState({jobs, settings:{ ...settings, minScore:0, scanOnOpen:false },profile:candidate,cvs:[cv]});
   }
   const policy={enabled:true,uid:'fixture',generation:'test',started:Date.parse(useStore.getState().jobs[0].firstSeenAt)-1000,
     filterKey:await filterKey(useStore.getState())};
@@ -93,7 +112,7 @@ const {output}=bundle;
 const js=output.find(asset=>asset.type==='chunk' && asset.isEntry);
 const css=output.find(asset=>asset.type==='asset' && asset.fileName.endsWith('.css'));
 assert.ok(js?.type==='chunk' && css?.type==='asset');
-const site='http://localhost/jobpilot/automation';
+const site='http://localhost/jobpilot/automation?linkedin=123456789';
 const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">'+
   '<link rel="stylesheet" href="/fixture.css"><main></main><script type="module" src="/fixture.js"></script>';
 const screenshots=process.env.LINKEDIN_SCREENSHOT_DIR;
@@ -111,6 +130,11 @@ try {
         default: errors.push('Unexpected request: '+route.request().url());return route.abort();
       }
     });
+    // Exercise the real copy action without reading or changing the system clipboard.
+    await context.addInitScript({content:`
+      window.copiedAnswers=[];
+      Object.defineProperty(navigator,'clipboard',{value:{async writeText(value){window.copiedAnswers.push(value);}}});
+    `});
     const page=await context.newPage();
     page.setDefaultTimeout(5000);
     page.on('pageerror',err=>errors.push(err.message));
@@ -128,12 +152,38 @@ try {
     const count=(n:number)=>page.getByText('LinkedIn Easy Apply · '+n,{exact:true});
     const card=page.getByRole('article',{name:'Senior Instructional Designer at Test Studio'});
     const open=card.getByRole('link',{name:'Open LinkedIn job'});
+    const prepared=card.getByText(/^Prepared answers\b/);
+    const email='lucia@studio.invalidmail';
+    async function download(label:string) {
+      const [file]=await Promise.all([
+        page.waitForEvent('download'),
+        card.getByRole('button',{name:label,exact:true}).click()
+      ]);
+      assert.match(file.suggestedFilename(),/\.pdf$/i);
+      const bytes=await readFile(await file.path());
+      assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
+      const pages=await readPdfLayout(new Uint8Array(bytes),pdfjs);
+      const content=pages.flatMap(p=>p.items.map(item=>item.str)).join(' ').replace(/\s+/g,' ');
+      assert.match(content,/Lucia Testa/i);
+      assert.ok(content.includes(email));
+      assert.match(content,/Designed interactive courses in Moodle for adult learners/i);
+      assert.doesNotMatch(content,/LinkedIn job alert match|alert email carries no job description/i);
+      return content;
+    }
     const documents=card.getByRole('link',{name:'Tailor CV and letter'});
     const url='https://www.linkedin.com/jobs/view/123456789';
     const id='scheduled:linkedin:123456789';
     const untouched={history:[],pipeline:[],applied:0,writes:[],saved:false,link:'',target:''};
     await open.waitFor();
     await count(1).waitFor();
+    assert.equal(await card.getAttribute('id'),'linkedin-123456789');
+    await page.waitForFunction(()=>document.activeElement?.id==='linkedin-123456789');
+    await prepared.waitFor();
+    assert.match(await prepared.innerText(),/CV selected/);
+    assert.deepEqual(await page.evaluate(()=>Reflect.get(window,'copiedAnswers')),[],'arrival never copies private data');
+    assert.equal(await page.getByText(/^Prepared answers\b/).count(),1,'only the tagged match offers preparation');
+    assert.doesNotMatch(await card.innerText(),/Lucia Testa|lucia@studio|012 345 6789/);
+    assert.equal(await card.getByRole('button',{name:'Copy Email',exact:true}).count(),0);
     await page.getByRole('heading',{name:'Daily Review · 2'}).waitFor();
     assert.equal(await open.getAttribute('href'),url);
     assert.equal(await open.getAttribute('target'),'_blank');
@@ -145,10 +195,22 @@ try {
     assert.deepEqual(await inspect(),untouched);
     await layout('matches');
 
+    await prepared.click();
+    await card.getByText(email,{exact:true}).waitFor();
+    assert.equal(await card.getByText('Relevant CV example',{exact:true}).count(),0);
+    await layout('prepared');
+    await card.getByRole('button',{name:'Copy Email',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>Reflect.get(window,'copiedAnswers')),[email]);
+    assert.equal(await card.getByRole('button',{name:'Download tailored CV'}).count(),0);
+    const original=await download('Download profile CV');
+    assert.deepEqual(await inspect(),untouched,'copy and profile download must leave queue and Pipeline untouched');
+    if (screenshots) await page.getByText('Email copied.',{exact:true}).waitFor({state:'hidden'});
+    await prepared.click();
+
     await card.getByText('Paste the description to tailor your documents').click();
     const text=card.getByRole('textbox');
     const save=card.getByRole('button',{name:'Check fit and save description'});
-    const body=' Design independent learning courses, interactive practice activities and feedback for adult learners. Work with subject matter experts to create a curriculum, run usability tests and improve course completion.';
+    const body=' Design independent learning courses in Moodle, interactive practice activities and feedback for adult learners. Work with subject matter experts to create a curriculum, run usability tests and improve course completion.';
     await text.fill('Applicants must reside in the United States.'+body);
     await save.click();
     await card.getByRole('alert').filter({hasText:'Nothing saved'}).waitFor();
@@ -160,6 +222,14 @@ try {
     assert.equal(await documents.getAttribute('href'),'/jobpilot/cover-letter?document=letter&job='+encodeURIComponent(id));
     const saved={...untouched,saved:true};
     assert.deepEqual(await inspect(),saved);
+    await prepared.click();
+    assert.equal(await card.getByRole('button',{name:'Download profile CV'}).count(),0);
+    await card.getByText('Relevant CV example',{exact:true}).waitFor();
+    await card.getByText('Designed interactive courses in Moodle for adult learners.',{exact:true}).waitFor();
+    const tailored=await download('Download tailored CV');
+    assert.notEqual(tailored,original,'tailoring must change the CV contents, not just its filename');
+    assert.deepEqual(await inspect(),saved,'tailored download must not submit or record an application');
+    await layout('tailored');
     await page.reload();
     await documents.waitFor();
     await open.waitFor();
@@ -177,14 +247,19 @@ try {
     await count(0).waitFor();
     await page.getByRole('heading',{name:'Daily Review · 1'}).waitFor();
     await card.waitFor({state:'detached'});
+    const stale=page.getByText('This Easy Apply match is unavailable',{exact:false});
+    await stale.waitFor();
     const recorded={...saved,history:['recorded'],pipeline:[[id,'applied']],applied:1,link:url};
     assert.deepEqual(await inspect(),recorded,'manual record only, no automated receipt');
     await page.reload();
     await page.getByRole('link',{name:'Open LinkedIn job'}).waitFor();
+    await stale.waitFor();
     assert.equal(await card.count(),0);
+    assert.equal(await page.getByText(/^Prepared answers\b/).count(),0);
+    assert.doesNotMatch(await page.getByRole('article').innerText(),/Lucia Testa|lucia@studio|012 345 6789/);
     assert.deepEqual(await inspect(),recorded,'reloading must not re-offer a duplicate or add a second application');
     assert.deepEqual(errors,[]);
     await context.close();
   }
 } finally { await browser.close(); }
-console.log('LinkedIn Daily Review UI passed at desktop and mobile widths, including fit rechecks, a saved description and manual-only Pipeline history.');
+console.log('LinkedIn Daily Review UI passed at desktop and mobile widths, including deep links, private copy, both CVs, fit rechecks and manual-only Pipeline history.');
