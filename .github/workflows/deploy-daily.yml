@@ -58,6 +58,7 @@ jobs:
           npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx cloud/test-mail-store.mts"
           npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-jobpilot "pnpm exec tsx cloud/test-mail-flow.mts"
           node cloud/test-mail-scheduler.mjs
+          node --test scripts/test-scan-watch.mjs
           pnpm exec tsx scripts/test-cloud-bridge.mts
           pnpm exec tsx cloud/test-run.mts
           node --test cloud/test-schedule.mjs cloud/notice/test-first.mjs
@@ -79,6 +80,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_SCAN_DISPATCH: ${{ secrets.GH_SCAN_DISPATCH }}
           CONTROL: ${{ secrets.JOBPILOT_CLOUD_CONTROL }}
           FREE_ACCOUNT_PIN: ${{ secrets.JOBPILOT_FREE_ACCOUNT_SHA256 }}
           npm_config_offline: 'true'
@@ -99,8 +101,11 @@ jobs:
           umask 077
           private=$(mktemp -d "$RUNNER_TEMP/jobpilot.XXXXXXXX")
           trap 'rm -f -- "$private/deploy.log" "$private/secrets.json" && rmdir "$private"' EXIT
-          jq -n '{CONTROL: env.CONTROL, VERIFIED_FREE_MAX: "4"}' > "$private/secrets.json"
-          unset CONTROL
+          # Clear any old binding if the optional fine-grained token is removed.
+          jq -n '{CONTROL: env.CONTROL, VERIFIED_FREE_MAX: "4",
+            GH_SCAN_DISPATCH: (if (env.GH_SCAN_DISPATCH // "" | test("^github_pat_[A-Za-z0-9_]{40,}$"))
+                then env.GH_SCAN_DISPATCH else "disabled" end)}' > "$private/secrets.json"
+          unset CONTROL GH_SCAN_DISPATCH
           npx --yes wrangler@4.151.3 deploy --config cloud/wrangler.toml --minify \
             --var "REVISION:$GITHUB_SHA" --upload-source-maps=false \
             --secrets-file "$private/secrets.json" >"$private/deploy.log" 2>&1 || {

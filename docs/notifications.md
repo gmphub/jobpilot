@@ -56,25 +56,82 @@ After every scan the app writes a **first-draft cover letter** for strong matche
   The timeline shows "Cover letter auto-drafted (review before use)". Max 5 per UTC day, across every browser.
 - Runs in your browser with your profile (your CV/profile data never goes to CI).
 
-## 4. Scan heartbeat (`.github/workflows/scan-heartbeat.yml`)
-GitHub silently skips scheduled workflows on a quiet repo. Measured 2026-12-15 on this repo:
-only 5 scheduled runs in 66 hours, worst gap 21 h 36 m — the hourly `15 * * * *` "Job scan"
-cron alone no longer guarantees a fresh feed.
-- A **5-minute heartbeat** (`*/5 * * * *`, plus `workflow_dispatch` so you can test it now)
-  checks `public/automation/jobs.json` on `main`: if `generatedAt` is within the last
-  **55 minutes** it exits ("feed fresh, nothing to do"); otherwise it dispatches the
-  **Job scan** workflow (`gh workflow run "Job scan" --ref main -f force_digest=false`).
-- An unreadable, unparseable, missing or future-dated feed counts as **stale**, so a broken
-  feed is never silent; a failed dispatch fails the heartbeat run so the breakage is visible.
-- It skips while a Job scan run is already in progress or queued: the scan's own concurrency
-  uses `cancel-in-progress: true`, so dispatching into a running scan would cancel it every
-  5 minutes and the feed would never finish updating.
-- A **manual** "Run workflow" on the Job scan still forces the digest (`--force`) by
-  default — its `force_digest` input defaults to `true`, exactly as before. The heartbeat
-  guards itself with `-f force_digest=false`: `gh workflow run` makes every dispatch look
-  like `workflow_dispatch` to the scan, so without that flag a heartbeat dispatch after
-  the day's first digest would re-send it every ~55 minutes. Scheduled runs have no
-  inputs and never force either.
+## 4. Hourly scan clocks
+
+The public feed normally refreshes on the hourly GitHub schedule. Its
+five-minute heartbeat also runs after LinkedIn checks and selected deployments.
+During the [December incident](https://github.com/gmphub/jobpilot/issues/467),
+GitHub delayed multiple timers together. A [scheduled scan](https://github.com/gmphub/jobpilot/actions/runs/52671324259)
+began at 03:29 UTC on 30 December. The next observed scan was a
+[release push](https://github.com/gmphub/jobpilot/actions/runs/52692420540)
+at 06:10 UTC. More GitHub timers alone cannot cover that failure.
+
+Two independent clocks can request the same guarded workflow without a new
+service or any browser minutes.
+
+- The existing five-minute Cloudflare alarm can check at feed age 55 minutes.
+  This requires an enabled installation and a separate credential described below.
+- An optional Mac LaunchAgent can check at age 57 minutes. It ticks every minute
+  while the user is logged in and the Mac is awake. It tolerates a sleeping or
+  disconnected runner. A missed scan becomes due on wake.
+
+The clocks read the current snapshot from main, even when a local checkout or
+Pages cache is stale. They stop if reads fail, GitHub reports a pending or
+active scan, or a request started less than five minutes ago. Each clock saves a
+reservation before dispatch and rechecks GitHub after an ambiguous response.
+The request always targets `job-scan.yml` on main with `check_freshness=true`
+and `force_digest=false`. If two clocks race, workflow concurrency serializes
+runs and each catch-up request rechecks the main snapshot before scanning.
+An explicit manual run retains its own digest defaults. GitHub's built-in
+heartbeat can request recovery for a corrupt, missing or future-dated feed.
+The independent clocks hold on invalid evidence and report the failing stage.
+
+### Mac setup and recovery
+
+Run `scripts/install-scan-watch.command --check` from the trusted checkout in
+the owner's session. The check is read-only and uses the existing GitHub CLI
+login. A healthy response reports a fresh feed, a scan in progress, a short
+cooldown or a due scan. Run `scripts/install-scan-watch.command --install` once
+to enable the clock. This can start ordinary production scans when overdue.
+It installs only two scripts under `~/Library/Application Support/JobPilot/ScanWatch/`.
+No credentials are copied. For an update, remove the existing agent first.
+
+Inspect `status.json` there and
+`launchctl print gui/$(id -u)/io.github.gmphub.jobpilot.scan-watch`.
+The status timestamps are Unix milliseconds. A fresh check sleeps until
+`next` without rereading GitHub. Authentication or network trouble records
+`snapshot-unavailable`, `runs-unavailable` or `dispatch-unavailable`.
+Run the read-only check after restoring GitHub CLI access. To stop only this
+clock, run `scripts/install-scan-watch.command --remove`. Its status and a
+disabled copy of the plist are retained.
+
+### Optional Cloudflare setup and recovery
+
+Use a dedicated fine-grained GitHub token limited to this repository with
+[Actions write](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event)
+and read access to the public snapshot. Store it in the repository Actions
+secret `GH_SCAN_DISPATCH` before the normal gated daily Worker deployment.
+Never reuse the feed publisher's token or a personal CLI session in the
+Worker. Verify scope and expiration at issuance. A token prefix alone cannot
+verify scope. Missing or unsupported credentials disable this extra clock.
+No deployment, publication, mail or browser privileges are needed by the clock.
+
+Read the authenticated daily Worker status field `scanClock` after an alarm.
+Check `checked`, `generated`, `result`, `lastRequest` and `next`. A disabled
+or expired token leaves the other clocks operational. Revoke a retired token,
+remove or replace its secret and redeploy to clear the old binding. The scan
+clock does not change application permissions, timers, quota or queue state.
+
+### Verification
+
+Run `node --test scripts/test-scan-watch.mjs`, `pnpm run test:linkedin`
+and `pnpm run test:feed`. Fixtures cover late and concurrent timers, uncertain
+dispatch, restart, wake, read failures, limited credentials, and a fake CLI.
+For production verification, compare a real clock request with the corresponding
+GitHub run, main snapshot, Pages and the signed-in feed after reload. A
+`requested` result confirms dispatch acceptance only. A provider outage,
+expired credential, prolonged queue or failed publication can still delay a
+snapshot. No clock guarantees an exact 60-minute deadline.
 
 ## Note on `docs/patches/workflows-notify-and-autodraft.patch`
 That patch was the temporary CI wiring (it needed a token with the `workflow` scope).

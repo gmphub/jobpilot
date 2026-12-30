@@ -1,3 +1,4 @@
+import { cloudScanWatch, scanStatus } from './scanWatch.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { launch, limits } from '@cloudflare/playwright';
 import { OWNER_UIDS } from '../src/lib/access';
@@ -77,15 +78,21 @@ export class Daily extends DurableObject {
       await this.store.deleteAlarm();
       return;
     }
-    const result=await this.execute('cron');
+    // A GitHub timer outage must not delay the feed indefinitely. Keep the
+    // optional guard independent of browser limits, mail, and receipt checks.
+    const [result]=await Promise.all([
+      this.execute('cron'),
+      cloudScanWatch(this.store,this.env.GH_SCAN_DISPATCH).catch(()=>{})
+    ]);
     // A Mac route poll may have acquired the actor while we were arming.
     if(result.busy && await this.store.get('enabled'))await this.store.setAlarm(nextAlarm(Date.now(),true));
   }
   async status(){
-    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards']);
+    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards','scanClock']);
     const next=await this.store.getAlarm();
     return {revision:this.env.REVISION,next,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
       probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),boards:state.get('boards'),
+      scanClock:scanStatus(this.env.GH_SCAN_DISPATCH,state.get('scanClock')),
       notification:storageLedger(this.store).status(),seconds:Math.ceil(budget(state.get('budget'),Date.now()).spent/1000),
       mail:await mailStatus(this.store),busy:this.busy};
   }
