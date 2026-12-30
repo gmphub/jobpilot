@@ -1,6 +1,6 @@
 # JobPilot scheduled browser
 
-The hourly feed and LinkedIn notifications run independently. Only an
+GitHub handles the hourly feed and LinkedIn notifications. The existing alarm can also request an overdue scan with a separate [optional clock](../docs/notifications.md#optional-cloudflare-setup-and-recovery). Only an
 enabled installation schedules work. A five-minute Durable Object alarm checks published history, the current user grant, the Firestore
 queue and the first employer receipt. A change can start one disposable
 browser. An idle check consumes no browser session. Only an exact employer
