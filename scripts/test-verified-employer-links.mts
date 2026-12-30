@@ -274,6 +274,41 @@ assert.deepEqual(await employerEvidence({...jazz,applyUrl:'https://unrelated.exa
 assert.deepEqual(pageReads,[jazz.url,jazzUrl,jazz.url]);
 console.log('Employer evidence passed for queued and newly scanned listings, country limits and private employer copy.');
 
+// Tenant and requisition come from the partner export. The live posting must
+// independently agree with both and the board's Apply action.
+for (const provider of ['ashby','lever','leverEU']) {
+  const ashby=provider==='ashby';
+  const id='aa6e5359-ea47-4a2d-b07d-79edf1a413e1';
+  const opening={...jazz,id:'UXJobs:inkverb:'+id,externalId:'inkverb:'+id};
+  const region=provider==='leverEU'?'eu.':'';
+  const base='https://jobs.'+(ashby?'ashbyhq.com':region+'lever.co')+'/inkverb/'+id;
+  const applyUrl=base+(ashby?'/application':'/apply');
+  const endpoint=ashby?'https://api.ashbyhq.com/posting-api/job-board/inkverb':
+    'https://api.'+region+'lever.co/v0/postings/inkverb/'+id+'?mode=json';
+  const record={id,applyUrl,workplaceType:'Remote',descriptionPlain:copy,
+    ...(ashby?{jobUrl:base,title:jazz.title,isRemote:true,isListed:true,publishedAt:'2026-01-01',location:'EMEA'}:
+      {hostedUrl:base,text:jazz.title,categories:{location:'Worldwide'}})};
+  const read = async (patch:object={},duplicate=false) => {
+    const calls:string[]=[];
+    const result=await employerEvidence(opening,async (url:string,opts:RequestInit)=>{
+      calls.push(url);
+      assert.equal(opts.credentials,'omit');
+      assert.equal(opts.redirect,'error');
+      if (url===opening.url) return new Response(boardPage.replace(jazzUrl,applyUrl),{headers:{'content-type':'text/html'}});
+      const data={...record,...patch};
+      return Response.json(ashby ? {jobs:duplicate?[data,data]:[data]} : data);
+    });
+    assert.deepEqual(calls,[opening.url,endpoint]);
+    return result;
+  };
+  assert.deepEqual(await read(),{applyUrl,description:copy});
+  for (const change of [{id:'other'},{companyName:'Someone else'},{title:'Other',text:'Other'},
+    {applyUrl:'https://unrelated.example/apply'},{workplaceType:'Hybrid'},{isRemote:false},
+    {location:'Canada',categories:{location:'Canada'}},{isListed:false},{closed:true},{application_deadline:'2020-01-01'}])
+    assert.deepEqual(await read(change),{});
+  if (ashby) assert.deepEqual(await read({},true),{});
+}
+
 // Exercise the browser-free worker with actual filtering and compact synced
 // records. No Firebase, queue, browser or external service is contacted.
 const { recoverBoards } = await import('../cloud/boardRecovery.mjs');

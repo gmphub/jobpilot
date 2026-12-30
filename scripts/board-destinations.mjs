@@ -2,7 +2,7 @@
 // records only. No queue, browser session, CV or applicant data is available.
 import { canonicalEmployerForm, publicBoardPage, scheduledEmployerUrl } from '../src/lib/verifiedEmployerLinks.ts';
 import { posting, applicationPortalKey, teamtailorHost } from '../src/lib/posting.ts';
-import { enrichBoardMatches } from './linkedin-destinations.mjs';
+import { enrichBoardMatches, privateBoardDetails } from './linkedin-destinations.mjs';
 import { italyRemoteEligibility } from '../src/lib/scoring.ts';
 
 const decode = value => String(value ?? '').replace(/&(?:amp|apos|quot|nbsp|ndash|mdash|#(?:\d+|x[\da-f]+));/gi, token => {
@@ -359,6 +359,14 @@ export async function employerEvidence(job, request = globalThis.fetch) {
     const {url,restricted} = inspectPublicListing(job,await fetchOnce(board));
     if (restricted) return {restriction:'The posting explicitly requires US residence or US work authorization.'};
     if (!url || (job.applyUrl && job.applyUrl !== url)) return {};
+    if (['lever','ashby'].includes(posting(url)?.site)) {
+      if (scheduledEmployerUrl({...job,applyUrl:url}) !== url) return {};
+      const details = await privateBoardDetails(job,url,fetchOnce,Date.now());
+      if (!details || details.description.length < 120 || details.description.length > 30000) return {};
+      if (restrictedToUS(details.description)) return {restriction:'The posting explicitly requires US residence or US work authorization.'};
+      if (!italyRemoteEligibility({...details,title:job.title}).eligible) return {};
+      return {applyUrl:url,description:details.description};
+    }
     return await postingEvidence(job,url,fetchOnce,Date.now());
   } catch { return {}; }
 }
