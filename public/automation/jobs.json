@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-30T01:45:17.143Z",
+  "generatedAt": "2026-12-30T03:30:40.461Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 217,
   "eligible": 15,
-  "unknownRemoteCandidates": 18,
-  "unknownRemoteCount": 16,
+  "unknownRemoteCandidates": 20,
+  "unknownRemoteCount": 17,
   "count": 15,
   "sources": [
     {
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 6,
+      "count": 5,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -63,7 +63,7 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 13,
+      "count": 14,
       "visibleCount": 11,
       "unknownRemoteCount": 0
     },
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 118,
       "visibleCount": 2,
-      "unknownRemoteCount": 16
+      "unknownRemoteCount": 17
     }
   ],
   "jobs": [
@@ -478,7 +478,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
@@ -603,6 +604,34 @@
     }
   ],
   "restrictedJobs": [
+    {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to United States.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
     {
       "id": "UXJobs:wrshealth:0vuAZkDLJR",
       "externalId": "wrshealth:0vuAZkDLJR",
@@ -990,8 +1019,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      ]
     },
     {
       "id": "UXJobs:dou:383546",
@@ -1097,8 +1125,34 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:apartmentiq:8499806",
+      "externalId": "apartmentiq:8499806",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer",
+      "company": "ApartmentIQ",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=apartmentiq.com&sz=128",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-apartmentiq-qqsb4x/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-19T03:04:12.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      "score": 57,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     }
   ]
 }
