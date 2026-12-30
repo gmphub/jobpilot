@@ -12,11 +12,9 @@ const MIN_DESCRIPTION_CHARS = 300;
 const PLACEHOLDER_DESCRIPTION = /(alert email carries no job description|open the posting on linkedin)/i;
 /**
  * Below this many non-whitespace characters a letter is only a slot worth filling when it is
- * a recognised stub. Real text the owner wrote is always longer than the floor — the shortest
- * generated letter is ~1,480 characters — so the floor alone would draft over a short letter
- * the owner typed on purpose.
+ * a recognised stub. Never infer that a short letter is disposable from its length alone.
  */
-const MIN_LETTER_CHARS = 20; // ~74x below the generator's shortest output (1,481 non-whitespace chars)
+const MIN_LETTER_CHARS = 20;
 /** Unmistakably not a letter: the seeded profile name, a bare greeting or valediction. */
 const STUB_LETTERS = new Set(['yourname', 'yourfullname', 'dear', 'dearsir', 'dearmadam',
   'dearsirmadam', 'dearhiringmanager', 'dearhiringteam', 'dearteam', 'hello', 'hi', 'sincerely',
@@ -86,7 +84,10 @@ export function withoutAutoDraftAt(job: Job): Job {
 /** Keep the bookkeeping of the job whose letter won; the loser's stamp is dropped with it. */
 export function withLetterBookkeeping(job: Job, letter: Job): Job {
   const at = autoDraftedAt(letter);
-  return at === undefined ? withoutAutoDraftAt(job) : withAutoDraftAt(job, at);
+  const copy = at === undefined ? withoutAutoDraftAt(job) : withAutoDraftAt(job, at);
+  if (letter.letterSavedFor) copy.letterSavedFor = letter.letterSavedFor;
+  else delete copy.letterSavedFor;
+  return copy;
 }
 
 /** Timeline events written by auto-drafting are not evidence of a user mutation. */
@@ -196,4 +197,7 @@ export function planAutoDrafts(
     id: job.id,
     letter: generateCoverLetter(job, profile, job.coverLetterTone ?? 'direct')
   }));
+}
+export function letterTarget(job: Pick<Job, 'id' | 'company' | 'title'>) {
+  return JSON.stringify([job.id, job.company, job.title]);
 }

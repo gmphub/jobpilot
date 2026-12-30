@@ -12,6 +12,40 @@ import { APPLY_TAG_SCRIPT, APPLICATION_PAGE_SCRIPT, SUBMISSION_OBSERVER, FORM_ST
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
+  const letter = 'To the hiring team,\nThank you for considering my application.';
+  const fillLetter = () => page.evaluate(buildExtrasScript({ answers: {}, coverLetter: letter }));
+  for (const field of [
+    '<label>Cover letter *<textarea></textarea></label>',
+    '<textarea aria-label="Letter of motivation" aria-required="true"></textarea>',
+    '<span id="heading">Letter of motivation</span><textarea required aria-labelledby="heading"></textarea>'
+  ]) {
+    await page.setContent(field);
+    await fillLetter();
+    assert.equal(await page.locator('textarea').inputValue(), letter);
+    await page.locator('textarea').fill('Edited by applicant');
+    await fillLetter();
+    assert.equal(await page.locator('textarea').inputValue(), 'Edited by applicant');
+  }
+  for (const field of [
+    '<label>Cover letter<textarea></textarea></label>',
+    '<label>Cover letter (optional)<textarea required></textarea></label>',
+    '<label>Cover letter<textarea required placeholder="Optional"></textarea></label>',
+    '<label>Cover letter<textarea required maxlength="20"></textarea></label>',
+    '<label>Cover letter<textarea required readonly></textarea></label>',
+    '<label>Cover letter<textarea required disabled></textarea></label>',
+    '<label hidden>Cover letter<textarea required></textarea></label>',
+    '<label style="visibility:hidden">Cover letter<textarea required></textarea></label>',
+    '<label>Cover letter<textarea required aria-label="Social profile"></textarea></label>',
+    '<label>Cover letter<textarea required></textarea></label>'.repeat(2),
+    '<label>Cover letter: answer in your own words<textarea required></textarea></label>',
+    '<label>Why did you write your cover letter?<textarea required></textarea></label>',
+    '<div>Cover letter</div><textarea required></textarea>'
+  ]) {
+    await page.setContent(field);
+    await fillLetter();
+    const values = await page.locator('textarea').evaluateAll(elements => elements.map(el => (el as HTMLTextAreaElement).value));
+    assert.ok(values.every(value => !value), field);
+  }
   await page.setContent('<button>Apply Now</button><input type="text" style="display:none">');
   assert.equal(await page.evaluate(APPLY_TAG_SCRIPT), 'tagged');
   assert.equal(await page.locator('[data-jp-apply="1"]').innerText(), 'Apply Now');

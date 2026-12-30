@@ -618,7 +618,8 @@ export function prepareApplicationDraft(job: Job, profile: Profile, cvs: CVAsset
   return {
     id: existing?.id ?? `application:${job.id}`, jobId: job.id, ats, state: duplicate ? 'duplicate-suspected' : blockers.length || checks.some((item) => item.required && item.status === 'needs-user-input') ? 'needs-user-input' : 'ready-for-approval',
     cvAssetId: selected.cv?.id, selectedCoverLetterId: decision.selectedCoverLetterId,
-    coverLetter: generateCoverLetter(job, applicationProfile, 'formal'), answers, checks, decision, uploads, evidence,
+    coverLetter: (existing?.jobId === job.id ? existing.coverLetter : undefined) ??
+      (job.coverLetter?.trim() ? job.coverLetter : generateCoverLetter(job, applicationProfile, job.coverLetterTone ?? 'formal')), answers, checks, decision, uploads, evidence,
     blockers, warnings, selectedReason: selected.reason, createdAt: existing?.createdAt ?? now, updatedAt: now
   };
 }

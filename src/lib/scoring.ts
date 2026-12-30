@@ -407,7 +407,10 @@ export function availableJobs(
     // to their own channel and can never inflate permanent-job counts.
     if ((job.opportunityChannel ?? 'employment') !== (options.channel ?? 'employment')) return false;
     if (job.active === false) return false;
-    if (job.source === 'Himalayas' && job.expiresAt && !(Date.parse(job.expiresAt) > Date.now())) return false;
+    if (job.expiresAt) {
+      const expires = Date.parse(job.expiresAt);
+      if (expires <= Date.now() || (job.source === 'Himalayas' && !Number.isFinite(expires))) return false;
+    }
     // A high keyword score must not turn an unrelated job family into a match.
     // The title must first fit the owner's explicit target titles or the curated
     // LXD/Instructional Design title patterns.

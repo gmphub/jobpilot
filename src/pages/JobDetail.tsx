@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore';
 import { ScoreRing } from '../components/ScoreRing';
 import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
-import { tailorCV } from '../lib/tailoring';
+
 import { NotRelevantMenu } from '../components/NotRelevantMenu';
 import { reasonLabel } from '../lib/notRelevant';
 import { eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
@@ -31,11 +31,9 @@ export function JobDetail() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [id]);
   const job = useStore((state) => state.jobs.find((item) => item.id === id));
-  const profile = useStore((state) => state.profile);
   const updateJob = useStore((state) => state.updateJob);
   const setJobStatus = useStore((state) => state.setJobStatus);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
-  const saveTailored = useStore((state) => state.saveTailored);
   const removeJob = useStore((state) => state.removeJob);
 
   const [contact, setContact] = useState({ name: '', role: '', email: '' });
@@ -67,10 +65,7 @@ export function JobDetail() {
 
   function tailor() {
     if (!job) return;
-    const result = tailorCV(job, profile);
-    saveTailored(job.id, result.summary, result.bullets);
-    toast('CV tailored — review it in the studio');
-    navigate(`/cv?job=${encodeURIComponent(job.id)}`);
+    navigate(`/cv?tailor=1&job=${encodeURIComponent(job.id)}`);
   }
 
   function addContact() {
@@ -124,7 +119,7 @@ export function JobDetail() {
               <button className="btn btn-ghost" onClick={tailor}>
                 <PenLine size={14} /> Tailor CV
               </button>
-              <Link className="btn btn-ghost" to={`/cover-letter?job=${encodeURIComponent(job.id)}`}>
+              <Link className="btn btn-ghost" to={`/cover-letter?document=letter&job=${encodeURIComponent(job.id)}`}>
                 <FileText size={14} /> Cover letter
               </Link>
               <Link className="btn btn-ghost" to={`/interview?job=${encodeURIComponent(job.id)}`}>

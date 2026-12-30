@@ -1,3 +1,4 @@
+import { letterTarget } from '../src/lib/autoDraft.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +56,17 @@ await assert.rejects(() => build({ profile: { ...profile, email: 'other@sample.i
 await assert.rejects(() => build({ category: 'teacher', defaultForCategories: ['teacher'] }), /master/);
 await assert.rejects(() => agentMaterials({ ...job, selectedCvId: 'missing' }, profile, [cv], settings), /master/);
 await assert.rejects(() => agentMaterials(job, profile, [cv], { ...settings, attachTailoredCv: false }), /disabled/);
+// Only a deliberate, job-bound edit is eligible. A stray letter on a
+// legacy record, a stale label or a syndicated copy cannot authorize reuse.
+const manual = { ...job, coverLetter: 'My saved letter for this role.', letterSavedFor: letterTarget(job) };
+const manualMaterial = await agentMaterials(manual, profile, [cv], settings);
+assert.equal((await agentLetter(manualMaterial)).text, manual.coverLetter);
+assert.match(await pdfText((await agentLetter(manualMaterial)).file), /My saved letter for this role/);
+assert.ok(!JSON.stringify(manualMaterial).includes(manual.coverLetter), 'do not pass the letter to the model');
+const different = await agentMaterials({ ...manual, company: 'Different Employer' }, profile, [cv], settings);
+assert.ok(!(await agentLetter(different)).text.includes(manual.coverLetter));
+assert.ok(!(await agentLetter(m)).text.includes('Stale content.'));
+
 let letters = 0;
 const answer = (label: string, field: Partial<AgentField> = {}, answers: Record<string, string> = {}) =>
   resolveAgentField({ id: 'exact', label, kind: 'text', options: [], required: true, ...field }, m, answers, async () => {

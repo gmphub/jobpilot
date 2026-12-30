@@ -1,7 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDocumentGuard } from '../hooks/useDocumentGuard';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Check, Copy, FileDown, FolderOpen, RefreshCw, ShieldCheck, Star, Trash2, Upload, Wand2 } from 'lucide-react';
 import { useStore, rescoreAll } from '../store/useStore';
+import { useFeedJobs } from '../hooks/useFeedJobs';
+import { fitOrder } from '../lib/fitOrder';
+import { documentCv, hasPostingText } from '../lib/documentCv';
+import { buildTailoredCv, canTailorPdf, savedTailoringFor } from '../lib/tailoredCv';
+import { localSaveFailed, waitForLocalSave } from '../lib/localWorkspace';
+import { downloadBlob } from '../lib/export';
 import { tailorCV, gapAdvice } from '../lib/tailoring';
 import { copyText, downloadText } from '../lib/export';
 import { AtsPanel } from '../components/AtsPanel';
@@ -32,6 +39,7 @@ export function CVStudio() {
   const [tab, setTab] = useState<'master' | 'tailor'>('master');
   const [draft, setDraft] = useState<Profile>(profile);
   const [dirty, setDirty] = useState(false);
+  const masterEdit = useRef<{ cvId?: string }>({});
   const [saveFromCv, setSaveFromCv] = useState<string | null>(null); // CV id to save PDF from
   const [auditCvId, setAuditCvId] = useState<string | null>(null); // CV id the ATS panel is open for
   const [folderName, setFolderName] = useState<string | null>(null);
@@ -39,16 +47,51 @@ export function CVStudio() {
   const [verifyingCvId, setVerifyingCvId] = useState<string | null>(null);
   const folderSupported = isCvFolderSupported();
 
+  const candidates = useFeedJobs();
+  const feed = useMemo(() => [...candidates].sort(fitOrder), [candidates]);
   const jobId = params.get('job') ?? '';
   const job = jobs.find((item) => item.id === jobId);
-  const [summary, setSummary] = useState('');
-  const [bullets, setBullets] = useState<TailoredBullet[]>([]);
-  const [generated, setGenerated] = useState(false);
-
-  const selectedCvId = job?.selectedCvId || cvs.find((cv) => cv.defaultForCategories.includes('lxd'))?.id;
+  const draftCv = useStore(s => job ? s.applicationDrafts[job.applicationDraftId ?? `application:${job.id}`]?.cvAssetId : undefined);
+  const selectedCvId = job
+    ? job.selectedCvId || draftCv || documentCv(job, cvs)?.id
+    : cvs.find((cv) => cv.defaultForCategories.includes('lxd'))?.id;
   const selectedCv = cvs.find((cv) => cv.id === selectedCvId);
   const tailoringProfile = selectedCv?.profile ?? profile;
-  const result = useMemo(() => (job ? tailorCV(job, tailoringProfile) : undefined), [job, tailoringProfile]);
+  const result = useMemo(() => job && hasPostingText(job) && canTailorPdf(selectedCv, cvs)
+    ? tailorCV(job, tailoringProfile) : undefined, [job, tailoringProfile, selectedCv, cvs]);
+
+  // Untouched forms follow incoming sync. In-progress edits stay with their
+  // original role and CV even if another tab changes the selection.
+  const key = JSON.stringify([job?.id, selectedCvId]);
+  type Changes = { summary: string; bullets: TailoredBullet[] };
+  const [edits, setEdits] = useState<Record<string, Changes>>({});
+  const [generatedFor, setGeneratedFor] = useState('');
+  const edit = edits[key];
+  const saved = job && selectedCv ? savedTailoringFor(job, selectedCv) : {};
+  const hasSaved = !!(saved.tailoredSummary || saved.tailoredBullets?.length);
+  const generated = !!edit || hasSaved || (!!result && (generatedFor === key || params.get('tailor') === '1'));
+  const summary = edit?.summary ?? saved.tailoredSummary ?? result?.summary ?? '';
+  const bullets = edit?.bullets ?? saved.tailoredBullets ?? result?.bullets ?? [];
+  const unsaved = dirty || Object.keys(edits).length > 0;
+  function changeTailoring(values: Changes) {
+    setEdits(current => ({ ...current, [key]: values }));
+  }
+  function forgetEdit() {
+    setEdits(current => {
+      if (!edit || current[key] !== edit) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+  function confirmSwitch() {
+    if ((dirty || edit) && !window.confirm('Discard unsaved CV edits and change selection?')) return false;
+    forgetEdit();
+    setDirty(false);
+    return true;
+  }
+  useDocumentGuard(unsaved, 'Discard unsaved CV edits?');
+
   // The ATS auditor belongs to a CV, not to a job: the library opens it for any CV with no
   // role selected, so it is mounted with the library rather than inside the job-scoped panel.
   const auditCv = cvs.find((cv) => cv.id === auditCvId);
@@ -63,25 +106,35 @@ export function CVStudio() {
   }, []);
 
   useEffect(() => {
-    setDraft(selectedCv?.profile ?? profile);
-  }, [profile, selectedCv]);
+    if (!dirty) setDraft(selectedCv?.profile ?? profile);
+  }, [profile, selectedCv, dirty]);
 
   useEffect(() => {
     if (jobId) setTab('tailor');
   }, [jobId]);
 
   function patch(patchValue: Partial<Profile>) {
+    // Pin the original record on the first keystroke. A background sync
+    // may change the selection while the user is still editing.
+    masterEdit.current = { cvId: dirty ? masterEdit.current.cvId : selectedCv?.id };
     setDraft((current) => ({ ...current, ...patchValue }));
     setDirty(true);
   }
 
-  function saveMaster() {
+  async function saveMaster() {
+    const submitted = masterEdit.current;
+    if (submitted.cvId && !cvs.some(cv => cv.id === submitted.cvId)) {
+      return toast('The original CV is no longer available. Copy your edits before leaving.');
+    }
     // A CV may predate a change to the owner's application preferences.
     const { jobSearch: _search, jobSearchUpdatedAt: _updated, ...content } = draft;
-    if (selectedCv) updateCv(selectedCv.id, { profile: content });
+    if (submitted.cvId) updateCv(submitted.cvId, { profile: content });
     updateProfile(content);
+    rescoreAll();
+    await waitForLocalSave();
+    if (localSaveFailed()) return toast('Local save failed. Export a backup from Settings.');
+    if (masterEdit.current !== submitted) return toast('Your latest edits are still unsaved.');
     setDirty(false);
-    setTimeout(rescoreAll, 50);
     toast('Master CV saved and all scores refreshed');
   }
 
@@ -192,21 +245,34 @@ export function CVStudio() {
   }
 
   function generate() {
-    if (!result) return;
-    setSummary(result.summary);
-    setBullets(result.bullets);
-    setGenerated(true);
-    toast('Tailored draft generated — edit anything that does not sound like you');
+    if (!result || (edit && !window.confirm('Replace your unsaved CV changes with a new draft?'))) return;
+    setGeneratedFor(key);
+    if (hasSaved) changeTailoring({ summary: result.summary, bullets: result.bullets });
+    else forgetEdit();
+    toast('Tailored draft generated. Review the text before saving.');
   }
 
-  function commitTailoring() {
-    if (!job) return;
-    saveTailored(job.id, summary, bullets);
+  async function commitTailoring() {
+    if (!job || !selectedCv || !generated || !canTailorPdf(selectedCv, cvs)) return;
+    saveTailored(job.id, summary, bullets, selectedCv.id);
+    await waitForLocalSave();
+    if (localSaveFailed()) return toast('Local save failed. Export a backup from Settings.');
+    forgetEdit();
     toast('Tailoring saved to this job');
   }
 
-  function cvText(): string {
-    const p = draft;
+  function downloadTailoring() {
+    if (!job || !selectedCv || !result) return;
+    try {
+      const pdf = buildTailoredCv({ ...job, tailoredCvId: selectedCv.id, tailoredSummary: summary, tailoredBullets: bullets }, selectedCv);
+      downloadBlob(pdf.fileName, new Blob([new Uint8Array(pdf.bytes)], { type: 'application/pdf' }));
+    } catch {
+      toast('Check the CV content and try again.');
+    }
+  }
+
+  function cvText(tailored = false): string {
+    const p = tailored ? tailoringProfile : draft;
     const lines = [
       p.name,
       p.headline,
@@ -214,18 +280,18 @@ export function CVStudio() {
       [p.linkedin, p.portfolio].filter(Boolean).join(' · '),
       '',
       'PROFILE',
-      summary || p.summary,
+      (tailored && summary) || p.summary,
       '',
       'EXPERIENCE'
     ];
     for (const experience of p.experiences) {
-      const chosen = generated ? bullets.filter((bullet) => bullet.experienceId === experience.id) : [];
+      const chosen = tailored && generated ? bullets.filter((bullet) => bullet.experienceId === experience.id) : [];
       lines.push(`${experience.role} — ${experience.organisation} (${experience.period})`);
       const bulletTexts = chosen.length ? chosen.map((bullet) => bullet.text) : experience.bullets;
       for (const bullet of bulletTexts) lines.push(`• ${bullet}`);
       lines.push('');
     }
-    lines.push('SKILLS', p.skills.join(' · '), '', 'TOOLS', p.tools.join(' · '), '', 'LANGUAGES', p.languages.map((l) => `${l.name} (${l.level})`).join(' · '), '', 'EDUCATION');
+    lines.push('SKILLS', (tailored && result ? result.skills : p.skills).join(' · '), '', 'TOOLS', (tailored && result ? result.tools : p.tools).join(' · '), '', 'LANGUAGES', p.languages.map((l) => `${l.name} (${l.level})`).join(' · '), '', 'EDUCATION');
     for (const education of p.education) lines.push(`${education.degree} — ${education.institution} (${education.period})`);
     if (p.certifications.length) lines.push('', 'CERTIFICATIONS', ...p.certifications);
     return lines.join('\n');
@@ -320,6 +386,7 @@ export function CVStudio() {
   }
 
   function setMaster(id: string) {
+    if (!confirmSwitch()) return;
     for (const cv of cvs) updateCv(cv.id, { isMaster: cv.id === id });
     toast('Master CV updated');
   }
@@ -370,7 +437,7 @@ export function CVStudio() {
           </p>
         </div>
         <div className="head-actions">
-          <button className="btn btn-ghost" onClick={() => copyText(cvText()).then(() => toast('CV copied'))}>
+          <button className="btn btn-ghost" onClick={() => copyText(cvText(true)).then(() => toast('CV copied'))}>
             <Copy size={14} /> Copy master text
           </button>
           {cvs.length > 1 ? (
@@ -699,25 +766,27 @@ export function CVStudio() {
             <select
               className="select"
               value={jobId}
-              onChange={(event) => setParams({ job: event.target.value })}
+              onChange={(event) => { if (confirmSwitch()) setParams({ job: event.target.value }); }}
               aria-label="Select job"
             >
               <option value="">Select a role…</option>
-              {jobs.map((item) => (
+              {job && !feed.some(item => item.id === job.id) && <option value={job.id}>{job.title} — {job.company} (current record)</option>}
+              {feed.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.title} — {item.company}
                 </option>
               ))}
             </select>
-            {job ? <select className="select" value={job.selectedCvId ?? selectedCvId ?? ''} onChange={(event) => updateJob(job.id, { selectedCvId: event.target.value })} aria-label="Master CV for this job">
+            {job ? <select className="select" value={selectedCvId ?? ''} onChange={(event) => { if (confirmSwitch()) updateJob(job.id, { selectedCvId: event.target.value }); }} aria-label="Master CV for this job">
               <option value="">Select master CV…</option>
               {cvs.filter((cv) => cv.active).map((cv) => <option key={cv.id} value={cv.id}>{cv.label} · {cv.category}</option>)}
             </select> : null}
-            <button className="btn" onClick={generate} disabled={!job}>
+            <button className="btn" onClick={generate} disabled={!result}>
               <Wand2 size={14} /> Generate tailoring
             </button>
+            {edit && <span role="status">Unsaved CV edits</span>}
             {generated ? (
-              <button className="btn btn-ghost" onClick={commitTailoring}>
+              <button className="btn btn-ghost" onClick={commitTailoring} disabled={!canTailorPdf(selectedCv, cvs)}>
                 <Check size={14} /> Save to job
               </button>
             ) : null}
@@ -732,6 +801,7 @@ export function CVStudio() {
           ) : !generated ? (
             <div className="split">
               <div className="card card-pad">
+                {!result && <p role="status">{!hasPostingText(job) ? 'Open the full posting to tailor this CV.' : 'Select a verified CV to tailor this role.'}</p>}
                 <div className="mono mb-16">What will change</div>
                 <h3 className="card-title mb-16">{job.title}</h3>
                 <p className="small muted mb-16">{job.company}</p>
@@ -778,7 +848,7 @@ export function CVStudio() {
                   <h2 className="section-title">Tailored profile</h2>
                   <span className="section-rule" />
                 </div>
-                <textarea className="textarea" rows={7} value={summary} onChange={(event) => setSummary(event.target.value)} />
+                <textarea className="textarea" rows={7} aria-label="Tailored profile" value={summary} onChange={(event) => changeTailoring({ summary: event.target.value, bullets })} />
 
                 <div className="section-head mt-24">
                   <span className="section-num">02</span>
@@ -794,7 +864,7 @@ export function CVStudio() {
                         rows={3}
                         value={bullet.text}
                         onChange={(event) =>
-                          setBullets((current) => current.map((item) => (item.id === bullet.id ? { ...item, text: event.target.value } : item)))
+                          changeTailoring({ summary, bullets: bullets.map(item => item.id === bullet.id ? { ...item, text: event.target.value } : item) })
                         }
                       />
                       <div className="tags mt-16">
@@ -828,14 +898,17 @@ export function CVStudio() {
                   <div className="mono mb-16">Preview</div>
                   <div className="doc" style={{ padding: 20, fontSize: 12 }}>
                     <div className="doc-title" style={{ fontSize: 20 }}>
-                      {draft.name}
+                      {tailoringProfile.name}
                     </div>
                     <div className="doc-meta">{job.title} · {job.company}</div>
                     {summary}
                   </div>
-                  <div className="row mt-16">
-                    <button className="btn btn-ghost btn-sm" onClick={() => copyText(cvText()).then(() => toast('Tailored CV copied'))}>
+                  <div className="row wrap mt-16">
+                    <button className="btn btn-ghost btn-sm" onClick={() => copyText(cvText(true)).then(() => toast('Tailored CV copied'))}>
                       <Copy size={12} /> Copy tailored text
+                    </button>
+                    <button className="btn btn-ghost btn-sm" disabled={!result} onClick={downloadTailoring}>
+                      <FileDown size={12} /> Download tailored CV
                     </button>
                   </div>
                 </div>

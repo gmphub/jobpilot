@@ -131,6 +131,36 @@ try {
     await check(page, initial, digest);
     assert.equal(await page.evaluate(() => sessionStorage.getItem('test-session')), 'retained');
 
+    // A burst during a large scan should commit the first and newest
+    // complete snapshots only. All callers wait for the newest transaction.
+    const writes = await page.evaluate(async key => {
+      const { useStore, localSaveStatus } = Reflect.get(window, 'fixture');
+      const original = IDBObjectStore.prototype.put;
+      let count = 0;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (this.name === 'snapshots' && args[1] === key) count++;
+        return original.apply(this, args);
+      };
+      try {
+        const first = useStore.setState({});
+        for (const notes of ['Intermediate', 'Working', 'Last edit']) {
+          useStore.getState().updateJob('one', { notes });
+        }
+        await first;
+        return [count, localSaveStatus()];
+      } finally {
+        IDBObjectStore.prototype.put = original;
+      }
+    }, key);
+    assert.deepEqual(writes, [2, 'saved']);
+    await page.reload();
+    await check(page, initial, digest, 'Last edit');
+    await page.evaluate(async () => {
+      const { useStore } = Reflect.get(window, 'fixture');
+      useStore.getState().updateJob('one', { notes: 'Keep this' });
+      await useStore.setState({});
+    });
+
     // Abort after request success. Only transaction completion can establish durability.
     await page.evaluate(() => {
       const original = IDBObjectStore.prototype.put;

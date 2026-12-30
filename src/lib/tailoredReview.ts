@@ -1,5 +1,5 @@
 import { auditPdfBytes, type AtsAudit } from './atsAudit';
-import { buildTailoredCv, tailoredContentKey, tailoredFileName, type TailoredJobInput } from './tailoredCv';
+import { buildTailoredCv, savedTailoringFor, tailoredContentKey, tailoredFileName, type TailoredJobInput } from './tailoredCv';
 import { gapAdvice, tailorCV, type TailorResult } from './tailoring';
 import type { CVAsset, Job, TailoredCvApproval } from '../types';
 
@@ -81,7 +81,8 @@ export async function prepareTailoredReview(
   const sha256 = await sha256Hex(built.bytes);
   const audit = await auditPdfBytes(built.bytes, postingText ?? tailoredPostingText(job), pdfjs);
   const tailored = tailorCV(job, cv.profile);
-  const chosenBullets = job.tailoredBullets?.length ? job.tailoredBullets : tailored.bullets;
+  const saved = savedTailoringFor(job, cv);
+  const chosenBullets = saved.tailoredBullets?.length ? saved.tailoredBullets : tailored.bullets;
   const originalSummary = cv.profile.summary;
   const skillsReordered = tailored.skills.some((value, index) => value !== cv.profile.skills[index]);
   const toolsReordered = tailored.tools.some((value, index) => value !== cv.profile.tools[index]);
@@ -101,8 +102,8 @@ export async function prepareTailoredReview(
     changes: {
       originalSummary,
       tailoredSummary: built.summary,
-      summaryEditedByOwner: !!job.tailoredSummary?.trim(),
-      bulletsEditedByOwner: !!job.tailoredBullets?.length,
+      summaryEditedByOwner: !!saved.tailoredSummary?.trim(),
+      bulletsEditedByOwner: !!saved.tailoredBullets?.length,
       selectedBulletCount: chosenBullets.length,
       originalBulletCount: cv.profile.experiences.reduce((count, experience) => count + experience.bullets.length, 0),
       skillsOrdered: tailored.skills,

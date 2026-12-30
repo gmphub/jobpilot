@@ -103,7 +103,9 @@ export function leanJobsForSync<T extends { id?: string; description?: string; s
         if (strictRemote && typeof record.remoteEvidence === 'string' && record.remoteEvidence.length <= 320)
           compact.remoteEvidence = record.remoteEvidence;
         if (typeof record.coverLetter === 'string') compact.coverLetter = record.coverLetter;
-        if (record.coverLetterTone !== undefined) compact.coverLetterTone = record.coverLetterTone;
+        for (const key of ['coverLetterTone', 'letterSavedFor', 'autoDraftAt', 'tailoredCvId', 'tailoredSummary', 'tailoredBullets']) {
+          if (record[key] !== undefined) compact[key] = record[key];
+        }
         if (Array.isArray(record.timeline) && record.timeline.length) compact.timeline = record.timeline;
       }
       if(record.capturedDescriptionAt && job.status==='new')Object.assign(compact,{capturedDescriptionAt:record.capturedDescriptionAt,description:job.description,remoteEvidence:record.remoteEvidence});

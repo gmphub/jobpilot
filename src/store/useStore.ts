@@ -1,6 +1,7 @@
 import { canEnrichDestination } from '../lib/mailEligibility';
 export { canEnrichDestination, manualApplicationOwns } from '../lib/mailEligibility';
 import { applicationTargetUrl } from '../lib/selectedSubmission';
+import { documentCv } from '../lib/documentCv';
 import { isDraftSyncSummary, mergeApplicationBatches, mergeNewest, mergeProfile, restoreRecord } from '../lib/workspaceData';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -12,7 +13,7 @@ import { roleKey, earlier, firstSeen } from '../lib/vacancy';
 import { DEFAULT_APPLICATION_ASSET_CONFIG, DEFAULT_APPLICATION_RULES } from '../lib/applicationAssistant';
 import { reasonLabel } from '../lib/notRelevant';
 import type { BatchApproval, BatchExecutionItem, StoredApplicationBatch } from '../lib/batchApproval';
-import { isEmptyCoverLetter, withAutoDraftAt } from '../lib/autoDraft';
+import { isEmptyCoverLetter, withAutoDraftAt, withoutAutoDraftAt, letterTarget } from '../lib/autoDraft';
 
 import { defaultProfile, withCurrentContent, withCurrentCv, withoutSyntheticCv, withoutRetiredSources, defaultSettings, migratePersistedState, sanitizeImportedState } from './workspaceMigration';
 export { defaultCv, migratePersistedState, sanitizeImportedState } from './workspaceMigration';
@@ -30,8 +31,8 @@ interface StoreActions {
   markJobNotRelevant: (id: string, reason?: NotRelevantReason) => void;
   markJobApplied: (id: string, options?: { applicationUrl?: string; at?: string }) => void;
   removeJob: (id: string) => void;
-  saveTailored: (id: string, summary: string, bullets: TailoredBullet[]) => void;
-  saveCoverLetter: (id: string, letter: string, timelineLabel?: string, autoDraft?: boolean) => void;
+  saveTailored: (id: string, summary: string, bullets: TailoredBullet[], cvId: string) => void;
+  saveCoverLetter: (id: string, letter: string, timelineLabel?: string, autoDraft?: boolean, tone?: Job['coverLetterTone']) => void;
   upsertCv: (cv: CVAsset) => void;
   updateCv: (id: string, patch: Partial<CVAsset>) => void;
   removeCv: (id: string) => void;
@@ -58,6 +59,15 @@ interface StoreActions {
 }
 
 export type Store = AppState & StoreActions;
+
+// Older edits were associated with the selected CV only implicitly. Capture
+// that selection before a user action or incoming snapshot can change it.
+function bindLegacyTailoring(job: Job, state: AppState): Job {
+  if (job.tailoredCvId || (!job.tailoredSummary && !job.tailoredBullets?.length)) return job;
+  const draft = state.applicationDrafts?.[job.applicationDraftId ?? `application:${job.id}`];
+  const source = job.selectedCvId || draft?.cvAssetId || documentCv(job, state.cvs ?? [])?.id;
+  return source ? { ...job, tailoredCvId: source } : job;
+}
 
 const emptyPrep = (jobId: string): InterviewPrep => ({
   jobId,
@@ -106,7 +116,7 @@ export const useStore = create<Store>()(
         let added = 0;
         let updated = 0;
         // A feed cannot establish or overwrite an owner's verified application aliases.
-        for (const { applicationAliases: _untrustedAliases, ...job } of scored) {
+        for (const { applicationAliases: _untrustedAliases, letterSavedFor: _untrustedLetterTarget, ...job } of scored) {
           if (removedIds.has(job.id)) continue;
           const key = roleKey(job);
           const previous = existing.get(job.id) ?? [...existing.values()].find((item) => roleKey(item) === key);
@@ -127,6 +137,7 @@ export const useStore = create<Store>()(
               status: previous.status,
               notes: previous.notes,
               research: previous.research,
+              tailoredCvId: previous.tailoredCvId,
               tailoredSummary: previous.tailoredSummary,
               tailoredBullets: previous.tailoredBullets,
               coverLetter: previous.coverLetter,
@@ -175,7 +186,9 @@ export const useStore = create<Store>()(
 
       updateJob: (id, patch) =>
         set((state) => ({
-          jobs: state.jobs.map((job) => (job.id === id ? withUserJobMutation(job, new Date().toISOString(), patch) : job))
+          jobs: state.jobs.map((job) => job.id === id
+            ? withUserJobMutation('selectedCvId' in patch ? bindLegacyTailoring(job, state) : job, new Date().toISOString(), patch)
+            : job)
         })),
 
       setJobStatus: (id, status) =>
@@ -281,16 +294,18 @@ export const useStore = create<Store>()(
           deletedJobIds: Array.from(new Set([...(state.deletedJobIds ?? []), id]))
         })),
 
-      saveTailored: (id, summary, bullets) =>
+      saveTailored: (id, summary, bullets, cvId) =>
         set((state) => ({
           jobs: state.jobs.map((job) =>
             job.id === id
               ? withUserJobMutation(job, new Date().toISOString(), {
+                  selectedCvId: cvId,
+                  tailoredCvId: cvId,
                   tailoredSummary: summary,
                   tailoredBullets: bullets,
                   status: job.status === 'new' || job.status === 'saved' ? 'tailoring' : job.status,
                   timeline: [
-                    ...job.timeline,
+                    ...(job.timeline ?? []),
                     { id: `${Date.now()}-t`, date: new Date().toISOString(), label: 'CV tailored for this role' }
                   ]
                 })
@@ -298,18 +313,24 @@ export const useStore = create<Store>()(
           )
         })),
 
-      saveCoverLetter: (id, letter, timelineLabel = 'Cover letter drafted', autoDraft = false) =>
+      saveCoverLetter: (id, letter, timelineLabel = 'Cover letter drafted', autoDraft = false, tone) =>
         set((state) => {
           const at = new Date().toISOString();
           const job = state.jobs.find((item) => item.id === id);
-          if (!job || (autoDraft && !isEmptyCoverLetter(job.coverLetter))) return state;
-          const event = { id: `${Date.now()}-c`, date: at, label: timelineLabel };
-          const updatedJob = autoDraft
-            ? { ...withAutoDraftAt(job, at), coverLetter: letter, timeline: [...job.timeline, event] }
-            : withUserJobMutation(job, at, { coverLetter: letter, timeline: [...job.timeline, event] });
+          if (!job) return state;
           const draftId = job.applicationDraftId ?? `application:${job.id}`;
           const draft = state.applicationDrafts[draftId];
-          const canUpdateDraft = !!draft && (!draft.sendAttempt || draft.sendAttempt.status === 'blocked');
+          if (autoDraft && (!isEmptyCoverLetter(job.coverLetter) || !isEmptyCoverLetter(draft?.coverLetter))) return state;
+          const event = { id: `${Date.now()}-c`, date: at, label: timelineLabel };
+          const timeline = [...(job.timeline ?? []), event];
+          const updatedJob = autoDraft
+            ? { ...withAutoDraftAt(job, at), coverLetter: letter, letterSavedFor: undefined, timeline }
+            : withUserJobMutation(withoutAutoDraftAt(job), at, {
+                coverLetter: letter, coverLetterTone: tone ?? job.coverLetterTone, letterSavedFor: letterTarget(job), timeline
+              });
+          const canUpdateDraft = !!draft && draft.jobId === job.id &&
+            (!draft.sendAttempt || draft.sendAttempt.status === 'blocked') &&
+            !['approved', 'submitted', 'confirmed', 'submission-uncertain'].includes(draft.state);
           return {
             jobs: state.jobs.map((item) => item.id === id ? updatedJob : item),
             applicationDrafts: canUpdateDraft
@@ -368,7 +389,7 @@ export const useStore = create<Store>()(
       createApplicationDraft: (draft) => set((state) => ({
         applicationDrafts: { ...state.applicationDrafts, [draft.id]: draft },
         jobs: state.jobs.map((job) => job.id === draft.jobId
-          ? withUserJobMutation(job, new Date().toISOString(), { applicationDraftId: draft.id, selectedCvId: draft.cvAssetId })
+          ? withUserJobMutation(bindLegacyTailoring(job, state), new Date().toISOString(), { applicationDraftId: draft.id, selectedCvId: draft.cvAssetId })
           : job)
       })),
 
@@ -706,7 +727,7 @@ function mergeWorkspaceState(state: AppState, remote: Partial<AppState>): AppSta
   const irrelevantFeedback = [...feedbackMap.values()];
 
   // Jobs: source fields follow fetchedAt; user fields follow explicit mutation evidence.
-  const jobMap = new Map(state.jobs.map((job) => [job.id, job]));
+  const jobMap = new Map(state.jobs.map((job) => [job.id, bindLegacyTailoring(job, state)]));
   for (const job of remote.jobs ?? []) {
     const local = jobMap.get(job.id);
     jobMap.set(job.id, hydrateSyncedJob(local ? mergeJobState(local, job) : job));
