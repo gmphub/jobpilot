@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T11:57:20.490Z",
+  "generatedAt": "2026-12-30T12:26:59.522Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
@@ -287,41 +287,6 @@
       ]
     },
     {
-      "id": "eLearningIndustry:2617224",
-      "externalId": "2617224",
-      "source": "eLearning Industry",
-      "sourceUrl": "https://jobs.elearningindustry.com/",
-      "title": "Learning & Development Manager (CSM + SDR Enablement)",
-      "company": "LevelUp Leads",
-      "location": "Latin America, Europe, Canada, United States, Mexico",
-      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. The client base has grown from about 40 to more than 160 live clients, and the delivery team needs someone who can turn good people into outbound experts. This role owns training for the Customer Success (CSM) team and new SDR hires. You'll build the courses yourself, run them, coach people through hard situations, and show the whole team how to get real output from AI in their daily work. What you'll do Build structured courses that follow the LevelUp client lifecycle, from onboarding and launch through weekly updates and renewal. You'll build them directly in Notion, Google Slides and screen recordings. Run the 3-week training program for new CSMs, including homework, scoring and a mock client launch, and sign off when each new hire is ready for clients. Build and run training for new SDRs, working with the SDR managers. Run ongoing training for current CSMs on B2B best practices: running client calls, strategic recommendations, list building, copywriting, show rates, hard conversations and renewals. Be the go-to coach when a CSM is stuck on a difficult client. Run AI clinics built on the team's real workflows, and build shared prompts and Claude skills the whole team can use. Help shape company culture: announcements, recognition and welcoming new hires. What you bring 3+ years building and running training or enablement for B2B sales, SDR or customer success teams Hands-on course building: you create the material, not just present it Deep, daily AI use, including building prompts, GPTs, Claude skills or workflows, and the ability to teach it A solid grasp of outbound B2B: cold calling, sequences, ICP and TAM, list building, show rates Direct, specific coaching style and comfort with hard conversations Availability during core US Central/Eastern hours Bonus points Experience at a lead-gen or outbound agency Time spent as a CSM, account manager, or SDR Instructional design background Experience building call-scoring or QA rubrics Compensation & Benefits Competitive salary based on experience and location Unlimited paid time off (PTO) and paid holidays Health insurance and 401(k) retirement plan (Available in the U.S.) LevelUp Leads asks respectfully to only apply through the application form and not email/apply to them directly. Recruiters and agencies, please do not contact LevelUp Leads directly.",
-      "url": "https://dynamitejobs.com/apply/ztlfcsrnfavitcsjqtq7",
-      "postedAt": "2026-12-22T12:15:12.205Z",
-      "active": true,
-      "remoteScope": "region",
-      "remoteEvidence": "eLearning Industry explicitly lists Europe/EMEA: Latin America, Europe, Canada, United States, Mexico.",
-      "employmentType": "Full time",
-      "tags": [
-        "eLearning Industry",
-        "Learning Designer"
-      ],
-      "score": 75,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Instructional design",
-        "Assessment design",
-        "AI-assisted learning",
-        "Facilitation",
-        "Onboarding",
-        "training",
-        "learning",
-        "customer"
-      ],
-      "missingKeywords": [
-        "Video production"
-      ]
-    },
-    {
       "id": "jobicy:171415",
       "source": "Jobicy",
       "sourceUrl": "https://jobicy.com",
@@ -384,6 +349,41 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "eLearningIndustry:2617224",
+      "externalId": "2617224",
+      "source": "eLearning Industry",
+      "sourceUrl": "https://jobs.elearningindustry.com/",
+      "title": "Learning & Development Manager (CSM + SDR Enablement)",
+      "company": "LevelUp Leads",
+      "location": "Latin America, Europe, Canada, United States, Mexico",
+      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. The client base has grown from about 40 to more than 160 live clients, and the delivery team needs someone who can turn good people into outbound experts. This role owns training for the Customer Success (CSM) team and new SDR hires. You'll build the courses yourself, run them, coach people through hard situations, and show the whole team how to get real output from AI in their daily work. What you'll do Build structured courses that follow the LevelUp client lifecycle, from onboarding and launch through weekly updates and renewal. You'll build them directly in Notion, Google Slides and screen recordings. Run the 3-week training program for new CSMs, including homework, scoring and a mock client launch, and sign off when each new hire is ready for clients. Build and run training for new SDRs, working with the SDR managers. Run ongoing training for current CSMs on B2B best practices: running client calls, strategic recommendations, list building, copywriting, show rates, hard conversations and renewals. Be the go-to coach when a CSM is stuck on a difficult client. Run AI clinics built on the team's real workflows, and build shared prompts and Claude skills the whole team can use. Help shape company culture: announcements, recognition and welcoming new hires. What you bring 3+ years building and running training or enablement for B2B sales, SDR or customer success teams Hands-on course building: you create the material, not just present it Deep, daily AI use, including building prompts, GPTs, Claude skills or workflows, and the ability to teach it A solid grasp of outbound B2B: cold calling, sequences, ICP and TAM, list building, show rates Direct, specific coaching style and comfort with hard conversations Availability during core US Central/Eastern hours Bonus points Experience at a lead-gen or outbound agency Time spent as a CSM, account manager, or SDR Instructional design background Experience building call-scoring or QA rubrics Compensation & Benefits Competitive salary based on experience and location Unlimited paid time off (PTO) and paid holidays Health insurance and 401(k) retirement plan (Available in the U.S.) LevelUp Leads asks respectfully to only apply through the application form and not email/apply to them directly. Recruiters and agencies, please do not contact LevelUp Leads directly.",
+      "url": "https://dynamitejobs.com/apply/ztlfcsrnfavitcsjqtq7",
+      "postedAt": "2026-12-22T12:15:12.205Z",
+      "active": true,
+      "remoteScope": "region",
+      "remoteEvidence": "eLearning Industry explicitly lists Europe/EMEA: Latin America, Europe, Canada, United States, Mexico.",
+      "employmentType": "Full time",
+      "tags": [
+        "eLearning Industry",
+        "Learning Designer"
+      ],
+      "score": 73,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Assessment design",
+        "AI-assisted learning",
+        "Facilitation",
+        "Onboarding",
+        "training",
+        "learning",
+        "customer"
+      ],
+      "missingKeywords": [
+        "Video production"
       ]
     },
     {
@@ -640,6 +640,34 @@
   ],
   "restrictedJobs": [
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to United States.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:wrshealth:0vuAZkDLJR",
       "externalId": "wrshealth:0vuAZkDLJR",
       "source": "UX Jobs",
@@ -662,31 +690,6 @@
       "matchedKeywords": [
         "designer"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Argentina.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -742,34 +745,6 @@
       "missingKeywords": []
     },
     {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$80k–$115k",
-      "tags": [
-        "remote"
-      ],
-      "score": 65,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "externalId": "headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "source": "UX Jobs",
@@ -796,7 +771,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -990,8 +966,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
+      ]
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1018,8 +993,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
+      ]
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -1049,6 +1023,31 @@
       ]
     },
     {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:mintsource:197",
       "externalId": "mintsource:197",
       "source": "UX Jobs",
@@ -1073,8 +1072,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
+      ]
     },
     {
       "id": "UXJobs:safetywing:643904",
@@ -1256,7 +1254,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
@@ -1283,7 +1282,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://job-boards.greenhouse.io/apartmentiq/jobs/8499806"
     }
   ]
 }
