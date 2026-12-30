@@ -128,16 +128,35 @@ export async function prepareBrowserWorkspace() {
   }
   if (first !== null) setStatus('restored');
 
-  let generation = 0;
-  async function save(key: string, value: string | null) {
-    const current = ++generation;
-    setStatus('saving');
-    try {
-      await snapshots.write(key, value, reconcile);
-      if (generation === current) setStatus('saved');
-    } catch {
-      if (generation === current) setStatus('failed');
+  // Every persisted value is a complete snapshot. If a scan, sync or edit
+  // updates it in a burst, retain only the latest waiting snapshot per run.
+  // Never replace a transaction in flight or skip an explicit clear.
+  const queue: { key: string; value: string | null }[] = [];
+  let writing = false;
+  async function drain() {
+    let ok = false;
+    while (queue.length) {
+      const item = queue.shift()!;
+      try {
+        await snapshots.write(item.key, item.value, reconcile);
+        ok = true;
+      } catch {
+        ok = false;
+      }
     }
+    writing = false;
+    setStatus(ok ? 'saved' : 'failed');
+  }
+  function save(key: string, value: string | null) {
+    const tail = queue[queue.length - 1];
+    if (tail?.key === key && tail.value !== null && value !== null) tail.value = value;
+    else queue.push({ key, value });
+    if (!writing) {
+      writing = true;
+      latestSave = drain();
+      setStatus('saving');
+    }
+    return latestSave;
   }
   prepared = {
     getItem(key) {
@@ -146,7 +165,7 @@ export async function prepareBrowserWorkspace() {
       first = undefined;
       return initial;
     },
-    setItem: (key, value) => (latestSave = save(key, value)),
+    setItem: save,
     removeItem: key => save(key, null)
   };
 }

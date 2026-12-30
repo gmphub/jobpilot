@@ -82,16 +82,25 @@ function digestInput(input: string): string {
 }
 
 /** The job fields that shape a tailored PDF; a full Job satisfies it. */
-export type TailoredJobInput = Pick<Job, 'id' | 'title' | 'company' | 'description' | 'tags' | 'tailoredSummary' | 'tailoredBullets'>;
+export type TailoredJobInput = Pick<Job, 'id' | 'title' | 'company' | 'description' | 'tags' | 'selectedCvId' | 'tailoredCvId' | 'tailoredSummary' | 'tailoredBullets'>;
+
+/** A change of source CV leaves the old edits intact for a switch back. */
+export function savedTailoringFor(
+  job: Pick<Job, 'tailoredCvId' | 'selectedCvId' | 'tailoredSummary' | 'tailoredBullets'>,
+  cv: Pick<CVAsset, 'id'>
+): Pick<Job, 'tailoredSummary' | 'tailoredBullets'> {
+  const source = job.tailoredCvId || job.selectedCvId;
+  if (source && source !== cv.id) return {};
+  return { tailoredSummary: job.tailoredSummary, tailoredBullets: job.tailoredBullets };
+}
 
 /** Every input that shapes the tailored PDF. Any change here invalidates an earlier approval. */
 function tailoredInput(job: TailoredJobInput, cv: CVAsset): string {
   const profile = cv.profile;
+  const saved = savedTailoringFor(job, cv);
   return JSON.stringify({
-    version: 1,
+    version: 2,
     layout: 'ats',
-    // tailorCV embeds years-of-experience from the wall clock; a new year must invalidate approval.
-    asOfYear: new Date().getFullYear(),
     fileName: tailoredFileName(cv, job),
     cv: {
       id: cv.id,
@@ -124,8 +133,8 @@ function tailoredInput(job: TailoredJobInput, cv: CVAsset): string {
       company: job.company,
       description: job.description,
       tags: job.tags ?? [],
-      tailoredSummary: job.tailoredSummary ?? null,
-      tailoredBullets: job.tailoredBullets ?? null
+      tailoredSummary: saved.tailoredSummary ?? null,
+      tailoredBullets: saved.tailoredBullets ?? null
     }
   });
 }
@@ -158,14 +167,15 @@ export function buildTailoredCv(
   const tailored = tailorCV(job, cv.profile);
   const bullets = new Map<string, string[]>();
   // Text the owner edited and saved for this job always wins over generated text.
-  const chosen = job.tailoredBullets?.length ? job.tailoredBullets : tailored.bullets;
+  const saved = savedTailoringFor(job, cv);
+  const chosen = saved.tailoredBullets?.length ? saved.tailoredBullets : tailored.bullets;
   for (const bullet of chosen) bullets.set(bullet.experienceId, [...(bullets.get(bullet.experienceId) ?? []), bullet.text]);
   // Keep every experience visible: an experience with no matching bullets keeps its own.
   const fileName = tailoredFileName(cv, job);
   const defaults = tailoredFileIdentity(job, cv);
   const createdAt = identity.createdAt ?? defaults.createdAt;
   const fileId = identity.fileId ?? defaults.fileId;
-  const summary = job.tailoredSummary?.trim() || tailored.summary;
+  const summary = saved.tailoredSummary?.trim() || tailored.summary;
   const doc = buildCvPdf(cv.profile, {
     filename: fileName,
     layout: 'ats',

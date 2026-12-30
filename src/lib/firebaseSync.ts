@@ -140,7 +140,7 @@ export function mergeJobs(local: Job[], remote: Job[]): Job[] {
     merged.externalId = source.externalId || current.externalId || incoming.externalId || '';
     const mergedRecord = merged as Record<string, unknown>;
     const userRecord = user as unknown as Record<string, unknown>;
-    for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
+    for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'tailoredCvId', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
       const value = userRecord[field];
       // The synced projection omits fields instead of clearing them: never let an
       // omitted field erase the richer browser copy. Intentional clears are '' or [].

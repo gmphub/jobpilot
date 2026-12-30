@@ -7,6 +7,8 @@ import { identityValueOrEmpty, portfolioForForm } from './identity';
 import { attachTailoredEnabled, buildTailoredCv, canTailorPdf, TAILORED_PDF_CREATED_AT, toBase64 } from './tailoredCv';
 import { sha256Hex } from './tailoredReview';
 import { tailorCV } from './tailoring';
+import { generateCoverLetter } from './coverLetter';
+import { letterTarget } from './autoDraft';
 
 /** Only the dedicated runner may receive this. Neither model receives this object. */
 export interface AgentMaterials {
@@ -29,6 +31,11 @@ async function attachment(name: string, bytes: Uint8Array): Promise<AgentFile> {
   }
   return { name, base64: toBase64(bytes), sha256: await sha256Hex(bytes) };
 }
+
+// Keep the full posting and any owner-edited letter out of the serialized
+// runner/model payload. Both the browser bridge and email render on demand
+// against the same material object held by the verified attempt.
+const renderLetter = new WeakMap<AgentMaterials, (examples: string[]) => string>();
 
 /** A job description can change ordering but cannot add qualifications to a CV. */
 export async function agentMaterials(job: Job, profile: Profile, cvs: CVAsset[], settings: Settings): Promise<AgentMaterials> {
@@ -63,7 +70,7 @@ export async function agentMaterials(job: Job, profile: Profile, cvs: CVAsset[],
   if (!summary?.trim() || !evidence.length) throw Error('The selected CV needs verified professional content.');
 
   // Regenerate from the trusted structured record. Old drafts may have been produced for another role.
-  const pdf = buildTailoredCv({ ...job, tailoredSummary: summary, tailoredBullets: undefined }, { ...cv, profile: p });
+  const pdf = buildTailoredCv({ ...job, tailoredSummary: undefined, tailoredBullets: undefined }, { ...cv, profile: p });
   const countryAnswers = { ...profile.countryAnswers };
   const us = settings.standingAnswers;
   if (us) {
@@ -72,7 +79,7 @@ export async function agentMaterials(job: Job, profile: Profile, cvs: CVAsset[],
       sponsorship: typeof us.sponsorshipRequired === 'boolean' ? us.sponsorshipRequired ? 'Yes' : 'No' : undefined
     };
   }
-  return {
+  const materials: AgentMaterials = {
     jobId: job.id, cvAssetId: cv.id, title: job.title, company: job.company,
     cv: await attachment(pdf.fileName, pdf.bytes), evidence,
     availableImmediately: us?.availability === 'immediate',
@@ -82,11 +89,14 @@ export async function agentMaterials(job: Job, profile: Profile, cvs: CVAsset[],
       summary, skills, tools, languages
     }
   };
+  const edited = job.letterSavedFor === letterTarget(job) && job.coverLetter?.trim() ? job.coverLetter : undefined;
+  renderLetter.set(materials, examples => edited ?? generateCoverLetter(job, p, job.coverLetterTone ?? 'direct', examples));
+  return materials;
 }
 
 /** Render only on demand. The text control and PDF use the same verified evidence. */
 export async function agentLetter(materials: AgentMaterials, indices?: number[]): Promise<{text: string; file: AgentFile}> {
-  const { title, company, profile, evidence, cv } = materials;
+  const { title, company, evidence, cv } = materials;
   if ([title, company].some(item => !item?.trim() || item.length > 150 || /[\r\n<>]/.test(item))) {
     throw Error('Check the employer and role before preparing a letter.');
   }
@@ -96,13 +106,8 @@ export async function agentLetter(materials: AgentMaterials, indices?: number[])
     ? [...new Set(indices)].map(i => evidence[i]) : [];
   const examples = selected.length ? selected : evidence.filter(item => item.length <= 420).slice(0, 2);
   if (!examples.length) throw Error('No concise examples available for the letter.');
-  const text = [
-    'Dear Hiring Team,',
-    `I am applying for the ${title} position at ${company}. ${profile.summary.trim()}`,
-    'Here are some examples of my work that relate to this role.\n' + examples.map(item => '• ' + item).join('\n'),
-    `I would welcome a conversation about how this experience could support your team at ${company}. Thank you for considering my application.`,
-    `Kind regards,\n${profile.name}`
-  ].join('\n\n');
+  const text = renderLetter.get(materials)?.(examples);
+  if (!text?.trim()) throw Error('Review the posting and letter before attaching it.');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   doc.setCreationDate(new Date(TAILORED_PDF_CREATED_AT));
   doc.setFileId((await sha256Hex(new TextEncoder().encode(text))).slice(0, 32));

@@ -12,6 +12,7 @@ const entry = `
   function Receipts() { useEmployerReceipts(); return null; }
   import { CVStudio } from './src/pages/CVStudio';
   import { CoverLetter } from './src/pages/CoverLetter';
+  import { Toaster } from './src/components/Toast';
   import { Dashboard } from './src/pages/Dashboard';
   import { createDesk, filterKey, ready } from './src/lib/agentDesk';
   import { OWNER_UIDS } from './src/lib/access';
@@ -57,7 +58,9 @@ const entry = `
     { ...jobs[0], id: 'premium', source: 'Remote OK', url: 'https://remoteok.com/remote-jobs/123' },
     { ...jobs[0], id: 'unrelated', title: 'Senior Data Scientist (Applied ML) - Canada' }
   );
-  useStore.setState({
+  const documents = window.documentFixture;
+  const restoring = documents && state.jobs.some(job => job.id === jobs[0].id);
+  if (!restoring) useStore.setState({
     profile: defaultProfile,
     cvs: [{ ...defaultCv, id:'test-master', isMaster:true }],
     jobs,
@@ -73,6 +76,25 @@ const entry = `
     settings: { ...useStore.getState().settings, includeUnknownRemote: true, scanOnOpen: false }
   });
 
+  if (documents) {
+    if (!restoring) {
+      const current = jobs.map(item => ({...item}));
+      const draft = { id:'editing', jobId:current[0].id, state:'ready-for-approval', cvAssetId:'test-master',
+        coverLetter:'', answers:[], checks:[], evidence:[], uploads:[], warnings:[], blockers:[] };
+      current[0].applicationDraftId = draft.id;
+      current[0].description = 'Design self-paced courses and build onboarding lessons using Moodle.';
+      current[1].title = 'Learning Experience Designer';
+      current[1].description = 'Prototype accessible learning journeys and a reusable design system in Figma.';
+      const applied = current.find(item => item.id === 'due');
+      applied.applicationDraftId = 'sent';
+      const sent = {...draft, id:'sent', jobId:applied.id, state:'confirmed', coverLetter:'Already submitted',
+        sendAttempt:{id:'past',status:'confirmed',url:applied.url}};
+      useStore.setState({jobs:current, applicationDrafts:{editing:draft,sent}});
+    }
+    window.__jobPilotWorkspaceHydrated = true;
+    window.__jobPilotFirebaseStatus = 'synced';
+    window.documentsStore = useStore;
+  }
   if (window.parityCase) {
     // The old counter treated all 95 cached rows as visible. The restored
     // profile excludes every one. Do not flash 95 while the cloud loads.
@@ -135,7 +157,7 @@ const entry = `
     window.expectedCount=window.expectedIds.length;
     window.__jobPilotWorkspaceHydrated=true;
   }
-  if (window.location.pathname === '/cv') {
+  if (window.location.pathname === '/cv' && !documents) {
     useStore.setState({cvs:[{...defaultCv, id:'example-upload',isMaster:false,
       label:'Example original', source:'upload', fileName:'Fixture.pdf', localDataUrl:undefined,
       storageStatus:'cloud-available', storageUrl:'https://jobpilot-cvs.cyclicgmp.workers.dev/cv/cvs/demo/fixture.pdf'}]});
@@ -143,8 +165,10 @@ const entry = `
   }
   const root = document.createElement('div');
   document.body.appendChild(root);
-  createRoot(root).render(h(MemoryRouter, { initialEntries: [window.location.pathname === '/cv' ? '/cv' : window.location.hash ? '/cover-letter?document=cv' + window.location.hash : '/'] },
-    h(Receipts), h(Routes, null,
+  const initial = documents ? location.pathname + location.search :
+    location.pathname === '/cv' ? '/cv' : location.hash ? '/cover-letter?document=cv' + location.hash : '/';
+  createRoot(root).render(h(MemoryRouter, { initialEntries: [initial] },
+    h(Receipts), h(Toaster), h(Routes, null,
       h(Route, { path: '/cv', element: h(CVStudio) }),
       h(Route, { path: '/cover-letter', element: h(CoverLetter) }),
       h(Route, { path: '/', element: h(Dashboard) }),
@@ -307,6 +331,151 @@ try {
 
   const feedIds = async (target: typeof page) => target.locator('[data-job-id]').evaluateAll(nodes =>
     nodes.map(node => node.getAttribute('data-job-id')).sort());
+
+  // One isolated origin across document routes. Seed once so a reload must restore
+  // the actual saved workspace, without a remote snapshot masking a lost edit.
+  const docs = await browser.newPage({offline:true, serviceWorkers:'block'});
+  docs.setDefaultTimeout(6000);
+  docs.on('pageerror', error => errors.push(error.message));
+  await docs.addInitScript(() => { Object.assign(window,{documentFixture:true}); });
+  await docs.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === 'http://localhost' && ['/feed','/cover-letter','/cv'].includes(url.pathname))
+      return route.fulfill({ contentType:'text/html', body:'<body><script type="module" src="/test.js"></script></body>' });
+    if (url.href === 'http://localhost/test.js')
+      return route.fulfill({ contentType:'application/javascript', body:bundle.code });
+    errors.push('Unexpected document request '+url.origin);
+    return route.abort();
+  });
+  const visit = (path: string) => docs.goto('http://localhost'+path);
+  const chooser = docs.getByLabel('Select job',{exact:true});
+  const text = docs.getByLabel('Cover letter text',{exact:true});
+  const chooseRole = async (id:string) => {
+    await chooser.selectOption(id);
+    await docs.getByText('Tailored CV · Fixture Company '+id.split('-').at(-1),{exact:true}).waitFor();
+  };
+  const save = docs.getByRole('button',{name:'Save to job',exact:true});
+  const optionIds = async () => {
+    await chooser.waitFor();
+    return chooser.locator('option').evaluateAll(options =>
+      options.map(node => (node as HTMLOptionElement).value).filter(Boolean).sort());
+  };
+  await visit('/feed');
+  await docs.locator('[data-job-id]').first().waitFor();
+  const documentIds = await feedIds(docs);
+  const first = 'fixture:role-0', second = 'fixture:role-1';
+  assert.ok(documentIds.includes(first) && documentIds.includes(second));
+  assert.ok(!documentIds.includes('due') && !documentIds.includes('fixture:role-4'));
+  await visit('/cover-letter');
+  await docs.getByRole('heading',{name:'Cover letters',exact:true}).waitFor();
+  assert.deepEqual(await optionIds(), documentIds, 'every option, including disabled ones, must belong to Job Feed');
+  await chooseRole(first);
+  const firstLetter = await text.inputValue();
+  assert.match(firstLetter, /Instructional Designer/);
+  assert.match(firstLetter, /Fixture Company 0/);
+  await chooseRole(second);
+  const secondLetter = await text.inputValue();
+  assert.match(secondLetter, /Learning Experience Designer/);
+  assert.match(secondLetter, /Fixture Company 1/);
+  assert.doesNotMatch(secondLetter, /Fixture Company 0/);
+  await chooseRole(first);
+  await docs.getByRole('button',{name:'Warm',exact:true}).click();
+  const edited = 'Dear Fixture Company 0,\n\nHere is my own example.\n\nThank you.';
+  await text.fill(edited);
+  await docs.evaluate(() => {
+    const store = Reflect.get(window,'documentsStore');
+    store.getState().mergeRemoteState({jobs:[{...store.getState().jobs[0],coverLetter:'Draft from another session',
+      userStateUpdatedAt:new Date().toISOString()}]});
+  });
+  assert.equal(await text.inputValue(),edited,'cloud refresh must not replace an in-progress edit');
+  docs.once('dialog', dialog => dialog.dismiss());
+  await chooser.selectOption(second);
+  assert.equal(await chooser.inputValue(),first,'cancel keeps the same vacancy');
+  assert.equal(await text.inputValue(),edited);
+  docs.once('dialog', dialog => dialog.dismiss());
+  await docs.getByRole('link',{name:'Edit tailored CV'}).click();
+  assert.equal(await text.inputValue(),edited,'cancelling navigation must preserve unsaved text');
+  await save.click();
+  await docs.getByText('Letter saved to this job',{exact:true}).waitFor();
+  const letterRecord = () => docs.evaluate(() => {
+    const {jobs,applicationDrafts} = Reflect.get(window,'documentsStore').getState();
+    const job = jobs.find((item:{id:string}) => item.id === 'fixture:role-0');
+    return {text:job.coverLetter,tone:job.coverLetterTone,draft:applicationDrafts.editing.coverLetter,
+      status:job.status, sent:applicationDrafts.sent.coverLetter};
+  });
+  const expectedLetter = {text:edited,tone:'warm',draft:edited,status:'new',sent:'Already submitted'};
+  assert.deepEqual(await letterRecord(),expectedLetter);
+  await chooseRole(second);
+  assert.equal(await text.inputValue(),secondLetter,'no edit leaked into another role');
+  await chooseRole(first);
+  assert.equal(await text.inputValue(),edited);
+  await visit('/cover-letter?job='+encodeURIComponent(first));
+  await docs.reload();
+  assert.equal(await text.inputValue(),edited);
+  await docs.getByText('warm tone',{exact:true}).waitFor();
+  assert.deepEqual(await letterRecord(),expectedLetter);
+  await docs.evaluate(() => {
+    const state = Reflect.get(window,'documentsStore').getState();
+    state.saveCoverLetter('due','Later notes must not rewrite a submitted draft');
+    state.saveCoverLetter('fixture:role-0','Automatic replacement','Auto-drafted',true);
+  });
+  assert.deepEqual(await letterRecord(),expectedLetter,'sent evidence and owner edits survive later drafting');
+  await visit('/cover-letter?job=due');
+  assert.deepEqual(await optionIds(),documentIds);
+  assert.equal(await chooser.inputValue(),'','a stale normal link must not expose an old job or select a different one');
+  assert.equal(await text.count(),0);
+
+  await visit('/cv?job='+encodeURIComponent(second));
+  assert.deepEqual(await optionIds(),documentIds,'CV Studio lists the same feed jobs');
+  const summary = docs.getByLabel('Tailored profile',{exact:true});
+  await docs.getByRole('button',{name:'Generate tailoring',exact:true}).click();
+  assert.ok((await summary.inputValue()).trim());
+  const custom = 'I design and test inclusive learning experiences with learners.';
+  await summary.fill(custom);
+  await save.click();
+  await docs.getByText('Tailoring saved to this job',{exact:true}).waitFor();
+  await docs.reload();
+  assert.equal(await summary.inputValue(),custom,'tailored profile survives reopening its exact job');
+  assert.equal(await chooser.inputValue(),second);
+  const [cvDownload] = await Promise.all([
+    docs.waitForEvent('download'),
+    docs.getByRole('button',{name:'Download tailored CV',exact:true}).click()
+  ]);
+  assert.match(cvDownload.suggestedFilename(),/Fixture_Company_1\.pdf$/);
+  const { readPdfLayout } = await import('../src/lib/atsAudit.ts');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const cvPages = await readPdfLayout(new Uint8Array(await readFile(await cvDownload.path())),pdfjs);
+  const cvText = cvPages.flatMap(page => page.items.map(item => item.str)).join(' ').replace(/\s+/g,' ');
+  assert.ok(cvText.includes(custom),'the actual downloaded PDF contains the saved, role-specific edit');
+  await chooser.selectOption(first);
+  await summary.waitFor({state:'hidden'});
+  await docs.getByRole('button',{name:'Generate tailoring',exact:true}).click();
+  assert.notEqual(await summary.inputValue(),custom,'the preceding role’s summary is not reused');
+  await visit('/feed');
+  await docs.locator('[data-job-id]').first().waitFor();
+  const afterTailoring = await feedIds(docs);
+  await visit('/cv?job=due');
+  assert.deepEqual(await optionIds(),[...afterTailoring,'due'].sort(),'the linked CV record is the only historical exception');
+  await visit('/cover-letter');
+  assert.deepEqual(await optionIds(),afterTailoring);
+  await text.fill('Just before a feed refresh');
+  await docs.evaluate(() => {
+    const store = Reflect.get(window,'documentsStore');
+    store.setState({jobs:store.getState().jobs.filter((job:{status:string}) => job.status !== 'new')});
+  });
+  await docs.getByText(/This job just left your feed/).waitFor();
+  assert.equal(await text.inputValue(),'Just before a feed refresh','a job leaving the feed must not erase the open edit');
+  assert.deepEqual(await optionIds(),[]);
+  docs.once('dialog', dialog => dialog.accept());
+  await chooser.selectOption('');
+  await docs.getByRole('heading',{name:'No jobs in your feed'}).waitFor();
+  assert.equal(await chooser.count(),0);
+  assert.equal(await text.count(),0);
+  assert.equal(await save.count(),0);
+  assert.deepEqual(errors,[]);
+  await docs.close();
+  console.log('Document pickers match Job Feed. Owner edits, tone, sent drafts, CV reload and empty state passed.');
+
   for (const parityCase of ['zero','duplicates']) {
     const fixture = await browser.newPage();
     const unexpected: string[] = [];

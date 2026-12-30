@@ -12,7 +12,7 @@ import { BINARY_ANSWER, buildMatchers, EXACT_QUESTION, QUESTION_MARKS } from './
 export interface ExtrasPayload {
   /** Question label (or a distinctive part of it) → answer text or option value. */
   answers: Record<string, string>;
-  /** Cover-letter text, typed into the matching textarea when the page has one. */
+  /** Reviewed cover letter for a single required, empty letter textarea. */
   coverLetter?: string;
   profileDefaults?: { country?: string; timezone?: string; timezoneShort?: string; offsetMinutes?: number };
 }
@@ -32,13 +32,16 @@ var questionText=function(node){
 var toks=function(t){return Array.from(new Set(norm(t).replace(/[^a-z0-9à-ÿ]+/g,' ').split(' ').filter(function(x){return x.length>2;}))); };
 var visible=function(el){return !!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);};
 var setValue=function(el,value){var proto=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;var s=Object.getOwnPropertyDescriptor(proto,'value');if(s&&s.set)s.set.call(el,value);else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
-var labelFor=function(el){
-var group=el.closest('fieldset,[role=radiogroup]'),legend=group&&group.querySelector('legend');
-if(el.type==='radio'&&legend)return questionText(legend);
+var directLabels=function(el){
 var direct=[el.getAttribute('aria-label')||''].concat(Array.from(el.labels||[]).map(questionText));
 var ids=(el.getAttribute('aria-labelledby')||'').split(/\\s+/).filter(Boolean);
 if(ids.length)direct.push(ids.map(function(id){return questionText(document.getElementById(id));}).join(' '));
-var questions=Array.from(new Set(direct.map(norm).filter(Boolean)));
+return Array.from(new Set(direct.map(norm).filter(Boolean)));
+};
+var labelFor=function(el){
+var group=el.closest('fieldset,[role=radiogroup]'),legend=group&&group.querySelector('legend');
+if(el.type==='radio'&&legend)return questionText(legend);
+var questions=directLabels(el);
 if(questions.length)return questions.join(' ');
 var parts=[];
 if(el.getAttribute&&el.getAttribute('aria-label'))parts.push(el.getAttribute('aria-label'));
@@ -101,23 +104,36 @@ entries.forEach(function(e){var s=strict(label,answer)?(norm(e.text)===norm(answ
 if(!best){report.unanswered.push({type:'radio',label:label.slice(0,120),options:opts.slice(0,10),note:'no option matches "'+answer+'"'});return;}
 best.radio.click();best.radio.checked=true;best.radio.dispatchEvent(new Event('change',{bubbles:true}));
 report.filled.push({type:'radio',label:label.slice(0,120),value:best.text||best.radio.value});});
+// Do not use fuzzy question matches or a neighbouring label to select a document field.
+var mentionsLetter=/\\b(?:cover ?letter|motivation letter|letter of motivation|lettera di presentazione)\\b/i;
+var exactLetter=/^(?:please )?(?:enter |paste |provide )?(?:your )?(?:cover ?letter|motivation letter|letter of motivation|lettera di presentazione)\\s*[:*]?\\s*(?:\\(required\\)|required|\\*)?$/i;
+var letterFields=Array.from(document.querySelectorAll('textarea')).filter(function(el){
+  if(!visible(el)||el.matches(':disabled,[readonly],[aria-disabled=true],[aria-readonly=true]')||el.closest('[hidden],[inert],[aria-hidden=true]'))return false;
+  if(el.checkVisibility&&!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return false;
+  var labels=directLabels(el);
+  if(!labels.length||!labels.every(function(label){return exactLetter.test(label);}))return false;
+  var help=(el.getAttribute('aria-describedby')||'').split(/\\s+/).map(function(id){return questionText(document.getElementById(id));}).join(' ');
+  if(el.getAttribute('aria-required')==='false'||/\\b(?:optional|not required|own words|no ai|ai.generated)\\b/i.test([el.placeholder,el.title,help].join(' ')))return false;
+  return el.required||el.getAttribute('aria-required')==='true'||labels.some(function(label){return /\\*|\\brequired\\b/.test(label);});
+});
+var letterArea=letterFields.length===1?letterFields[0]:null;
 // Free-text questions (motivation, tool use, ...) are filled only from explicit answers,
 // only when empty, and only for plain text inputs/textareas.
 var texts=[].slice.call(document.querySelectorAll('input[type="text"], input[type="number"], input:not([type]), textarea')).filter(function(el){return !el.disabled&&!el.readOnly&&visible(el);});
 texts.forEach(function(el){
-var label=labelFor(el);var answer=findAnswer(label);
+var label=labelFor(el);
+if(mentionsLetter.test(label)&&el!==letterArea)return;
+var answer=findAnswer(label);
 if(answer==null||((el.value||'').trim()&&!(el.type==='number'&&el.value==='0')))return;
 setValue(el,answer);
 report.filled.push({type:el.tagName==='TEXTAREA'?'textarea':'text',label:label.slice(0,120),value:answer.slice(0,60)+(answer.length>60?'…':'')});
 });
 report.coverLetter='none';
 if(coverLetter){
-var areas=[].slice.call(document.querySelectorAll('textarea')).filter(function(t){return /cover letter|motivation letter|letter of motivation/i.test(labelFor(t));});
-if(areas.length){
-var area=areas[0];
-var areaSetter=Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set;
-areaSetter.call(area,coverLetter);area.dispatchEvent(new Event('input',{bubbles:true}));area.dispatchEvent(new Event('change',{bubbles:true}));
-report.coverLetter='filled';
+if(letterArea&&!letterArea.value&&letterArea.isConnected&&
+   (letterArea.maxLength<0||coverLetter.length<=letterArea.maxLength)&&coverLetter.length>=letterArea.minLength){
+setValue(letterArea,coverLetter);
+report.coverLetter=letterArea.value===coverLetter?'filled':'not-retained';
 } else report.coverLetter='no-textarea';
 }
 window.__jobpilotExtrasReport=report;

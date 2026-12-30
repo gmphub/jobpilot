@@ -99,6 +99,8 @@ const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   ctx.setDefaultTimeout(7500);
+  const reviewedLetter = 'Dear Fixture Labs,\nI create accessible training. Thank you.';
+  let checkLetter = true;
   let clicks = 0,
     confirm = true;
   const direct = [
@@ -150,11 +152,14 @@ try {
         contentType: 'text/html',
         body: `<title>Learning Designer | Fixture Labs</title><h1>Learning Designer</h1><p>Fixture Labs</p>
       <button onclick="this.hidden=true; document.querySelector('dialog').showModal()">Easy Apply</button>
-      <dialog aria-label="Apply to Fixture Labs">Apply to Fixture Labs<p>1/2 pages</p><p>Contact info</p><input type="email"><button type="button" id="next">Review</button></dialog>
+      <dialog aria-label="Apply to Fixture Labs">Apply to Fixture Labs<p>1/2 pages</p><p>Contact info</p><input type="email">
+        ${checkLetter ? '<label>Cover letter<textarea required></textarea></label>' : ''}
+        <button type="button" id="next">Review</button></dialog>
       <script>
       const d=document.querySelector('dialog');
       document.getElementById('next').onclick=()=>{
         if(d.querySelector('input').value!=='person@fixturelabs.org')return;
+        window.reviewedLetter=d.querySelector('textarea')?.value;
         d.innerHTML='Apply to Fixture Labs<p>2/2 pages</p><p>Review your application</p><p>Test Person</p><p>person@fixturelabs.org</p><p>Sample.pdf</p><button>Submit application</button>';
         d.querySelector('button').onclick=()=>{fetch('/test-send',{method:'POST'}).then(()=>d.innerHTML='${confirm ? 'Application submitted' : 'Waiting for receipt'}')};
       }
@@ -259,6 +264,8 @@ try {
   await send.evaluate((b) => b.click());
   assert.equal(ctx.pages().length, 1);
   assert.equal(clicks, 0);
+  await desk.locator('details > summary').filter({ hasText: /^Cover letter$/i }).click();
+  await desk.locator('details[open] textarea').fill(reviewedLetter);
   await send.click();
   // The desk bridge prepares the form and stops at the final review; the owner's click is the send.
   let deskAttempt: string | undefined;
@@ -280,6 +287,10 @@ try {
   }
   assert.equal(readyReceipt(dir, deskAttempt!)?.result, 'ready', 'the runner stops at the final review');
   assert.ok(employerPage, 'the runner opened the employer form as a tab');
+  assert.equal(await employerPage.evaluate(() => Reflect.get(window, 'reviewedLetter')), reviewedLetter,
+    'the owner-edited letter reached the required field through the trusted selection');
+  assert.equal(clicks, 0, 'preparing a letter never authorizes a final click');
+  checkLetter = false;
   await employerPage!
     .getByRole('button', { name: 'Submit application' })
     .filter({ visible: true })

@@ -424,8 +424,10 @@ assert.ok(scanHookSource.includes('const combined = dedupeJobs(results.flatMap((
   'scan retains fetched source jobs in the workspace; dashboard/feed apply the single canonical eligibility selector');
 assert.ok(dashboardSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'Dashboard uses the canonical available-role selector');
-assert.ok(feedSource.includes('availableJobs(jobs, profile, irrelevantFeedback'),
-  'Feed uses the same canonical available-role selector');
+const pickerSource = await readFile('src/hooks/useFeedJobs.ts', 'utf8');
+assert.ok(feedSource.includes('useFeedJobs(') && coverLetterSource.includes('useFeedJobs(') &&
+  pickerSource.includes('inbox.select(availableJobs(jobs, profile, feedback'),
+  'Feed and letter picker share eligibility and queue filtering');
 assert.ok(layoutSource.includes('availableJobs(jobs, profile, irrelevantFeedback, { includeUnknownRemote, minScore })'),
   'navigation badge uses the canonical available-role selector');
 assert.ok(feedSource.includes("location.pathname === '/freelance' ? 'freelance' : 'employment'"),

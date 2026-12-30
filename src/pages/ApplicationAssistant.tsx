@@ -248,7 +248,7 @@ export function ApplicationAssistant() {
           Cover letter
         </summary>
         <div className="row mt-16">
-          <Link className="btn btn-ghost btn-sm" to={`/cover-letter?job=${encodeURIComponent(job.id)}`}>
+          <Link className="btn btn-ghost btn-sm" to={`/cover-letter?document=letter&job=${encodeURIComponent(job.id)}`}>
             Edit full letter in Cover Letter Studio
           </Link>
         </div>

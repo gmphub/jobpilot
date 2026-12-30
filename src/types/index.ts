@@ -331,10 +331,15 @@ export interface Job {
   score?: ScoreResult;
   notes: string;
   research: string;
+  /** Source CV for this job's edited summary and experience bullets. */
+  tailoredCvId?: string;
   tailoredSummary?: string;
   tailoredBullets?: TailoredBullet[];
   coverLetter?: string;
   coverLetterTone?: Tone;
+  /** Explicit Save to job, scoped to this vacancy and employer. */
+  letterSavedFor?: string;
+  autoDraftAt?: string;
   followUpAt?: string;
   /** Last mutation to user-managed job state; independent from source freshness. */
   userStateUpdatedAt?: string;

@@ -12,7 +12,8 @@ import { ScopeTag, StatusPill } from '../components/Badges';
 import { toast } from '../components/Toast';
 import { reasonLabel } from '../lib/notRelevant';
 import { detectRemoteScope } from '../lib/scoring';
-import { availableJobs, eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
+import { useFeedJobs } from '../hooks/useFeedJobs';
+import { eligibilityExplanation, italyRemoteEligibility } from '../lib/scoring';
 import { feedDestination } from '../lib/jobLinks';
 import { stripHtml } from '../lib/text';
 import { useScan } from '../hooks/useScan';
@@ -37,8 +38,6 @@ export function Feed() {
   const channel = location.pathname === '/freelance' ? 'freelance' : 'employment';
   const navigate = useNavigate();
   const jobs = useStore((state) => state.jobs);
-  const profile = useStore((state) => state.profile);
-  const irrelevantFeedback = useStore((state) => state.irrelevantFeedback);
   const lastScan = useStore((state) => state.lastScan);
   const upsertJobs = useStore((state) => state.upsertJobs);
   const markJobNotRelevant = useStore((state) => state.markJobNotRelevant);
@@ -102,18 +101,13 @@ export function Feed() {
   );
 
   const inbox = useContext(ApplicationInbox);
+  const candidates = useFeedJobs({ channel, minScore, includeClosed: showClosed, includeCountryLimited: showLimited });
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     // Choose the same vacancy IDs as Dashboard before sorting and applying
     // local search controls. A different board copy must not replace a row
     // just because that copy sorts first or matches a source chip.
-    const list = inbox.select(availableJobs(jobs, profile, irrelevantFeedback, {
-      includeClosed: showClosed,
-      includeCountryLimited: showLimited,
-      includeUnknownRemote: settings.includeUnknownRemote,
-      minScore,
-      channel
-    }), showClosed).filter((job) => {
+    const list = candidates.filter((job) => {
       if (q && !`${job.title} ${job.company} ${job.description}`.toLowerCase().includes(q)) return false;
       if (scope !== 'all' && job.remoteScope !== scope) return false;
       if (source !== 'all' && job.source !== source) return false;
@@ -126,7 +120,7 @@ export function Feed() {
         : (b.postedAt ?? '').localeCompare(a.postedAt ?? '')
     );
     return list;
-  }, [jobs, profile, irrelevantFeedback, query, scope, minScore, source, sort, showClosed, showLimited, seniority, settings.includeUnknownRemote, channel, inbox]);
+  }, [candidates, query, scope, source, sort, seniority]);
 
   const toggleSelect = (id: string) => {
     setSelected((current) => {

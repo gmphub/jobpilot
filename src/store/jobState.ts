@@ -110,7 +110,7 @@ export function mergeJobState(local: Job, remote: Job): Job {
     merged.description = '';
     merged.remoteEvidence = remote.remoteEvidence ?? '';
   }
-  for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
+  for (const field of ['status', 'notes', 'research', 'tailoredSummary', 'tailoredBullets', 'tailoredCvId', 'coverLetter', 'coverLetterTone', 'followUpAt', 'selectedCvId', 'applicationDraftId', 'applicationUrl', 'applyUrl', 'contacts', 'userStateUpdatedAt', 'applicationUpdatedAt', 'manualImportAt'] as const) {
     const value = user[field];
     // The synced projection omits fields instead of clearing them (see leanJobsForSync):
     // an omitted field must never erase the richer browser copy. Intentional clears are

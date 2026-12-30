@@ -1,7 +1,9 @@
 import type { Job, Profile, TailoredBullet } from '../types';
 import { COMPETENCY_TAXONOMY } from './constants';
-import { jobCompetencies, profileCompetencies } from './scoring';
+import { postingIndex } from './postingFit';
 import { normalize, unique } from './text';
+
+export { postingRequirements } from './postingFit';
 
 export interface TailorResult {
   summary: string;
@@ -14,96 +16,109 @@ export interface TailorResult {
   emphasis: { label: string; hits: number }[];
 }
 
-/** Items the posting mentions come first; the rest keep their original order. Never adds or drops an item. */
+const placeholder = /metadata.only listing|linkedin job alert match|alert email carries no job description/i;
+
 export function orderByPosting(items: string[], postingText: string): string[] {
-  const haystack = normalize(postingText);
-  const hit = (item: string) => normalize(item).length > 1 && haystack.includes(normalize(item));
-  return [...items.filter(hit), ...items.filter((item) => !hit(item))];
+  return postingIndex({ description: postingText, title: '', tags: [] }).rank(items).map(item => item.value);
 }
 
-/** "Learning experience design" reads as prose in lower case; "Figma", "LMS" and "AI-assisted learning" must keep their case. */
-function phrase(label: string): string {
-  return /^[A-Z]{2,}/.test(label) || !label.includes(' ') ? label : label[0].toLowerCase() + label.slice(1);
+function supportedTerms(index: ReturnType<typeof postingIndex>, profile: Profile) {
+  return index.rank(unique([...profile.skills, ...profile.tools])).filter(item => item.exact).map(item => item.value);
 }
 
-function joinList(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+/** Only name an actual, complete skill or tool from the applicant's own profile. */
+export function postingTerms(job: Job, profile: Profile): string[] {
+  return placeholder.test(job.description) ? [] : supportedTerms(postingIndex(job), profile);
 }
 
-function bulletHits(text: string, terms: string[]): string[] {
-  const t = normalize(text);
-  return terms.filter((term) => t.includes(normalize(term)));
+function sentence(text: string) {
+  const clean = text.trim();
+  return clean && !/[.!?]$/.test(clean) ? clean + '.' : clean;
+}
+
+// The role and the example are from the same verified experience. Leave
+// the full example under that role rather than repeating the bullet verbatim.
+function summaryFor(profile: Profile, bullets: TailoredBullet[], supported: string[]) {
+  const best = bullets.filter(b => b.relevance > 0).sort((a, b) => b.relevance - a.relevance)[0];
+  const experience = profile.experiences.find(item => item.id === best?.experienceId);
+  const example = postingIndex({ title: '', description: best?.text ?? '', tags: [] });
+  const featured = supported.filter(term => example.phrase(term));
+  const other = supported.filter(term => !featured.includes(term));
+  const list = (items: string[]) => new Intl.ListFormat('en').format(items.slice(0, 3).map(term =>
+    profile.tools.includes(term) || /^[A-Z0-9]{2}/.test(term) ? term : term.toLowerCase()));
+  const role = experience?.role?.trim();
+  const organisation = experience?.organisation?.trim();
+  const sentences: string[] = [];
+  if (featured.length && organisation) {
+    const context = /^independent /i.test(organisation) ? `in my ${organisation.toLowerCase()}` : `at ${organisation}`;
+    sentences.push(`I used ${list(featured)} ${context}.`);
+  } else if (role && supported.length) {
+    sentences.push(`${role} with experience in ${list(supported)}.`);
+    return sentences[0];
+  } else if (best) {
+    // When the match is only in the work history, quote its verified detail
+    // instead of inventing a competency from a word shared with the vacancy.
+    sentences.push(sentence(best.text));
+  } else if (!supported.length) {
+    return sentence(profile.summary || profile.headline || '');
+  }
+  if (other.length) sentences.push(`My experience includes ${list(other)}.`);
+  return sentences.join(' ');
 }
 
 export function tailorCV(job: Job, profile: Profile): TailorResult {
-  if(/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description))return {summary:'',bullets:[],skills:[],tools:[],matched:[],missing:[],emphasis:[]};
-  const jdText = `${job.title}\n${job.description}\n${job.tags.join(' ')}`;
-  const jdCompetencies = jobCompetencies(jdText);
-  const owned = new Set(profileCompetencies(profile));
-  const matched = jdCompetencies.filter((item) => owned.has(item));
-  const missing = jdCompetencies.filter((item) => !owned.has(item));
-
-  const termsFor = (labels: string[]) =>
-    unique(
-      COMPETENCY_TAXONOMY.filter((item) => labels.includes(item.label))
-        .flatMap((item) => item.terms)
-        .concat(profile.skills, profile.tools)
-    );
-
-  const matchedTerms = termsFor(matched);
-  const allJdTerms = termsFor(jdCompetencies);
-
-  const bullets: TailoredBullet[] = [];
-  profile.experiences.forEach((experience, experienceIndex) => {
-    const priority = [1, 0.85, 0.6, 0.4][experienceIndex] ?? 0.35;
-    const scored = experience.bullets.map((text, index) => {
-      const hits = bulletHits(text, matchedTerms);
-      const jdHits = bulletHits(text, allJdTerms);
-      return {
-        id: `${experience.id}-${index}`,
-        experienceId: experience.id,
-        role: experience.role,
-        text,
-        matchedKeywords: unique([...hits, ...jdHits]).slice(0, 6),
-        relevance: (hits.length * 2 + jdHits.length * 0.5) * priority
-      };
-    }).filter((bullet) => bullet.text.length >= 45);
-    const ranked = [...scored].sort((a, b) => b.relevance - a.relevance);
-    const keep = new Set(ranked.slice(0, Math.min(3, ranked.length)).map((item) => item.id));
-    bullets.push(...scored.filter((item) => keep.has(item.id)));
+  if (placeholder.test(job.description)) return {summary:'',bullets:[],skills:[],tools:[],matched:[],missing:[],emphasis:[]};
+  const index = postingIndex(job);
+  const supported = supportedTerms(index, profile);
+  const skills = index.rank(profile.skills).map(item => item.value);
+  const tools = index.rank(profile.tools).map(item => item.value);
+  const evidence = postingIndex({
+    title: profile.headline ?? '',
+    description: [profile.summary, ...profile.skills, ...profile.tools, ...profile.experiences.flatMap(exp => [exp.role, ...exp.bullets])].join('\n'),
+    tags: []
   });
 
-  const emphasis = matched.slice(0, 4).map((label) => ({
-    label,
-    hits: bullets.filter((bullet) => bullet.matchedKeywords.some((keyword) => normalize(keyword).includes(normalize(label.split(' ')[0])))).length
+  // One shared taxonomy category is not proof of every tool in it. For
+  // example, Photoshop on a CV is not evidence of Illustrator experience.
+  const concepts = COMPETENCY_TAXONOMY.map(({ label, terms }) => {
+    const asked = unique([label, ...terms]).filter(term => index.phrase(term));
+    const present = asked.filter(term => evidence.phrase(term));
+    return { label, present, priority: Math.max(0, ...asked.map(index.phrase)) };
+  }).filter(item => item.priority > 0).sort((a, b) => b.priority - a.priority);
+  const matched = concepts.filter(item => item.present.length).map(item => item.label);
+  const missing = concepts.filter(item => !item.present.length).map(item => item.label);
+
+  // Score only evidence that intersects this posting, including vocabulary
+  // outside the fixed taxonomy. Keep the order of roles, rank within each role.
+  const groups = profile.experiences.map(experience => {
+    return experience.bullets.map((text, i) => {
+      const hits = index.hits(text).slice(0, 6);
+      const bullet = postingIndex({ title: '', description: text, tags: [] });
+      const direct = supported.filter(term => bullet.phrase(term));
+      const extra = hits.map(([word]) => word).filter(word => !direct.some(term => normalize(term).split(/\s+/).includes(word)));
+      const relevance = direct.reduce((sum, term) => sum + 3 * index.phrase(term), 0)
+        + hits.reduce((sum, [, weight]) => sum + weight, 0);
+      return {
+        id: `${experience.id}-${i}`, experienceId: experience.id, role: experience.role, text,
+        matchedKeywords: [...direct, ...extra].slice(0, 6),
+        relevance
+      };
+    }).filter(item => item.text.trim()).sort((a, b) => b.relevance - a.relevance);
+  });
+  const anyMatch = groups.some(group => group[0]?.relevance > 0);
+  const bullets = groups.flatMap(group => {
+    if (!anyMatch) return group.slice(0, 3);
+    const relevant = group.filter(item => item.relevance > 0);
+    return relevant.length ? relevant.slice(0, 3) : group.slice(0, 1);
+  });
+
+  const emphasis = concepts.filter(item => item.present.length).slice(0, 4).map(({ label, present }) => ({
+    label, hits: bullets.filter(b => present.some(term => normalize(b.text).includes(normalize(term)))).length
   }));
 
-  // The first job in a career does not establish tenure in each matched skill.
-  const headline = profile.headline?.trim() || 'Learning professional';
-  const skills = orderByPosting(profile.skills, jdText);
-  const tools = orderByPosting(profile.tools, jdText);
-  // Everything below comes from the CV itself or from the posting's own title. Nothing is invented,
-  // so the same logic is correct for the Learning Experience, Instructional Design and Teacher CVs.
-  // Prefer short, unambiguous skill names so "A, B and C" never hides an "and" inside an item.
-  const simpleSkills = skills.filter((skill) => !/ and /i.test(skill));
-  const positioning = (simpleSkills.length >= 2 ? simpleSkills : skills).slice(0, 3);
-  const sentences: string[] = [
-    `${headline}.${positioning.length ? ` Areas of focus include ${joinList(positioning)}.` : ''}`
-  ];
-  const named = matched
-    .filter((label) => !positioning.some((skill) => normalize(skill).includes(normalize(label))))
-    .filter((label) => !tools.some((tool) => normalize(tool) === normalize(label)))
-    .slice(0, 4);
-  if (named.length) sentences.push(`Also relevant to the ${job.title} role: ${joinList(named.map(phrase))}.`);
-  const namedTools = tools.filter((tool) => normalize(jdText).includes(normalize(tool))).slice(0, 4);
-  if (namedTools.length) sentences.push(`Tools used: ${joinList(namedTools)}.`);
-  if (profile.languages.length) sentences.push(`Working languages: ${profile.languages.slice(0, 4).map((language) => `${language.name} (${language.level})`).join(', ')}.`);
-  const location = profile.location?.trim();
-  if (location) sentences.push(/remote/i.test(location) ? `Location: ${location}.` : `Based in ${location}${profile.remoteOnly ? '; available for remote work' : ''}.`);
-  let summary = sentences.join(' ');
-  if (summary.length > 700) summary = sentences.slice(0, 3).join(' ');
-
+  // Print only the applicant's own content, never employer instructions,
+  // tenure requirements or taxonomy labels inferred from broad categories.
+  const summary = summaryFor(profile, bullets, supported);
   return { summary, bullets, skills, tools, matched, missing, emphasis };
 }
 

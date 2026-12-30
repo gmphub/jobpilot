@@ -75,6 +75,7 @@ export function inputVersion(state: State, job: Job) {
   return agentHash(JSON.stringify([
     job.id, job.title, job.company, job.url, job.applyUrl, job.description, job.location,
     job.salary, job.remoteScope, job.remoteEvidence, job.locationBlock, job.active, job.selectedCvId, profile, settings.standingAnswers,
+    job.coverLetter, job.coverLetterTone, job.letterSavedFor, job.tags,
     cvs.filter(cv => cv.active).map(cv => [cv.id,cv.updatedAt,cv.storageSha256,cv.profileConfirmed,cv.profile])
   ]));
 }

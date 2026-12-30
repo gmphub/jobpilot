@@ -25,6 +25,7 @@ import {
   type RunnerHandoffWatch
 } from '../lib/runnerLaunch';
 import { buildStandingFormAnswers } from '../lib/formAnswers';
+import { isEmptyCoverLetter } from '../lib/autoDraft';
 import { TailoredReviewPanel } from './TailoredReviewPanel';
 import { identityValueOrEmpty } from '../lib/identity';
 
@@ -244,6 +245,16 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         return;
       }
       const approvedPdf = verified && verified.ok ? verified : undefined;
+      // Verification can yield while another tab edits the draft or records a receipt.
+      // Only hand off the selection the owner saw when they clicked Apply.
+      const live = useStore.getState();
+      if (live.applicationDrafts[draft.id] !== draft ||
+          live.jobs.find(item => item.id === job.id) !== job ||
+          live.cvs.find(item => item.id === cv.id) !== cv ||
+          selectionBlock(job, draft, cv, live.jobs)) {
+        toast('The application changed. Review the current draft before applying.');
+        return;
+      }
       const answer = (id: string) => draft.answers.find((a) => a.id === id)?.value.trim() ?? '';
       const request: Selection = {
         id: crypto.randomUUID(),
@@ -254,6 +265,7 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
         title: job.title,
         file: approvedPdf?.fileName ?? sendName ?? cv.fileName,
         fileSha256: approvedPdf?.sha256,
+        coverLetter: isEmptyCoverLetter(draft.coverLetter) ? undefined : draft.coverLetter?.trim(),
         name: answer('name'),
         email: answer('email'),
         phone: answer('phone'),
@@ -402,6 +414,9 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
           {offer.showPromise && (
             <>
               <p className="hint mt-8">{applyMessage}</p>
+              {!isEmptyCoverLetter(draft.coverLetter) && (
+                <p className="hint mt-8">Apply uses the letter below only for a required cover letter field.</p>
+              )}
               {connected ? (
                 <p className="hint mt-8">Runner connected in this window: the form opens here, gets filled, and stops before Submit for your review.</p>
               ) : (
