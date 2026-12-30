@@ -7,6 +7,8 @@ import { emailApplication, needsEmployerLink } from '../lib/emailApplication';
 import { useStore } from '../store/useStore';
 import { isLinkedInRow, linkedInReviews, linkedInReviewView } from '../lib/linkedInReview';
 import { LinkedInReview } from './LinkedInReview';
+import { boardListing, reviewedDestination } from '../lib/employerReview';
+import { employerLinkRequired } from '../lib/vacancy';
 import './agentPanel.css';
 
 const label: Record<AgentRow['state'], string> = {
@@ -22,10 +24,12 @@ function closingDate(text: string) {
   if (Number.isFinite(n)) return new Date(n).toISOString().slice(0,10);
 }
 
-function Review({row, deadline, allowed, submit}: {row:AgentRow; deadline?:string; allowed:boolean; submit:(answers:Record<string,string>)=>void}) {
+function Review({row, deadline, allowed, submit, saveLink}: {saveLink:(url:string)=>boolean; row:AgentRow; deadline?:string; allowed:boolean; submit:(answers:Record<string,string>)=>void}) {
   const job = useStore(s => s.jobs.find(j => j.id === row.jobId));
   const email = emailApplication(row, job);
   const verifyLink = !isLinkedInRow(row) && row.url.startsWith('https://') && needsEmployerLink(row);
+  const [link,setLink] = useState('');
+  const [invalid,setInvalid] = useState(false);
   const [values,set] = useState<Record<string,string>>({});
   if (email) return <div className="agent-review">
     <div><strong>{row.title}</strong> · {row.company}</div>
@@ -40,6 +44,35 @@ function Review({row, deadline, allowed, submit}: {row:AgentRow; deadline?:strin
     <p className="hint">{row.reason}</p>
     <a className="small" href={import.meta.env.BASE_URL+'jobs/'+encodeURIComponent(row.jobId)}>Check this job in JobPilot</a>
   </div>;
+  if (needsEmployerLink(row) && employerLinkRequired(row.url)) {
+    const listing = boardListing(job,row);
+    return <div className="agent-review">
+      <div><strong>{row.title}</strong> · {row.company}</div>
+      {deadline && <span className="small">Apply by {deadline}</span>}
+      {listing && job ? <>
+        <p className="hint">JobPilot is looking for a direct employer form. If you find it first, check the company and role before saving the link.</p>
+        <a className="small" href={listing} target="_blank" rel="noreferrer">Open on {job.source}</a>
+        <details>
+          <summary>Have the employer link?</summary>
+          <form className="agent-review" onSubmit={event => {
+            event.preventDefault();
+            setInvalid(!saveLink(link));
+          }}>
+            <label className="field">Direct employer form
+              <input className="input" type="url" required autoComplete="off" disabled={!allowed} value={link}
+                onChange={event => {setLink(event.target.value); setInvalid(false);}}/>
+            </label>
+            <label className="small"><input key={link} type="checkbox" required disabled={!allowed}/> I checked the company and vacancy and authorize JobPilot to apply.</label>
+            <button type="submit" className="btn btn-ghost" disabled={!allowed}>Save link and resume</button>
+            {invalid && <p className="hint" role="alert">Couldn’t verify a new application for this vacancy. Check its status and use a supported employer form without sign-in or tracking details.</p>}
+          </form>
+        </details>
+      </> : <>
+        <p className="hint">{job?.applyUrl && !employerLinkRequired(job.applyUrl) ? 'Employer link saved. Waiting for the next check.' : 'This page needs a separate employer form. Check the original listing and any sign-in requirements.'}</p>
+        <a className="small" href={import.meta.env.BASE_URL+'jobs/'+encodeURIComponent(row.jobId)}>Check this job in JobPilot</a>
+      </>}
+    </div>;
+  }
   return <form className="agent-review" onSubmit={event => {event.preventDefault(); submit(values);}}>
     <div><strong>{row.title}</strong> · {row.company}</div>
     <p className="hint">{[deadline && 'Apply by '+deadline, row.questions[0]?.step && 'Step '+row.questions[0].step,
@@ -188,12 +221,20 @@ export function AgentPanel() {
           return linkedInReviews(next, rows, policy).get(row.key)?.job;
         }}/>;
       return <Review key={row.key+row.updated} row={row} deadline={deadlines.get(row.jobId)} allowed={permitted}
+      saveLink={value => {
+        if (!permitted || !policy || !ready(uid)) return false;
+        const state = useStore.getState();
+        const change = reviewedDestination(state,rows,policy,row,value);
+        if (!change) return false;
+        state.updateJob(change.id,{applyUrl:change.applyUrl,applicationUpdatedAt:new Date().toISOString()});
+        return true;
+      }}
       submit={answers => run(async () => {
         const state = useStore.getState();
         if (isLinkedInRow(row) || resolvedAlerts(state.jobs,[row]).has(row.key)) throw Error('Vacancy no longer needs review.');
         if (needsEmployerLink(row)) {
           const job = state.jobs.find(j=>j.id===row.jobId);
-          if (!job || job.url !== row.url || job.applyUrl || emailApplication(row,job) || !ready(uid)) throw Error('Destination changed.');
+          if (!job || job.url !== row.url || employerLinkRequired(row.url) || job.applyUrl || emailApplication(row,job) || !ready(uid)) throw Error('Destination changed.');
           state.updateJob(job.id,{applyUrl:row.url,applicationUpdatedAt:new Date().toISOString()});
         }
         await queue.answer(row.key,answers);

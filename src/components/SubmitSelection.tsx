@@ -1,3 +1,4 @@
+import { employerLinkRequired } from '../lib/vacancy';
 import { isWorkdayContactLink } from '../lib/verifiedEmployerLinks';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -91,8 +92,8 @@ export function SubmitSelection({ job, draft, cv }: { job: Job; draft: Applicati
   const findLink = availability.action === 'find-link';
   function saveEmployerUrl() {
     const value = applicationUrlInput.trim();
-    if (!posting(value) && !isWorkdayContactLink(value)) {
-      setApplicationUrlError('Enter a direct HTTPS LinkedIn, Lever, Greenhouse, Ashby or public Workday application URL.');
+    if (employerLinkRequired(value) || (!posting(value) && !isWorkdayContactLink(value))) {
+      setApplicationUrlError('Enter a direct HTTPS Lever, Greenhouse, Ashby, BambooHR or public Workday application URL.');
       return;
     }
     updateJob(job.id, { applyUrl: value });

@@ -2654,12 +2654,47 @@ var rules = (function(exports) {
 		}
 		return inspectBoardPage(job, html);
 	}
+	var values = (value) => Array.isArray(value) ? value : [value];
+	var schemaName = (value) => typeof value === "string" ? value.replace(/^https?:\/\/schema\.org\//, "") : "";
+	var types = (node) => values(node?.["@type"]).map(schemaName);
+	var expired = (date) => date !== void 0 && (typeof date !== "string" || !(Date.parse(date) > Date.now()));
+	function applicationTargets(action, add) {
+		if (types(action).some((t) => ![
+			"ApplyAction",
+			"Action",
+			"Thing"
+		].includes(t)) || expired(action.endTime) || expired(action.validThrough) || action.actionStatus !== void 0 && schemaName(action.actionStatus?.["@id"] ?? action.actionStatus) !== "PotentialActionStatus") return false;
+		const targets = values(action.target);
+		if (!targets.length) return false;
+		for (const target of targets) {
+			if (typeof target === "string") {
+				add(target);
+				continue;
+			}
+			if (!target || Array.isArray(target) || target.httpMethod !== void 0 && target.httpMethod !== "GET") return false;
+			const kinds = types(target);
+			if (target["@type"] === void 0 ? !Object.hasOwn(target, "urlTemplate") : !kinds.includes("EntryPoint") || kinds.some((t) => ![
+				"EntryPoint",
+				"Intangible",
+				"Thing"
+			].includes(t))) return false;
+			const fields = ["urlTemplate", "url"].filter((name) => Object.hasOwn(target, name));
+			if (!fields.length) return false;
+			for (const field of fields) {
+				const urls = values(target[field]);
+				if (!urls.length) return false;
+				for (const url of urls) if (field === "url" && url && typeof url === "object" && Object.keys(url).length === 1) add(url["@id"]);
+				else add(url);
+			}
+		}
+		return true;
+	}
 	function inspectBoardPage(job, html) {
 		if (typeof html !== "string" || html.length > 15e5 || !text(job.title) || !text(job.company)) return {};
 		const links = /* @__PURE__ */ new Map();
 		let conflict = false;
 		function add(raw) {
-			const url = canonicalEmployerForm(job, raw);
+			const url = typeof raw === "string" && !/[{}]/.test(raw) && canonicalEmployerForm(job, raw);
 			if (!url || !key(url)) {
 				conflict = true;
 				return;
@@ -2670,17 +2705,12 @@ var rules = (function(exports) {
 		for (const [, tag, body] of clean.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
 			if (attr(tag, "type").toLowerCase() !== "application/ld+json") continue;
 			try {
-				const posts = [JSON.parse(body)].flat().flatMap((v) => v?.["@graph"] ?? v).filter((p) => p?.["@type"] === "JobPosting");
+				const posts = values(JSON.parse(body)).flatMap((v) => v?.["@graph"] ?? v).filter((p) => types(p).includes("JobPosting"));
 				for (const p of posts) {
-					if (!same(p.title, job.title) || !same(p.hiringOrganization?.name, job.company)) return { conflict: true };
-					if (p.validThrough && !(Date.parse(p.validThrough) > Date.now())) return { conflict: true };
+					if (typeof p.title !== "string" || typeof p.hiringOrganization?.name !== "string" || !same(p.title, job.title) || !same(p.hiringOrganization.name, job.company) || expired(p.validThrough)) return { conflict: true };
 					if (restrictedToUS(p.description)) return { restricted: true };
 					if (p.applicationUrl) add(p.applicationUrl);
-					for (const action of [p.potentialAction].flat()) {
-						if (action?.["@type"] !== "ApplyAction") continue;
-						const link = action.target?.urlTemplate ?? action.target;
-						if (link) add(link);
-					}
+					for (const action of values(p.potentialAction)) if (types(action).includes("ApplyAction") && !applicationTargets(action, add)) return { conflict: true };
 					if (p.url && canonicalEmployerForm(job, p.url)) add(p.url);
 				}
 			} catch {}
@@ -2811,11 +2841,39 @@ var rules = (function(exports) {
 		if (/<div\b/i.test(section)) return {};
 		return { description: copy(section) };
 	}
+	async function greenhouseEvidence(job, url, fetchOnce, now) {
+		const match = /^https:\/\/(?:job-boards|boards)\.greenhouse\.io\/([a-z0-9_-]{2,63})\/jobs\/([1-9]\d{0,12})$/.exec(url);
+		if (!match) return {};
+		const [, tenant, id] = match;
+		const external = tenant + ":" + id;
+		if (job.id?.replace(/^scheduled:/, "") !== "UXJobs:" + external || job.externalId != null && job.externalId !== external && job.externalId !== "UXJobs:" + external) return {};
+		const raw = await fetchOnce("https://boards-api.greenhouse.io/v1/boards/" + tenant + "/jobs/" + id, true);
+		if (!raw) return {};
+		const post = JSON.parse(raw);
+		if (!post || !Number.isSafeInteger(post.id) || String(post.id) !== id || post.absolute_url !== url || typeof post.title !== "string" || typeof post.company_name !== "string" || !same(post.title, job.title) || !same(post.company_name, job.company) || post.active === false || post.closed || post.isListed === false || post.isRemote === false || post.first_published != null && !(typeof post.first_published === "string" && Date.parse(post.first_published) <= now) || post.application_deadline != null && !(typeof post.application_deadline === "string" && Date.parse(post.application_deadline) > now) || typeof post.content !== "string" || typeof post.location?.name !== "string") return {};
+		const description = copy(decode(post.content).replace(/&lt;/gi, "<").replace(/&gt;/gi, ">"));
+		if (description.length < 120 || description.length > 3e4) return {};
+		if (restrictedToUS(description)) return { restriction: "The posting explicitly requires US residence or US work authorization." };
+		const location = post.location.name.trim();
+		const place = location.replace(/^remote\s*(?:[-–—,:·]\s*([^()]+)|\(([^()]+)\))$/i, "$1$2").replace(/^([^()]+?)\s*(?:\(\s*remote\s*\)|[-–—,:·]\s*remote)$/i, "$1");
+		if (!/^(?:italy|italia|eu|europe|emea|european union|worldwide|global)$/i.test(place) || place === location || !italyRemoteEligibility({
+			title: job.title,
+			location,
+			description,
+			remoteScope: "region",
+			remoteEvidence: location
+		}).eligible) return {};
+		return {
+			applyUrl: url,
+			description
+		};
+	}
 	async function postingEvidence(job, url, fetchOnce, now) {
 		if (!uxMetadata(job) || !url || scheduledEmployerUrl({
 			...job,
 			applyUrl: url
 		}) !== url) return {};
+		if (posting(url)?.site === "greenhouse") return greenhouseEvidence(job, url, fetchOnce, now);
 		const dou = /^https:\/\/jobs\.dou\.ua\/companies\/[a-z0-9-]+\/vacancies\/\d+\/$/.test(url);
 		const jazz = /^https:\/\/[a-z0-9-]{1,63}\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(url);
 		if (!dou && !jazz) return { applyUrl: url };

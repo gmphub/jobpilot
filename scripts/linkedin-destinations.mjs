@@ -219,6 +219,36 @@ function verified(rows, { company, target }, original, now = Date.now()) {
   return info;
 }
 
+// Private recovery only. The caller has verified the board Apply action.
+// Bind it again to the feed tenant, UUID and an exact live provider record.
+export async function privateBoardDetails(original, url, read, now) {
+  const target = posting(url);
+  if (!target || !['ashby','lever','leverEU'].includes(target.site)) return;
+  const {site, tenant, id} = target;
+  const key = tenant + ':' + id;
+  if (original.source !== 'UX Jobs' || original.id?.replace(/^scheduled:/,'') !== 'UXJobs:' + key ||
+      (original.externalId != null && ![key, 'UXJobs:' + key].includes(original.externalId))) return;
+  const ashby = site === 'ashby';
+  const base = boards[site](tenant);
+  const api = ashby ? base : base.replace('?mode=json','/' + id + '?mode=json');
+  const body = await read(api,true);
+  if (!body) return;
+  const data = JSON.parse(body);
+  const rows = ashby ? data?.jobs?.filter(j => j?.id === id || j?.jobUrl === target.url) : [data];
+  if (rows?.length !== 1) return;
+  const job = rows[0];
+  if (!job || !activeListing(job,now) || job.id !== id ||
+      (ashby && (job.isListed !== true || job.isRemote !== true ||
+        !(typeof job.publishedAt === 'string' && Date.parse(job.publishedAt) <= now))) ||
+      job.applyUrl !== target.url + (ashby ? '/application' : '/apply') ||
+      norm(ashby ? job.title : job.text) !== norm(original.title)) return;
+  const info = verified([{site,tenant,job}],{company:norm(original.company),target},original,now);
+  if (!info || info.work !== 'remote') return;
+  const result = details(info);
+  if (!['worldwide','region'].includes(result?.remoteScope)) return;
+  return result;
+}
+
 function details(post, detectScope) {
   const places = post.locations.filter(s => typeof s === 'string' && s.trim()).map(s => s.trim());
   let description = post.description.trim();

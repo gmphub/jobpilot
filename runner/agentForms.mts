@@ -5,7 +5,7 @@ import type { AgentField, AgentQuestion, AgentValue } from '../src/lib/agentType
 import { italyRemoteEligibility } from '../src/lib/scoring';
 import { vacancyIdentity } from '../src/lib/vacancy';
 import { applicationBoardKey, applicationPortalKey, posting, teamtailorHost } from '../src/lib/posting';
-import { canReviewProcessing } from './agentAnswers.mts';
+import { canReviewProcessing, municipalityField } from './agentAnswers.mts';
 
 const bridge = 'chrome-extension://nikeaokajaccfjjbipodehfmneokdgmn/bridge.html';
 
@@ -237,7 +237,7 @@ function question(f: Control, step: number, snap: Snapshot): AgentField {
 // Equivalent municipality/province formatting only. Never remove digits or
 // alter the meaning of arbitrary answers in response to a validator.
 function compactCity(field: AgentField, answer: string) {
-  if (/\b(?:city|town|location|municipality|comune|città)\b/i.test(field.label) &&
+  if (['text','textarea'].includes(field.kind) && (municipalityField(field.label) || /\blocation\b/i.test(field.label)) &&
       /^[\p{L} .'’-]+ \([A-Z]{2}\)$/u.test(answer)) return answer.replace(/[()]/g,'');
 }
 
@@ -385,7 +385,7 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
           }
           // A native pattern or custom validation may prohibit punctuation.
           const retry = typeof answer === 'string' ? compactCity(field, answer) : undefined;
-          if (raw.invalid && retry && validAnswer(field, retry)) {
+          if (raw.invalid && raw.value === answer && retry && validAnswer(field, retry)) {
             values.set(field.id,retry);
             fill ??= {index,answer:retry,id:field.id};
             continue;
@@ -396,7 +396,11 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
           return blocked('A prefilled value differs from the intended answer.');
         if (!fill || raw===country) fill = {index,answer,id:field.id};
       }
-      if (questions.length) return {state:'review',reason:'Answer these required questions in Daily Review.',questions};
+      // Firestore accepts 50 questions per review. Check the entire form
+      // first. On resume, saved answers resolve by ID and expose the rest.
+      if (questions.length) return {
+        state:'review', reason:'Answer these required questions in Daily Review.', questions:questions.slice(0,50)
+      };
       if (snap.actions[0].kind === 'submit' && !verifiedOnPriorStep &&
           !snap.fields.some(f => f.required && applicantField(f)))
         return blocked('No applicant email or CV was verified.');
@@ -406,8 +410,10 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
         if (raw.kind === 'combobox' && typeof fill.answer === 'string') {
           // Find the options through the bound input only. Reject changed
           // fields, redirected forms, and non-unique or unverified selections.
-          const city = /\b(?:city|location|town|municipality)\b/i.test(raw.label);
-          const query = city ? fill.answer.split(',')[0].trim().replace(/ \([A-Z]{2}\)$/, '') : fill.answer;
+          const municipality = municipalityField(raw.label);
+          const city = municipality || /\blocation\b/i.test(raw.label);
+          const query = city ? fill.answer.split(',')[0].trim().replace(
+            municipality === 'pair' ? / (?:\([A-Z]{2}\)|[A-Z]{2})$/ : / \([A-Z]{2}\)$/, '') : fill.answer;
           if (await send({mode:'search',token:snap.token,index:fill.index,query}) !== true)
             return blocked('The choice field changed before searching.');
           let expanded: Snapshot | undefined;
@@ -425,7 +431,9 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
           if (raw !== country) field.employmentCountry = employmentCountry;
           // A reviewed literal can match a newly opened option exactly. A
           // longer place name needs its own independent evidence or review.
-          const selected = validAnswer(field,fill.answer) ? fill.answer : await options.resolve(field);
+          // Recheck the expanded city list even on a literal hit. Multiple
+          // renderings of the same municipality may map to distinct records.
+          const selected = !municipality && validAnswer(field,fill.answer) ? fill.answer : await options.resolve(field);
           if (typeof selected !== 'string' || !validAnswer(field,selected)) {
             return {state:'review',reason:'Choose a verified answer in Daily Review.',questions:[
               {id:field.id,label:field.label,options:field.options,step:step+1}

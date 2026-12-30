@@ -114,6 +114,17 @@ export async function agentHash(value: string) {
 
 export const vacancyKey = (url: string) => agentHash(vacancyIdentity(url));
 
+// An explicit override must not turn a board, sign-in or redirect into
+// a verified employer form. Check the effective target, even on old records.
+export function employerLinkRequired(raw: string) {
+  try {
+    const url = new URL(raw);
+    return /(^|\.)(linkedin\.com|lnkd\.in|himalayas\.app|uxjobs\.io|jobicy\.com|weworkremotely\.com|remoteok\.com|workingnomads\.com|access\.mercor\.com)\.?$/i.test(url.hostname) ||
+      /\/(?:sign-?in|sign-?up|log-?in|register|oauth2?|authorize|authentication)(?:\/|$)/i.test(url.pathname) ||
+      [...url.searchParams.keys()].some(k=>/^(?:access_token|authorization_session_id|client_secret|redirect_uri|id_token)$/i.test(k));
+  } catch { return true; }
+}
+
 /** A feed link alone cannot authorize disclosing the applicant's information. */
 export function destinationProblem(job: Job): string | undefined {
   const raw = employerApplicationTargetUrl(job);
@@ -124,6 +135,7 @@ export function destinationProblem(job: Job): string | undefined {
         /\.(localhost|local|internal|test)$/i.test(url.hostname) ||
         /^(?:localhost|metadata)\./i.test(url.hostname)) return 'Unsafe employer destination.';
     if (/\brise(?:\s*data\s*labs)?\b/i.test(job.company) || /risedatalabs/i.test(raw + job.url)) return 'Rise is deferred.';
+    if (employerLinkRequired(raw)) return 'Verify and save the exact employer link in JobPilot before sharing personal information.';
     if (verifiedEmployerApplicationUrl(job) === raw || job.applyUrl?.trim() === raw) return;
     if (['lever','ashby','greenhouse'].includes(posting(raw)?.site ?? '') && slugMatchesCompany(url, job.company)) return;
     return 'Verify and save the exact employer link in JobPilot before sharing personal information.';

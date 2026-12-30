@@ -30,9 +30,18 @@ function workAnswer(label: string, materials: AgentMaterials): string | undefine
   return value === 'Yes' || value === 'No' ? value : undefined;
 }
 
+const personalLabel = (q: string) => q.replace(/^(?:please |enter |provide |confirm |what is |your |applicant |candidate |personal |primary )+/, '');
+
+// Exact residence prompts only. Birthplace, work location and relocation are separate questions.
+export function municipalityField(label: string) {
+  const q = personalLabel(normalize(label).replace(/\brequired$/, '').trim()).replace(/^current /, '');
+  if (/^(?:city|town|municipality|citta|comune|ciudad|cidade)(?: of residence| di residenza)?$/.test(q)) return 'city';
+  if (/^(?:city|town|municipality|citta|comune) (?:and |e )?(?:province|provincia|state|region)$/.test(q)) return 'pair';
+}
+
 function knownAnswer(q: string, m: AgentMaterials): string | undefined {
   const p = m.profile;
-  const label = q.replace(/^(?:please |enter |provide |confirm |what is |your |applicant |candidate |personal |primary )+/, '');
+  const label = personalLabel(q);
   if (/^(?:first name|given names?|forename|nome|primeiro nome|prenom|nombre)$/.test(label)) return p.firstName;
   if (/^(?:last name|family name|surname|cognome|sobrenome|apellidos?|nom de famille)$/.test(label)) return p.lastName;
   if (/^(?:name|full name|first and last name|nome completo|nome e cognome|nombre completo)$/.test(label)) return p.name;
@@ -41,8 +50,9 @@ function knownAnswer(q: string, m: AgentMaterials): string | undefined {
   if (/^(?:phone |mobile |telephone )?(?:prefix|country calling code|dial code|dialling code|dialing code)$|^phone country code$/.test(label)) {
     return /^\+\d{1,3}(?=[ -])/.exec(p.phone)?.[0];
   }
-  if (/^(?:city|town|citta|comune|ciudad|cidade)(?: of residence)?$/.test(label)) return p.city;
-  if (/^(?:city|citta|comune) (?:and |e )?(?:province|provincia|state|region)$/.test(label)) return p.city && p.province ? `${p.city} (${p.province})` : undefined;
+  const municipality = municipalityField(label);
+  if (municipality === 'city') return p.city;
+  if (municipality === 'pair') return p.city && p.province ? `${p.city} (${p.province})` : undefined;
   if (/^(?:province|state|state province|region|provincia|estado)$/.test(label)) return p.province;
   if (/^(?:country|current country|country of residence|paese|pais|nazione)$/.test(label)) return p.country;
   if (/^(?:postal code|zip|zip code|postcode|post code|zip postal code|cap|cep|codice postale)$/.test(label)) return p.postalCode;
@@ -258,8 +268,16 @@ export async function resolveAgentField(
   }
   if (!answer?.trim() || (field.maxLength !== undefined && answer.length > field.maxLength)) return;
   if (field.kind === 'select' || field.kind === 'radio' || field.options.length) {
-    const options = field.options.filter(item => item.trim().toLowerCase() === answer.trim().toLowerCase());
-    return options.length === 1 ? options[0] : undefined;
+    // Match the whole option against structured profile facts. Never expand a
+    // reviewed literal, infer a province from the list, or pick between aliases.
+    const allowed = [answer.trim().toLowerCase()];
+    const {city, province} = materials.profile;
+    if (!Object.hasOwn(answers, field.id) && municipalityField(q) && city && province && /^[A-Z]{2}$/.test(province)) {
+      for (const suffix of [` (${province})`, ` ${province}`, `, ${province}`]) allowed.push((city + suffix).toLowerCase());
+    }
+    const options = field.options.filter(item => allowed.includes(item.trim().toLowerCase()));
+    if (options.length === 1 && (field.maxLength === undefined || options[0].length <= field.maxLength)) return options[0];
+    return;
   }
   return answer;
 }

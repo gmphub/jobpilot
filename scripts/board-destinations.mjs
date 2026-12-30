@@ -2,7 +2,8 @@
 // records only. No queue, browser session, CV or applicant data is available.
 import { canonicalEmployerForm, publicBoardPage, scheduledEmployerUrl } from '../src/lib/verifiedEmployerLinks.ts';
 import { posting, applicationPortalKey, teamtailorHost } from '../src/lib/posting.ts';
-import { enrichBoardMatches } from './linkedin-destinations.mjs';
+import { enrichBoardMatches, privateBoardDetails } from './linkedin-destinations.mjs';
+import { italyRemoteEligibility } from '../src/lib/scoring.ts';
 
 const decode = value => String(value ?? '').replace(/&(?:amp|apos|quot|nbsp|ndash|mdash|#(?:\d+|x[\da-f]+));/gi, token => {
   const name = token.slice(1,-1).toLowerCase();
@@ -60,6 +61,43 @@ export function inspectPublicListing(job, html) {
   return inspectBoardPage(job,html);
 }
 
+// JSON-LD allows type lists and full Schema.org IRIs. Never dereference a
+// context, @id or URL template. Only concrete destinations go through add().
+const values = value => Array.isArray(value) ? value : [value];
+const schemaName = value => typeof value === 'string' ? value.replace(/^https?:\/\/schema\.org\//,'') : '';
+const types = node => values(node?.['@type']).map(schemaName);
+const expired = date => date !== undefined && (typeof date !== 'string' || !(Date.parse(date)>Date.now()));
+
+function applicationTargets(action, add) {
+  if (types(action).some(t => !['ApplyAction','Action','Thing'].includes(t)) ||
+      expired(action.endTime) || expired(action.validThrough) ||
+      (action.actionStatus !== undefined && schemaName(action.actionStatus?.['@id'] ?? action.actionStatus) !== 'PotentialActionStatus')) return false;
+  const targets = values(action.target);
+  if (!targets.length) return false;
+  for (const target of targets) {
+    if (typeof target === 'string') { add(target); continue; }
+    if (!target || Array.isArray(target) ||
+        (target.httpMethod !== undefined && target.httpMethod !== 'GET')) return false;
+    // Keep supporting the older, untyped urlTemplate form. A generic url
+    // on some other object is not proof of an application endpoint.
+    const kinds = types(target);
+    if (target['@type'] === undefined ? !Object.hasOwn(target,'urlTemplate') :
+        !kinds.includes('EntryPoint') || kinds.some(t => !['EntryPoint','Intangible','Thing'].includes(t))) return false;
+    const fields = ['urlTemplate','url'].filter(name => Object.hasOwn(target,name));
+    if (!fields.length) return false;
+    for (const field of fields) {
+      const urls = values(target[field]);
+      if (!urls.length) return false;
+      for (const url of urls) {
+        // A JSON-LD URL value may be expressed as a single IRI reference.
+        if (field==='url' && url && typeof url==='object' && Object.keys(url).length===1) add(url['@id']);
+        else add(url);
+      }
+    }
+  }
+  return true;
+}
+
 // The same action often appears in the main listing and a sticky footer.
 // Resolve to a single requisition, never the first plausible link in the page.
 export function inspectBoardPage(job, html) {
@@ -67,7 +105,7 @@ export function inspectBoardPage(job, html) {
   const links = new Map();
   let conflict = false;
   function add(raw) {
-    const url = canonicalEmployerForm(job,raw);
+    const url = typeof raw === 'string' && !/[{}]/.test(raw) && canonicalEmployerForm(job,raw);
     if (!url || !key(url)) { conflict = true; return; }
     links.set(key(url),url);
   }
@@ -76,18 +114,16 @@ export function inspectBoardPage(job, html) {
     if (attr(tag,'type').toLowerCase() !== 'application/ld+json') continue;
     try {
       const data = JSON.parse(body);
-      const posts = [data].flat().flatMap(v => v?.['@graph'] ?? v)
-        .filter(p => p?.['@type'] === 'JobPosting');
+      const posts = values(data).flatMap(v => v?.['@graph'] ?? v)
+        .filter(p => types(p).includes('JobPosting'));
       for (const p of posts) {
-        if (!same(p.title,job.title) || !same(p.hiringOrganization?.name, job.company)) return { conflict:true };
-        if (p.validThrough && !(Date.parse(p.validThrough) > Date.now())) return { conflict:true };
+        if (typeof p.title !== 'string' || typeof p.hiringOrganization?.name !== 'string' ||
+            !same(p.title,job.title) || !same(p.hiringOrganization.name, job.company) ||
+            expired(p.validThrough)) return { conflict:true };
         if (restrictedToUS(p.description)) return { restricted:true };
         if (p.applicationUrl) add(p.applicationUrl);
-        for (const action of [p.potentialAction].flat()) {
-          if (action?.['@type'] !== 'ApplyAction') continue;
-          const link = action.target?.urlTemplate ?? action.target;
-          if (link) add(link);
-        }
+        for (const action of values(p.potentialAction))
+          if (types(action).includes('ApplyAction') && !applicationTargets(action,add)) return { conflict:true };
         if (p.url && canonicalEmployerForm(job,p.url)) add(p.url);
       }
     } catch { /* An incomplete metadata block is not evidence. */ }
@@ -252,10 +288,44 @@ function douPosting(job, url, page) {
   return {description:copy(section)};
 }
 
+// Read the single public job, never the application page or its questions.
+// The board tenant and ID must agree independently with the partner feed.
+async function greenhouseEvidence(job, url, fetchOnce, now) {
+  const match = /^https:\/\/(?:job-boards|boards)\.greenhouse\.io\/([a-z0-9_-]{2,63})\/jobs\/([1-9]\d{0,12})$/.exec(url);
+  if (!match) return {};
+  const [,tenant,id] = match;
+  const external = tenant+':'+id;
+  if (job.id?.replace(/^scheduled:/,'') !== 'UXJobs:'+external ||
+      (job.externalId != null && job.externalId !== external && job.externalId !== 'UXJobs:'+external)) return {};
+  const raw = await fetchOnce('https://boards-api.greenhouse.io/v1/boards/'+tenant+'/jobs/'+id,true);
+  if (!raw) return {};
+  const post = JSON.parse(raw);
+  if (!post || !Number.isSafeInteger(post.id) || String(post.id)!==id || post.absolute_url!==url ||
+      typeof post.title!=='string' || typeof post.company_name!=='string' ||
+      !same(post.title,job.title) || !same(post.company_name,job.company) ||
+      post.active===false || post.closed || post.isListed===false || post.isRemote===false ||
+      (post.first_published != null && !(typeof post.first_published==='string' && Date.parse(post.first_published)<=now)) ||
+      (post.application_deadline != null && !(typeof post.application_deadline==='string' && Date.parse(post.application_deadline)>now)) ||
+      typeof post.content!=='string' || typeof post.location?.name!=='string') return {};
+  // Greenhouse returns an HTML-escaped fragment, including escaped tags.
+  const description = copy(decode(post.content).replace(/&lt;/gi,'<').replace(/&gt;/gi,'>'));
+  if (description.length < 120 || description.length > 30000) return {};
+  if (restrictedToUS(description)) return {restriction:'The posting explicitly requires US residence or US work authorization.'};
+  // A generic "remote" label is insufficient; an unrecognized location is
+  // held for review, never converted into proof of a geographic exclusion.
+  const location = post.location.name.trim();
+  const place = location.replace(/^remote\s*(?:[-–—,:·]\s*([^()]+)|\(([^()]+)\))$/i,'$1$2')
+    .replace(/^([^()]+?)\s*(?:\(\s*remote\s*\)|[-–—,:·]\s*remote)$/i,'$1');
+  if (!/^(?:italy|italia|eu|europe|emea|european union|worldwide|global)$/i.test(place) || place===location ||
+      !italyRemoteEligibility({title:job.title,location,description,remoteScope:'region',remoteEvidence:location}).eligible) return {};
+  return {applyUrl:url,description};
+}
+
 async function postingEvidence(job, url, fetchOnce, now) {
   if (!uxMetadata(job) || !url || scheduledEmployerUrl({...job,applyUrl:url}) !== url) return {};
   // Never fetch a general-purpose application URL. Each path is also bound
   // to the provider vacancy ID and employer slug by scheduledEmployerUrl.
+  if (posting(url)?.site === 'greenhouse') return greenhouseEvidence(job,url,fetchOnce,now);
   const dou = /^https:\/\/jobs\.dou\.ua\/companies\/[a-z0-9-]+\/vacancies\/\d+\/$/.test(url);
   const jazz = /^https:\/\/[a-z0-9-]{1,63}\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(url);
   if (!dou && !jazz) return {applyUrl:url};
@@ -285,10 +355,18 @@ export async function employerEvidence(job, request = globalThis.fetch) {
     const board = publicBoardPage(job);
     if (!board) return {};
     const throttled = new Set();
-    const fetchOnce = url => read(url,request,4500,false,throttled);
+    const fetchOnce = (url,json=false) => read(url,request,4500,json,throttled);
     const {url,restricted} = inspectPublicListing(job,await fetchOnce(board));
     if (restricted) return {restriction:'The posting explicitly requires US residence or US work authorization.'};
     if (!url || (job.applyUrl && job.applyUrl !== url)) return {};
+    if (['lever','ashby'].includes(posting(url)?.site)) {
+      if (scheduledEmployerUrl({...job,applyUrl:url}) !== url) return {};
+      const details = await privateBoardDetails(job,url,fetchOnce,Date.now());
+      if (!details || details.description.length < 120 || details.description.length > 30000) return {};
+      if (restrictedToUS(details.description)) return {restriction:'The posting explicitly requires US residence or US work authorization.'};
+      if (!italyRemoteEligibility({...details,title:job.title}).eligible) return {};
+      return {applyUrl:url,description:details.description};
+    }
     return await postingEvidence(job,url,fetchOnce,Date.now());
   } catch { return {}; }
 }
