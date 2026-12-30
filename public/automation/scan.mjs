@@ -2785,14 +2785,25 @@ var rules = (function(exports) {
 			candidates.push(i);
 		}
 		function batch(indices, limit, stride) {
-			const start = Math.floor(now / 36e5) * stride % (indices.length || 1);
+			if (!indices.length || !limit) return [];
+			const gcd = (a, b) => b ? gcd(b, a % b) : a;
+			if (stride >= indices.length) stride = 1;
+			while (stride > 1 && gcd(indices.length, stride) !== 1) stride--;
+			const start = Math.floor(now / 36e5) * stride % indices.length;
 			return indices.slice(start).concat(indices.slice(0, start)).slice(0, limit);
 		}
 		const boards = candidates.filter((i) => jobs[i].source !== "LinkedIn alert");
 		const priority = boards.filter((i) => options.priority?.has(jobs[i]));
 		const others = boards.filter((i) => !options.priority?.has(jobs[i]));
 		const slots = Math.min(priority.length, Math.max(16, 32 - others.length));
-		const queue = [...batch(priority, slots, slots), ...batch(others, 32 - slots, 32 - slots)].values();
+		const confirmed = batch(priority, slots, slots);
+		const remaining = batch(others, 32 - slots, 32 - slots);
+		const order = [];
+		for (let i = 0; i < Math.max(confirmed.length, remaining.length); i++) {
+			if (i < confirmed.length) order.push(confirmed[i]);
+			if (i < remaining.length) order.push(remaining[i]);
+		}
+		const queue = order.values();
 		const linkedIn = batch(candidates.filter((i) => jobs[i].source === "LinkedIn alert"), 4, 1);
 		const deadline = Date.now() + 2e4;
 		const cache = /* @__PURE__ */ new Map();

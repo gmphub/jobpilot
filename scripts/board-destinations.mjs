@@ -306,7 +306,13 @@ export async function resolveBoardDestinations(jobs, options = {}) {
   }
   // Rotate each independently so even the fifth gated alert gets a turn.
   function batch(indices, limit, stride) {
-    const start = Math.floor(now / 3600000) * stride % (indices.length || 1);
+    if (!indices.length || !limit) return [];
+    // A two-hop lookup can exhaust the request budget partway through
+    // either group. Use a coprime stride so each row eventually runs first.
+    const gcd = (a,b) => b ? gcd(b,a%b) : a;
+    if (stride >= indices.length) stride = 1;
+    while (stride > 1 && gcd(indices.length,stride) !== 1) stride--;
+    const start = Math.floor(now / 3600000) * stride % indices.length;
     return indices.slice(start).concat(indices.slice(0,start)).slice(0,limit);
   }
   // The public feed can have more board links than one lookup pass.
@@ -316,10 +322,14 @@ export async function resolveBoardDestinations(jobs, options = {}) {
   const priority = boards.filter(i => options.priority?.has(jobs[i]));
   const others = boards.filter(i => !options.priority?.has(jobs[i]));
   const slots = Math.min(priority.length,Math.max(16,32-others.length));
-  const queue = [
-    ...batch(priority,slots,slots),
-    ...batch(others,32-slots,32-slots)
-  ].values();
+  const confirmed = batch(priority,slots,slots);
+  const remaining = batch(others,32-slots,32-slots);
+  const order = [];
+  for (let i=0;i<Math.max(confirmed.length,remaining.length);i++) {
+    if (i<confirmed.length) order.push(confirmed[i]);
+    if (i<remaining.length) order.push(remaining[i]);
+  }
+  const queue = order.values();
   const linkedIn = batch(candidates.filter(i => jobs[i].source === 'LinkedIn alert'),4,1);
   const deadline = Date.now() + 20000;
   const cache = new Map();
