@@ -1,22 +1,24 @@
 {
-  "generatedAt": "2026-12-30T08:15:32.642Z",
+  "generatedAt": "2026-12-30T08:44:06.143Z",
   "minScore": 40,
-  "sourceErrorCount": 0,
-  "sourceErrors": [],
-  "fetched": 220,
+  "sourceErrorCount": 1,
+  "sourceErrors": [
+    "LXD Guild: The operation was aborted due to timeout"
+  ],
+  "fetched": 215,
   "eligible": 16,
-  "unknownRemoteCandidates": 21,
-  "unknownRemoteCount": 19,
+  "unknownRemoteCandidates": 22,
+  "unknownRemoteCount": 20,
   "count": 16,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 0,
-      "entries": 0,
-      "count": 0,
+      "emails": 1,
+      "entries": 5,
+      "count": 5,
       "visibleCount": 0,
-      "unknownRemoteCount": 0
+      "unknownRemoteCount": 1
     },
     {
       "name": "Curated verified listings",
@@ -90,10 +92,11 @@
     },
     {
       "name": "LXD Guild",
-      "status": "ok",
-      "count": 6,
+      "status": "error",
+      "count": 0,
       "visibleCount": 0,
-      "unknownRemoteCount": 0
+      "unknownRemoteCount": 0,
+      "message": "The operation was aborted due to timeout"
     },
     {
       "name": "Working Nomads",
@@ -1130,6 +1133,28 @@
       "missingKeywords": [
         "UX / usability"
       ]
+    },
+    {
+      "id": "linkedin:4505847279",
+      "source": "LinkedIn alert",
+      "title": "Training Accreditation and Governance Specialist",
+      "company": "GE Vernova",
+      "location": "Wilmington, NC (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4505847279",
+      "postedAt": "2026-12-30T08:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Training Accreditation and Governance Specialist at GE Vernova in Wilmington, NC (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "UXJobs:dou:383429",
