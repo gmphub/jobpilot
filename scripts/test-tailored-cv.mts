@@ -207,3 +207,14 @@ console.log('Tailored PDF, qualification ranking, CV-bound edits, sync and unatt
   }
   console.log('Long cover letter keeps every page selectable in embedded Lato.');
 }
+
+// A summary taken from work history should appear once if the role has other
+// selected examples. Explicit owner text is preserved exactly.
+const highlights = { ...ux, description: 'Build dashboards for customer retention and coach classroom instructors on feedback.' };
+const source = { ...asset, profile: { ...candidate, skills: [], tools: [] } };
+const example = buildTailoredCv(highlights, source);
+const copy = await textOf(example.bytes);
+assert.ok(copy.includes(example.summary));
+assert.equal(copy.split(example.summary).length, 2);
+const manual = buildTailoredCv({ ...highlights, tailoredSummary: example.summary, tailoredBullets: tailorCV(highlights, source.profile).bullets }, source);
+assert.ok((await textOf(manual.bytes)).split(example.summary).length >= 3);
