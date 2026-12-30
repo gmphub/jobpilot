@@ -158,11 +158,16 @@ export function CVStudio() {
       : `${file.name} saved locally only. Cloud upload failed; use Retry cloud upload when ready.`) + read.note);
   }
 
-  async function verifyCvCloud(cv: CVAsset) {
+  async function verifyCvCloud(cv: CVAsset, original?: File) {
     setVerifyingCvId(cv.id);
     try {
       const { verifyCvStorage } = await import('../lib/cvStorage');
-      const result = await verifyCvStorage(cv);
+      const result = await verifyCvStorage(cv, original);
+      const current = useStore.getState().cvs.find(c => c.id === cv.id);
+      if (!current || current.storageUrl !== cv.storageUrl || current.updatedAt !== cv.updatedAt) {
+        toast('The selected CV changed during verification. Check the current copy again.');
+        return;
+      }
       updateCv(cv.id, {
         storageUrl: result.url,
         storageSha256: result.sha256,
@@ -175,7 +180,8 @@ export function CVStudio() {
         : `${cv.fileName ?? cv.label}: cloud copy is reachable; original bytes are not available here for comparison.`);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Cloud verification failed';
-      updateCv(cv.id, {
+      // Choosing a different original says nothing about the health of the stored copy.
+      if (!original && useStore.getState().cvs.find(c => c.id === cv.id) === cv) updateCv(cv.id, {
         storageStatus: cv.storageUrl ? 'cloud-error' : 'local-only',
         storageError: message
       });
@@ -455,6 +461,18 @@ export function CVStudio() {
                             onClick={() => void verifyCvCloud(cv)}>
                             {verifyingCvId === cv.id ? 'Checking…' : cv.storageUrl ? 'Verify cloud' : 'Retry cloud upload'}
                           </button>
+                        )}
+                        {!isBuiltinMaster && cv.storageUrl && !cv.localDataUrl && !cv.storageSha256 && (
+                          <label className="small stack-sm">
+                            Compare original PDF locally
+                            <input type="file" accept=".pdf,application/pdf" disabled={!!verifyingCvId}
+                              aria-label={`Compare original PDF for ${cv.label}`}
+                              onChange={event => {
+                                const original = event.currentTarget.files?.[0];
+                                event.currentTarget.value = '';
+                                if (original) void verifyCvCloud(cv, original);
+                              }} />
+                          </label>
                         )}
                         {!isBuiltinMaster && <button className="btn btn-ghost btn-sm" style={{color:'var(--error)'}} onClick={() => { if (confirm(`Delete "${cv.label}"?`)) { removeCv(cv.id); void removeCvCloud(cv); } }}><Trash2 size={12} /></button>}
                       </span>

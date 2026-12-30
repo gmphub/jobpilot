@@ -10,6 +10,7 @@ const entry = `
   import { useStore, defaultProfile, defaultCv } from './src/store/useStore';
   import { useEmployerReceipts } from './src/hooks/useEmployerReceipts';
   function Receipts() { useEmployerReceipts(); return null; }
+  import { CVStudio } from './src/pages/CVStudio';
   import { CoverLetter } from './src/pages/CoverLetter';
   import { Dashboard } from './src/pages/Dashboard';
   import { createDesk, filterKey, ready } from './src/lib/agentDesk';
@@ -134,10 +135,17 @@ const entry = `
     window.expectedCount=window.expectedIds.length;
     window.__jobPilotWorkspaceHydrated=true;
   }
+  if (window.location.pathname === '/cv') {
+    useStore.setState({cvs:[{...defaultCv, id:'example-upload',isMaster:false,
+      label:'Example original', source:'upload', fileName:'Fixture.pdf', localDataUrl:undefined,
+      storageStatus:'cloud-available', storageUrl:'https://jobpilot-cvs.cyclicgmp.workers.dev/cv/cvs/demo/fixture.pdf'}]});
+    window.cvDigest = () => useStore.getState().cvs[0].storageSha256;
+  }
   const root = document.createElement('div');
   document.body.appendChild(root);
-  createRoot(root).render(h(MemoryRouter, { initialEntries: [window.location.hash ? '/cover-letter?document=cv' + window.location.hash : '/'] },
+  createRoot(root).render(h(MemoryRouter, { initialEntries: [window.location.pathname === '/cv' ? '/cv' : window.location.hash ? '/cover-letter?document=cv' + window.location.hash : '/'] },
     h(Receipts), h(Routes, null,
+      h(Route, { path: '/cv', element: h(CVStudio) }),
       h(Route, { path: '/cover-letter', element: h(CoverLetter) }),
       h(Route, { path: '/', element: h(Dashboard) }),
       h(Route, { path: '/feed', element: h(Feed) })
@@ -157,7 +165,7 @@ const result = await build({
     load(id) {
       if (id === 'dashboard-feed-parity-fixture') return entry;
       if (id === 'fixture-firebase') return `import {OWNER_UIDS} from './src/lib/access';
-        export const firebaseAuth={currentUser:{uid:OWNER_UIDS[0]}}, firebaseDb={};`;
+        export const firebaseAuth={currentUser:{uid:OWNER_UIDS[0],getIdToken:async()=>"fixture"}}, firebaseDb={};`;
     }
   }],
   build: { write: false, rollupOptions: { input: 'dashboard-feed-parity-fixture', output: { codeSplitting: false } } }
@@ -167,6 +175,31 @@ assert.ok(bundle, 'the real Dashboard and Feed components must bundle');
 
 const browser = await chromium.launch();
 try {
+  const cvPage=await browser.newPage();
+  const pdf=Buffer.from('%PDF-1.4 example document');
+  const requests:string[]=[];
+  cvPage.on('pageerror',e=>console.error(e.message));
+  await cvPage.route('**/*',route=>{
+    const url=route.request().url();
+    if(url==='http://localhost/cv') return route.fulfill({contentType:'text/html',body:'<body><script type="module" src="/test.js"></script></body>'});
+    if(url==='http://localhost/test.js') return route.fulfill({contentType:'application/javascript',body:bundle.code});
+    requests.push(route.request().method());
+    if(url.endsWith('/cv/cvs/demo/fixture.pdf') && route.request().method()==='GET') return route.fulfill({
+      contentType:'application/pdf',body:pdf,headers:{'access-control-allow-origin':'*'}});
+    return route.abort();
+  });
+  await cvPage.goto('http://localhost/cv');
+  const choose=cvPage.getByLabel('Compare original PDF for Example original');
+  await choose.waitFor({timeout:5000});
+  await choose.setInputFiles({name:'Fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 changed document')});
+  await cvPage.getByRole('button',{name:'Verify cloud',exact:true}).waitFor({timeout:6000});
+  assert.equal(await cvPage.evaluate(()=>Reflect.get(window,'cvDigest')()),undefined);
+  await choose.setInputFiles({name:'Fixture.pdf',mimeType:'application/pdf',buffer:pdf});
+  await cvPage.getByText('Cloud verified',{exact:true}).waitFor({timeout:6000});
+  assert.equal(await cvPage.evaluate(()=>Reflect.get(window,'cvDigest')()),(await import('node:crypto')).createHash('sha256').update(pdf).digest('hex'));
+  assert.deepEqual(requests,['GET','GET']);
+  await cvPage.close();
+  console.log('Legacy CV comparison rejected changed bytes and verified the original without upload.');
   const page = await browser.newPage();
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));

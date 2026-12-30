@@ -9,7 +9,7 @@ import { agentQueue, claimable } from '../src/lib/agentQueue.ts';
 import { OWNER_UIDS } from '../src/lib/access.ts';
 import { roleReservationKey } from '../src/lib/roleReservation.ts';
 import { vacancyKey } from '../src/lib/vacancy.ts';
-import { createMailStore } from '../cloud/mailStore.mts';
+import { createMailStore, ReservationConflict } from '../cloud/mailStore.mts';
 
 const address = process.env.FIRESTORE_EMULATOR_HOST;
 assert.ok(address && /^127\.0\.0\.1:\d+$/.test(address), 'Use the loopback Firestore emulator only');
@@ -92,9 +92,16 @@ async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch')
     // Run a real race and also force each possible winner so an untested
     // code path cannot pass just by always losing the race.
     if (lead) await assert.rejects(hosts[lead](),error => error === crash);
+    const priorMailSends = sends.filter(channel => channel === 'mail').length;
     const results = await Promise.allSettled(Object.values(hosts).map(run => run()));
-    for (const result of results) {
+    for (const [index,result] of results.entries()) {
       if (result.status === 'fulfilled' || result.reason === crash) continue;
+      if (result.reason instanceof ReservationConflict) {
+        assert.equal(Object.keys(hosts)[index],'mail');
+        assert.equal(sends.length,1,'A transaction conflict must have a separate winner');
+        assert.equal(sends.filter(channel => channel === 'mail').length, priorMailSends,'No dispatch from the losing REST transaction');
+        continue;
+      }
       assert.match(String(result.reason),/attempt exists|permission-denied|storage request failed \(403\)/);
     }
   }

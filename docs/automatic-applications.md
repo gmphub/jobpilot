@@ -43,7 +43,7 @@ Dashboard and Job Feed use the same available roles for the same filters. An emp
 
 Applications and Pipeline share the Applied total. Manual records stay manual. A Gmail message ID records acceptance by Gmail. Delivery and a reply from an employer require separate evidence. A contradictory receipt, an unidentified thank-you page or an interrupted send requires reconciliation, even when the form has disappeared. Never clear a pending lock just to retry.
 
-For supervised preparation the owner makes the final click. Batch approval covers only the exact manifest. Check the job, employer destination, approved answers, declarations, location evidence, original PDF, tailored PDF and letter again after any changes. Legacy cloud files with no original checksum need verification against the source PDF before batch use. A matching filename does not prove a saved attachment is the approved file. A missing method or unsupported form can require manual review.
+For supervised preparation the owner makes the final click. Batch approval covers only the exact manifest. Check the job, employer destination, approved answers, declarations, location evidence, original PDF, tailored PDF and letter again after any changes. Legacy cloud files with no original checksum need verification against the source PDF before batch use. In the CV library, choose **Compare original PDF locally** for that record. Only a byte match can establish the checksum. The selected original stays on your device. A matching filename does not prove a saved attachment is the approved file. A missing method or unsupported form can require manual review.
 
 ## Recovery and release
 

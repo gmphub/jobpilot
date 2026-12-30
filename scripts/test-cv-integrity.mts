@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { CV_WORKER_URL, isCvObjectUrl, cloudVerificationStatus, equalBytes } from '../src/lib/cvIntegrity';
+import { matchOriginalPdf, CV_WORKER_URL, isCvObjectUrl, cloudVerificationStatus, equalBytes } from '../src/lib/cvIntegrity';
 
 const original = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0x01]);
 const exactCopy = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0x01]);
@@ -19,3 +19,10 @@ assert.ok(isCvObjectUrl(CV_WORKER_URL + '/cv/cvs/owner/fixture.pdf'));
 for (const other of ['https://unrelated.invalid/cv/example', 'invalid', CV_WORKER_URL + '/cv/upload', CV_WORKER_URL + '/other']) {
   assert.equal(isCvObjectUrl(other),false);
 }
+
+const sample = new TextEncoder().encode('%PDF-1.4 example');
+await matchOriginalPdf(sample, new Blob([sample]));
+for (const other of [new Blob([sample.slice(2)]), new Blob(['%PDF-1.4 changed']), new Blob([])]) {
+  await assert.rejects(matchOriginalPdf(sample,other), /exact original PDF/);
+}
+await assert.rejects(matchOriginalPdf(original, new Blob([original])), /exact original PDF/);

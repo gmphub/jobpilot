@@ -12,6 +12,11 @@ type Snapshot = {state:AppState; policy:AgentPolicy; rows:AgentRow[]; version:st
 type Value = {stringValue?:string;integerValue?:string;booleanValue?:boolean;timestampValue?:string;
   doubleValue?:number;nullValue?:null;mapValue?:{fields?:Fields};arrayValue?:{values?:Value[]}};
 type Fields = Record<string, Value>;
+// Firestore may abort a transaction while two authorized clients compete.
+// This is a hard stop, never permission to send or retry a reserved message.
+export class ReservationConflict extends Error {
+  constructor() { super('Application reservation changed concurrently. Check the existing attempt before retrying.'); }
+}
 type Document = {name:string; updateTime:string; fields:Fields};
 type Batch = {transaction?:string;found?:Document;missing?:string};
 type Write = {update: {name:string; fields:Fields}; updateMask?:{fieldPaths:string[]};
@@ -95,6 +100,8 @@ export function createMailStore(auth:Auth, request:typeof fetch=fetch) {
     }
     if (!res.ok) {
       await res.body?.cancel();
+      if (res.status===409 && (path.endsWith(':commit') || path.endsWith(':batchGet')))
+        throw new ReservationConflict();
       throw Error('Application storage request failed ('+res.status+').');
     }
     return res.json();

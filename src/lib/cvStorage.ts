@@ -1,7 +1,7 @@
 import type { CVAsset } from '../types';
 import { readCvPdf } from './cvFolder';
 import { CV_WORKER_URL, cvAuthHeaders, fetchCvBinary } from './cvCloud';
-import { isCvObjectUrl, cloudVerificationStatus, equalBytes, sha256Hex } from './cvIntegrity';
+import { matchOriginalPdf, isCvObjectUrl, cloudVerificationStatus, equalBytes, sha256Hex } from './cvIntegrity';
 
 /**
  * Cloud CV storage — private Cloudflare R2 behind the authenticated CV Worker.
@@ -65,8 +65,9 @@ export async function uploadCv(_cv: CVAsset, localDataUrl: string, fileName: str
  * Legacy objects with no local original and no previously trusted hash are
  * reported as reachable, not falsely marked byte-verified.
  */
-export async function verifyCvStorage(cv: CVAsset): Promise<CvCloudVerification> {
+export async function verifyCvStorage(cv: CVAsset, original?: Blob): Promise<CvCloudVerification> {
   if (!cv.storageUrl) {
+    if (original) throw new Error('No cloud copy is available for comparison.');
     if (!cv.localDataUrl || !cv.fileName) throw new Error('No local PDF is available to upload.');
     const receipt = await uploadCv(cv, cv.localDataUrl, cv.fileName);
     return { ...receipt, status: 'cloud-verified' };
@@ -86,7 +87,8 @@ export async function verifyCvStorage(cv: CVAsset): Promise<CvCloudVerification>
     throw new Error('Cloud copy SHA-256 does not match the saved CV record.');
   }
 
-  let comparedWithOriginal = false;
+  if (original) await matchOriginalPdf(storedBytes, original);
+  let comparedWithOriginal = Boolean(original);
   if (cv.localDataUrl) {
     const originalBytes = new Uint8Array(await dataUrlToBlob(cv.localDataUrl).arrayBuffer());
     if (!equalBytes(originalBytes, storedBytes)) {
