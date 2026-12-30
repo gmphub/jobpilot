@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-30T11:00:21.608Z",
+  "generatedAt": "2026-12-30T11:57:20.490Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 223,
+  "fetched": 222,
   "eligible": 16,
   "unknownRemoteCandidates": 24,
   "unknownRemoteCount": 22,
@@ -105,7 +105,7 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 120,
+      "count": 119,
       "visibleCount": 2,
       "unknownRemoteCount": 19
     }
