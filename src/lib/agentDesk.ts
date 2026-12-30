@@ -2,12 +2,13 @@ import { useStore } from '../store/useStore';
 import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
+import { receiptChannel, receiptMethod } from './applicationHistory';
 import { agentQueue, claimable, type AgentPolicy, type AgentRow } from './agentQueue';
 import { destinationProblem, firstSeen, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
 import { applicationBoardKey } from './posting';
 import { applicationTargetUrl } from './selectedSubmission';
 import {
-  emailTarget, filterKey, heldBySearch, inputVersion, manualApplicationOwns, matches, missingDestination,
+  eligibilityHold, emailTarget, filterKey, heldBySearch, inputVersion, manualApplicationOwns, matches, missingDestination,
   postingIdentity, preflight, publishedJobs, queuedVacancy, recoverHistory, restricted, type HistoryRecord
 } from './mailEligibility';
 export { filterKey, heldBySearch, matches, preflight, queuedVacancy, recoverHistory } from './mailEligibility';
@@ -191,7 +192,8 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     const state = useStore.getState();
     const job = state.jobs.find(j => j.id === active!.task.materials.jobId);
     if (!job || restricted(job, exclusions) || !matches(state,[job],policy.started).length || preflight(job,state) ||
-        await filterKey(state) !== policy.filterKey || await inputVersion(state,job) !== active.version) {
+        await filterKey(state) !== policy.filterKey || await inputVersion(state,job) !== active.version ||
+        await eligibilityHold(job,active.task.answers) || useStore.getState() !== state) {
       throw Error('The job or workspace changed.');
     }
     assertActive();
@@ -280,9 +282,13 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     if (stopped || !ready(uid)) return null;
     const state = useStore.getState();
     for (const row of rows) {
-      if (row.state !== 'confirmed' || row.uid !== uid) continue;
+      const channel = receiptChannel(row, rows);
+      if (!channel || row.uid !== uid) continue;
       const job = queuedVacancy(state,row);
-      if (job && job.status === 'new' && !job.applicationUrl &&
+      if (channel === 'email-provider' && job?.url !== row.url) continue;
+      // Reused board IDs and URLs are not enough to transfer a receipt.
+      // Match the exact labels checked by History and the cloud sender.
+      if (job && job.title === row.title && job.company === row.company && job.status === 'new' && !job.applicationUrl &&
           (!job.userStateUpdatedAt || Date.parse(job.userStateUpdatedAt) < row.updated)) {
         state.markJobApplied(job.id, {applicationUrl:row.url, at:new Date(row.updated).toISOString()});
         return null;
@@ -347,6 +353,11 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
         if (formsOnly && emailTarget(job)) continue;
         const reason = preflight(job,fresh);
         if (reason) throw Error(reason);
+        const hold = await eligibilityHold(job,claimed.answers);
+        if (hold) {
+          await queue.finish(row.key,token,hold);
+          continue;
+        }
         const {agentMaterials} = await import('./agentMaterials');
         const materials = await agentMaterials(job,fresh.profile,fresh.cvs,fresh.settings);
         const email = emailTarget(job);
@@ -391,7 +402,11 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
       if (!active || active.task.key !== key || active.task.token !== token || firebaseAuth.currentUser?.uid !== uid) {
         throw Error('Application session changed.');
       }
-      await queue.finish(key,token,outcome);
+      const expected = active.task.email ? 'email-provider' : 'employer';
+      const mismatch = outcome.state === 'confirmed' && receiptMethod(outcome.reason) !== expected;
+      await queue.finish(key,token,mismatch ? {
+        state:'uncertain', reason:'The receipt does not match the submission method. Verify this attempt before retrying.'
+      } : outcome);
       active = undefined;
     }
   };

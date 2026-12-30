@@ -42,7 +42,7 @@ try {
         contentType: 'text/html',
         body: `<title>Job Application for Senior Director of Product Marketing at Veriff</title>
           <h2>Apply for this job</h2>
-          <form id="application">
+          <form method="post" id="application">
             <label for="first_name">First Name</label><input id="first_name" name="first_name" required>
             <label for="last_name">Last Name</label><input id="last_name" name="last_name" required>
             <label for="email">Email</label><input id="email" name="email" type="email" required>

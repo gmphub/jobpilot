@@ -3,7 +3,7 @@
 import type { AppState as State, Job } from '../types';
 import type { AgentRow } from './agentQueue';
 import { agentHash, dismissalKeys, wasDismissed, destinationProblem, earlier, firstSeen, isSubmitted, roleKey, submittedVacancies, vacancyIdentity } from './vacancy';
-import { availableJobs, isSearchMatch, rescoreJobs } from './scoring';
+import { availableJobs, currentLocationBlock, isSearchMatch, italyRemoteEligibility, rescoreJobs } from './scoring';
 import { jobSearchPreferences } from './jobSearch';
 import { applicationPortalKey, posting } from './posting';
 import { findDuplicateApplication } from './applicationAssistant';
@@ -54,9 +54,37 @@ export function inputVersion(state: State, job: Job) {
   const { profile, settings, cvs } = state;
   return agentHash(JSON.stringify([
     job.id, job.title, job.company, job.url, job.applyUrl, job.description, job.location,
-    job.salary, job.remoteScope, job.active, job.selectedCvId, profile, settings.standingAnswers,
+    job.salary, job.remoteScope, job.remoteEvidence, job.locationBlock, job.active, job.selectedCvId, profile, settings.standingAnswers,
     cvs.filter(cv => cv.active).map(cv => [cv.id,cv.updatedAt,cv.storageSha256,cv.profileConfirmed,cv.profile])
   ]));
+}
+
+// Including uncertain geography in the feed never authorizes sharing a CV.
+// Only the owner can verify a specific unresolved posting. Keep this decision
+// separate from work authorization and from any employer's form answers.
+const eligibilityPrefix = 'eligibility:italy:';
+const verified = 'Yes, I verified this';
+const skip = 'No, skip this vacancy';
+export async function eligibilityHold(job: Job, answers: Record<string,string> = {}) {
+  const {eligible, reason} = italyRemoteEligibility(job);
+  if (currentLocationBlock(job) || (!eligible && reason !== 'unknown: remote geography not stated')) {
+    return {state:'excluded' as const, reason:'This posting does not meet the remote work requirements for Italy.'};
+  }
+  if (Object.entries(answers).some(([id,value]) => id.startsWith(eligibilityPrefix) && value === skip)) {
+    return {state:'excluded' as const, reason:'You chose to skip this vacancy during the Italy eligibility review.'};
+  }
+  if (eligible && reason !== 'ok: remote signal') return;
+  const id = eligibilityPrefix + await agentHash(JSON.stringify([
+    job.id, job.company, job.title, job.url, applicationTargetUrl(job),
+    job.location, job.remoteScope, job.remoteEvidence, job.description
+  ]));
+  if (Object.hasOwn(answers,id) && answers[id] === verified) return;
+  return {
+    state:'review' as const,
+    reason:'Check the current employer posting for permission to work remotely from Italy. Leave unanswered if uncertain.',
+    questions:[{id, label:'Have you verified that this employer accepts applicants working remotely from Italy?',
+      options:[verified,skip]}]
+  };
 }
 
 // Recognize exact portal requisitions for duplicate checks only. Destination

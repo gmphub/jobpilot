@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { OWNER_UIDS } from '../src/lib/access';
 import { agentQueue } from '../src/lib/agentQueue';
 import { roleReservationKey } from '../src/lib/roleReservation';
-import { createMailStore } from './mailStore.mts';
+import { createMailStore, ReservationConflict } from './mailStore.mts';
 import type { Job } from '../src/types';
 
 const address=process.env.FIRESTORE_EMULATOR_HOST;
@@ -23,13 +23,17 @@ const idToken=[b64({alg:'none',typ:'JWT'}),b64({iss:'https://securetoken.google.
   aud:projectId,sub:uid,user_id:uid,iat:now,auth_time:now,exp:now+3600,firebase:{sign_in_provider:'custom'}}),''].join('.');
 const queue=agentQueue(db,uid);
 const workspace=doc(db,'users',uid,'workspace','main');
-let lostAck=false;
+let lostAck=false, conflict=false;
 const loopback:typeof fetch=async (input,init)=>{
   const url=new URL(String(input));
   assert.equal(url.origin,'https://firestore.googleapis.com');
   assert.equal(init?.redirect,'error');
   assert.ok(url.pathname.startsWith('/v1/projects/'+projectId+'/databases/(default)/documents'));
   assert.equal(new Headers(init?.headers).get('authorization'),'Bearer '+idToken);
+  if (conflict && url.pathname.endsWith(':commit')) {
+    conflict=false;
+    return new Response(null,{status:409});
+  }
   const result=await fetch('http://'+address+url.pathname+url.search,init);
   if (lostAck && url.pathname.endsWith(':commit') && result.ok) {
     lostAck=false;
@@ -98,6 +102,10 @@ try {
   await assert.rejects(store.reserve(first.key,finalToken,approved.policy,approved.version));
   assert.equal((await queue.get(first.key))?.state,'preparing');
   const current=await store.snapshot();
+  conflict=true;
+  await assert.rejects(store.guard(first.key,finalToken,current.policy),ReservationConflict);
+  assert.equal((await queue.get(first.key))?.state,'preparing');
+  assert.equal(conflict,false);
   await store.reserve(first.key,finalToken,current.policy);
   await assert.rejects(store.reserve(first.key,finalToken,current.policy));
   const role=await roleReservationKey(first);

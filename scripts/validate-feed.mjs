@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { scheduledEmployerUrl } from '../public/automation/scan.mjs';
+import { scheduledEmployerUrl, usableScheduledSnapshot } from '../public/automation/scan.mjs';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -52,6 +52,9 @@ export function validateFeed(feed, previous, now=Date.now()) {
       else assert(v===null || ['string','number','boolean'].includes(typeof v),k);
     }
   }
+  // Never publish a valid-looking JSON artifact that would make every
+  // browser reject the update. Preserve specific diagnostics above.
+  assert(usableScheduledSnapshot(feed, now), 'Snapshot is incompatible with the JobPilot feed reader');
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const read=file=>JSON.parse(readFileSync(file,'utf8'));

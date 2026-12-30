@@ -75,7 +75,7 @@ jobs:
       (needs.freshness.result == 'success' && needs.freshness.outputs.due == 'true'))
     name: Scan job sources
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -108,19 +108,26 @@ jobs:
           # A source/scanner change triggers this workflow on push. Wait for the
           # same commit's Quality Gates -> Cloudflare deployment chain to finish
           # before scanning, otherwise this run could read the previous Worker.
-          for attempt in $(seq 1 30); do
+          # Quality gates allow 15 minutes, then the relay allows 10.
+          # Include five minutes of queue time before declaring a timeout.
+          for attempt in $(seq 1 90); do
             run_json=$(gh run list --workflow deploy-relay.yml --commit "$GITHUB_SHA" --json status,conclusion --limit 1)
             status=$(echo "$run_json" | jq -r '.[0].status // empty')
             conclusion=$(echo "$run_json" | jq -r '.[0].conclusion // empty')
             if [ "$status" = "completed" ]; then
               if [ "$conclusion" = "success" ]; then
                 echo "Cloudflare relay deployment for $GITHUB_SHA succeeded."
+                # The queued revision may predate a newer rate-limit or page
+                # cursor. The scanner prefers the newest of local and bundled.
+                git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+                mkdir -p data
+                git show origin/main:public/automation/himalayas.json > data/himalayas.json
                 exit 0
               fi
               echo "::error::Cloudflare relay deployment for $GITHUB_SHA ended with conclusion '$conclusion'."
               exit 1
             fi
-            echo "Waiting for matching Cloudflare deployment (attempt $attempt/30; status: ${status:-not queued})."
+            echo "Waiting for matching Cloudflare deployment (attempt $attempt/90; status: ${status:-not queued})."
             sleep 20
           done
           echo "::error::Timed out waiting for Cloudflare relay deployment for $GITHUB_SHA."
@@ -153,27 +160,47 @@ jobs:
             done <<< "$source_errors"
           fi
 
-      - name: Load the snapshot the last digest used
-        continue-on-error: true
+      - name: Check the validated scan against the latest publication
+        id: current
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # The exact feed the previous digest diffed against is committed by the feed PR
-          # (public/automation/last-digest-jobs.json). Diffing against git history instead
-          # made windows overlap (~40 min) and re-announced the same jobs two days running.
-          mkdir -p data
-          if git cat-file -e HEAD:public/automation/last-digest-jobs.json 2>/dev/null; then
-            git show HEAD:public/automation/last-digest-jobs.json > data/previous-jobs.json
-            echo "previous digest snapshot loaded from HEAD"
-          else
-            echo "no previous digest snapshot yet; the first digest will list current top matches"
+          # Keep the scanner at its tested revision, but read fresh state even
+          # for a push that waited behind a different scan or relay deployment.
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git diff --quiet HEAD origin/main -- public/automation/scan.mjs public/automation/notify.mjs public/automation/curated-jobs.json worker; then
+            echo "::error::Source revision changed during the scan. The latest run must refresh the feed."
+            exit 1
           fi
-          # last-digest.json carries the UTC day a digest last went out. Without restoring it
-          # the once-a-day gate is dead in CI and every hourly run after the digest hour sends
-          # the same digest again.
-          if git cat-file -e HEAD:public/automation/last-digest.json 2>/dev/null; then
-            git show HEAD:public/automation/last-digest.json > data/last-digest.json
-            echo "last-digest date restored: $(cat data/last-digest.json | tr -d '\n')"
-          else
-            echo "no last-digest.json yet; today's run will be the first digest"
+          git rev-parse origin/main > data/publication-base
+          git show origin/main:public/automation/jobs.json > data/published-jobs.json
+          node scripts/validate-feed.mjs data/jobs.json data/published-jobs.json
+          node <<'NODE'
+          const current = Date.parse(require('./data/jobs.json').generatedAt);
+          const previous = Date.parse(require('./data/published-jobs.json').generatedAt);
+          const minutes = Math.floor((current - previous) / 60000);
+          if (minutes > 120) {
+            const message = 'Hourly feed overdue. The gap between scans was ' + minutes + ' minutes.';
+            console.log('::warning::' + message);
+            require('node:fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n\n');
+          }
+          NODE
+
+      - name: Load the snapshot the last digest used
+        id: receipts
+        run: |
+          # A partial or unreadable receipt is not a first run. Fail closed
+          # for the digest while allowing publication of the validated feed.
+          if git cat-file -e origin/main:public/automation/last-digest.json 2>/dev/null ||
+             git cat-file -e origin/main:public/automation/last-digest-jobs.json 2>/dev/null; then
+            git show origin/main:public/automation/last-digest-jobs.json > data/previous-jobs.json
+            git show origin/main:public/automation/last-digest.json > data/last-digest.json
+            node <<'NODE'
+          const assert = require('node:assert/strict');
+          const {date, at} = require('./data/last-digest.json');
+          assert(Array.isArray(require('./data/previous-jobs.json').jobs));
+          assert(Number.isFinite(Date.parse(at)) && new Date(date).toISOString().slice(0, 10) === date);
+          NODE
           fi
 
       # Notify runs BEFORE the publish step on purpose: it writes data/last-digest.json and
@@ -182,10 +209,9 @@ jobs:
       # hourly run re-announced the same digest.
       - name: Notify (daily new-jobs digest + LinkedIn token health)
         id: notify
-        # always(): a failed scan must still produce the digest / token alert.
-        # No continue-on-error: a silently broken notifier (it writes GITHUB_OUTPUT only on
-        # success) must fail the step, which the trailing failure issue then reports.
-        if: always()
+        # A failed relay or scan has no trusted jobs.json. The failure issue
+        # below reports that error without invoking the normal notifier.
+        if: success() && steps.scan.outcome == 'success' && steps.receipts.outcome == 'success'
         env:
           # All optional. Telegram and/or ntfy; see docs/notifications.md.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -208,7 +234,7 @@ jobs:
           node public/automation/notify.mjs --current data/jobs.json $PREV --out data $FORCE
 
       - name: Ensure the token-expiry label exists
-        if: always()
+        if: steps.notify.outcome == 'success'
         continue-on-error: true
         env:
           # Without GH_TOKEN even `gh label create --force` fails with exit code 4; the step
@@ -220,7 +246,7 @@ jobs:
         id: publish
         # Publication is a required part of a successful run. A scan is not "published"
         # until the snapshot PR has actually merged to main.
-        if: always() && steps.scan.outcome == 'success'
+        if: "!cancelled() && steps.scan.outcome == 'success' && steps.current.outcome == 'success'"
         env:
           # PAT needed so the bot's push triggers CI (GITHUB_TOKEN-triggered events don't).
           GH_TOKEN: ${{ secrets.SCHEDULED_FEED_TOKEN }}
@@ -231,15 +257,20 @@ jobs:
           gh auth setup-git --hostname github.com
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
+          git fetch origin +refs/heads/main:refs/remotes/origin/main
+          if ! git diff --quiet "$(cat data/publication-base)" origin/main -- public/automation worker; then
+            echo "::error::Automation changed since preflight. Refusing to replace newer feed or digest state."
+            exit 1
+          fi
           git checkout -B automation/scheduled-feed origin/main
           mkdir -p public/automation
           cp /tmp/jobs.json.new public/automation/jobs.json
           cp /tmp/himalayas.json.new public/automation/himalayas.json
           # Commit the exact snapshot the last digest diffed against, so tomorrow's digest
           # diffs against it instead of git history (no overlapping windows).
-          [ -f data/last-digest-jobs.json ] && cp data/last-digest-jobs.json public/automation/last-digest-jobs.json || true
-          [ -f data/last-digest.json ] && cp data/last-digest.json public/automation/last-digest.json || true
+          if [ -f data/last-digest-jobs.json ]; then
+            cp data/last-digest-jobs.json data/last-digest.json public/automation/
+          fi
           # Nothing to publish only when the feed AND the digest snapshot are both unchanged. A
           # digest-only day (no new jobs) must still commit its snapshot, otherwise the next
           # day diffs against a stale one and re-announces the same roles.

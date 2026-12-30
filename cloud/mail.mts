@@ -2,7 +2,8 @@ import type { createMailStore } from './mailStore.mts';
 import { validateFacts } from '../runner/confirmedAnswers.mts';
 import { dispatchApplication, validSender, type Sender } from '../runner/emailDispatch.mts';
 import { agentMaterials, agentLetter } from '../src/lib/agentMaterials';
-import { emailTarget, filterKey, jobsForEmail, preflight, type HistoryRecord } from '../src/lib/mailEligibility';
+import { receiptChannel } from '../src/lib/applicationHistory';
+import { eligibilityHold, emailTarget, filterKey, jobsForEmail, preflight, type HistoryRecord } from '../src/lib/mailEligibility';
 import { firstSeen, vacancyIdentity, vacancyKey } from '../src/lib/vacancy';
 import { roleReservationKey } from '../src/lib/roleReservation';
 import type { AgentRow } from '../src/lib/agentQueue';
@@ -26,8 +27,7 @@ function sameJob(row:AgentRow, job:Job) {
 // retry only the Pipeline write, never the Gmail request.
 async function reconcile(db:Store,snap:Snapshot) {
   const {policy,rows,state}=snap;
-  const receipts=rows.filter(r=>r.uid===policy.uid && r.state==='confirmed' && r.reason===confirmed.reason &&
-    r.updated>=r.discovered && r.discovered>r.started);
+  const receipts=rows.filter(r=>r.uid===policy.uid && receiptChannel(r,rows)==='email-provider');
   let count=0;
   const jobs=state.jobs.map(job=>{
     if (job.status!=='new' || job.applicationUrl || state.deletedJobIds?.includes(job.id)) return job;
@@ -111,6 +111,11 @@ export async function runMail({db,records,credentials,answers,claim,probe=false,
     if (!row && !await db.enqueue({key,jobId:job.id,company,title,url,discovered:Date.parse(firstSeen(job))},policy)) continue;
     const token=await db.claim(key,policy);
     if (!token) continue;
+    const hold=await eligibilityHold(job,row?.answers);
+    if (hold && !reason) {
+      await db.finish(key,token,hold);
+      return {action:hold.state};
+    }
     const materials=reason ? undefined : await agentMaterials({...job,tags:job.tags??[]},state.profile,state.cvs,state.settings).catch(()=>undefined);
     if (!materials) {
       await db.finish(key,token,{state:'blocked',reason:reason || 'Check the CV, applicant profile and job description.'});

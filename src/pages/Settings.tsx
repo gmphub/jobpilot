@@ -11,6 +11,7 @@ import { toast } from '../components/Toast';
 import { SOURCE_DIRECTORY } from '../lib/sourceCatalog';
 import { DEFAULT_SOURCE_RELAY_URL, ADZUNA_ATTRIBUTION_URL, readAdzunaCredentials, saveAdzunaCredentials } from '../lib/sources';
 import { ScheduledFeedHealth } from '../components/ScheduledFeedHealth';
+import { gmailSourceIssue } from '../lib/sourceHealth';
 
 export function Settings() {
   const profile = useStore((state) => state.profile);
@@ -278,7 +279,7 @@ export function Settings() {
               </p>
               {linkedInAlert?.status === 'error' ? (
                 <p className="small muted mb-16">
-                  <strong>Last scheduled scan:</strong> {linkedInAlert.message ?? 'the importer errored.'} Reconnect only if Google rejected the token.
+                  <strong>Last scheduled scan</strong> · {gmailSourceIssue(linkedInAlert)}
                 </p>
               ) : linkedInAlert ? (
                 <p className="small muted mb-16">

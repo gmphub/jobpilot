@@ -238,3 +238,9 @@ from your personal profile or put passwords or one-time codes in answer files.
 
 ### We Work Remotely
 Apply on a WWR listing runs in supervised mode. Keep the JobPilot desk open. If Cloudflare asks for verification, complete it yourself in the WWR tab. The runner watches the selected listing for up to ten minutes, then continues only when the listing matches. It supports a unique direct Greenhouse link matching the company slug, plus the independently matched Tebra Product Designer listing when WWR shows a registration link. It checks the employer heading and page title, fills contact details and attaches the selected résumé. Eligibility questions and final submission stay with the owner.
+
+## Compatibility and recovery checks
+
+The dedicated runner bridge 1.0.1 reports the real form method and submit overrides. Restart it with the matching runner after a coordinated release. This is separate from the desktop contact extension. An older bridge, an unverified posting, a changed consent requirement or a missing original PDF may block work. Never accept a saved filename as proof of uploaded bytes. Check the exact receipt and employer record before retrying anything uncertain.
+
+Run `pnpm test` and `pnpm run test:firebase` in a disposable environment. The browser cases intercept the employer. The batch bridge test uses a synthetic applicant, a generated PDF and a loopback Firestore emulator. A successful simulation is not an employer confirmation.

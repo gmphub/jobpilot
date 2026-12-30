@@ -394,3 +394,54 @@ for (const held of [
   assert.deepEqual(held.snapshot,before);
 }
 console.log('Cloud board recovery passed for private copy, exact exclusions, replay, owner changes, duplicate and queue guards.');
+
+// A full rotation of unknown-country previews must not starve a confirmed
+// eligible role of a lookup, even when it sorts last in the combined queue.
+{
+  const previews=Array.from({length:36},(_,i)=>({...jazz,id:'UXJobs:inkverb:C'+i+'abcde',
+    url:'https://jobs.uxjobs.io/jobs/illustration-designer-inkverb-r' + String(i).padStart(2,'0') + 'xyz/'}));
+  const checked=new Set<string>();
+  for (const hour of [0,1]) {
+    const calls:string[]=[];
+    const shortlist=await resolveBoardDestinations([...previews,jazz],{now:hour*3600000,priority:new Set([jazz]),
+      fetchImpl:async (url:string) => {
+        calls.push(url);
+        if (url===jazz.url) return new Response('<h1>'+jazz.title+'</h1><a data-company="Inkverb" href="'+jazzUrl+'">Apply now</a>',{headers:{'content-type':'text/html'}});
+        if (url===jazzUrl) return new Response(jazzPage([country('Italy')]),{headers:{'content-type':'text/html'}});
+        if (url.startsWith('https://jobs.uxjobs.io/jobs/')) checked.add(url);
+        return new Response('',{status:404});
+      }});
+    assert.equal(shortlist.at(-1)?.applyUrl,jazzUrl);
+    assert.ok(calls.filter(u=>u.startsWith('https://jobs.uxjobs.io/jobs/')).length<=32);
+  }
+  assert.equal(checked.size,previews.length,'keep rotating all uncertain listings');
+}
+
+// Two-hop postings share one capped request budget. A full allocation of
+// sixteen per group must not restart at the same item every hour.
+{
+  const mixed=Array.from({length:32},(_,i)=>{
+    const code=String(i).padStart(6,'0');
+    return {...jazz,id:'UXJobs:inkverb:C'+code,url:'https://jobs.uxjobs.io/jobs/illustration-designer-inkverb-'+code+'/'};
+  });
+  const seen=new Set<string>();
+  for (let hour=0;hour<16;hour++) {
+    const checked=new Set<string>();
+    const allowed=new Map(mixed.map((job,i)=>[job.url,i]));
+    const targets=mixed.map((job,i)=>jazzUrl.replace('A1b2c3D4','C'+String(i).padStart(6,'0')));
+    const lookedUp=new Set<string>();
+    await resolveBoardDestinations(mixed,{now:hour*3600000,priority:new Set(mixed.slice(0,16)),
+      fetchImpl:async(url:string)=>{
+        const i=allowed.get(url);
+        if (i===undefined && !targets.includes(url)) return new Response('',{status:404});
+        lookedUp.add(url);
+        if (i===undefined) return new Response('unavailable',{status:404});
+        checked.add(url);seen.add(url);
+        return new Response('<h1>'+jazz.title+'</h1><a data-company="Inkverb" href="'+targets[i]+'">Apply now</a>',{headers:{'content-type':'text/html'}});
+      }});
+    assert.ok(lookedUp.size<=40);
+    assert.ok([...checked].some(url=>allowed.get(url)!<16));
+    assert.ok([...checked].some(url=>allowed.get(url)!>=16));
+  }
+  assert.equal(seen.size,mixed.length,'Two-hop lookups must not repeatedly exclude the same listings');
+}

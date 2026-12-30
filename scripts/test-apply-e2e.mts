@@ -190,7 +190,7 @@ document.getElementById('continue').addEventListener('click', () => {
   window.__fixtureStep = 2;
   document.getElementById('application').innerHTML =
     '<h2>Personal details</h2>' +
-    '<form id="application-form">' +
+    '<form method="post" id="application-form">' +
       '<label>Full name<input name="name" required></label>' +
       '<label>Email<input type="email" name="email" required value="' + email + '"></label>' +
       '<label>Current location<input name="location" required></label>' +

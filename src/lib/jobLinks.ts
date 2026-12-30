@@ -3,7 +3,7 @@ import type { Job } from '../types';
 
 export function feedDestination(job: Job): string | undefined {
   // The host check below excludes gated listings but allows a direct employer URL.
-  return safeListingUrl(employerApplicationTargetUrl(job)) ?? safeListingUrl(job.url);
+  return vacancyListingUrl(employerApplicationTargetUrl(job)) ?? vacancyListingUrl(job.url);
 }
 
 const SUPPORTED_APPLICATION_HOSTS = [
@@ -45,9 +45,24 @@ export function safeListingUrl(value: string | undefined): string | undefined {
   }
 }
 
+/** A safe external link (including a portfolio or historic receipt) need not
+ * be an individual opening. Only apply this gate to incoming vacancies. */
+export function vacancyListingUrl(value: string | undefined): string | undefined {
+  const link = safeListingUrl(value);
+  if (!link) return;
+  const url = new URL(link);
+  if (/\/(?:sign-?up|sign-?in|log-?in|register|search)\/?$/i.test(url.pathname)) return;
+  if (/^\/(?:careers?|jobs|positions|openings|vacancies)?\/?$/i.test(url.pathname)) {
+    const hasSelector = [...url.searchParams].some(([name, id]) =>
+      /^(?:id|job|job_?id|gh_jid|req_?id|position|position_?id|posting_?id|vacancy_?id|opportunity_?id)$/i.test(name) && id.trim());
+    if (!hasSelector && !/^#\/?(?:jobs?|positions?|openings?)\/[\w-]+/i.test(url.hash)) return;
+  }
+  return link;
+}
+
 /** Only direct ATS application destinations get the in-app Apply workflow. */
 export function directApplicationUrl(job: { applyUrl?: string; url?: string }): string | undefined {
-  const candidate = safeListingUrl(job.applyUrl) ?? safeListingUrl(job.url);
+  const candidate = vacancyListingUrl(job.applyUrl) ?? vacancyListingUrl(job.url);
   if (!candidate) return undefined;
   const host = new URL(candidate).hostname.toLowerCase();
   return SUPPORTED_APPLICATION_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`))

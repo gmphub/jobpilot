@@ -22,6 +22,8 @@ const deskPage = await browser.newPage({serviceWorkers:'block'});
 const posts: URLSearchParams[] = [];
 const calls: string[] = [];
 const labels: string[] = [];
+const consent = 'Do you consent to processing your personal data for this application?';
+const answers: Record<string,string> = {};
 let mode = '', unsynced = 0, pending = 0, reconciled = false;
 let tasks: string[] = [];
 const keyUrl = (key:string) => employer + key;
@@ -40,7 +42,9 @@ const host = {async newContext(options?: BrowserContextOptions) {
       return route.fulfill({contentType:'text/html',body});
     }
     if (key === '1003') return route.fulfill({status:410});
-    const extra = key === '1007' ? '<p>You have already applied</p>' : key === '1001' ? fields : key === '1002' ?
+    const extra = key === '1008' ? '<div><label>'+consent+'</label><br><select required aria-label="'+consent+'"><option value=""></option><option>Yes</option><option>No</option></select></div>' :
+      key === '1009' ? '<p>Start your voice interview</p>' :
+      key === '1007' ? '<p>You have already applied</p>' : key === '1001' ? fields : key === '1002' ?
       '<label>Unanswered question<input name=q required></label>' : key === '1005' ? submit : '';
     return route.fulfill({contentType:'text/html',
       body:'<h1>'+title+'</h1><p>'+company+'</p>'+form+extra+submit+'</form>'});
@@ -60,7 +64,7 @@ try {
     if (!key) return null;
     pending++;
     return {key,token:'private-token',title,company,url:key === 'localForm' ? 'https://testacademy.teamtailor.com/jobs/123456-designer/applications/new' : keyUrl(key),
-      ...(key === 'mail' ? {email:{id:'fixture'}} : {}),answers:{},materials:{
+      ...(key === 'mail' ? {email:{id:'fixture'}} : {}),answers:key === '1008' ? answers : {},materials:{
       jobId:'fixture',cvAssetId:'asset',title,company,cv:{sha256:'test'},
       profile:{email,name:'Example Person',tools:[],skills:[]},evidence:[evidence]
     }};
@@ -78,10 +82,11 @@ try {
     calls.push('reserve'+key);
     if (mode === 'reserve') throw Error(email);
   });
-  await deskPage.exposeFunction('finish',(key:string,_token:string,result:{state:string;questions?:{label:string}[]}) => {
+  await deskPage.exposeFunction('finish',(key:string,_token:string,result:{state:string;questions?:{id:string;label:string}[]}) => {
     calls.push(result.state+key);
     if (mode === 'finish') throw Error(email);
     if (result.questions) labels.push(...result.questions.map(q=>q.label));
+    if (key === '1008' && result.questions?.[0]?.label === consent) answers[result.questions[0].id] = 'No';
     if (result.state === 'confirmed') tasks.unshift('reconcile');
     pending--;
   });
@@ -115,6 +120,13 @@ try {
     ['letter','reserve1001','post1001','confirmed1001','review1002','excluded1003','reserve1004','post1004','uncertain1004','blocked1007']);
   assert.deepEqual(Object.fromEntries(posts[0]),{email,nickname:'Example',letter:'A tailored letter.',evidence});
   assert.equal(posts.length,2);
+  assert.equal((await run(['1008'])).review,1);
+  assert.equal(Object.keys(answers).length,1);
+  const held = await run(['1008','1009']);
+  assert.equal(held.blocked,2);
+  assert.equal(held.deferred,0);
+  assert.equal(posts.length,0);
+  assert.ok(!calls.some(call=>call.startsWith('reserve')));
   assert.equal((await run(['1001'],'',30_000,{...envelope,email:'other@fixture.invalid'})).review,1);
   assert.equal(posts.length,0);
   const unsupported = await run(['1005','1006']);

@@ -22,6 +22,22 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 
 export const JOBPILOT_HOME = 'https://gmphub.github.io/jobpilot/';
 
+// Preserve the native Edge extension registration and the macOS keychain
+// when the fallback launcher reuses the owner's dedicated Edge directory.
+export function dedicatedEdgeOptions(profile: string, browser: string) {
+  if (process.platform !== 'darwin' || !['msedge','edge'].includes(browser) ||
+      resolve(profile) !== join(homedir(), '.cache/jobpilot-playwright')) return {};
+  return {
+    chromiumSandbox: true,
+    args: ['--profile-directory=Default'],
+    ignoreDefaultArgs: [
+      '--disable-extensions', '--disable-component-extensions-with-background-pages',
+      '--disable-sync', '--password-store=basic', '--use-mock-keychain',
+      '--unsafely-disable-devtools-self-xss-warnings', '--enable-unsafe-swiftshader'
+    ]
+  };
+}
+
 const DEFAULT_PORT = 9222;
 
 /** Playwright's channel for the browser the launcher opens (the runner's own channel). */
@@ -371,6 +387,7 @@ export function launchPersistentRunnerContext(
     chromium
       .launchPersistentContext(profile, {
         channel: channel(),
+        ...dedicatedEdgeOptions(profile, channel()),
         headless: false,
         viewport: null
       })

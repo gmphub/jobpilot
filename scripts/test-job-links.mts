@@ -1,7 +1,15 @@
 import { matchReceipt } from '../src/lib/employerReceipt.ts';
 import type { Job } from '../src/types';
 import assert from 'node:assert/strict';
-import { directApplicationUrl, safeListingUrl } from '../src/lib/jobLinks.ts';
+import { directApplicationUrl, safeListingUrl, vacancyListingUrl } from '../src/lib/jobLinks.ts';
+
+for (const path of ['/', '/jobs', '/careers?utm_source=board', '/positions', '/jobs/search?q=design', '/sign-up?next=123', '/account/login']) {
+  assert.equal(vacancyListingUrl('https://example.com' + path), undefined, path);
+}
+for (const path of ['/jobs?id=26', '/careers?gh_jid=678912', '/jobs?position=2', '/#/jobs/ux-designer']) {
+  assert.equal(vacancyListingUrl('https://example.com' + path), 'https://example.com' + path, path);
+}
+assert.equal(safeListingUrl('https://example.com/'), 'https://example.com/', 'portfolio links retain their original semantics');
 
 assert.equal(safeListingUrl('https://job-boards.greenhouse.io/acme/jobs/123'), 'https://job-boards.greenhouse.io/acme/jobs/123');
 assert.equal(safeListingUrl('https://jobs.ashbyhq.com/acme/123/application'), 'https://jobs.ashbyhq.com/acme/123/application');

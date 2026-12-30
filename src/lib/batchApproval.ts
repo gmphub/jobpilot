@@ -1,3 +1,4 @@
+import type { ApplicationDraft, CVAsset, Job } from '../types';
 import { posting } from './posting';
 export type BatchAnswerSource = 'profile' | 'cv' | 'user-entered' | 'generated' | 'jobpilot-generated' | 'linkedin' | 'website';
 export type BatchEligibilityKey = 'location' | 'workAuthorization' | 'sponsorship' | 'salary' | 'availability' | 'consent' | 'demographic' | 'other';
@@ -28,9 +29,30 @@ export function canonicalBatchManifest(manifest: BatchManifest): string {
   return JSON.stringify(canonicalValue(manifest));
 }
 
+// Firestore may reorder map keys but must never alter ordered answers or provenance.
+export function sameApprovedAnswers(live: unknown, approved: BatchAnswer[]): boolean {
+  return JSON.stringify(canonicalValue(live)) === JSON.stringify(canonicalValue(approved));
+}
+
 export interface BatchJobSnapshot {
+  revision?: Record<string, unknown>;
   jobId: string; title: string; employer: string; sourceUrl: string; employerUrl: string;
   description: string; salary: string; location: string; postedAt: string; fetchedAt: string; status: string;
+}
+// Include data previously omitted from the posting digest. An old approval
+// cannot silently authorize a new document revision or different contact field.
+export function currentBatchSnapshot(job: Job, employerUrl: string, cv: CVAsset, draft: ApplicationDraft) {
+  return batchJobSnapshotSha256({
+    jobId: job.id, title: job.title, employer: job.company, sourceUrl: job.url, employerUrl,
+    description: job.description ?? '', salary: job.salary ?? '', location: job.location ?? '',
+    postedAt: job.postedAt ?? '', fetchedAt: job.fetchedAt ?? '', status: job.status,
+    revision: {
+      remoteScope: job.remoteScope, remoteEvidence: job.remoteEvidence, active: job.active,
+      cvId: cv.id, cvName: cv.fileName, category: cv.category, updatedAt: cv.updatedAt,
+      storageSha256: cv.storageSha256, size: cv.size,
+      draftId: draft.id, answerIds: draft.answers.map(a => a.id)
+    }
+  });
 }
 export async function batchJobSnapshotSha256(snapshot: BatchJobSnapshot): Promise<string> {
   if (!globalThis.crypto?.subtle) throw new Error('Secure SHA-256 is unavailable.');
@@ -52,7 +74,7 @@ export function validateBatchManifest(manifest: BatchManifest): string[] {
     if (!HTTPS.test(item.sourceUrl) || !HTTPS.test(item.employerUrl)) errors.push(`Application ${item.jobId} needs HTTPS source and employer URLs.`);
     if (item.eligible && !item.employerUrlVerified) errors.push(`Application ${item.jobId} cannot be eligible without a verified direct employer ATS destination.`);
     const employerTarget = posting(item.employerUrl);
-    if (item.eligible && (!employerTarget || employerTarget.site === 'wwr')) errors.push(`Application ${item.jobId} does not have a supported direct employer ATS destination.`);
+    if (item.eligible && (!employerTarget || ['wwr','uxjobs','himalayas'].includes(employerTarget.site))) errors.push(`Application ${item.jobId} does not have a supported direct employer ATS destination.`);
     if (item.eligible && item.sourceUrl.trim() === item.employerUrl.trim() && employerTarget?.site !== 'linkedin') errors.push(`Application ${item.jobId} cannot use its source listing URL as the employer destination.`);
     if (!clean(item.cvAssetId) || !SHA256.test(item.cvSha256) || !SHA256.test(item.coverLetterSha256)) errors.push(`Application ${item.jobId} needs byte-verified CV and cover letter hashes.`);
     if (item.eligible && !SHA256.test(item.jobSnapshotSha256 ?? '')) errors.push(`Application ${item.jobId} needs a hash-bound posting snapshot.`);
@@ -91,7 +113,7 @@ export async function eligibleApprovedItems(manifest: BatchManifest, approval: B
   if (!await verifyBatchApproval(manifest, approval, ownerId)) return [];
   return manifest.items.filter((item) => item.eligible && item.blockers.length === 0 && item.employerUrlVerified && item.answersComplete &&
     REQUIRED_ELIGIBILITY.every((key) => item.eligibility.some((d) => d.key === key && d.confirmed && clean(d.value))) &&
-    !!posting(item.employerUrl) && posting(item.employerUrl)?.site !== 'wwr' &&
+    !!posting(item.employerUrl) && !['wwr','uxjobs','himalayas'].includes(posting(item.employerUrl)!.site) &&
     HTTPS.test(item.employerUrl) && SHA256.test(item.cvSha256) && SHA256.test(item.coverLetterSha256) && SHA256.test(item.jobSnapshotSha256 ?? ''));
 }
 

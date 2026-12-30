@@ -5,7 +5,8 @@ import { downloadCv } from './cvStorage';
 import { sha256Hex, verifyApprovedTailored } from './tailoredReview';
 import { canTailorPdf } from './tailoredCv';
 import { buildStandingFormAnswers } from './formAnswers';
-import { batchJobSnapshotSha256, type BatchEligibilityDecision, type BatchManifest, type BatchManifestItem } from './batchApproval';
+import { eligibilityHold } from './mailEligibility';
+import { currentBatchSnapshot, type BatchEligibilityDecision, type BatchManifest, type BatchManifestItem } from './batchApproval';
 
 export interface BatchCandidateInput {
   job: Job;
@@ -50,9 +51,12 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
   if (job.id !== draft.jobId || !cv.active || draft.cvAssetId !== cv.id) return { excludedReason: 'The application draft and selected active CV do not match.' };
 
   const blockers: string[] = [...(draft.blockers ?? [])];
+  const hold = await eligibilityHold(job);
+  if (hold) blockers.push(hold.reason);
+  if (job.active === false) blockers.push('This vacancy is closed. Review the current employer listing.');
   const targetUrl = applicationTargetUrl(job);
   const target = posting(targetUrl);
-  const employerUrlVerified = !!target && target.site !== 'wwr' &&
+  const employerUrlVerified = !!target && !['wwr','himalayas','uxjobs'].includes(target.site) &&
     https(targetUrl) && (targetUrl !== job.url || target.site === 'linkedin');
   if (!employerUrlVerified) blockers.push('A verified direct employer ATS destination is missing; the source listing is never used as a submission destination.');
 
@@ -61,6 +65,14 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
   const cvBytes = new Uint8Array(await downloaded.blob.arrayBuffer());
   if (!cvBytes.byteLength || cvBytes.byteLength > 10 * 1024 * 1024) return { excludedReason: 'The selected CV is empty or exceeds the 10 MB verified-file limit.' };
   const cvSha256 = await sha256Hex(cvBytes);
+  if (new TextDecoder().decode(cvBytes.subarray(0,5)) !== '%PDF-' ||
+      (cv.size && cv.size !== cvBytes.byteLength) ||
+      (cv.storageSha256 && cv.storageSha256 !== cvSha256)) {
+    return {excludedReason:'The selected PDF differs from the original CV record. Verify the source document again.'};
+  }
+  if (downloaded.source === 'cloud' && !cv.storageSha256) {
+    return {excludedReason:'The cloud CV has no trusted original checksum. Compare the original PDF before batch approval.'};
+  }
 
   let tailoredCvSha256: string | undefined;
   if (settings.attachTailoredCv !== false && canTailorPdf(cv, cvs)) {
@@ -143,11 +155,7 @@ export async function buildBatchCandidate(input: BatchCandidateInput): Promise<B
   }
 
   const sourceTarget = employerUrlVerified ? targetUrl : job.url;
-  const jobSnapshotSha256 = await batchJobSnapshotSha256({
-    jobId: job.id, title: job.title, employer: job.company, sourceUrl: job.url, employerUrl: sourceTarget,
-    description: job.description ?? '', salary: job.salary ?? '', location: job.location ?? '',
-    postedAt: job.postedAt ?? '', fetchedAt: job.fetchedAt ?? '', status: job.status
-  });
+  const jobSnapshotSha256 = await currentBatchSnapshot(job, sourceTarget, cv, draft);
   const readyBlockers = unique(blockers);
   const readyForApproval = readyBlockers.length === 0;
   const item: BatchManifestItem = {

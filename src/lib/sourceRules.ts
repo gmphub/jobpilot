@@ -1,7 +1,6 @@
 import type { RemoteScope } from '../types';
-import { RELEVANCE_CORE_TITLE_PATTERNS, RELEVANCE_TITLE_EXCLUSIONS } from './constants';
-import { includesPhrase, normalize } from './text';
-import { detectRemoteScope, hasPositiveOnsiteEvidence } from './scoring';
+import { normalize } from './text';
+import { detectRemoteScope, hasOffFamilyTitle, hasPositiveOnsiteEvidence, italyExclusionEvidence, titleMatchScore, WORLDWIDE_LOCATION } from './scoring';
 
 export function classifyJobicyGeo(jobGeo: string | undefined, description = ''): { scope: RemoteScope; evidence: string } {
   const geo = String(jobGeo ?? '').trim();
@@ -9,10 +8,10 @@ export function classifyJobicyGeo(jobGeo: string | undefined, description = ''):
   if (hasPositiveOnsiteEvidence(description)) {
     return { scope: 'onsite', evidence: 'Jobicy posting contains explicit hybrid/on-site work requirements.' };
   }
-  if (/exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) {
+  if (italyExclusionEvidence(geo) || /exclude(?:d|s)?\s+italy|not\s+italy|italy\s+(?:excluded|not eligible)/i.test(geo)) {
     return { scope: 'country', evidence: 'Jobicy geography explicitly excludes Italy: ' + geo + '.' };
   }
-  if (/\b(worldwide|global|anywhere in the world|work from anywhere|any location)\b/i.test(geo)) {
+  if (WORLDWIDE_LOCATION.test(geo)) {
     return { scope: 'worldwide', evidence: 'Jobicy remote listing permits worldwide work: ' + geo + '.' };
   }
   if (/\b(italy|italia)\b/i.test(geo)) {
@@ -36,7 +35,8 @@ export function classifyJobicyGeo(jobGeo: string | undefined, description = ''):
 
 export function classifyHimalayasRestrictions(restrictions: string[]): { scope: RemoteScope; evidence: string } {
   const values = restrictions.filter(Boolean);
-  if (!values.length || values.some((value) => /worldwide|anywhere|global/i.test(value))) {
+  if (italyExclusionEvidence(...values)) return { scope: 'country', evidence: 'Himalayas explicitly excludes Italy.' };
+  if (!values.length || values.some(value => WORLDWIDE_LOCATION.test(value.trim()))) {
     return { scope: 'worldwide', evidence: 'Himalayas lists the role without a country restriction; worldwide applicants are eligible.' };
   }
   const location = values.join(', ');
@@ -46,28 +46,15 @@ export function classifyHimalayasRestrictions(restrictions: string[]): { scope: 
   return { scope: 'country', evidence: 'Himalayas requires candidates to be located in: ' + location + '.' };
 }
 
-function hasCoreLearningTitle(title: string): boolean {
-  const t = normalize(title);
-  return RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(t, pattern));
-}
-
-/** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
-export function hasOffFamilyTitle(title: string): boolean {
-  const t = normalize(title);
-  // Exclude internships/trainee roles even when the title also contains a core LXD/ID phrase.
-  // Word boundaries prevent "intern" from matching "international".
-  if (/(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/.test(t)) return true;
-  if (hasCoreLearningTitle(title)) return false;
-  if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
-  // "Enablement" is a learning term only next to learning/education wording;
-  // alone it is sales, partner or revenue enablement.
-  return includesPhrase(t, 'enablement') && !/(learning|education|curriculum|instructional|training)/.test(t);
-}
+export { hasOffFamilyTitle } from './scoring';
 
 export function isRelevantTitle(title: string): boolean {
   const t = normalize(title);
   if (hasOffFamilyTitle(title)) return false;
-  const learningFamily = /(instructional|learning experience|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|ux|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
+  // Use the application's curated role names before the broader discovery
+  // gate. A title like "UX Research" need not also contain "researcher".
+  if (titleMatchScore(title, []).value === 1) return true;
+  const learningFamily = /(instructional|learning experience|digital learning|learning design|learning designer|learning architect|learning content|learning solutions|learning partner|customer education|enablement|curriculum|educational|e-?learning|training|course design|course developer|course development|course creator|course instructor|course author|online course|courseware|l&d|l and d|\b(?:lx|lxd|id) designer\b|\bux\b|\bui design|user interface design|user experience|product design|product designer|interaction design|content design|service design|user research)/.test(t);
   const roleFamily = /(design|developer|architect|experience|content|partner|program|specialist|manager|consultant|trainer|educator|strategist|coach|analyst|designer|researcher)/.test(t);
   return learningFamily && roleFamily;
 }

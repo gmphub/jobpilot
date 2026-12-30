@@ -112,6 +112,70 @@ assert.match(workflow('job-scan'), /github.event_name == 'schedule' \|\| inputs.
 assert.match(workflow('job-scan'), /needs.freshness.outputs.due == 'true'/);
 console.log('Hourly fallback passed active-scan checks, cooldown, verified publication and duplicate prevention.');
 
+const scanner = workflow('job-scan');
+assert.equal(scanner, readFileSync(new URL('../public/automation/job-scan.yml',import.meta.url),'utf8'));
+const step = id => scanner.split(/\n      - /).find(text => text.includes('\n        id: '+id+'\n'));
+assert.match(step('notify'), /if: success\(\) && steps\.scan\.outcome == 'success' && steps\.receipts\.outcome == 'success'/);
+assert.match(step('scan'), /node scripts\/validate-feed\.mjs data\/jobs\.json[\s\S]+node scripts\/validate-himalayas\.mjs data\/himalayas\.json/);
+assert.match(step('publish'), /if: "!cancelled\(\) && steps\.scan\.outcome == 'success' && steps\.current\.outcome == 'success'"/);
+assert.doesNotMatch(step('receipts'), /continue-on-error/);
+assert.match(scanner, /name: Notify on failure\n        if: failure\(\)/);
+
+// Execute the workflow's actual read-only preflight against a detached push
+// while main already contains a later digest. No GitHub or external sender.
+const queued = realpathSync(mkdtempSync(join(tmpdir(),'jobpilot-queued-digest-')));
+try {
+  const run = (cmd, ...args) => execFileSync(cmd, args, {cwd:queued,stdio:'pipe',encoding:'utf8',
+    env:{ PATH:process.env.PATH, HOME:queued, GITHUB_STEP_SUMMARY:join(queued,'summary'), GIT_CONFIG_NOSYSTEM:'1', GIT_ALLOW_PROTOCOL:'file' }});
+  const localGit = (...args) => run('git',...args);
+  const runStep = id => run('bash','-eo','pipefail','-c',step(id)
+    .match(/^        run: \|\n((?:          [^\n]*\n|\n)+)/m)[1].replace(/^          /gm,''));
+  const save = (path, data) => writeFileSync(join(queued,path),JSON.stringify(data));
+  const read = path => JSON.parse(readFileSync(join(queued,path),'utf8'));
+  localGit('init','-b','main');
+  localGit('config','user.name','JobPilot test');
+  localGit('config','user.email','test@example.invalid');
+  localGit('remote','add','origin',queued);
+  for (const dir of ['public/automation','scripts','data']) mkdirSync(join(queued,dir),{recursive:true});
+  for (const file of ['scripts/validate-feed.mjs','public/automation/scan.mjs'])
+    copyFileSync(new URL('../'+file,import.meta.url),join(queued,file));
+  const at = delta => new Date(Date.now() - delta).toISOString();
+  const published = {generatedAt:at(3 * 3_600_000), minScore:40, fetched:1, eligible:0, count:0, unknownRemoteCount:0,
+    unknownRemoteCandidates:0, sourceErrorCount:0, sourceErrors:[], sources:[{name:'Board',status:'ok',count:1}],
+    jobs:[], unknownRemoteJobs:[]};
+  for (const snapshot of [{...published,generatedAt:at(86_400_000)}, published]) {
+    const date = snapshot.generatedAt.slice(0,10);
+    save('public/automation/jobs.json',snapshot);
+    save('public/automation/last-digest-jobs.json',snapshot);
+    save('public/automation/last-digest.json',{date,at:snapshot.generatedAt});
+    localGit('add','public','scripts');
+    localGit('commit','-m','Receipt '+date);
+  }
+  localGit('checkout','--detach','HEAD~1');
+  save('data/jobs.json',{...published,generatedAt:at(0)});
+  runStep('current');
+  assert.match(readFileSync(join(queued,'summary'),'utf8'), /Hourly feed overdue/);
+  runStep('receipts');
+  assert.deepEqual(read('data/previous-jobs.json'),published);
+  assert.equal(read('data/last-digest.json').at,published.generatedAt);
+  save('data/jobs.json',published);
+  assert.throws(() => runStep('current'), /Feed must advance/);
+  localGit('checkout','main');
+  save('public/automation/last-digest.json',{date:'invalid'});
+  localGit('commit','-am','Incomplete receipt');
+  localGit('checkout','--detach','HEAD~1');
+  save('data/jobs.json',{...published,generatedAt:at(0)});
+  runStep('current');
+  assert.throws(() => runStep('receipts'));
+  localGit('checkout','main');
+  save('public/automation/curated-jobs.json',[]);
+  localGit('add','public');
+  localGit('commit','-m','New source revision');
+  localGit('checkout','--detach','HEAD~1');
+  assert.throws(() => runStep('current'), /Source revision changed/);
+} finally { rmSync(queued,{recursive:true,force:true}); }
+console.log('Queued scan guards passed missing scan, main receipt, stale publication, bad state and changed-source checks.');
+
 const history = [];
 let attempts = 0;
 async function request(url, options) {

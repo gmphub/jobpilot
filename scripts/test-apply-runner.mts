@@ -70,7 +70,8 @@ assert.ok(extras.includes('__jobpilotExtrasReport'), 'extras report is exposed f
 const matchers = buildMatchers({ 'Country of residence': 'Italy', 'legally authorized': 'Yes' });
 assert.equal(bestMatcher('Country of residence', matchers)?.answer, 'Italy', 'exact question label');
 assert.equal(bestMatcher('Please enter your country of residence', matchers)?.answer, 'Italy', 'label contains the key');
-assert.equal(bestMatcher('Are you legally authorized to work?', matchers)?.answer, 'Yes', 'token overlap on the key');
+assert.equal(bestMatcher('Are you legally authorized to work?', matchers), null, 'a partial work authorization label cannot grant consent');
+assert.equal(bestMatcher('Are you legally authorized to work? *', buildMatchers({ 'Are you legally authorized to work?': 'Yes' }))?.answer, 'Yes');
 assert.equal(bestMatcher('What is your favourite colour?', matchers), null, 'unrelated questions do not match');
 assert.equal(bestMatcher('Do you identify as transgender?', buildMatchers({ Gender: 'Male' })), null, '"gender" does not match "transgender"');
 assert.equal(bestMatcher('Gender', buildMatchers({ Gender: 'Male' }))?.answer, 'Male', 'the plain Gender label still matches');

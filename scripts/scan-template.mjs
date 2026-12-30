@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 // GENERATED_RULES
 const {fetchLinkedInAlertJobs, linkedInConfigFromEnv} = rules;
-export const {resolveBoardDestinations, inspectBoardPage, inspectPublicListing, scheduledEmployerUrl, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
+export const {resolveBoardDestinations, inspectBoardPage, inspectPublicListing, scheduledEmployerUrl, usableScheduledSnapshot, classifyJobicyGeo, classifyHimalayasRestrictions, detectRemoteScope: detectScope} = rules;
 export const relevant = (title = '') => rules.isRelevantTitle(title);
 function eligibility(job) {
   const {description = '', location = ''} = job;
@@ -121,19 +121,6 @@ const strip = (html = '') =>
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-
-const norm = (value = '') => {
-  // Public job APIs are inconsistent: some return company/title as arrays or
-  // nested objects. A malformed field must not crash the entire hourly scan.
-  const text = typeof value === 'string' || typeof value === 'number'
-    ? String(value)
-    : Array.isArray(value)
-      ? value.map((item) => typeof item === 'string' || typeof item === 'number' ? String(item) : item?.name || item?.label || item?.value || '').filter(Boolean).join(' ')
-      : value && typeof value === 'object'
-        ? String(value.name || value.label || value.value || value.title || '')
-        : '';
-  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-};
 
 // Keep a single durable, public, role-filtered snapshot for all JobPilot
 // clients. A downloaded scanner can also resume from its own output folder.
@@ -371,18 +358,98 @@ export async function linkedInFeedJobs(rawJobs, existingJobs, minScore = DEFAULT
   });
 }
 
-// Preserve distinct requisitions and unmatched regional variants until the employer
-// destination is known. A rejected or metadata-only copy must never hide a verified one.
-export function dedupe(jobs) {
-  const seen = new Set();
-  return jobs.filter((job) => {
-    const key = job.source === 'LinkedIn alert'
-      ? 'linkedin:' + (job.applyUrl || job.url)
-      : `${norm(job.company)}|${norm(job.title)}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
+// Exact requisitions, not employer/title pairs, identify vacancies. Unknown
+// portals may use a query or a fragment as their only vacancy selector.
+function vacancyKey(job) {
+  const raw = scheduledEmployerUrl(job) ?? job.url;
+  const known = rules.posting(raw)?.key ?? rules.applicationPortalKey(raw) ?? rules.applicationBoardKey(raw);
+  if (known) return known;
+  try {
+    const url = new URL(raw);
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^utm_(?:source|medium|campaign|content|term)$/i.test(key)) url.searchParams.delete(key);
+    }
+    return url.href;
+  } catch { return job; }
+}
+
+function expired(job, now) {
+  return [job.expiresAt,job.curatedExpiresAt].some(value => value != null && !(Date.parse(value) > now));
+}
+
+export function dedupe(jobs, now = Date.now()) {
+  const unique = new Map();
+  for (const job of jobs) {
+    const key = vacancyKey(job);
+    const previous = unique.get(key);
+    if (!previous) { unique.set(key,job); continue; }
+    // A cached closed listing must not mask a current open copy. Among
+    // conflicting live copies, retain express restrictions over vague labels.
+    const rank = item => {
+      if (item.active === false || expired(item,now)) return 0;
+      const decision = eligibility(item);
+      if (!decision.eligible && decision.reason !== 'unknown: remote geography not stated') return 4;
+      return decision.eligible ? (scheduledEmployerUrl(item) ? 3 : 2) : 1;
+    };
+    if (rank(job) > rank(previous)) unique.set(key,job);
+  }
+  return [...unique.values()];
+}
+
+// Counts start at the records returned by each adapter. Visibility here means
+// published candidates, before any private workspace status or search preferences.
+export async function reconcileScan(jobs, { minScore = MIN_SCORE, now = Date.now(), resolve = resolveBoardDestinations } = {}) {
+  const exclusions = {};
+  const exclude = (reason, count = 1) => {
+    if (count) exclusions[reason] = (exclusions[reason] ?? 0) + count;
+  };
+  const valid = jobs.filter(job => ['title','company','description','url'].every(field =>
+    typeof job?.[field] === 'string' && job[field].trim()));
+  exclude('invalid record',jobs.length - valid.length);
+  const unique = dedupe(valid,now);
+  exclude('duplicate listing',valid.length - unique.length);
+  const counts = { raw:jobs.length, unique:unique.length, open:0, eligible:0, unknown:0, relevant:0, unknownRelevant:0 };
+  const confirmed = [], unknown = [];
+  for (const job of unique) {
+    if (job.active === false) { exclude('closed'); continue; }
+    if (expired(job,now)) { exclude('expired'); continue; }
+    counts.open++;
+    const decision = eligibility(job);
+    if (!decision.eligible && decision.reason !== 'unknown: remote geography not stated') {
+      exclude(decision.reason); continue;
+    }
+    if (decision.eligible) counts.eligible++; else counts.unknown++;
+    if (!relevant(job.title)) { exclude('role outside target families'); continue; }
+    if (decision.eligible) counts.relevant++; else counts.unknownRelevant++;
+    const scored = { ...job, ...scoreJob(job) };
+    if (scored.score < minScore) { exclude('below score floor'); continue; }
+    (decision.eligible ? confirmed : unknown).push(scored);
+  }
+  const byScore = (a,b) => b.score - a.score;
+  const selected = [...confirmed.sort(byScore), ...unknown.sort(byScore)];
+  // A full listing may reveal an explicit restriction hidden by a short
+  // alert. It can only narrow eligibility, never promote a rejected job.
+  let resolved;
+  try { resolved = await resolve(selected,{ detectScope, existingJobs:jobs, now, priority:new Set(confirmed) }); }
+  catch { resolved = selected; console.warn('Employer lookup incomplete. Retained original listings.'); }
+  const restrictedJobs = resolved.filter(job => job.remoteScope === 'country');
+  const publishable = resolved.filter((job,i) => {
+    if (!(i < confirmed.length ? isItalyEligibleRemote(job) : isUnknownRemoteCandidate(job))) {
+      exclude('employer restriction'); return false;
+    }
+    if (!rules.vacancyListingUrl(scheduledEmployerUrl(job) ?? job.url)) {
+      exclude('not a vacancy link'); return false;
+    }
     return true;
   });
+  // Employer discovery can prove that previously distinct board URLs point
+  // at one requisition. Never collapse other jobs merely sharing that title.
+  const published = dedupe(publishable,now);
+  exclude('same employer requisition',publishable.length - published.length);
+  const scored = published.filter(isItalyEligibleRemote);
+  const scoredUnknown = published.filter(isUnknownRemoteCandidate);
+  return { scored, scoredUnknown, restrictedJobs,
+    counts:{ ...counts, visible:scored.length, visibleUnknown:scoredUnknown.length, exclusions } };
 }
 
 function digest(jobs, errors) {
@@ -497,25 +564,11 @@ async function main() {
     }
   }
 
-  // The scheduled artifact and digest must never publish jobs that the app itself
-  // would reject for Italy: role-family fit, remote evidence and country locks
-  // are applied before scoring, not merely used as a low score component.
-  const dedupedJobs = dedupe(jobs);
-  const eligible = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isItalyEligibleRemote(job));
-  const unknownRemote = dedupedJobs.filter((job) => job.active !== false && relevant(job.title) && isUnknownRemoteCandidate(job));
-  const scoreCandidates = (items) => items.map((job) => ({ ...job, ...scoreJob(job) }))
-    .filter((job) => job.score >= MIN_SCORE)
-    .sort((a, b) => b.score - a.score);
-  const confirmed = scoreCandidates(eligible);
-  const unknown = scoreCandidates(unknownRemote);
-  // A full listing may reveal an explicit restriction hidden by a short
-  // alert. It can only narrow eligibility, never promote a rejected job.
-  const selected = [...confirmed, ...unknown];
-  const resolved = await resolveBoardDestinations(selected,{detectScope,existingJobs:jobs}).catch(() => selected);
-  const restrictedJobs = resolved.filter(job => job.remoteScope === 'country');
-  const scored = resolved.slice(0, confirmed.length).filter(isItalyEligibleRemote);
-  const scoredUnknown = resolved.slice(confirmed.length).filter(isUnknownRemoteCandidate);
-  console.log('Verified application links: %d of %d', resolved.filter(j => j.applyUrl).length, selected.length);
+  const { scored, scoredUnknown, restrictedJobs, counts } = await reconcileScan(jobs);
+  const published = [...scored, ...scoredUnknown];
+  console.log('Verified application links: %d of %d', published.filter(j => j.applyUrl).length, published.length);
+  const reconciliation = JSON.stringify({ ...counts, sourceErrors: errors.length });
+  console.log('Adapter records to published feed:', reconciliation);
 
   const sourceHealth = sourceResults.map((result) => ({
     name: result.name,
@@ -541,8 +594,8 @@ async function main() {
     sourceErrorCount: errors.length,
     sourceErrors: errors,
     fetched: jobs.length,
-    eligible: eligible.length,
-    unknownRemoteCandidates: unknownRemote.length,
+    eligible: counts.relevant,
+    unknownRemoteCandidates: counts.unknownRelevant,
     unknownRemoteCount: scoredUnknown.length,
     count: scored.length,
     sources: sourceHealth,
@@ -560,7 +613,7 @@ async function main() {
 ### Remote roles with unknown applicant-country eligibility
 ${scoredUnknown.length} scored listings retained separately; these are not confirmed Italy-eligible and the app's include-unknown preference controls visibility.
 `;
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors) + unknownSummary);
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest(scored, errors) + unknownSummary + '\n### Adapter records to published feed\n\n    ' + reconciliation + '\n');
   }
 }
 

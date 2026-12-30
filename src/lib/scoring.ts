@@ -4,9 +4,9 @@ import { isSearchMatch as selectedFacets, jobSearchPreferences } from './jobSear
 import {
   COMPETENCY_TAXONOMY,
   REMOTE_RESTRICTION_SIGNALS,
-  REMOTE_WORLDWIDE_SIGNALS,
   TARGET_TITLE_PATTERNS,
-  TITLE_NEGATIVE_PATTERNS
+  RELEVANCE_CORE_TITLE_PATTERNS,
+  RELEVANCE_TITLE_EXCLUSIONS
 } from './constants';
 import type { Job, JobSearchPreferences, NotRelevantReason, Profile, RelevanceFeedback, RemoteScope, ScoreComponent, ScoreResult } from '../types';
 import { daysAgo, includesPhrase, keywordsFromText, normalize, plainEvidence, sentenceAround, stripHtml, unique } from './text';
@@ -26,20 +26,12 @@ function evidenceFrom(text: string, location: string, pattern: string, fallback:
   return fallback;
 }
 
-// "Fully remote" / "distributed team" say remote, not worldwide-eligible. When the
-// location names a non-European country they must not upgrade it to worldwide.
-const GENERIC_WORLDWIDE_SIGNALS = new Set([
-  'fully remote',
-  'fully-remote',
-  'remote first',
-  'remote-first',
-  'distributed team',
-  'distributed workforce',
-  'global team',
-  'international team'
-]);
-const STRONG_WORLDWIDE_SIGNALS = REMOTE_WORLDWIDE_SIGNALS.filter((signal) => !GENERIC_WORLDWIDE_SIGNALS.has(signal));
-const STRONG_WORLDWIDE_HINT = /worldwide|world-wide|anywhere in the world|work from anywhere(?! in (?!the world))|open to candidates worldwide|location independent|no location requirement|remote \(global\)|global remote/i;
+// A global customer base or "fully remote" does not name a hiring region.
+// An unrestricted label is meaningful only in a location field. In the
+// description require language about where a person can work or apply.
+export const WORLDWIDE_LOCATION = /^(?:world-?wide|global|anywhere(?: in the world)?|any location|work from anywhere|remote \(global\))$/i;
+const WORLDWIDE_HINT = /\b(?:remote[ ,·–-]{1,20}world-?wide|world-?wide[ ,·–-]{1,20}remote|(?:work|remote) from anywhere(?!\s+(?:in|within|across|outside|except|excluding)\b)|anywhere in the world|remote globally|globally remote|global remote|location[- ]independent|no location requirement|open to (?:candidates|applicants) worldwide)\b/i;
+const LIMITED_REMOTE_LOCATION = /\b(?:(?:(?:work|remote) from anywhere|remote) (?:in|within|across)|(?:can|may) only be (?:performed|done) (?:in|from|within)|(?:only open to|open only to|open to) (?:candidates|applicants) (?:in|from|based in)) (?:the )?(?:united states|usa|us(?!\s+time)|canada|uk|united kingdom|france|germany|spain|india|ireland|australia|netherlands|brazil)\b/i;
 
 // An explicit exclusion of Italy beats any "worldwide" wording or location label
 // (for example "Anywhere in the World" in a feed's location field).
@@ -76,28 +68,19 @@ export function detectRemoteScope(text: string, location = ''): { scope: RemoteS
     return { scope: restriction.scope, evidence: evidenceFrom(text, location, restriction.pattern, restriction.label) };
   }
 
-  const strongWorldwide = STRONG_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
-  if (strongWorldwide) {
-    return { scope: 'worldwide', evidence: evidenceFrom(text, location, strongWorldwide, strongWorldwide) };
+  const limited = LIMITED_REMOTE_LOCATION.exec(haystack);
+  if (limited && !EUROPE_HINT.test(haystack.slice(limited.index + limited[0].length).split(/[.!?\n]/, 1)[0])) {
+    return { scope: 'country', evidence: evidenceFrom(text, location, limited[0], limited[0]) };
   }
-
-  if (/\bremote\b/.test(haystack) && /\b(anywhere|global|international)\b/.test(haystack)) {
-    return { scope: 'worldwide', evidence: 'Remote and open to international candidates.' };
-  }
-
-  // A non-European location is a country lock unless the posting explicitly
-  // says worldwide or Europe. This runs before the generic "fully remote" /
-  // "distributed team" wording, which is not an eligibility promise.
-  if (!EUROPE_HINT.test(haystack) && !STRONG_WORLDWIDE_HINT.test(haystack) && hasNonEuropeLocation(location)) {
-    return { scope: 'country', evidence: `Location outside Europe: ${location}.` };
-  }
-
-  const worldwide = REMOTE_WORLDWIDE_SIGNALS.find((signal) => haystack.includes(normalize(signal)));
+  const worldwide = WORLDWIDE_LOCATION.test(String(location ?? '').trim()) ? location : WORLDWIDE_HINT.exec(haystack)?.[0];
   if (worldwide) {
     return { scope: 'worldwide', evidence: evidenceFrom(text, location, worldwide, worldwide) };
   }
 
-  if (/\bremote\b/.test(haystack)) {
+  if (!EUROPE_HINT.test(haystack) && hasNonEuropeLocation(location)) {
+    return { scope: 'country', evidence: `Location outside Europe: ${location}.` };
+  }
+  if (/\b(?:remote|distributed team|distributed workforce|work from home)\b/.test(haystack)) {
     return { scope: 'unknown', evidence: 'Marked remote, but the eligible locations are not stated.' };
   }
 
@@ -148,9 +131,6 @@ const NEGATED_ONSITE_HINT = /\b(?:no|not|without|never|does not require|doesn't 
 export function hasPositiveOnsiteEvidence(value: string): boolean {
   return ONSITE_HINT.test(String(value || '').replace(NEGATED_ONSITE_HINT, ' '));
 }
-// Explicit worldwide/Europe wording wins over a location field. A bare "USA" location is
-// decisive for the country-lock read: "fully remote" is not an eligibility promise.
-const WORLDWIDE_HINT = /worldwide remote|remote[\s,·–-]{0,20}worldwide|worldwide[\s,·–-]{0,20}remote|work from anywhere(?! in (?!the world))|remote from anywhere(?! in (?!the world))|anywhere in the world|remote globally|global remote|location independent|open to (?:candidates|applicants) worldwide/i;
 const EUROPE_REMOTE_ELIGIBILITY_HINT = /(?:remote|work from home|distributed|anywhere).{0,60}(?:europe|emea|european union)|(?:europe|emea|european union).{0,60}(?:remote|work from home|distributed|anywhere)|europe[- ]wide/i;
 const EUROPE_APPLICANT_HINT = /(?:applicants?|candidates?)\b[^.!?\n]{0,100}\b(?:europe|emea|european union)\b|\b(?:europe|emea|european union)\b[^.!?\n]{0,100}\b(?:applicants?|candidates?)\b/i;
 
@@ -213,13 +193,16 @@ export function italyRemoteEligibility(
   const restriction=/\b(?:must (?:currently )?(?:live|reside|be based|be located)|authori[sz]ed to work|right to work|permission to work) in (?:the )?(?:united states|usa|us|canada|uk|united kingdom|germany|france|spain|india|ireland|australia|netherlands)\b/i.exec(locationText);
   const alsoEurope=/^[\s,/]+(?:(?:or|and|canada|uk|usa|germany|france)[\s,/]+)*(?:italy|italia|europe|eu|emea)\b/i;
   const hardLimit=restriction && !alsoEurope.test(locationText.slice(restriction.index+restriction[0].length));
-  const countryLimit = APPLICANT_COUNTRY_RESTRICTION.exec(text);
+  const countryLimit = LIMITED_REMOTE_LOCATION.exec(text) ?? APPLICANT_COUNTRY_RESTRICTION.exec(text);
   const limited=countryLimit && !alsoEurope.test(text.slice(countryLimit.index+countryLimit[0].length));
   if(hardLimit)return {eligible:false,reason:countryLimitReason(restriction[0].toLowerCase())};
   if(limited)return {eligible:false,reason:countryLimitReason(countryLimit[0])};
 
-  if (job.remoteScope === 'worldwide') return { eligible: true, reason: 'ok: worldwide' };
-  if (WORLDWIDE_HINT.test(text)) return { eligible: true, reason: 'ok: worldwide' };
+  // Older snapshots tagged "Fully remote" as worldwide. Require actual
+  // location evidence, independently of the cached classifier output.
+  const explicitWorldwide = [job.location, evidence].some(value => WORLDWIDE_LOCATION.test((value ?? '').trim())) ||
+    WORLDWIDE_HINT.test(text) || /\bworldwide applicants are eligible\b/i.test(evidence);
+  if (explicitWorldwide) return { eligible: true, reason: 'ok: worldwide' };
 
   // A generic "remote" label does not prove that the employer can hire in Italy.
   // Unknown-scope postings need explicit Europe/EMEA eligibility evidence; words
@@ -232,16 +215,16 @@ export function italyRemoteEligibility(
 
   // A non-European location is overridden only by explicit remote/Europe hiring
   // evidence, not by incidental mentions of Europe elsewhere in the description.
-  if (!explicitEuropeRemote && !WORLDWIDE_HINT.test(text) && hasNonEuropeLocation(job.location ?? '')) {
+  if (!explicitEuropeRemote && hasNonEuropeLocation(job.location ?? '')) {
     return { eligible: false, reason: countryLimitReason(normalize(job.location ?? '')) };
   }
 
-  if (job.remoteScope === 'region' || (job.remoteScope === 'unknown' && explicitEuropeRemote)) {
+  if (job.remoteScope === 'region' || explicitEuropeRemote) {
     return explicitEuropeRemote
       ? { eligible: true, reason: 'ok: region covers Europe' }
       : { eligible: false, reason: 'region-limited: Europe not confirmed' };
   }
-  if (job.remoteScope === 'unknown') {
+  if (job.remoteScope === 'unknown' || job.remoteScope === 'worldwide') {
     // Unknown geography is not confirmed Italy eligibility. The feed selector may
     // expose it only when the owner explicitly keeps include-unknown enabled.
     return REMOTE_HINT.test(text)
@@ -451,13 +434,33 @@ export function availableJobs(
   });
 }
 
+/** A title from a clearly unrelated family; learning boilerplate in the body must not rescue it. */
+export function hasOffFamilyTitle(title: string): boolean {
+  const t = normalize(title);
+  // Exclude internships/trainee roles even when the title also contains a core LXD/ID phrase.
+  // Word boundaries prevent "intern" from matching "international".
+  if (/(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/.test(t)) return true;
+  // Distinguish the role itself from the audience ("UX Designer, Sales").
+  // A sales or support manager at a design company is still out of scope.
+  if (/^(?:(?:senior|junior|lead|principal|staff|head of|director of) )*(?:sales|(?:customer |technical |client )?support|hospitality operations|revenue management)\b/.test(t)) return true;
+  if (RELEVANCE_CORE_TITLE_PATTERNS.some((pattern) => includesPhrase(t, pattern))) return false;
+  if (/\b(?:customer support|technical support|hospitality operations|revenue management)\b/.test(t)) return true;
+  if (RELEVANCE_TITLE_EXCLUSIONS.some((pattern) => includesPhrase(t, pattern))) return true;
+  // "Enablement" is a learning term only next to learning/education wording;
+  // alone it is sales, partner or revenue enablement.
+  return includesPhrase(t, 'enablement') && !/(learning|education|curriculum|instructional|training)/.test(t);
+}
+
 export function titleMatchScore(title: string, targetTitles: string[]): { value: number; reason: string } {
   const t = normalize(title);
-  if (TITLE_NEGATIVE_PATTERNS.some((p) => t.includes(p)) || /(?:^|[^a-z])(?:intern|internship|trainee|apprentice)(?:$|[^a-z])/i.test(title)) {
+  if (hasOffFamilyTitle(title)) {
     return { value: 0.15, reason: 'Title falls outside the LXD/ID target family.' };
   }
   const targets = unique([...targetTitles.map(normalize), ...TARGET_TITLE_PATTERNS]);
-  const exact = targets.find((target) => target.length > 4 && t.includes(target));
+  // Match whole words across title separators. 'Linux Designer' is not 'UX Designer'.
+  const words = (value: string) => value.replace(/[^a-z0-9]+/g, ' ').trim();
+  const normalizedTitle = ' ' + words(t) + ' ';
+  const exact = targets.find((target) => target.length > 4 && words(target) && normalizedTitle.includes(' ' + words(target) + ' '));
   if (exact) return { value: 1, reason: `Title matches “${title}” to your target role.` };
   if (t.includes('learning') && t.includes('design')) return { value: 0.9, reason: 'Title combines learning and design.' };
   if (t.includes('instructional') || t.includes('curriculum')) return { value: 0.85, reason: 'Title sits in the instructional/curriculum family.' };

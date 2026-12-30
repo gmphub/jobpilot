@@ -10,10 +10,14 @@ export function needsEmployerLink(row: AgentRow) {
 // Some public feeds strip the recipient entirely. Never derive one from the text.
 export function byEmailOnly(text: string) {
   const copy = text.replace(/\s+/g,' ');
-  const negative = /\b(?:don['’]t|cannot|can['’]t|never|not|no) (?:please )?(?:apply|e-?mail|accept (?:applications?|cvs?|resumes?)|send (?:your|a|the|cv|resume)|submit)\b/i;
-  const rejected = /\b(?:applications? (?:by|via) e-?mail|e-?mail applications?) (?:are not|will not|cannot|won['’]t)\b/i;
+  // A matching address cannot override a prohibition or prove an invitation.
+  // Limit modifiers to the same sentence so unrelated requirements such as
+  // "No prior experience required." do not suppress a valid application.
+  const negative = /\b(?:don['’]t|cannot|can['’]t|never|not|no longer|won['’]t|unable to|refrain from|avoid)\b[^.!?;]{0,120}\b(?:apply|applying|e-?mail(?:ing)?|accept(?:ing)? (?:new |any |unsolicited )?(?:applications?|cvs?|resumes?)|send(?:ing)? (?:your|a|the|cv|resume)|submit(?:ting)?)\b/i;
+  const rejected = /\b(?:no (?:e-?mail|(?:applications?|submissions?) (?:by|via) e-?mail)|(?:(?:applications?|submissions?) (?:by|via) e-?mail|e-?mail (?:applications?|submissions?)) (?:(?:are|will|can) (?:not|no longer)|are (?:closed|prohibited)|cannot|won['’]t))\b/i;
+  const conditional = /\b(?:(?:if|once|when|until|unless|after|only|upon|before)\b[^.!?;]{0,72}\b(?:asked|invited|requested|approved|contacted|shortlisted|selected|screened|authori[sz]ed)|(?:upon|on|by) (?:request|invitation)|(?:shortlisted|selected|invited) (?:applicants?|candidates?))\b[^.!?;]{0,100}\b(?:apply|send|submit|e-?mail)\b/i;
   const alternative = /\b(?:apply (?:online|here)|(?:application|online|submission) (?:form|portal)|(?:via|through|on) (?:our |the )?(?:careers? )?(?:website|portal|site)|or (?:apply|submit|use|online))\b/i;
-  if (negative.test(copy) || rejected.test(copy) || alternative.test(copy)) return false;
+  if (negative.test(copy) || rejected.test(copy) || conditional.test(copy) || alternative.test(copy)) return false;
   if (/\b(?:send|submit|e-?mail) (?:your |a )?(?:cv|résumé|resume)(?: and (?:a |your )?cover letter)? (?:by |via )?(?:e-?mail )?to\s*:?\s*[^\s@]+@/i.test(copy)) return true;
 
   if (/\b(?:apply|submit your application|send your (?:application|cv|résumé|resume)) (?:by|via) e-?mail\b/i.test(copy) ||

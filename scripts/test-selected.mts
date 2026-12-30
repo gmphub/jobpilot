@@ -180,7 +180,7 @@ try {
           if(email!=='person@fixturelabs.org')return;
           document.getElementById('application').innerHTML=
             '<h2>Personal details</h2>'+
-            '<form><label>Full name<input name="name" required></label>'+
+            '<form method="post"><label>Full name<input name="name" required></label>'+
             '<label>Email<input type="email" name="email" required value="'+email+'"></label>'+
             '<label>Current location<input name="location" required></label>'+
             '<label>LinkedIn URL<input name="linkedin" required></label>'+
@@ -205,7 +205,7 @@ try {
       return route.fulfill({
         contentType: 'text/html',
         body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
-      <form><label>Full name<input name="name" required></label><input type="email" required><label>Current location<input name="location" required></label><label>LinkedIn URL<input name="linkedin" required></label><label>Portfolio URL<input name="portfolio" required></label><input type="file" name="resume" required>
+      <form method="post"><label>Full name<input name="name" required></label><input type="email" required><label>Current location<input name="location" required></label><label>LinkedIn URL<input name="linkedin" required></label><label>Portfolio URL<input name="portfolio" required></label><input type="file" name="resume" required>
       <button type="button" id="confirm-email">Confirm email</button>
       <button type="submit">Submit application</button></form>
       <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/direct-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
@@ -220,7 +220,7 @@ try {
       return route.fulfill({
         contentType: 'text/html',
         body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
-      <form><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
+      <form method="post"><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
       <button type="submit">Submit application</button></form>
       <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/race-send',{method:'POST'})}</script>`
       });
@@ -435,7 +435,7 @@ try {
     items: [{
       jobId: 'test', employer: 'Fixture Labs', title: 'Learning Designer',
       sourceUrl: snapshot.sourceUrl, employerUrl: direct[0], employerUrlVerified: true,
-      cvAssetId: 'cv-fixture', cvSha256, coverLetterSha256: 'b'.repeat(64),
+      cvAssetId: 'cv-fixture', cvSha256, coverLetterSha256: createHash('sha256').update('Fixture letter').digest('hex'),
       jobSnapshotSha256: await batchJobSnapshotSha256(snapshot),
       answers: [], answersComplete: true,
       eligibility: [
@@ -455,13 +455,13 @@ try {
     execution: { test: { jobId: 'test', status: 'queued', updatedAt: createdAt } },
     createdAt, updatedAt: createdAt
   };
-  const batchSelection = { ...req, id: randomUUID(), url: direct[0], fileSha256: cvSha256 };
+  const batchSelection = { ...req, coverLetter: 'Fixture letter', id: randomUUID(), url: direct[0], fileSha256: cvSha256 };
   const heldPage = await ctx.newPage();
   const refused = await submitSelected(
     heldPage, { ...batchSelection, id: randomUUID() }, batchDir, async () => true, sup({ humanWait: 1000 }),
     async () => pdfBytes.toString('base64'),
     { batchId: approvedBatch.id, ownerId: 'fixture-owner', manifestSha256: approval.manifestSha256, batch: approvedBatch },
-    async () => false
+    async () => false, async () => true
   );
   assert.equal(refused.result,'blocked');
   assert.equal(directSends, before, 'a denied reservation cannot submit');
@@ -477,7 +477,7 @@ try {
       reservations++;
       localLockPresent = readdirSync(batchDir).some(name => name.endsWith('.attempt'));
       return true;
-    }
+    }, async () => true
   );
   assert.equal(reservations,1);
   assert.ok(localLockPresent, 'the local lock must precede the shared reservation');
@@ -740,6 +740,13 @@ try {
     chromium.executablePath(),
     [
       '--headless=new',
+      // Disposable test browser only. Never let a first-run/keychain dialog
+      // block the intercepted desk, or let this process reach the internet.
+      '--use-mock-keychain',
+      '--password-store=basic',
+      '--no-default-browser-check',
+      '--disable-background-networking',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
       '--no-sandbox',
       '--disable-dev-shm-usage',
       `--remote-debugging-port=${attachPort}`,
@@ -776,7 +783,7 @@ try {
         return route.fulfill({
           contentType: 'text/html',
           body: `<h1>Learning Designer</h1><p>Fixture Labs</p>
-        <form><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
+        <form method="post"><label>Full name<input name="name" required></label><input type="email" required><input type="file" name="resume" required>
         <button type="submit">Submit application</button></form>
         <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();fetch('/attach-send',{method:'POST'}).then(()=>document.body.innerHTML='<h2>Thank you for applying!</h2>')}</script>`
         });

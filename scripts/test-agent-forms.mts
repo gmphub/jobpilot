@@ -47,7 +47,7 @@ try {
       return route.fulfill({ contentType:'text/html',body:'<h1>Thank you for applying!</h1>' });
     }
     if (req.url() === 'https://careers.fixture.test/jobs/456') return route.fulfill({
-      contentType:'text/html', body: heading+'<form>'+email+submit+'</form>'
+      contentType:'text/html', body: heading+'<form method=post>'+email+submit+'</form>'
     });
     return route.abort();
   });
@@ -58,7 +58,7 @@ try {
     return runAgentForm(page,{url,title,company,applicant:identity,guard,resolve:resolveField,reserve:async()=>{reservations++;}});
   };
   const success = await run(`
-    <form>
+    <form method=post>
       ${email}
       <label>City and province<input name=city required pattern="[a-zA-Z ]+"></label>
       <label>Country<select required name=country>
@@ -77,14 +77,32 @@ try {
   assert.ok(receivedCv,'Expected the exact verified PDF in the intercepted request');
   assert.equal(sends,1);
   assert.equal(reservations,1);
-  assert.equal((await run(`<form>${email}<label>I agree to the terms<input type=checkbox required></label>${submit}</form>`)).state,'blocked');
+  for (const [attrs, override] of [
+    ['', ''], ['method=get', ''], ['method=invalid', ''], ['method=post', 'formmethod=get'],
+    ['method=post', 'formmethod=invalid'], ['method=get', 'formmethod=post']
+  ]) {
+    const unsafe = await run('<form '+attrs+' action="/finish">'+email+'<button '+override+'>Submit application</button></form>');
+    assert.equal(unsafe.state,'blocked',attrs+' '+override);
+    assert.equal(await page.locator('[name=email]').inputValue(),'');
+    assert.equal(reservations,1);
+  }
+  for (const [selector,attribute] of [['form','method'],['button','formmethod']]) {
+    let checks = 0;
+    const lateMethod = await run('<form method=post action="/finish">'+email+submit+'</form>', async () => {
+      if (++checks === 3) await page.locator(selector).evaluate((el,key)=>el.setAttribute(key,'get'),attribute);
+    });
+    assert.equal(lateMethod.state,'blocked',attribute);
+    assert.equal(await page.locator('[name=email]').inputValue(),'');
+    assert.equal(reservations,1);
+  }
+  assert.equal((await run(`<form method=post>${email}<label>I agree to the terms<input type=checkbox required></label>${submit}</form>`)).state,'blocked');
   assert.equal(await page.locator('[name=email]').inputValue(),'');
-  assert.equal((await run(`<form action="https://elsewhere.test/submit">${email}${submit}</form>`)).state,'blocked');
+  assert.equal((await run(`<form method=post action="https://elsewhere.test/submit">${email}${submit}</form>`)).state,'blocked');
   assert.equal(await page.locator('[name=email]').inputValue(),'');
-  assert.equal((await run(`<form>${email}
+  assert.equal((await run(`<form method=post>${email}
     <label>Country of residence<select required><option>USA</option><option>Canada</option></select></label>
     ${submit}</form>`)).state,'excluded');
-  const review = await run(`<form>${email}
+  const review = await run(`<form method=post>${email}
     <label>Phone prefix<select required><option>+1</option><option>+39</option></select></label>
     <label>Years in design<input required></label>
     <label>Shift<select required><option>Early</option><option>Late</option></select></label>
@@ -95,7 +113,7 @@ try {
   assert.deepEqual(review.questions?.[1].options,['Early','Late']);
   assert.equal(await page.locator('[name=email]').inputValue(),'');
   const shift = review.questions![1].id;
-  const secondStep = '<form>'+email+'<button type="button" onclick="location.href=&quot;/jobs/123/2&quot;">Next</button></form>';
+  const secondStep = '<form method=post>'+email+'<button type="button" onclick="location.href=&quot;/jobs/123/2&quot;">Next</button></form>';
   secondQuestion = '<label>Shift<select required><option>Early</option><option>Late</option></select></label>';
   const late = await run(secondStep);
   assert.equal(late.state,'review');
@@ -115,12 +133,12 @@ try {
     '<p>Dichiaro di aver letto le condizioni.</p>',
     '<input aria-label="Existing content" value="Previous application">'
   ]) {
-    assert.equal((await run('<form>'+email+extra+submit+'</form>')).state,'blocked');
+    assert.equal((await run('<form method=post>'+email+extra+submit+'</form>')).state,'blocked');
     assert.equal(await page.locator('[name=email]').inputValue(),'');
   }
-  assert.equal((await run('<form action="/jobs/456">'+email+submit+'</form>')).state,'blocked');
+  assert.equal((await run('<form method=post action="/jobs/456">'+email+submit+'</form>')).state,'blocked');
   assert.equal(await page.locator('[name=email]').inputValue(),'');
-  assert.equal((await run('<form><button type="button" onclick="location.href=&quot;/jobs/456&quot;">Next</button></form>')).state,'blocked');
+  assert.equal((await run('<form method=post><button type="button" onclick="location.href=&quot;/jobs/456&quot;">Next</button></form>')).state,'blocked');
   assert.equal(await page.locator('[name=email]').inputValue(),'');
   for (const action of ['<button>Continue</button>', '<button type=submit>Review application</button>',
     '<input type=submit value="Next">','<button type=button formaction="/finish">Continue</button>',
@@ -137,11 +155,11 @@ try {
   assert.match(changedButton.reason,/changed before navigating/);
   for (const restriction of ['Interested? We cannot hire candidates from Italy.',
     'Applicants must live in the United States. Can you relocate?']) {
-    const result = await run('<p>'+restriction+'</p><form>'+email+submit+'</form>');
+    const result = await run('<p>'+restriction+'</p><form method=post>'+email+submit+'</form>');
     assert.equal(result.state,'excluded',restriction);
     assert.equal(await page.locator('[name=email]').inputValue(),'');
   }
-  const eligibilityQuestion = await run('<form>'+email+'<label>Are you legally authorized to work in the US?<input required></label>'+submit+'</form>');
+  const eligibilityQuestion = await run('<form method=post>'+email+'<label>Are you legally authorized to work in the US?<input required></label>'+submit+'</form>');
   assert.equal(eligibilityQuestion.state,'review');
   for (const input of ['<label>Reference email<input type=email required></label>',
     '<label>Resume headline<input required></label>', '<label>Applicant email<input type=email required></label>']) {
@@ -154,18 +172,18 @@ try {
   assert.equal(wrongCv.state,'blocked');
   assert.equal(await page.locator('[name=cv]').inputValue(),'');
   city = 'Milano (MI)';
-  const cityForm = await run('<form>'+email+'<label>City and province<input name=city required pattern="[a-zA-Z ]+"></label>'+submit+'</form>',
+  const cityForm = await run('<form method=post>'+email+'<label>City and province<input name=city required pattern="[a-zA-Z ]+"></label>'+submit+'</form>',
     async () => { if (await page.locator('[name=city]').count() && await page.locator('[name=city]').inputValue() === 'Milano MI') throw Error('Paused'); });
   assert.equal(cityForm.state,'blocked');
   assert.equal(await page.locator('[name=city]').inputValue(),'Milano MI');
   let checks = 0;
-  const changed = await run(`<form>${email}${submit}</form>`,async () => {
+  const changed = await run(`<form method=post>${email}${submit}</form>`,async () => {
     if (++checks === 3) await page.locator('form').evaluate(f=>f.setAttribute('action','https://elsewhere.test/'));
   });
   assert.equal(changed.state,'blocked');
   assert.equal(await page.locator('[name=email]').inputValue(),'');
-  assert.equal((await run(`<form>${email}<input type=file aria-label=CV required onchange="this.value=''">${submit}</form>`)).state,'blocked');
-  assert.equal((await run(`<form>Verify you are human ${email}${submit}</form>`)).state,'blocked');
+  assert.equal((await run(`<form method=post>${email}<input type=file aria-label=CV required onchange="this.value=''">${submit}</form>`)).state,'blocked');
+  assert.equal((await run(`<form method=post>Verify you are human ${email}${submit}</form>`)).state,'blocked');
   assert.equal(sends,1);
   assert.equal(reservations,1);
   const expired = await run('<form method=post action="/finish">'+email+submit+'</form>', async () => {

@@ -14,6 +14,9 @@ const result=await build({
         export {isRelevantTitle,classifyHimalayasRestrictions,classifyJobicyGeo} from './src/lib/sourceRules';
         export {scanHimalayas} from './scripts/himalayas.mjs';
         export {scheduledEmployerUrl} from './src/lib/verifiedEmployerLinks';
+        export {usableScheduledSnapshot} from './src/lib/scheduledFeed';
+        export {posting,applicationBoardKey,applicationPortalKey} from './src/lib/posting';
+        export {vacancyListingUrl} from './src/lib/jobLinks';
         export {filterLinkedIn} from './scripts/linkedin-filter.mjs';
         export {resolveBoardDestinations, inspectBoardPage, inspectPublicListing} from './scripts/board-destinations.mjs';
         export {enrichLinkedInMatches} from './scripts/linkedin-destinations.mjs';

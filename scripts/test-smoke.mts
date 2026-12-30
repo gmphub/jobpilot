@@ -79,6 +79,9 @@ try {
   await waitForHttpReady();
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.on('console', message => {
+    if (message.type() === 'error' && /Content Security Policy/i.test(message.text())) pageErrors.push(message.text());
+  });
   page.on('pageerror', (err) => pageErrors.push(err.message));
 
   // 1. Every route loads and renders the app shell.
@@ -157,6 +160,13 @@ try {
   assert.ok(panelZ !== undefined && sidebarZ !== undefined, 'panel and sidebar declare a z-index in the built CSS');
   assert.ok(panelZ! > sidebarZ!, `not-relevant panel (${panelZ}) must paint above the fixed sidebar (${sidebarZ})`);
 
+
+  const framed = await browser.newPage();
+  await framed.setContent('<iframe src="' + BASE + '"></iframe>');
+  const root = framed.frameLocator('iframe').locator('#root');
+  await root.getByText('Open JobPilot in its own tab.', {exact:true}).waitFor({timeout:10000});
+  assert.equal(await root.locator('a,button,input').count(),0);
+  await framed.close();
 
   // 8. No page errors on any visited route.
   assert.deepEqual(pageErrors, [], `no uncaught page errors (got: ${pageErrors.join(' | ')})`);

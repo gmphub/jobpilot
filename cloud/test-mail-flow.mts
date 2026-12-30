@@ -140,6 +140,7 @@ try {
   assert.equal(view.appliedCount,1);
   assert.equal(view.history.length,1);
   assert.equal(view.history[0].evidence,'automated');
+  assert.equal(view.history[0].receipt,'email-provider');
   assert.deepEqual(view.pipeline.map(j=>[j.status,j.applicationUrl]),[['applied',role.job.url]]);
   assert.equal(delivered.rows.filter(r=>r.state==='confirmed').length,1);
   assert.equal((await getDocFromServer(workspace)).get('extra'),'preserved');
@@ -206,6 +207,31 @@ try {
   assert.equal((await run([renamed])).action,'blocked');
   assert.equal((await queue.get(key))?.state,'blocked');
   assert.equal(sends.length,3);
+  // The visibility preference permits discovery, never disclosure. A complete
+  // application with synthetic CV and sender must wait for this specific answer.
+  const remote=record('Amberfern');
+  remote.job.remoteScope='unknown';
+  remote.job.description=remote.job.description!.replace('Worldwide remote.','Fully remote.');
+  const remoteKey=await vacancyKey(remote.job.url!);
+  assert.equal((await run([remote])).action,'changed');
+  assert.equal((await run([remote])).action,'review');
+  const review=(await queue.get(remoteKey))!;
+  assert.equal(review.state,'review');
+  assert.equal(review.questions.length,1);
+  assert.match(review.questions[0].label,/Italy/);
+  assert.equal((await run([remote])).action,'idle');
+  assert.equal(claims.size,3);
+  assert.equal(sends.length,3);
+  await queue.answer(remoteKey,{[review.questions[0].id]:review.questions[0].options[0]});
+  assert.equal((await run([remote])).action,'confirmed');
+  assert.equal((await run([remote])).action,'idle');
+  assert.equal(sends.length,4);
+  assert.deepEqual(sends[3].match(/^(?:To|Cc|Bcc): .*$/gim),['To: careers@amberfern.example']);
+  const approved=await store.snapshot();
+  const entry=applicationView(approved.state.jobs,approved.rows).history.find(
+    entry=>entry.job.applicationUrl===remote.job.url);
+  assert.equal(entry?.evidence,'assisted');
+  assert.equal(entry?.receipt,'email-provider');
   assert.deepEqual(denied,[]);
   console.log('Cloud email flow passed probe, pause, dispatch, Pipeline, mirrors, compression, ambiguous delivery and receipt recovery.');
 } finally {

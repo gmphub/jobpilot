@@ -143,7 +143,9 @@ export function useScan() {
       // Re-read state: the sync above may have merged fresh jobs/feedback in.
       const fresh = useStore.getState();
       const currentSettings = fresh.settings;
-      const results = await scanSources(currentSettings);
+      const previous = fresh.lastScan?.scheduledFeed;
+      const previousPublishedAt = previous?.snapshotSource === 'pages' ? previous.generatedAt : undefined;
+      const results = await scanSources(currentSettings, previousPublishedAt);
       // Persist the real source results before applying display eligibility.
       // Previously filterRelevant + Italy/profile gates ran here, before upsert,
       // so a source could report parsed listings while every candidate vanished
@@ -199,7 +201,10 @@ export function useScan() {
         added,
         updated,
         sources: buildScanSourceRows(results, retained, feedSources),
-        scheduledFeed: feedHealth
+        // Keep the last accepted timestamp across failures and reloads. Never
+        // report old per-source successes for a download that just failed.
+        scheduledFeed: feedHealth ?? (previousPublishedAt
+          ? { generatedAt:previousPublishedAt, snapshotSource:'pages', sources:[] } : undefined)
       };
       recordScan(report);
       if (!silent) {

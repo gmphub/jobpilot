@@ -248,6 +248,10 @@ async function inspect(cmd) {
         [...(x.el.closest(container)?.querySelectorAll('[role=progressbar],[aria-busy=true]') || [])].some(visible)));
     return [{ el, action: { kind, text, disabled: uploading || el.matches(':disabled,[aria-disabled=true]'),
       link: el.tagName === 'A', ambiguousNext: kind === 'next' && !navigation,
+      // Seal both the native form default and a submitter override. DOM
+      // properties normalize missing or invalid method attributes to GET.
+      ownerMethod: el.form?.method || '',
+      method: el.hasAttribute('formmethod') ? el.formMethod : el.form?.method || '',
       url: el.href || (el.hasAttribute('formaction') && el.formAction) || el.form?.action || location.href,
       target: el.target || el.formTarget || el.form?.target || document.querySelector('base[target]')?.target || '',
       wrongForm: elements.some((x,i) => (x.upload ? team : x.el.form) !== el.form && !(fields[i].kind==='file' &&
@@ -283,6 +287,8 @@ async function inspect(cmd) {
       elements.some(({el,choices},i) => el!==previous.elements[i].el ||
         choices.some((option,j)=>option!==previous.elements[i].choices[j])) ||
       candidates.some(({el},i)=>el!==previous.candidates[i].el)) return false;
+  if (snapshot.actions.some(a => (a.kind === 'submit' || fields.some(f => f.form)) &&
+      (a.ownerMethod !== 'post' || a.method !== 'post'))) return false;
   if (cmd.mode === 'search') {
     const field = fields[cmd.index];
     if (field?.kind !== 'combobox' || !field.required || field.unsupported || field.value ||

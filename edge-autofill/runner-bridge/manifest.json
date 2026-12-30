@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "JobPilot • Dedicated Runner",
   "description": "Reads one application tab for the dedicated JobPilot browser. No background scanning, personal profile access or external messages.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "permissions": [
     "scripting"
   ],
