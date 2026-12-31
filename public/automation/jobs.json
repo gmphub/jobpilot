@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-31T05:15:19.132Z",
+  "generatedAt": "2026-12-31T06:14:21.197Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 231,
   "eligible": 23,
   "unknownRemoteCandidates": 24,
-  "unknownRemoteCount": 22,
+  "unknownRemoteCount": 23,
   "count": 23,
   "sources": [
     {
@@ -56,14 +56,14 @@
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 18,
+      "count": 17,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 22,
+      "count": 23,
       "visibleCount": 18,
       "unknownRemoteCount": 0
     },
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 124,
       "visibleCount": 3,
-      "unknownRemoteCount": 18
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -731,8 +731,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -762,8 +761,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
+      ]
     },
     {
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
@@ -790,8 +788,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+      ]
     },
     {
       "id": "UXJobs:careers.belkadigital.com:8e3ebcbb-eb1b-4ee2-9d3f-11f2a0b024f7",
@@ -888,53 +885,29 @@
   ],
   "restrictedJobs": [
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
       "source": "UX Jobs",
       "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
+      "postedAt": "2026-12-30T02:13:09.907Z",
       "active": true,
       "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "remoteEvidence": "The employer limits applicant locations to United States.",
+      "salary": "$80k–$115k",
       "tags": [
         "remote"
       ],
-      "score": 60,
+      "score": 65,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Argentina.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -988,34 +961,6 @@
         "designer"
       ],
       "missingKeywords": []
-    },
-    {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$80k–$115k",
-      "tags": [
-        "remote"
-      ],
-      "score": 65,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
     },
     {
       "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
@@ -1155,6 +1100,33 @@
       ]
     },
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1178,8 +1150,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
+      ]
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1206,8 +1177,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
+      ]
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1233,8 +1203,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
+      ]
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1261,8 +1230,32 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
       ],
-      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -1370,7 +1363,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "linkedin:4505847279",
@@ -1498,7 +1492,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
