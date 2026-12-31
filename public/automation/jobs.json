@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-31T09:06:21.905Z",
+  "generatedAt": "2026-12-31T10:05:28.478Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 235,
-  "eligible": 26,
+  "fetched": 236,
+  "eligible": 27,
   "unknownRemoteCandidates": 25,
   "unknownRemoteCount": 24,
-  "count": 26,
+  "count": 27,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 26,
-      "visibleCount": 21,
+      "count": 27,
+      "visibleCount": 22,
       "unknownRemoteCount": 0
     },
     {
@@ -659,8 +659,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -763,8 +762,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -794,8 +792,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/scalejet/jobs/senior-product-designer-industrial-designer-6319542379",
@@ -852,6 +849,38 @@
       "score": 65,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/dna-inc/jobs/lead-product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Lead Product Designer",
+      "company": "DNA.inc",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/dna-inc/jobs/lead-product-designer?utm_source=api",
+      "salary": "EUR 75000–75000",
+      "postedAt": "2026-11-19T16:40:48.000Z",
+      "expiresAt": "2027-01-15T00:53:41.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "Interaction-Designer",
+        "Design"
+      ],
+      "description": "Are you an experienced Lead Product Designer who can guide a team through the work while building trust and alignment with client stakeholders? \n DNA.inc is looking for a Lead Product Designer to help shape several key client engagements in the Spanish market.\n This is a player-coach role for someone who remains close to the craft, takes responsibility for the effectiveness of the design team and strengthens client relationships. You will spend roughly half your time working in hands-on design, and the other leading a small team while managing client stakeholders, shaping direction, and creating alignment around what the team should solve and why.\n About the job\n As a Lead Product Designer at DNA.inc , you’ll join a diverse, multi-disciplinary team of designers, working on a variety of long-term challenges with key clients across multiple business domains.\n You will be the senior design presence within each engagement. You will help turn complex, sometimes ambiguous business and product challenges into clear design direction, guide the team toward high-quality outcomes, and represent the work confidently with senior client stakeholders.\n This is a hands-on leadership role. You will stay actively involved in the work by shaping direction, reviewing and improving design, facilitating key decisions, solving difficult product problems, and stepping directly into execution where your contribution will have the greatest impact.\n At the same time, you will own and actively manage key client stakeholders. You will build trust, navigate competing priorities, create alignment, and help stakeholders make good decisions.\n As a Lead Product Designer at DNA.inc , we expect you to contribute in these key areas:\n Lead the team\n \n• Provide clear direction across complex product challenges and help the team move from ambiguity to focused execution.\n\n• Stay close to the craft, contributing directly where your involvement improves the quality or pace of the work.\n\n• Set and maintain a high bar for interaction, visual design, prototyping, and product thinking.\n\n• Give designers clear, useful direction while creating enough space for them to own and develop their work.\n\n• Mentor and develop other designers through active collaboration, feedback, critique, and hands-on problem solving.\n\n• Identify gaps in how the team works and establish patterns, systems, or practices that improve quality and consistency beyond a single deliverable.\n\n• Work closely with Product and Engineering to balance user needs, business goals, technical constraints, and delivery realities.\n\n Lead the work\n \n• Act as a trusted partner to key client stakeholders and independently lead important design conversations.\n\n• Understand the wider business and organizational context behind the brief, and help stakeholders clarify what really needs to be solved.\n\n• Turn competing priorities, incomplete information, and differing perspectives into a clear path forward.\n\n• Present recommendations with conviction, adapt your communication to different audiences, and make the reasoning behind design decisions easy to understand.\n\n• Navigate pushback, organizational complexity, and stakeholder disagreement while maintaining productive relationships.\n\n• Build confidence in the team and the work through clear communication, sound judgment, and consistent follow-through.\n\n• Identify opportunities beyond the immediate request and help connect design decisions to broader product and business outcomes.\n\n Strengthen the wider engagement\n \n• Help strengthen how design operates across the client account, improving the quality and effectiveness of the wider engagement.\n\n• Work with DNA.inc colleagues across design, product, and engineering to improve the way we deliver together.\n\n• Share patterns, lessons, and approaches that can strengthen DNA.inc ’s wider design practice.\n\n Requirements\n About you\n We’re looking for someone who is comfortable operating at this level of responsibility, and can show st",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 64,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design",
         "designer"
       ],
       "missingKeywords": [
@@ -988,29 +1017,26 @@
   ],
   "restrictedJobs": [
     {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
+      "postedAt": "2026-12-29T13:44:11.228Z",
       "active": true,
       "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to United States.",
-      "salary": "$80k–$115k",
+      "remoteEvidence": "The employer limits applicant locations to Argentina.",
       "tags": [
         "remote"
       ],
-      "score": 65,
+      "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
+      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -1066,6 +1092,34 @@
       "missingKeywords": []
     },
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "externalId": "headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "source": "UX Jobs",
@@ -1093,7 +1147,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece/application"
     },
     {
       "id": "linkedin:4505864741",
@@ -1251,7 +1305,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1278,7 +1333,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1304,7 +1360,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1331,32 +1388,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
       ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
-      "missingKeywords": [
-        "UX / usability"
-      ]
+      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -1410,7 +1443,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
     },
     {
       "id": "UXJobs:safetywing:643904",
@@ -1615,8 +1649,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      ]
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
