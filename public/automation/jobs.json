@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-31T15:35:24.540Z",
+  "generatedAt": "2026-12-31T16:31:28.409Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 235,
-  "eligible": 28,
+  "fetched": 237,
+  "eligible": 29,
   "unknownRemoteCandidates": 26,
-  "unknownRemoteCount": 25,
-  "count": 28,
+  "unknownRemoteCount": 24,
+  "count": 29,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -49,7 +49,7 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 0,
+      "count": 1,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 28,
-      "visibleCount": 23,
+      "count": 29,
+      "visibleCount": 24,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 122,
       "visibleCount": 3,
-      "unknownRemoteCount": 18
+      "unknownRemoteCount": 17
     }
   ],
   "jobs": [
@@ -896,6 +896,44 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/huzzle/jobs/senior-product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer",
+      "company": "Huzzle",
+      "location": "Afghanistan, Albania, Algeria, Andorra, Angola, Antarctica, Armenia, Austria, Azerbaijan, Bahrain, Belarus, Belgium, Benin, Bosnia and Herzegovina, Botswana, Bouvet Island, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Central African Republic, Chad, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Croatia, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Egypt, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Guadeloupe, Guernsey, Guinea, Guinea-Bissau, Heard Island and McDonald Islands, Holy See (Vatican City State), Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Moldova, Monaco, Montenegro, Morocco, Mozambique, Namibia, Netherlands, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Poland, Portugal, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Martin (French part), Saint Pierre and Miquelon, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Sudan, Spain, Sudan, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Tunisia, Turkey, Turkmenistan, Uganda, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands",
+      "url": "https://himalayas.app/companies/huzzle/jobs/senior-product-designer?utm_source=api",
+      "postedAt": "2026-11-19T18:03:20.000Z",
+      "expiresAt": "2027-01-18T18:03:20.000Z",
+      "tags": [
+        "Product-Designer",
+        "UI-UX-Designer",
+        "UX-Designer",
+        "Interaction-Designer",
+        "Design",
+        "Designer",
+        "Product-Design",
+        "Design"
+      ],
+      "description": "About Huzzle \n\n At Huzzle , we connect high-performing B2B sales professionals with global companies across the UK, US, Canada, Europe, and Australia. Our clients include startups, digital agencies, and tech platforms in industries like SaaS, MarTech, FinTech, and EdTech. We match top sales talent to full-time remote roles where they’re hired directly into client teams and provided ongoing support by Huzzle .\n Role Type: Full-time\n Engagement: Independent Contractor \n Timezone: UK\n Job Summary \n We are searching for a Senior Product Designer for a remote product design role where you will own the full product design lifecycle—from discovery and user research to prototyping and final UI delivery. You’ll play a key role in shaping product strategy, improving user experience, and delivering elegant, scalable design solutions in a fast-paced environment.\n Key Responsibilities\n \n• Lead end-to-end product design across web and/or mobile platforms \n\n• Conduct user research, interviews, and usability testing to inform design decisions \n\n• Translate complex product requirements into intuitive user experiences \n\n• Create wireframes, user flows, prototypes, and high-fidelity UI designs \n\n• Collaborate cross-functionally with product managers, engineers, and stakeholders \n\n• Contribute to and maintain scalable design systems and component libraries \n\n• Use data and user feedback to iterate and improve product performance \n\n• Advocate for user experience and design best practices across the organization\n\n Requirements\n \n• 5+ years of experience in product design, UX/UI design, or similar roles \n\n• Strong portfolio showcasing end-to-end product design work \n\n• Expertise in tools like Figma, Sketch, Adobe XD, or similar \n\n• Deep understanding of user-centered design, interaction design, and usability principles \n\n• Experience working in agile, cross-functional product teams \n\n• Ability to balance business goals with user needs and technical constraints \n\n• Strong communication and stakeholder management skills \n\n• Experience with SaaS or digital product environments is highly preferred \n\n• Basic understanding of front-end development (HTML/CSS/JS) is a plus\n\n Benefits\n 💻 Fully Remote: Work from anywhere with international teams\n 🚀 Career Growth: Join companies in SaaS, MarTech, and B2B services\n 🤝 Peer Community: Connect with high-performing sales professionals in our network\n 🧭 Ongoing Support: Receive guidance from Huzzle before and after placement\n 💰 Tailored Compensation: Salaries vary by client and candidate preference — we’ll match you with options that fit your goals\n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Algeria, Andorra, Angola, Antarctica, Armenia, Austria, Azerbaijan, Bahrain, Belarus, Belgium, Benin, Bosnia and Herzegovina, Botswana, Bouvet Island, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Central African Republic, Chad, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Croatia, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Egypt, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Guadeloupe, Guernsey, Guinea, Guinea-Bissau, Heard Island and McDonald Islands, Holy See (Vatican City State), Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Moldova, Monaco, Montenegro, Morocco, Mozambique, Namibia, Netherlands, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Poland, Portugal, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Martin (French part), Saint Pierre and Miquelon, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Sudan, Spain, Sudan, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Tunisia, Turkey, Turkmenistan, Uganda, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands.",
+      "score": 64,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "Figma",
+        "Adobe XD",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability",
+        "Project management"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/dna-inc/jobs/lead-product-designer",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -1056,6 +1094,33 @@
     }
   ],
   "restrictedJobs": [
+    {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
     {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
@@ -1340,33 +1405,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1390,7 +1428,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
