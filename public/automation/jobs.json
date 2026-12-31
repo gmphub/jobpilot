@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-31T03:16:10.443Z",
+  "generatedAt": "2026-12-31T04:16:35.164Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 231,
-  "eligible": 21,
+  "fetched": 232,
+  "eligible": 22,
   "unknownRemoteCandidates": 25,
-  "unknownRemoteCount": 23,
-  "count": 21,
+  "unknownRemoteCount": 24,
+  "count": 22,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 21,
-      "visibleCount": 17,
+      "count": 22,
+      "visibleCount": 18,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 125,
       "visibleCount": 2,
-      "unknownRemoteCount": 19
+      "unknownRemoteCount": 20
     }
   ],
   "jobs": [
@@ -284,6 +284,50 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/prism-studio/jobs/lead-ux-ui-designer-8750788806",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Lead UX/UI Designer",
+      "company": "Prism Studio",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/prism-studio/jobs/lead-ux-ui-designer-8750788806?utm_source=api",
+      "postedAt": "2026-12-23T19:30:44.000Z",
+      "expiresAt": "2027-01-21T08:15:34.000Z",
+      "tags": [
+        "Game-UI-Designer",
+        "Game-UX-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "UX-UI-Design-Lead",
+        "UI-UX-Design-Lead",
+        "UI-Design-Lead",
+        "UX-Design-Lead",
+        "UX-UI-Lead",
+        "UI-UX-Designer"
+      ],
+      "description": "Lead UX/UI Designer\n Heptic Arena — Full-Time — Remote (Europe)\n About Prism Studio \n\n Prism Studio is a Malta-based game development studio making bold, player-first games. We're a small, cross-disciplinary team working remotely across Europe, with a culture built on ownership, trust and self-management. Our first title, Heptic Arena, is a third-person PvPvE arena shooter set in an intergalactic game show. We're now building it with our community through closed playtests on the road to Early Access.\n About the Role\n We're looking for a Lead UX/UI Designer to own the user interface and player experience of Heptic Arena across PC and console. You'll report to the Creative Director and set the UI vision, standards and direction for the game. You'll also stay hands-on: designing screens, building assets and working in engine day to day.\n This is a player/coach role. There's no line management, but you'll mentor junior designers and freelancers, review their work and raise the quality bar across the team. You'll be the go-to person for UI and UX decisions, working closely with art, design, engineering and production. \n Key Responsibilities\n Lead, Manage, Define and maintain Heptic Arena's Players UX,UI visual language and design system (components, typography, iconography, colour, motion,accessibility guidelines.\n Lead UI/UX across the full player journey: front end, HUD, menus, progression, store, social features and onboarding.\n Propose, Concept, Design, prototype and deliver: wireframes, user flows, screen maps, mockups and final UI assets, from early concept through to polish.\n Work closely with Game Design and Engineering on implementation in Unreal Engine, and resolve UX trade-offs and technical constraints early.\n Use playtest feedback, analytics and A/B testing to find UX problems and iterate on solutions.\n Mentor junior designers and freelancers through design reviews, feedback and clear briefs.\n Estimate, plan and prioritise UX/UI work with Production, Execute and control development, create and distribute UX/UI tasks in Jira.\n Own UX/UI documentation in Confluence and keep it the single source of truth for the team.\n Set up review and QA processes so that the implemented UI meets our quality, consistency and accessibility standards.\n Represent UI/UX in leadership and cross-discipline discussions, and advocate for the player's experience. \n About You\n \n• 5+ years of experience in game UI/UX design, including at least one shipped PC or console title.\n\n• A strong portfolio of PC/console game UI work (not mobile), showing both systems-level thinking and polished visual execution.\n\n• Deep knowledge of UI design principles, information hierarchy and usability, especially for real-time, action-heavy games.\n\n• Hands-on experience implementing UI in Unreal Engine (UMG/Common UI preferred)\n\n• Expert use of design and prototyping tools such as Figma, Miro, Axure, Adobe XD or similar.\n\n• Experience building and maintaining a UI design system or style guide.\n\n• Proven ability to guide and mentor other designers and give clear, constructive feedback.\n\n• Strong communication and documentation skills, and confidence presenting and defending design decisions to stakeholders.\n\n• Comfortable with Jira,, Confluence and Google Workspace\n\n• Self-driven and organized, able to thrive in a remote, self-managing team.\n\n• Based in or near the Central European time zone (CET ± 2 hours).\n\n Nice to have \n \n• Experience with UI animation and motion design, such as After Effects, Rive or in-engine animation.\n\n• Experience with multiplayer, live-service or competitive shooter UI, including HUDs, scoreboards, matchmaking, stores and battle passes.\n\n• Knowledge of console platform UI guidelines.\n\n• Familiarity with accessibility standards for games.\n\n• Experience running or analysing usability tests. \n\n Life at Prism Studio \n\n We work as one unit with one common goal. Our purpose is to build a cross-disciplined team where everyone is self-managing, where",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 77,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "Adobe XD",
+        "Adobe Creative Suite",
+        "Accessibility",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "Onboarding",
+        "design",
+        "designer",
+        "accessibility"
+      ],
+      "missingKeywords": [
+        "UX / usability",
+        "Project management"
       ]
     },
     {
@@ -583,8 +627,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -838,31 +881,6 @@
       "missingKeywords": [
         "UX / usability"
       ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Argentina.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
-      "missingKeywords": [
-        "UX / usability"
-      ]
     }
   ],
   "unknownRemoteJobs": [
@@ -969,7 +987,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
     },
     {
       "id": "linkedin:4505864741",
@@ -1018,7 +1037,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1046,7 +1066,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
     },
     {
       "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
@@ -1214,6 +1235,31 @@
       "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
       "externalId": "jobs.khoslaventures.com:104095723",
       "source": "UX Jobs",
@@ -1265,8 +1311,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
+      ]
     },
     {
       "id": "UXJobs:safetywing:643904",
