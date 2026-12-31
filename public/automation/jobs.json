@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-31T10:05:28.478Z",
+  "generatedAt": "2026-12-31T10:42:13.757Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 236,
-  "eligible": 27,
-  "unknownRemoteCandidates": 25,
-  "unknownRemoteCount": 24,
-  "count": 27,
+  "fetched": 239,
+  "eligible": 28,
+  "unknownRemoteCandidates": 27,
+  "unknownRemoteCount": 26,
+  "count": 28,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 6,
-      "entries": 25,
-      "count": 25,
+      "emails": 7,
+      "entries": 31,
+      "count": 31,
       "visibleCount": 0,
-      "unknownRemoteCount": 5
+      "unknownRemoteCount": 7
     },
     {
       "name": "Curated verified listings",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 27,
-      "visibleCount": 22,
+      "count": 28,
+      "visibleCount": 23,
       "unknownRemoteCount": 0
     },
     {
@@ -659,7 +659,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -734,6 +735,46 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/kevel/jobs/director-of-product-design",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Director of Product Design",
+      "company": "Kevel",
+      "location": "Albania, Andorra, Australia, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/kevel/jobs/director-of-product-design?utm_source=api",
+      "postedAt": "2026-11-19T16:59:07.000Z",
+      "expiresAt": "2027-01-01T15:28:59.000Z",
+      "tags": [
+        "Product-Design",
+        "UX-UI-Design",
+        "Design-Leadership",
+        "Design-Management",
+        "Director-of-Design",
+        "Director-Of-Product-Design",
+        "Product-Design-Director",
+        "Head-Of-Product-Design",
+        "VP-Of-Product-Design",
+        "Design"
+      ],
+      "description": "Kevel is transforming the retail media space with its cutting-edge, AI-driven ad tech infrastructure APIs that power the Retail Media Cloud™. This groundbreaking solution combines the power of AI insights with API-based technology, allowing multi-brand retailers to build dynamic, customizable ad platforms while maintaining full control of their first-party data. With Kevel , retailers can deliver personalized shopper experiences, optimize ad targeting, and unlock predictive insights to stay ahead in an ever-evolving market.\n JOB OVERVIEW: Design at Kevel is at an inflection point and we're looking for the person to help define it. As our Director of Product Design, you'll elevate design from a valued craft into a strategic capability: setting the vision, standards, and ways of working that shape how we build products our customers love. This is a true player-coach role. You'll be responsible for shaping long-term design strategy and maturing the operational foundations of the practice, while also rolling up your sleeves to ship polished, user-centered experiences yourself. Reporting directly to the Chief Product Officer (CPO), you'll be the leading voice for design across the company.\n LOCATION: REMOTE. This position is fully remote and can based out of our Porto or Copenhagen offices, or fully remote from Spain, Australia or Hungary. Candidates in these specific locations are preferred, however, we are open to other EU locations as well. \n PAY TRANSPARENCY: Kevel uses external, third-party market data to determine compensation for all open positions. Our compensation philosophy is based on the candidate’s specific working location and experience level. This means that we will take a no negotiation approach in our recruitment and offer processes. We believe this is an important step in living our value of embracing diversity while underlining our commitment to fair, equitable and inclusive pay practices.\n An exact offer for this position will be determined based on the candidate's working location and experience level, in relation to our existing team.\n All compensation packages include the additional benefits as described in the 'Why you'll love working with us' section below. We also have a transparent ‘Total Rewards Philosophy’ we’d be happy to share with you which describes our overall approach to compensation and benefits in full detail! Our recruitment team can share more about this with you in an initial phone interview and will be happy to answer any questions you have related to compensation at Kevel ! \n WHAT YOU'LL ACCOMPLISH: \n \n• BUILD THE PRACTICE: \n\n• \n• Take Kevel 's design function to the next level - evolving the operating model, rituals, and standards for how design works here, from user testing and research cadences to ideation workshops, critiques, and engineering handoff.\n\n• Define and champion a cohesive design vision across product lines; partner with the CPO, R&D leadership, and commercial teams to translate business goals into design principles and a scalable design system.\n\n• Set UX/UI strategy and design direction in partnership with the CPO, and serve as the voice of design in product and engineering planning — bringing stakeholders in early and raising the bar across the organization.\n\n• Define and track UX metrics that demonstrate design's impact and drive continuous improvement in outcomes.\n\n• Mentor, coach, and set direction for designers across the team, building on the foundation for a growing design org.\n\n• Own the design hiring plan - defining roles, recruiting exceptional designers, and growing the team as the practice scales.\n\n• Own the design toolchain and operations - evaluating and managing the tools, platforms, and vendor relationships that keep the practice running efficiently.\n\n• Establish accessibility and quality standards across all product surfaces, ensuring our experiences meet the expectations of enterprise customers.\n\n \n\n• DO THE WORK: \n\n• \n• Lead end-to-end design for key pro",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Australia, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 67,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Accessibility",
+        "AI-assisted learning",
+        "Learning analytics",
+        "Stakeholder management",
+        "Facilitation",
+        "design",
+        "take"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -762,7 +803,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -1044,6 +1086,30 @@
   ],
   "unknownRemoteJobs": [
     {
+      "id": "linkedin:4500024183",
+      "source": "LinkedIn alert",
+      "title": "Senior Learning Experience Designer",
+      "company": "AAMC",
+      "location": "Washington, DC (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4500024183",
+      "postedAt": "2026-12-31T10:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Senior Learning Experience Designer at AAMC in Washington, DC (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 78,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Learning experience design",
+        "AI-assisted learning",
+        "learning",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "linkedin:4490106982",
       "source": "LinkedIn alert",
       "title": "Senior Learning Experience Designer",
@@ -1088,6 +1154,28 @@
         "AI-assisted learning",
         "instructional",
         "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4505347265",
+      "source": "LinkedIn alert",
+      "title": "HIT Learning Architect",
+      "company": "Intermountain Health",
+      "location": "Las Vegas, NV (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4505347265",
+      "postedAt": "2026-12-31T10:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: HIT Learning Architect at Intermountain Health in Las Vegas, NV (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 77,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "learning"
       ],
       "missingKeywords": []
     },
@@ -1474,34 +1562,6 @@
       ]
     },
     {
-      "id": "UXJobs:dou:383569",
-      "externalId": "dou:383569",
-      "source": "UX Jobs",
-      "title": "Senior Creative Product Designer",
-      "company": "Qubit Labs",
-      "companyLogo": "https://www.google.com/s2/favicons?domain=qubit-labs.com&sz=128",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-creative-product-designer-qubit-labs-dr9bop/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-23T10:12:49.075Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
-    },
-    {
       "id": "linkedin:4507332869",
       "source": "LinkedIn alert",
       "title": "Electrophysiology Therapies Commercial Skills Training Principal Specialist",
@@ -1544,6 +1604,34 @@
         "training"
       ],
       "missingKeywords": []
+    },
+    {
+      "id": "UXJobs:dou:383569",
+      "externalId": "dou:383569",
+      "source": "UX Jobs",
+      "title": "Senior Creative Product Designer",
+      "company": "Qubit Labs",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=qubit-labs.com&sz=128",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-creative-product-designer-qubit-labs-dr9bop/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-23T10:12:49.075Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 57,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "UXJobs:dou:383546",
