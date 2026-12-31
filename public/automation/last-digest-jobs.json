@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-30T07:16:44.619Z",
+  "generatedAt": "2026-12-31T07:11:21.572Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 220,
-  "eligible": 16,
-  "unknownRemoteCandidates": 21,
-  "unknownRemoteCount": 19,
-  "count": 16,
+  "fetched": 233,
+  "eligible": 25,
+  "unknownRemoteCandidates": 24,
+  "unknownRemoteCount": 23,
+  "count": 25,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 0,
-      "entries": 0,
-      "count": 0,
+      "emails": 5,
+      "entries": 22,
+      "count": 22,
       "visibleCount": 0,
-      "unknownRemoteCount": 0
+      "unknownRemoteCount": 4
     },
     {
       "name": "Curated verified listings",
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 5,
+      "count": 4,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -56,21 +56,21 @@
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 18,
+      "count": 17,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 15,
-      "visibleCount": 12,
+      "count": 25,
+      "visibleCount": 20,
       "unknownRemoteCount": 0
     },
     {
       "name": "eLearning Industry",
       "status": "ok",
-      "count": 5,
+      "count": 2,
       "visibleCount": 1,
       "unknownRemoteCount": 0
     },
@@ -105,8 +105,8 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 120,
-      "visibleCount": 2,
+      "count": 124,
+      "visibleCount": 3,
       "unknownRemoteCount": 19
     }
   ],
@@ -287,38 +287,47 @@
       ]
     },
     {
-      "id": "eLearningIndustry:2617224",
-      "externalId": "2617224",
-      "source": "eLearning Industry",
-      "sourceUrl": "https://jobs.elearningindustry.com/",
-      "title": "Learning & Development Manager (CSM + SDR Enablement)",
-      "company": "LevelUp Leads",
-      "location": "Latin America, Europe, Canada, United States, Mexico",
-      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. The client base has grown from about 40 to more than 160 live clients, and the delivery team needs someone who can turn good people into outbound experts. This role owns training for the Customer Success (CSM) team and new SDR hires. You'll build the courses yourself, run them, coach people through hard situations, and show the whole team how to get real output from AI in their daily work. What you'll do Build structured courses that follow the LevelUp client lifecycle, from onboarding and launch through weekly updates and renewal. You'll build them directly in Notion, Google Slides and screen recordings. Run the 3-week training program for new CSMs, including homework, scoring and a mock client launch, and sign off when each new hire is ready for clients. Build and run training for new SDRs, working with the SDR managers. Run ongoing training for current CSMs on B2B best practices: running client calls, strategic recommendations, list building, copywriting, show rates, hard conversations and renewals. Be the go-to coach when a CSM is stuck on a difficult client. Run AI clinics built on the team's real workflows, and build shared prompts and Claude skills the whole team can use. Help shape company culture: announcements, recognition and welcoming new hires. What you bring 3+ years building and running training or enablement for B2B sales, SDR or customer success teams Hands-on course building: you create the material, not just present it Deep, daily AI use, including building prompts, GPTs, Claude skills or workflows, and the ability to teach it A solid grasp of outbound B2B: cold calling, sequences, ICP and TAM, list building, show rates Direct, specific coaching style and comfort with hard conversations Availability during core US Central/Eastern hours Bonus points Experience at a lead-gen or outbound agency Time spent as a CSM, account manager, or SDR Instructional design background Experience building call-scoring or QA rubrics Compensation & Benefits Competitive salary based on experience and location Unlimited paid time off (PTO) and paid holidays Health insurance and 401(k) retirement plan (Available in the U.S.) LevelUp Leads asks respectfully to only apply through the application form and not email/apply to them directly. Recruiters and agencies, please do not contact LevelUp Leads directly.",
-      "url": "https://dynamitejobs.com/apply/ztlfcsrnfavitcsjqtq7",
-      "postedAt": "2026-12-22T12:15:12.205Z",
-      "active": true,
-      "remoteScope": "region",
-      "remoteEvidence": "eLearning Industry explicitly lists Europe/EMEA: Latin America, Europe, Canada, United States, Mexico.",
-      "employmentType": "Full time",
+      "id": "himalayas:https://himalayas.app/companies/prism-studio/jobs/lead-ux-ui-designer-8750788806",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Lead UX/UI Designer",
+      "company": "Prism Studio",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/prism-studio/jobs/lead-ux-ui-designer-8750788806?utm_source=api",
+      "postedAt": "2026-12-23T19:30:44.000Z",
+      "expiresAt": "2027-01-21T08:15:34.000Z",
       "tags": [
-        "eLearning Industry",
-        "Learning Designer"
+        "Game-UI-Designer",
+        "Game-UX-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "UX-UI-Design-Lead",
+        "UI-UX-Design-Lead",
+        "UI-Design-Lead",
+        "UX-Design-Lead",
+        "UX-UI-Lead",
+        "UI-UX-Designer"
       ],
-      "score": 75,
+      "description": "Lead UX/UI Designer\n Heptic Arena — Full-Time — Remote (Europe)\n About Prism Studio \n\n Prism Studio is a Malta-based game development studio making bold, player-first games. We're a small, cross-disciplinary team working remotely across Europe, with a culture built on ownership, trust and self-management. Our first title, Heptic Arena, is a third-person PvPvE arena shooter set in an intergalactic game show. We're now building it with our community through closed playtests on the road to Early Access.\n About the Role\n We're looking for a Lead UX/UI Designer to own the user interface and player experience of Heptic Arena across PC and console. You'll report to the Creative Director and set the UI vision, standards and direction for the game. You'll also stay hands-on: designing screens, building assets and working in engine day to day.\n This is a player/coach role. There's no line management, but you'll mentor junior designers and freelancers, review their work and raise the quality bar across the team. You'll be the go-to person for UI and UX decisions, working closely with art, design, engineering and production. \n Key Responsibilities\n Lead, Manage, Define and maintain Heptic Arena's Players UX,UI visual language and design system (components, typography, iconography, colour, motion,accessibility guidelines.\n Lead UI/UX across the full player journey: front end, HUD, menus, progression, store, social features and onboarding.\n Propose, Concept, Design, prototype and deliver: wireframes, user flows, screen maps, mockups and final UI assets, from early concept through to polish.\n Work closely with Game Design and Engineering on implementation in Unreal Engine, and resolve UX trade-offs and technical constraints early.\n Use playtest feedback, analytics and A/B testing to find UX problems and iterate on solutions.\n Mentor junior designers and freelancers through design reviews, feedback and clear briefs.\n Estimate, plan and prioritise UX/UI work with Production, Execute and control development, create and distribute UX/UI tasks in Jira.\n Own UX/UI documentation in Confluence and keep it the single source of truth for the team.\n Set up review and QA processes so that the implemented UI meets our quality, consistency and accessibility standards.\n Represent UI/UX in leadership and cross-discipline discussions, and advocate for the player's experience. \n About You\n \n• 5+ years of experience in game UI/UX design, including at least one shipped PC or console title.\n\n• A strong portfolio of PC/console game UI work (not mobile), showing both systems-level thinking and polished visual execution.\n\n• Deep knowledge of UI design principles, information hierarchy and usability, especially for real-time, action-heavy games.\n\n• Hands-on experience implementing UI in Unreal Engine (UMG/Common UI preferred)\n\n• Expert use of design and prototyping tools such as Figma, Miro, Axure, Adobe XD or similar.\n\n• Experience building and maintaining a UI design system or style guide.\n\n• Proven ability to guide and mentor other designers and give clear, constructive feedback.\n\n• Strong communication and documentation skills, and confidence presenting and defending design decisions to stakeholders.\n\n• Comfortable with Jira,, Confluence and Google Workspace\n\n• Self-driven and organized, able to thrive in a remote, self-managing team.\n\n• Based in or near the Central European time zone (CET ± 2 hours).\n\n Nice to have \n \n• Experience with UI animation and motion design, such as After Effects, Rive or in-engine animation.\n\n• Experience with multiplayer, live-service or competitive shooter UI, including HUDs, scoreboards, matchmaking, stores and battle passes.\n\n• Knowledge of console platform UI guidelines.\n\n• Familiarity with accessibility standards for games.\n\n• Experience running or analysing usability tests. \n\n Life at Prism Studio \n\n We work as one unit with one common goal. Our purpose is to build a cross-disciplined team where everyone is self-managing, where",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 77,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
-        "Instructional design",
-        "Assessment design",
+        "Figma",
+        "Adobe XD",
+        "Adobe Creative Suite",
+        "Accessibility",
         "AI-assisted learning",
-        "Facilitation",
+        "Stakeholder management",
         "Onboarding",
-        "training",
-        "learning",
-        "customer"
+        "design",
+        "designer",
+        "accessibility"
       ],
       "missingKeywords": [
-        "Video production"
+        "UX / usability",
+        "Project management"
       ]
     },
     {
@@ -378,6 +387,146 @@
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Figma",
+        "AI-assisted learning",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer",
+      "company": "CodePath",
+      "location": "Afghanistan, Albania, Algeria, Andorra, Angola, Anguilla, Antarctica, Antigua and Barbuda, Argentina, Armenia, Aruba, Austria, Azerbaijan, Bahamas, Bahrain, Barbados, Belarus, Belgium, Belize, Benin, Bermuda, Bolivia, Bonaire, Sint Eustatius and Saba, Bosnia and Herzegovina, Botswana, Bouvet Island, Brazil, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Canada, Cayman Islands, Central African Republic, Chad, Chile, Colombia, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Dominica, Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Falkland Islands (Malvinas), Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Grenada, Guadeloupe, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Holy See (Vatican City State), Honduras, Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jamaica, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Mexico, Moldova, Monaco, Montenegro, Montserrat, Morocco, Mozambique, Namibia, Netherlands, Nicaragua, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Panama, Paraguay, Peru, Poland, Portugal, Puerto Rico, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Kitts and Nevis, Saint Lucia, Saint Martin (French part), Saint Pierre and Miquelon, Saint Vincent and the Grenadines, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Georgia and the South Sandwich Islands, South Sudan, Spain, Sudan, Suriname, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Trinidad and Tobago, Tunisia, Turkey, Turkmenistan, Turks and Caicos Islands, Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Venezuela, Virgin Islands, British, Virgin Islands, U.S., Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands",
+      "url": "https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775?utm_source=api",
+      "salary": "USD 148000–190000",
+      "postedAt": "2026-12-01T16:55:12.000Z",
+      "expiresAt": "2027-01-30T16:55:12.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "UI-UX-Designer",
+        "Product-Design",
+        "Design"
+      ],
+      "description": "CodePath is the largest educator of college computer science students in the country. We've trained over 40,000 students from 1,000+ universities, and our partners include Amazon, Google, and other leading technology companies. We've spent nearly a decade training the next generation of technical talent, and we just launched a $150M initiative with Anthropic, building one of the most ambitious AI workforce programs in the world.\n\nWe're now expanding into new markets and scaling our team so we can move at the speed AI is transforming the workforce. People joining CodePath now will have the opportunity to help architect the next frontier of our work.\n\nWe believe technical skill is the fastest way to turn raw talent into real opportunity. We train the engineers the AI era runs on, building toward millions of learners, hundreds of millions in revenue, and billions in economic impact. If you want to own something and be part of a 0-to-1 journey at an organization moving at the speed of AI, this is the place to build it.\n\n About the Role\n Location: Remote (United States, Europe, Canada, or LATAM)\n Role Type: Full-time \n Reporting to: VP of Engineering\n Compensation: $148,000 to $190,000 per year for US-based applicants. Adjusted contingent on location for applicants based in Canada, LATAM, and Europe.\n CodePath 's educational programs run on our learning platform, a set of applications with functionality spanning admissions, course delivery, grading, career coaching, and reporting. These tools have been amazingly effective, but we’re increasingly seeing our limited design bandwidth holding us back in our efforts to take them further.\n We're looking for our first Senior Product Designer to own the experience design of the platform: how a flow is structured, how people navigate, how an interaction feels. You'll also own the design system that keeps everything coherent as the platform grows.\n This is a hands-on individual contributor role. You'll own the work end to end: talk to the people who use our products, decide how an experience should work, and hand engineers something they can build from.\n We focus on what's most impactful for our students: the quality of the experience. A UI-focused contractor is available to you as a resource, and you'll set the direction they execute against.\n The ideal candidate is a designer inspired by potential projects like these: \n \n• Designing the Learner Hub, the student-facing part of our Career Mobility OS: personalized career roadmaps, skills tracking, and employer-connected pathways\n\n• Building and owning CodePath 's first design system: its interaction patterns and components\n\n• Untangling and redesigning the core platform areas no single product manager owns today, like accounts, onboarding, and navigation\n\n• Designing the interfaces for AI-powered learning tools, including tutoring, coaching, and grading\n\n Key Activities \n \n• Design end-to-end user flows, navigation, and information architecture across the platform, and document them as wireframes and specifications engineers can build from\n\n• Own CodePath 's design system: the interaction patterns, components, and standards that keep the platform consistent\n\n• Run lightweight product discovery. Talk to students, staff, and internal stakeholders to define what's needed, especially for platform areas and internal tools that no product manager owns\n\n• Partner with product managers to turn prioritized initiatives into build-ready designs, and with engineers to resolve design questions as they build\n\n• Direct a UI design contractor to extend your output\n\n• Set and hold the bar for experience quality across the product\n\n Qualifications \n \n• 6+ years designing web products end-to-end, with a portfolio that shows your thinking on flows and structure and the process behind your work\n\n• Strong information architecture and interaction design skills. You can take an ambiguous problem and produce a clear flow, navigation model, and spec\n\n• Experience run",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Algeria, Andorra, Angola, Anguilla, Antarctica, Antigua and Barbuda, Argentina, Armenia, Aruba, Austria, Azerbaijan, Bahamas, Bahrain, Barbados, Belarus, Belgium, Belize, Benin, Bermuda, Bolivia, Bonaire, Sint Eustatius and Saba, Bosnia and Herzegovina, Botswana, Bouvet Island, Brazil, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Canada, Cayman Islands, Central African Republic, Chad, Chile, Colombia, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Dominica, Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Falkland Islands (Malvinas), Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Grenada, Guadeloupe, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Holy See (Vatican City State), Honduras, Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jamaica, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Mexico, Moldova, Monaco, Montenegro, Montserrat, Morocco, Mozambique, Namibia, Netherlands, Nicaragua, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Panama, Paraguay, Peru, Poland, Portugal, Puerto Rico, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Kitts and Nevis, Saint Lucia, Saint Martin (French part), Saint Pierre and Miquelon, Saint Vincent and the Grenadines, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Georgia and the South Sandwich Islands, South Sudan, Spain, Sudan, Suriname, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Trinidad and Tobago, Tunisia, Turkey, Turkmenistan, Turks and Caicos Islands, Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Venezuela, Virgin Islands, British, Virgin Islands, U.S., Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands.",
+      "score": 73,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "LMS",
+        "AI-assisted learning",
+        "Learning analytics",
+        "Stakeholder management",
+        "Facilitation",
+        "Onboarding",
+        "design",
+        "designer",
+        "learning",
+        "take"
+      ],
+      "missingKeywords": [
+        "Information design",
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "eLearningIndustry:2617224",
+      "externalId": "2617224",
+      "source": "eLearning Industry",
+      "sourceUrl": "https://jobs.elearningindustry.com/",
+      "title": "Learning & Development Manager (CSM + SDR Enablement)",
+      "company": "LevelUp Leads",
+      "location": "Latin America, Europe, Canada, United States, Mexico",
+      "description": "LevelUp Leads runs outbound campaigns that book qualified B2B meetings for its clients, through cold calling, email and LinkedIn. The client base has grown from about 40 to more than 160 live clients, and the delivery team needs someone who can turn good people into outbound experts. This role owns training for the Customer Success (CSM) team and new SDR hires. You'll build the courses yourself, run them, coach people through hard situations, and show the whole team how to get real output from AI in their daily work. What you'll do Build structured courses that follow the LevelUp client lifecycle, from onboarding and launch through weekly updates and renewal. You'll build them directly in Notion, Google Slides and screen recordings. Run the 3-week training program for new CSMs, including homework, scoring and a mock client launch, and sign off when each new hire is ready for clients. Build and run training for new SDRs, working with the SDR managers. Run ongoing training for current CSMs on B2B best practices: running client calls, strategic recommendations, list building, copywriting, show rates, hard conversations and renewals. Be the go-to coach when a CSM is stuck on a difficult client. Run AI clinics built on the team's real workflows, and build shared prompts and Claude skills the whole team can use. Help shape company culture: announcements, recognition and welcoming new hires. What you bring 3+ years building and running training or enablement for B2B sales, SDR or customer success teams Hands-on course building: you create the material, not just present it Deep, daily AI use, including building prompts, GPTs, Claude skills or workflows, and the ability to teach it A solid grasp of outbound B2B: cold calling, sequences, ICP and TAM, list building, show rates Direct, specific coaching style and comfort with hard conversations Availability during core US Central/Eastern hours Bonus points Experience at a lead-gen or outbound agency Time spent as a CSM, account manager, or SDR Instructional design background Experience building call-scoring or QA rubrics Compensation & Benefits Competitive salary based on experience and location Unlimited paid time off (PTO) and paid holidays Health insurance and 401(k) retirement plan (Available in the U.S.) LevelUp Leads asks respectfully to only apply through the application form and not email/apply to them directly. Recruiters and agencies, please do not contact LevelUp Leads directly.",
+      "url": "https://dynamitejobs.com/apply/ztlfcsrnfavitcsjqtq7",
+      "postedAt": "2026-12-22T12:15:12.205Z",
+      "active": true,
+      "remoteScope": "region",
+      "remoteEvidence": "eLearning Industry explicitly lists Europe/EMEA: Latin America, Europe, Canada, United States, Mexico.",
+      "employmentType": "Full time",
+      "tags": [
+        "eLearning Industry",
+        "Learning Designer"
+      ],
+      "score": 73,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Assessment design",
+        "AI-assisted learning",
+        "Facilitation",
+        "Onboarding",
+        "training",
+        "learning",
+        "customer"
+      ],
+      "missingKeywords": [
+        "Video production"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/defuse-labs/jobs/senior-product-designer-full-stack",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer (Full-Stack)",
+      "company": "Defuse Labs",
+      "location": "Worldwide, remote",
+      "url": "https://himalayas.app/companies/defuse-labs/jobs/senior-product-designer-full-stack?utm_source=api",
+      "postedAt": "2026-12-15T16:45:26.000Z",
+      "expiresAt": "2027-02-13T16:45:26.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "UI-UX-Designer",
+        "Design"
+      ],
+      "description": "About Defuse Labs \n Defuse Labs builds NEAR Intents, the universal transaction layer for the AI economy — intent-based infrastructure that enables people, agents, and applications to move value across chains and assets without bridges, fragmented liquidity, or manual routing.\n At the center of our product ecosystem is near.com .\n near.com is building a permissionless financial account: one place to hold, grow, invest, trade and use assets across blockchains, with privacy and control at its core. Our ambition is to make sophisticated financial capabilities feel like parts of one coherent product, increasingly accessible through conversation and trusted agents.\n Our initial customers are comfortable with crypto and value their time, privacy and independence. They want access to what financial technology makes possible without having to manage its complexity.\n We also build NEAR Intents , the universal transaction layer for the AI economy — intent-based infrastructure that enables people, agents, and applications to move value across chains and assets without bridges, fragmented liquidity, or manual routing. Instead of specifying a transaction path, users simply express what they want to achieve, and a competitive network of solvers fulfills the intent with competitive execution across available liquidity.\n We operate in startup mode: high ownership, fast execution, and high standards. We’re a small, globally distributed team that moves quickly, takes initiative, and adapts as the product and market evolve. \n Responsibilities \n \n• Own the end-to-end design process across , from discovery and product definition to interaction design, visual design, prototyping, and delivery.\n\n• Turn complex financial and cross-chain functionality into clear, intuitive, and trustworthy user experiences.\n\n• Design user journeys, information architecture, flows, wireframes, prototypes, and production-ready interfaces for web and mobile experiences.\n\n• Help shape how users interact with conversational interfaces and AI-powered financial agents.\n\n• Conduct user research, test assumptions, analyze product behavior, and use insights to improve the experience.\n\n• Build and evolve a scalable design system that supports a consistent experience across the product.\n\n• Contribute to product strategy and challenge requirements when a simpler or more effective solution is possible.\n\n• Work closely with Product, Engineering, and Growth to define problems, explore solutions, and bring new features to market.\n\n• Help users understand what near.com makes possible and why it matters through thoughtful UX, product language, and visual communication.\n\n Requirements \n \n• 7+ years of experience designing and shipping complex digital products, ideally within fintech, crypto, or consumer finance.\n\n• A strong portfolio demonstrating end-to-end product ownership, excellent interaction and visual design, and measurable product impact.\n\n• Proven ability to simplify complex systems and technical concepts into intuitive, trustworthy user experiences.\n\n• Strong proficiency in Figma, prototyping, and design systems, with experience partnering closely with Product and Engineering teams.\n\n• High level of ownership, sound product judgment, and familiarity with blockchain products, wallets, trading, DeFi, or cross-chain applications.\n\n Nice to Have \n \n• Experience designing financial dashboards, wallets, trading products, portfolio tools, or AI-powered interfaces.\n\n• Knowledge of blockchain concepts such as signing, bridging, swaps, gas, permissions, and transaction states.\n\n• Experience with user research, product analytics, experimentation, or conversion optimization.\n\n• Ability to create high-fidelity interactive prototypes.\n\n• Familiarity with front-end technologies such as HTML, CSS, React, or design-to-code workflows.\n\n• Experience establishing or scaling a design system in an early-stage product.\n\n \n Recruitment Disclaimer\n\n All personal data submitted by you as part of a job a",
+      "remoteScope": "worldwide",
+      "remoteEvidence": "Himalayas lists the role without a country restriction; worldwide applicants are eligible.",
+      "score": 72,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Learning analytics",
+        "design"
+      ],
+      "missingKeywords": [
+        "Information design",
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/j-recruit-recruitment-agency/jobs/game-ui-designer-slot-social-casino-remote-european-region",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Game UI Designer (Slot / Social Casino) – Remote (European Region)",
+      "company": "J-Recruit Recruitment Agency",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/j-recruit-recruitment-agency/jobs/game-ui-designer-slot-social-casino-remote-european-region?utm_source=api",
+      "postedAt": "2026-12-29T19:34:43.000Z",
+      "expiresAt": "2027-01-27T19:19:32.000Z",
+      "tags": [
+        "Game-UI-Designer",
+        "UI-Designer",
+        "Game-Designer",
+        "Product-Designer",
+        "Design"
+      ],
+      "description": "Game UI Designer (Slot / Social Casino) – Remote (European Region) \n We're hiring a Game UI Designer to shape the look and feel of a Slot game platform built for Western (EU/US) players. You'll own the core platform screens, from the game lobby and system features to event modules and top-up pages, and work fully remote from anywhere in the European region. Salary is open for discussion.\n What You'll Do\n \n• Lead UI design for the Slot game platform, covering the game lobby, system features, event modules and top-up/purchase pages\n\n• Independently own the visual design, redesigns and ongoing iteration of core platform screens to lift overall product experience and visual quality\n\n• Take game systems from UI through to interaction design, delivering clear, build-ready design solutions\n\n• Design daily, seasonal and promotional event screens, plus related marketing assets, based on LiveOps needs\n\n• Adapt flexibly across different game art styles to suit each product theme and target market\n\n• Work closely with product, game design, engineering and art teams to refine designs and drive them to launch\n\n• Support developers on UI/UX issues so the shipped result matches the design intent\n\n What You'll Need\n \n• Bachelor's degree or above in Fine Arts, Design or a related field\n\n• Strong game UI design skills; experience with game platforms or system-heavy products preferred\n\n• Solid understanding of functional interface design, user experience and interaction logic\n\n• Proficient in mainstream design tools and AI-assisted design tools\n\n• Familiar with Western (EU/US) game art styles; Social Casino, Poker, Slot or Casual Game project experience preferred\n\n How to Apply \n Send your CV and design portfolio via any of the channels below: \n Email: \n WhatsApp/Telegram: +6018-9184054 \n WeChat: JRecruit \n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 70,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
         "AI-assisted learning",
         "design",
         "designer"
@@ -479,39 +628,43 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299/application"
     },
     {
-      "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
+      "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
-      "title": "Head of Product Design",
-      "company": "MailerLite",
-      "location": "Armenia, Austria, Bulgaria, Croatia, Cyprus, Czechia, Estonia, France, Georgia, Greece, Hungary, Italy, Kazakhstan, Kyrgyzstan, Latvia, Lithuania, North Macedonia, Poland, Portugal, Romania, Serbia, Slovakia, South Africa, Spain, Ukraine",
-      "url": "https://himalayas.app/companies/mailerlite/jobs/head-of-product-design?utm_source=api",
-      "postedAt": "2026-12-22T16:07:44.000Z",
-      "expiresAt": "2027-02-20T16:07:44.000Z",
+      "title": "UX/UI Designer - Web3 - UK/EU",
+      "company": "Axiom Recruit",
+      "location": "Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden, United Kingdom",
+      "url": "https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu?utm_source=api",
+      "postedAt": "2026-12-16T19:32:36.000Z",
+      "expiresAt": "2027-01-14T16:42:24.000Z",
       "tags": [
-        "Head-Of-Product-Design",
-        "Design-Director",
-        "Product-Design-Manager",
-        "UX-Design-Director",
-        "Design-Systems-Lead",
+        "UX-Designer",
+        "UI-Designer",
+        "UI-UX-Designer",
+        "Product-Designer",
+        "Web3-Designer",
+        "Crypto-UI-UX-Designer",
+        "Web3-Design",
+        "Crypto-Product-Designer",
+        "Design",
         "Design"
       ],
-      "description": "MailerLite is one of the fastest-growing email marketing platforms, helping more than 1 million businesses around the world stay in touch with their customers. We're passionate about building great products that make communication easier for businesses of all sizes. We also launched MailerSend to bring the same great experience to transactional emails. Built on over 10 years of experience in sending large volumes of emails, it's a cloud-based service designed for developers but easy for entire teams, including designers, project managers, and marketers, to use.\n Today, MailerLite and MailerSend serve customers around the world, and our team of over 180 people across 40+ countries is passionate about building outstanding products and making a real difference for the businesses that use them.\n We're looking for a Head of Product Design to own how MailerLite and MailerSend look, feel, and work. Authors, small businesses, non-profits, and developers all use our products in different ways, and several teams build different parts of them across web and mobile. We need someone who can tie it all together into a cohesive experience and keep the quality high while AI changes how fast we build and how designers work.\n This is both a leadership and hands-on role. You won't design every screen, but you'll still open a file, sketch a flow, or prototype an idea when the team needs it. You'll set the design direction together with the management team, but the \"how\" is yours to lead. You'll lead the design team responsible for two products, MailerLite and MailerSend, covering both the products (app) and their websites. You'll be responsible for the design direction across this portfolio and for the people designing them.\n What you'll own\n Strategy\n \n• \n Design vision: Own the design vision for a portfolio of 2 products, by translating each products vision into design vision that works for every customer type, product area and interface, whether people use MailerLite /MailerSend directly or through AI agents\n\n• \n One product experience: Customers discover what else MailerLite /MailerSend can do at the moment they need it. Ensure coherent visuals and experience across the entire app, keeping up to date with industry direction and emerging mental models to ensure our design has a modern and user-friendly look and feel\n\n• \n Human-centred AI: Shape how AI shows up in our product so it feels human, helpful and trustworthy, with customers always keeping their voice and the final say\n\n• \n Team structure: Decide where designers sit across product teams, where we're about to become a bottleneck, and where we need more people\n\n• \n Design principles: Define the principles that guide how we design, such as keeping powerful features simple for people who aren't marketers, and showing customers what to do next rather than leaving them to figure it out\n\n Execution\n \n• \n Design system : Ensure adoption and continuous improvement of Design System\n\n• \n Quality : Keep the bar high across teams now that code is generated fast, building on our design critiques and the design system rollout\n\n• \n Research : Set up one shared way of running user research with the product team, building on the AI workflows we've already started\n\n• \n Delight : Protect the small details that make MailerLite /MailerSend memorable, which we often skip when we move fast\n\n• \n Brand and website : Build a stronger channel with the website and marketing teams, so our product is presented well outside the app\n\n People and leadership\n \n• \n Hiring : Plan headcount against the product and engineering roadmap, and hire the designers we need\n\n• \n Growth : Build a career framework that rewards agency and initiative over titles\n\n• \n Craft : Grow what our designers are capable of, especially as AI tools change the job\n\n• \n Cross-team work : Decide with product managers and tech leads what gets designed, and in which order\n\n• \n Team goals : Set directional goals for the whole design team\n\n• \n Design thi",
+      "description": "Fully remote role - across UK & ﻿EU. \n A successful and rapidly expanding international Web3 business is seeking an experienced UX/UI Designer. \n Work closely with product managers, engineers, and business teams to design, build, and enhance products and landing pages for a Web3 platform.\n Responsibilities\n \n• Lead the design process for our Web3 infrastructure products.\n\n• Define the design guideline to cultivate consistency in related services.\n\n• Define the visual and interaction methods for the products to cultivate\na better experience for their clients - developers\n\n• Lead/participate in user and market research to produce product analysis and constructive improvement practices.\n\n Requirements\n \n• ﻿﻿At least 3 + ﻿years in designing web / mobile products.\n\n• Design experience encompassing interaction design and visual design\nand how these elements impact product function\n\n• Experience in working collaboratively with product management,\nengineering, design, and business teams\n\n• Prior experience in SaaS or Web3 is a bonus\n\n On offer is a great company to be part of with rewards for success. The salary and package are attractive for the right person. \n For more information please apply directly or send an email to \n Originally posted on Himalayas",
       "remoteScope": "region",
-      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Armenia, Austria, Bulgaria, Croatia, Cyprus, Czechia, Estonia, France, Georgia, Greece, Hungary, Italy, Kazakhstan, Kyrgyzstan, Latvia, Lithuania, North Macedonia, Poland, Portugal, Romania, Serbia, Slovakia, South Africa, Spain, Ukraine.",
-      "score": 68,
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden, United Kingdom.",
+      "score": 67,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "AI-assisted learning",
-        "design"
+        "design",
+        "designer"
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
@@ -550,6 +703,37 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Head of Product Design",
+      "company": "MailerLite",
+      "location": "Armenia, Austria, Bulgaria, Croatia, Cyprus, Czechia, Estonia, France, Georgia, Greece, Hungary, Italy, Kazakhstan, Kyrgyzstan, Latvia, Lithuania, North Macedonia, Poland, Portugal, Romania, Serbia, Slovakia, South Africa, Spain, Ukraine",
+      "url": "https://himalayas.app/companies/mailerlite/jobs/head-of-product-design?utm_source=api",
+      "postedAt": "2026-12-22T16:07:44.000Z",
+      "expiresAt": "2027-02-20T16:07:44.000Z",
+      "tags": [
+        "Head-Of-Product-Design",
+        "Design-Director",
+        "Product-Design-Manager",
+        "UX-Design-Director",
+        "Design-Systems-Lead",
+        "Design"
+      ],
+      "description": "MailerLite is one of the fastest-growing email marketing platforms, helping more than 1 million businesses around the world stay in touch with their customers. We're passionate about building great products that make communication easier for businesses of all sizes. We also launched MailerSend to bring the same great experience to transactional emails. Built on over 10 years of experience in sending large volumes of emails, it's a cloud-based service designed for developers but easy for entire teams, including designers, project managers, and marketers, to use.\n Today, MailerLite and MailerSend serve customers around the world, and our team of over 180 people across 40+ countries is passionate about building outstanding products and making a real difference for the businesses that use them.\n We're looking for a Head of Product Design to own how MailerLite and MailerSend look, feel, and work. Authors, small businesses, non-profits, and developers all use our products in different ways, and several teams build different parts of them across web and mobile. We need someone who can tie it all together into a cohesive experience and keep the quality high while AI changes how fast we build and how designers work.\n This is both a leadership and hands-on role. You won't design every screen, but you'll still open a file, sketch a flow, or prototype an idea when the team needs it. You'll set the design direction together with the management team, but the \"how\" is yours to lead. You'll lead the design team responsible for two products, MailerLite and MailerSend, covering both the products (app) and their websites. You'll be responsible for the design direction across this portfolio and for the people designing them.\n What you'll own\n Strategy\n \n• \n Design vision: Own the design vision for a portfolio of 2 products, by translating each products vision into design vision that works for every customer type, product area and interface, whether people use MailerLite /MailerSend directly or through AI agents\n\n• \n One product experience: Customers discover what else MailerLite /MailerSend can do at the moment they need it. Ensure coherent visuals and experience across the entire app, keeping up to date with industry direction and emerging mental models to ensure our design has a modern and user-friendly look and feel\n\n• \n Human-centred AI: Shape how AI shows up in our product so it feels human, helpful and trustworthy, with customers always keeping their voice and the final say\n\n• \n Team structure: Decide where designers sit across product teams, where we're about to become a bottleneck, and where we need more people\n\n• \n Design principles: Define the principles that guide how we design, such as keeping powerful features simple for people who aren't marketers, and showing customers what to do next rather than leaving them to figure it out\n\n Execution\n \n• \n Design system : Ensure adoption and continuous improvement of Design System\n\n• \n Quality : Keep the bar high across teams now that code is generated fast, building on our design critiques and the design system rollout\n\n• \n Research : Set up one shared way of running user research with the product team, building on the AI workflows we've already started\n\n• \n Delight : Protect the small details that make MailerLite /MailerSend memorable, which we often skip when we move fast\n\n• \n Brand and website : Build a stronger channel with the website and marketing teams, so our product is presented well outside the app\n\n People and leadership\n \n• \n Hiring : Plan headcount against the product and engineering roadmap, and hire the designers we need\n\n• \n Growth : Build a career framework that rewards agency and initiative over titles\n\n• \n Craft : Grow what our designers are capable of, especially as AI tools change the job\n\n• \n Cross-team work : Decide with product managers and tech leads what gets designed, and in which order\n\n• \n Team goals : Set directional goals for the whole design team\n\n• \n Design thi",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Armenia, Austria, Bulgaria, Croatia, Cyprus, Czechia, Estonia, France, Georgia, Greece, Hungary, Italy, Kazakhstan, Kyrgyzstan, Latvia, Lithuania, North Macedonia, Poland, Portugal, Romania, Serbia, Slovakia, South Africa, Spain, Ukraine.",
+      "score": 66,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "design"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -580,6 +764,40 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/scalejet/jobs/senior-product-designer-industrial-designer-6319542379",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer/Industrial Designer",
+      "company": "ScaleJet",
+      "location": "Italy",
+      "url": "https://himalayas.app/companies/scalejet/jobs/senior-product-designer-industrial-designer-6319542379?utm_source=api",
+      "postedAt": "2026-11-04T18:58:11.000Z",
+      "expiresAt": "2027-01-03T18:58:11.000Z",
+      "tags": [
+        "Industrial-Design",
+        "Product-Design",
+        "Product-Designer",
+        "Product-Development",
+        "Industrial-Designer",
+        "Design"
+      ],
+      "description": "Our client is a fast-growing eCommerce company in the Patient Care space with a large presence in the Home Medical Equipment (HME) and Durable Medical Equipment (DME) niche. They are seeking a highly experienced professional to fill an immediate full-time remote Senior Product Designer/Industrial Designer opening.\n As the Senior Product Designer/Industrial Designer , you will lead the design and development of next-generation patient care products - from concept through production - translating caregiver feedback, customer reviews, and competitive insights into profitable, manufacturable solutions with exceptional ergonomics, usability, and functional detail.\n ﻿This is a full-time, remote independent contractor position.\n About the company:\n The company is a purpose-driven provider of Patient Care products dedicated to enhancing the lives of patients and caregivers. With thousands of positive reviews and a passionate, diverse team from around the globe, the company prides itself on creating products that are not only well-designed but genuinely useful. Customer obsession is a guiding principle that shapes the company's strategy, culture, and decisions.\n The company's mission is centered on improving well-being through meticulous attention to detail and continuous listening to customer feedback, ensuring that its solutions meet real caregiving needs. Its vision is to empower patients and caregivers with innovative products that improve quality of life. The company also values caring customer service, professional growth, work-life balance, and a supportive environment where team members can thrive and contribute to meaningful product impact.\n This is a Full-Time | Fully Remote position reporting to the Project Manager.\n Key Responsibilities:\n \n• Lead the end-to-end design process from concept development to production-ready solutions, ensuring all designs go through rigorous DFM (Design for Manufacturing) and DFA (Design for Assembly) analysis.\n\n• Translate internal product briefs, caregiver feedback, VOC data, and customer reviews into innovative, user-centered product concepts.\n\n• Apply deep materials knowledge to select the most suitable materials that balance aesthetic with structural durability and cost-efficiency.\n\n• Create advanced CAD models and detailed technical design and engineering documentation, utilizing FEA (Finite Element Analysis) and structural simulations to validate mechanical integrity and performance before prototyping.\n\n• Design and validate mockups, prototypes, and functional test samples.\n\n• Collaborate closely with engineers, sourcing partners, and marketing to balance creativity with cost targets, supplier capabilities, and timelines.\n\n• Optimize design-to-prototype cycle times and improve design efficiency.\n\n• Maintain high standards of manufacturability, functional performance, and customer satisfaction (targeting 4.5+ product ratings).\n\n• Communicate effectively with international manufacturing partners, including Asian/China suppliers.\n\n Expected Outcomes:\n \n• Deliver 4–6 fully engineered, manufacturable product designs within the first 3 months.\n\n• Develop final production-ready samples of 12–18 new SKUs by the end of 2026.\n\n• Achieve 30% contribution margin in design cost modeling.\n\n• Optimize and meet quarterly design-to-prototype cycle time targets within the first 6 months.\n\n• Implement a structured, user-driven design process for top legacy products within 12 months.\n\n• Establish and maintain a repeatable, scalable design documentation system.\n\n Qualifications:\n \n• 3+ years of experience in Industrial Design or Product Design.\n\n• 2+ years designing mass-produced consumer, HME, or DME (patient care) products.\n\n• Experience taking products from concept to mass production.\n\n• Experience in mechanical design, prototyping, simulation, and testing.\n\n• Experience working within manufacturing and supplier constraints.\n\n• Experience communicating and collaborating with Asian/Chinese manufacturers.\n\n",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Italy.",
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Learning analytics",
+        "design",
+        "customer",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "externalId": "supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "source": "UX Jobs",
@@ -601,6 +819,103 @@
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:careers.belkadigital.com:8e3ebcbb-eb1b-4ee2-9d3f-11f2a0b024f7",
+      "externalId": "careers.belkadigital.com:8e3ebcbb-eb1b-4ee2-9d3f-11f2a0b024f7",
+      "source": "UX Jobs",
+      "title": "UX/UI Designer",
+      "company": "Belka",
+      "companyLogo": "https://www.google.com/s2/favicons?domain=belkadigital.com&sz=128",
+      "location": "Trento, IT · Italy",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-ui-designer-belka-6kdqum/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-28T08:30:47.000Z",
+      "active": true,
+      "remoteScope": "region",
+      "remoteEvidence": "UX Jobs explicitly lists Italy as an eligible remote location.",
+      "tags": [
+        "remote",
+        "Italy"
+      ],
+      "score": 61,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/henry-schein/jobs/ifs-training-and-application-analyst-emea",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "IFS Training and Application Analyst EMEA",
+      "company": "Henry Schein",
+      "location": "Italy",
+      "url": "https://himalayas.app/companies/henry-schein/jobs/ifs-training-and-application-analyst-emea?utm_source=api",
+      "postedAt": "2026-12-06T17:15:48.000Z",
+      "expiresAt": "2027-02-04T17:15:48.000Z",
+      "tags": [
+        "IFS-Training-Analyst",
+        "Application-Support-Analyst",
+        "Training-Content-Developer",
+        "IFS-Cloud-Administrator",
+        "Technical-Training-Specialist",
+        "IFS-Analyst",
+        "IFS-Cloud-Consultant",
+        "IFS-Functional-Consultant-Finance",
+        "IFS-Finance-Consultant"
+      ],
+      "description": "We are seeking a detail-oriented, proactive professional to join our team to create and administer training artefacts for our global IFS Cloud platform using the cloud-based training application ClickLearn. This role will involve navigating IFS Cloud workflows to create, update and publish training material in multiple formats including live guidance for the continuous development and expansion of the IFS Cloud system. The role will also involve general administration of the ClickLearn system supporting other creators and users. Furthermore, it will support IFS Cloud continuous development by creating workflows eForms, quick reports and custom fields et cetera.\n KEY RESPONSIBILITIES\n Training & Change:\n \n• Create manuals, process documentation, and training materials using ClickLearn.\n\n• Support the development and delivery of role-specific training materials for end users.\n\n• Provide ongoing support and coaching to users.\n\n• Act as a change agent to promote system adoption and engagement.\n\n• Support user acceptance testing (UAT) and manage configuration-related test cycles.\n\n Data Management & Reporting:\n \n• Ensure data accuracy and consistency across Service Management modules.\n\n• Support the development of dashboards, reports, and KPIs using SQL queries and Power BI.\n\n• Analyse large data sets for quality and accuracy to support data migration from older systems.\n\n• Basic data analysis to identify usage patterns and feedback to identify training or configuration gaps.\n\n Configuration & System Support (desired):\n \n• Optimize workflows, business rules, SLAs, and field technician processes.\n\n• Translate business requirements into functional system configurations in collaboration with IT and business teams.\n\n• Create and maintain basic system data.\n\n Continuous Improvement & Technical Support:\n \n• Participate in platform upgrades, enhancements, and new module rollouts.\n\n• Monitor system performance, troubleshoot issues, and coordinate with IFS support and external partners as needed.\n\n• Stay current with IFS Cloud updates, features, and best practices.\n\n REQUIREMENTS\n EDUCATIONAL BACKGROUND:\n • Bachelor’s degree or equivalent experience in Business, Information Systems, Engineering, or related field (or equivalent experience)\n PROFESSIONAL EXPERIENCE:\n \n• Using ClickLearn to create, update, and distribute learning and guidance materials in multiple formats (ideally from IFS Cloud).\n\n• Maintenance and administration of the ClickLearn materials and users. (desired) \n\n• Supporting the configuration and development of process flows in core business systems. Ideally IFS Cloud.\n\n SKILLS AND KNOWLEDGE:\n \n• Using ClickLearn to develop training and guidance materials in multiple formats\n\n• Understanding of field service workflows, dispatching, and mobile operations (desirable).\n\n• Understanding of data structures and data relationships.\n\n• Proficient in Microsoft Office; experience with Power BI or other reporting tools.\n\n• Proficient in written and spoken English.\n\n PREFERRED QUALIFICATIONS / NICE TO HAVE:\n \n• Strong communication, organizational, and stakeholder engagement skills.\n\n• IFS Cloud certification or equivalent credentials.\n\n ORGANIZATIONAL RELATIONSHIPS\n INTERNAL CONTACTS:\n \n• Global Service Team\n\n• IT Integrations\n\n EXTERNAL CONTACTS:\n \n• ClickLearn support\n\n• IFS global support \n\n Henry Schein Italy is committed to the principles of equal opportunities in employment in all areas of work that it involves, combating any form of discrimination based on sex, race, skin color, nationality, ethnic or national origin, religion, sexual orientation, marital status, disability, age or other legally protected characteristics.\n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Italy.",
+      "score": 57,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Learning analytics",
+        "Stakeholder management",
+        "Facilitation",
+        "training"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/idelsoft/jobs/full-stack-developer-ux-europe",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Full Stack Developer - UX (Europe)",
+      "company": "iDelsoft",
+      "location": "Afghanistan, Albania, Algeria, Andorra, Angola, Antarctica, Armenia, Austria, Azerbaijan, Bahrain, Belarus, Belgium, Benin, Bosnia and Herzegovina, Botswana, Bouvet Island, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Central African Republic, Chad, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Croatia, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Egypt, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Guadeloupe, Guernsey, Guinea, Guinea-Bissau, Heard Island and McDonald Islands, Holy See (Vatican City State), Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Moldova, Monaco, Montenegro, Morocco, Mozambique, Namibia, Netherlands, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Poland, Portugal, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Martin (French part), Saint Pierre and Miquelon, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Sudan, Spain, Sudan, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Tunisia, Turkey, Turkmenistan, Uganda, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands",
+      "url": "https://himalayas.app/companies/idelsoft/jobs/full-stack-developer-ux-europe?utm_source=api",
+      "postedAt": "2026-12-10T00:27:50.000Z",
+      "expiresAt": "2027-02-08T00:27:50.000Z",
+      "tags": [
+        "Full-Stack-Developer",
+        "Front-End-Developer",
+        "UX-Engineer",
+        "React-Developer",
+        "JavaScript-Developer",
+        "Senior-Full-Stack-Development",
+        "Full-Stack-Developer-React-Node.Js",
+        "Frontend-Full-Stack-Engineer",
+        "Developer"
+      ],
+      "description": "You'll own the UX and much of the application logic for a highly interactive, spreadsheet-style table. Your north star is speed, polish, and correctness the experience should feel as smooth as the best modern tools (Notion, Google Sheets, Clay).\n What you'll do\n \n• Build a virtualized, configurable table that performs smoothly at scale (50k100k+ rows) with features like resize/reorder, hide/show, freeze, multi-select, bulk edit, and inline validation.\n\n• Deliver a rich filter and sort experience: multi-field, AND/OR groups, saved views, quick search, and faceting powered by a search backend.\n\n• Implement inline editing with optimistic updates, conflict resolution, and resilient fallbacks (e.g., retry queues).\n\n• Create advanced column operations: duplicate/rename, derived or computed fields, enrichment triggers per row/selection.\n\n• Maintain high UX standards, including empty/error/loading states, responsive layouts, and internationalization readiness.\n\n• Continuously instrument and optimize performance (virtual scrolling, memoization, batching) to meet TTI/LCP budgets, p95 latency goals, and fps targets while scrolling.\n\n You may be a fit if you have\n \n• 5+ years of experience building production React + JavaScript applications, with deep knowledge of state management.\n\n• Hands-on work with complex grid/table UIs (TanStack Table, ag-Grid, Handsontable, or custom solutions).\n\n• Strong understanding of rendering performance (virtualization, windowing, event batching) and core web fundamentals (layout, paint, compositing).\n\n• Comfort working with Node.js APIs (REST), Postgres, and Elasticsearch.\n\n• A strong product sense: you care about edge cases, usability, and discoverability.\n\n Nice to have\n \n• Experience with real-time collaboration (Yjs, Automerge, Liveblocks, WebSockets).\n\n• File handling expertise: import/export (CSV/Parquet), bulk operations, clipboard integration.\n\n• Familiarity with design systems (Radix, Headless UI), accessibility audits, and visual regression testing.\n\n• Knowledge of feature flags, product analytics (PostHog/Amplitude), and error monitoring tools.\n\n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Algeria, Andorra, Angola, Antarctica, Armenia, Austria, Azerbaijan, Bahrain, Belarus, Belgium, Benin, Bosnia and Herzegovina, Botswana, Bouvet Island, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Central African Republic, Chad, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Croatia, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Egypt, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Guadeloupe, Guernsey, Guinea, Guinea-Bissau, Heard Island and McDonald Islands, Holy See (Vatican City State), Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Moldova, Monaco, Montenegro, Morocco, Mozambique, Namibia, Netherlands, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Poland, Portugal, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Martin (French part), Saint Pierre and Miquelon, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Sudan, Spain, Sudan, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Tunisia, Turkey, Turkmenistan, Uganda, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands.",
+      "score": 51,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "Accessibility",
+        "AI-assisted learning"
       ],
       "missingKeywords": [
         "UX / usability"
@@ -639,33 +954,6 @@
   ],
   "restrictedJobs": [
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
@@ -692,6 +980,54 @@
     }
   ],
   "unknownRemoteJobs": [
+    {
+      "id": "linkedin:4490106982",
+      "source": "LinkedIn alert",
+      "title": "Senior Learning Experience Designer",
+      "company": "ChenMed",
+      "location": "Miami, FL (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4490106982",
+      "postedAt": "2026-12-30T16:35:56.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Senior Learning Experience Designer at ChenMed in Miami, FL (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 78,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Learning experience design",
+        "AI-assisted learning",
+        "learning",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "linkedin:4491509617",
+      "source": "LinkedIn alert",
+      "title": "Senior Instructional Designer",
+      "company": "Cushman & Wakefield",
+      "location": "Creve Coeur, MO (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4491509617",
+      "postedAt": "2026-12-30T10:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Senior Instructional Designer at Cushman & Wakefield in Creve Coeur, MO (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 78,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Instructional design",
+        "AI-assisted learning",
+        "instructional",
+        "designer"
+      ],
+      "missingKeywords": []
+    },
     {
       "id": "UXJobs:tallwave:P3sqEkPd2C",
       "externalId": "tallwave:P3sqEkPd2C",
@@ -747,8 +1083,28 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "linkedin:4505864741",
+      "source": "LinkedIn alert",
+      "title": "Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind",
+      "company": "Google DeepMind",
+      "location": "Sweden (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4505864741",
+      "postedAt": "2026-12-30T18:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
+      "description": "LinkedIn job alert match: Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind at Google DeepMind in Sweden (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -776,8 +1132,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -795,34 +1150,6 @@
       "remoteScope": "unknown",
       "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
       "salary": "$212K–$265K",
-      "tags": [
-        "remote"
-      ],
-      "score": 64,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
-    },
-    {
-      "id": "UXJobs:vivsofttechnologiesfa:suFlcMVxx5",
-      "externalId": "vivsofttechnologiesfa:suFlcMVxx5",
-      "source": "UX Jobs",
-      "title": "Graphic & Product Designer",
-      "company": "VivSoft Technologies",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/graphic-product-designer-vivsoft-technologies-g512m8/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-22T13:51:47.429Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$75k–$90k",
       "tags": [
         "remote"
       ],
@@ -864,6 +1191,33 @@
       ]
     },
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -887,8 +1241,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
+      ]
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -991,7 +1344,7 @@
       "tags": [
         "remote"
       ],
-      "score": 60,
+      "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -1025,7 +1378,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
     },
     {
       "id": "UXJobs:safetywing:643904",
@@ -1079,7 +1433,30 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+    },
+    {
+      "id": "linkedin:4505847279",
+      "source": "LinkedIn alert",
+      "title": "Training Accreditation and Governance Specialist",
+      "company": "GE Vernova",
+      "location": "Wilmington, NC (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4505847279",
+      "postedAt": "2026-12-30T08:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Training Accreditation and Governance Specialist at GE Vernova in Wilmington, NC (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "UXJobs:dou:383546",
@@ -1099,7 +1476,7 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -1125,7 +1502,7 @@
       "tags": [
         "remote"
       ],
-      "score": 59,
+      "score": 57,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -1193,7 +1570,6 @@
       "source": "UX Jobs",
       "title": "Senior Product Designer",
       "company": "ApartmentIQ",
-      "companyLogo": "https://www.google.com/s2/favicons?domain=apartmentiq.com&sz=128",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-apartmentiq-qqsb4x/",
