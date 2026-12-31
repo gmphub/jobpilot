@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-31T13:36:43.903Z",
+  "generatedAt": "2026-12-31T14:36:42.359Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 236,
+  "fetched": 235,
   "eligible": 28,
   "unknownRemoteCandidates": 26,
-  "unknownRemoteCount": 25,
+  "unknownRemoteCount": 24,
   "count": 28,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 8,
-      "entries": 35,
-      "count": 35,
+      "emails": 9,
+      "entries": 39,
+      "count": 39,
       "visibleCount": 0,
       "unknownRemoteCount": 7
     },
@@ -105,9 +105,9 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 123,
+      "count": 122,
       "visibleCount": 3,
-      "unknownRemoteCount": 18
+      "unknownRemoteCount": 17
     }
   ],
   "jobs": [
@@ -659,7 +659,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -802,7 +803,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -832,7 +834,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/scalejet/jobs/senior-product-designer-industrial-designer-6319542379",
@@ -893,7 +896,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/dna-inc/jobs/lead-product-designer",
@@ -1083,6 +1087,31 @@
       "missingKeywords": [
         "UX / usability"
       ]
+    },
+    {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Argentina.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     }
   ],
   "unknownRemoteJobs": [
@@ -1093,7 +1122,7 @@
       "company": "AAMC",
       "location": "Washington, DC (Remote)",
       "url": "https://www.linkedin.com/jobs/view/4500024183",
-      "postedAt": "2026-12-31T10:35:58.000Z",
+      "postedAt": "2026-12-31T14:35:58.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -1207,8 +1236,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
+      ]
     },
     {
       "id": "linkedin:4505864741",
@@ -1257,8 +1285,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1286,8 +1313,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
+      ]
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1446,31 +1472,6 @@
       "matchedKeywords": [
         "designer"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
