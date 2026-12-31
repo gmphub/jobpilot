@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-31T21:19:37.750Z",
+  "generatedAt": "2026-12-31T22:16:32.918Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 240,
   "eligible": 31,
   "unknownRemoteCandidates": 26,
-  "unknownRemoteCount": 25,
+  "unknownRemoteCount": 24,
   "count": 31,
   "sources": [
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 122,
       "visibleCount": 3,
-      "unknownRemoteCount": 18
+      "unknownRemoteCount": 17
     }
   ],
   "jobs": [
@@ -659,8 +659,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
@@ -767,8 +766,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -798,8 +796,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/cycloid/jobs/lead-product-designer-remote",
@@ -892,8 +889,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -1168,6 +1164,33 @@
   ],
   "restrictedJobs": [
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
@@ -1364,7 +1387,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece/application"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -1451,33 +1475,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1501,7 +1498,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1528,7 +1526,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
