@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-31T06:14:21.197Z",
+  "generatedAt": "2026-12-31T07:11:21.572Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 231,
-  "eligible": 23,
+  "fetched": 233,
+  "eligible": 25,
   "unknownRemoteCandidates": 24,
   "unknownRemoteCount": 23,
-  "count": 23,
+  "count": 25,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 23,
-      "visibleCount": 18,
+      "count": 25,
+      "visibleCount": 20,
       "unknownRemoteCount": 0
     },
     {
@@ -628,7 +628,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299/application"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -764,6 +764,40 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/scalejet/jobs/senior-product-designer-industrial-designer-6319542379",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer/Industrial Designer",
+      "company": "ScaleJet",
+      "location": "Italy",
+      "url": "https://himalayas.app/companies/scalejet/jobs/senior-product-designer-industrial-designer-6319542379?utm_source=api",
+      "postedAt": "2026-11-04T18:58:11.000Z",
+      "expiresAt": "2027-01-03T18:58:11.000Z",
+      "tags": [
+        "Industrial-Design",
+        "Product-Design",
+        "Product-Designer",
+        "Product-Development",
+        "Industrial-Designer",
+        "Design"
+      ],
+      "description": "Our client is a fast-growing eCommerce company in the Patient Care space with a large presence in the Home Medical Equipment (HME) and Durable Medical Equipment (DME) niche. They are seeking a highly experienced professional to fill an immediate full-time remote Senior Product Designer/Industrial Designer opening.\n As the Senior Product Designer/Industrial Designer , you will lead the design and development of next-generation patient care products - from concept through production - translating caregiver feedback, customer reviews, and competitive insights into profitable, manufacturable solutions with exceptional ergonomics, usability, and functional detail.\n ﻿This is a full-time, remote independent contractor position.\n About the company:\n The company is a purpose-driven provider of Patient Care products dedicated to enhancing the lives of patients and caregivers. With thousands of positive reviews and a passionate, diverse team from around the globe, the company prides itself on creating products that are not only well-designed but genuinely useful. Customer obsession is a guiding principle that shapes the company's strategy, culture, and decisions.\n The company's mission is centered on improving well-being through meticulous attention to detail and continuous listening to customer feedback, ensuring that its solutions meet real caregiving needs. Its vision is to empower patients and caregivers with innovative products that improve quality of life. The company also values caring customer service, professional growth, work-life balance, and a supportive environment where team members can thrive and contribute to meaningful product impact.\n This is a Full-Time | Fully Remote position reporting to the Project Manager.\n Key Responsibilities:\n \n• Lead the end-to-end design process from concept development to production-ready solutions, ensuring all designs go through rigorous DFM (Design for Manufacturing) and DFA (Design for Assembly) analysis.\n\n• Translate internal product briefs, caregiver feedback, VOC data, and customer reviews into innovative, user-centered product concepts.\n\n• Apply deep materials knowledge to select the most suitable materials that balance aesthetic with structural durability and cost-efficiency.\n\n• Create advanced CAD models and detailed technical design and engineering documentation, utilizing FEA (Finite Element Analysis) and structural simulations to validate mechanical integrity and performance before prototyping.\n\n• Design and validate mockups, prototypes, and functional test samples.\n\n• Collaborate closely with engineers, sourcing partners, and marketing to balance creativity with cost targets, supplier capabilities, and timelines.\n\n• Optimize design-to-prototype cycle times and improve design efficiency.\n\n• Maintain high standards of manufacturability, functional performance, and customer satisfaction (targeting 4.5+ product ratings).\n\n• Communicate effectively with international manufacturing partners, including Asian/China suppliers.\n\n Expected Outcomes:\n \n• Deliver 4–6 fully engineered, manufacturable product designs within the first 3 months.\n\n• Develop final production-ready samples of 12–18 new SKUs by the end of 2026.\n\n• Achieve 30% contribution margin in design cost modeling.\n\n• Optimize and meet quarterly design-to-prototype cycle time targets within the first 6 months.\n\n• Implement a structured, user-driven design process for top legacy products within 12 months.\n\n• Establish and maintain a repeatable, scalable design documentation system.\n\n Qualifications:\n \n• 3+ years of experience in Industrial Design or Product Design.\n\n• 2+ years designing mass-produced consumer, HME, or DME (patient care) products.\n\n• Experience taking products from concept to mass production.\n\n• Experience in mechanical design, prototyping, simulation, and testing.\n\n• Experience working within manufacturing and supplier constraints.\n\n• Experience communicating and collaborating with Asian/Chinese manufacturers.\n\n",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Italy.",
+      "score": 65,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Learning analytics",
+        "design",
+        "customer",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "externalId": "supabase:5fba74d3-460a-49e5-86cf-d566599bc631",
       "source": "UX Jobs",
@@ -817,6 +851,41 @@
       "missingKeywords": [
         "UX / usability"
       ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/henry-schein/jobs/ifs-training-and-application-analyst-emea",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "IFS Training and Application Analyst EMEA",
+      "company": "Henry Schein",
+      "location": "Italy",
+      "url": "https://himalayas.app/companies/henry-schein/jobs/ifs-training-and-application-analyst-emea?utm_source=api",
+      "postedAt": "2026-12-06T17:15:48.000Z",
+      "expiresAt": "2027-02-04T17:15:48.000Z",
+      "tags": [
+        "IFS-Training-Analyst",
+        "Application-Support-Analyst",
+        "Training-Content-Developer",
+        "IFS-Cloud-Administrator",
+        "Technical-Training-Specialist",
+        "IFS-Analyst",
+        "IFS-Cloud-Consultant",
+        "IFS-Functional-Consultant-Finance",
+        "IFS-Finance-Consultant"
+      ],
+      "description": "We are seeking a detail-oriented, proactive professional to join our team to create and administer training artefacts for our global IFS Cloud platform using the cloud-based training application ClickLearn. This role will involve navigating IFS Cloud workflows to create, update and publish training material in multiple formats including live guidance for the continuous development and expansion of the IFS Cloud system. The role will also involve general administration of the ClickLearn system supporting other creators and users. Furthermore, it will support IFS Cloud continuous development by creating workflows eForms, quick reports and custom fields et cetera.\n KEY RESPONSIBILITIES\n Training & Change:\n \n• Create manuals, process documentation, and training materials using ClickLearn.\n\n• Support the development and delivery of role-specific training materials for end users.\n\n• Provide ongoing support and coaching to users.\n\n• Act as a change agent to promote system adoption and engagement.\n\n• Support user acceptance testing (UAT) and manage configuration-related test cycles.\n\n Data Management & Reporting:\n \n• Ensure data accuracy and consistency across Service Management modules.\n\n• Support the development of dashboards, reports, and KPIs using SQL queries and Power BI.\n\n• Analyse large data sets for quality and accuracy to support data migration from older systems.\n\n• Basic data analysis to identify usage patterns and feedback to identify training or configuration gaps.\n\n Configuration & System Support (desired):\n \n• Optimize workflows, business rules, SLAs, and field technician processes.\n\n• Translate business requirements into functional system configurations in collaboration with IT and business teams.\n\n• Create and maintain basic system data.\n\n Continuous Improvement & Technical Support:\n \n• Participate in platform upgrades, enhancements, and new module rollouts.\n\n• Monitor system performance, troubleshoot issues, and coordinate with IFS support and external partners as needed.\n\n• Stay current with IFS Cloud updates, features, and best practices.\n\n REQUIREMENTS\n EDUCATIONAL BACKGROUND:\n • Bachelor’s degree or equivalent experience in Business, Information Systems, Engineering, or related field (or equivalent experience)\n PROFESSIONAL EXPERIENCE:\n \n• Using ClickLearn to create, update, and distribute learning and guidance materials in multiple formats (ideally from IFS Cloud).\n\n• Maintenance and administration of the ClickLearn materials and users. (desired) \n\n• Supporting the configuration and development of process flows in core business systems. Ideally IFS Cloud.\n\n SKILLS AND KNOWLEDGE:\n \n• Using ClickLearn to develop training and guidance materials in multiple formats\n\n• Understanding of field service workflows, dispatching, and mobile operations (desirable).\n\n• Understanding of data structures and data relationships.\n\n• Proficient in Microsoft Office; experience with Power BI or other reporting tools.\n\n• Proficient in written and spoken English.\n\n PREFERRED QUALIFICATIONS / NICE TO HAVE:\n \n• Strong communication, organizational, and stakeholder engagement skills.\n\n• IFS Cloud certification or equivalent credentials.\n\n ORGANIZATIONAL RELATIONSHIPS\n INTERNAL CONTACTS:\n \n• Global Service Team\n\n• IT Integrations\n\n EXTERNAL CONTACTS:\n \n• ClickLearn support\n\n• IFS global support \n\n Henry Schein Italy is committed to the principles of equal opportunities in employment in all areas of work that it involves, combating any form of discrimination based on sex, race, skin color, nationality, ethnic or national origin, religion, sexual orientation, marital status, disability, age or other legally protected characteristics.\n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Italy.",
+      "score": 57,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Learning analytics",
+        "Stakeholder management",
+        "Facilitation",
+        "training"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "himalayas:https://himalayas.app/companies/idelsoft/jobs/full-stack-developer-ux-europe",
@@ -885,29 +954,26 @@
   ],
   "restrictedJobs": [
     {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
+      "postedAt": "2026-12-29T13:44:11.228Z",
       "active": true,
       "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to United States.",
-      "salary": "$80k–$115k",
+      "remoteEvidence": "The employer limits applicant locations to Argentina.",
       "tags": [
         "remote"
       ],
-      "score": 65,
+      "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
+      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -963,6 +1029,34 @@
       "missingKeywords": []
     },
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "externalId": "headway:3e71f549-4318-48ff-9be6-57ffc5f3aece",
       "source": "UX Jobs",
@@ -989,8 +1083,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
+      ]
     },
     {
       "id": "linkedin:4505864741",
@@ -1039,8 +1132,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1068,8 +1160,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
+      ]
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1177,7 +1268,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1203,7 +1295,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1230,32 +1323,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
       ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
-      "missingKeywords": [
-        "UX / usability"
-      ]
+      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -1309,7 +1378,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mintsource.bamboohr.com/careers/197"
     },
     {
       "id": "UXJobs:safetywing:643904",
@@ -1492,8 +1562,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      ]
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
