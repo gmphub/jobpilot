@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-31T08:09:54.493Z",
+  "generatedAt": "2026-12-31T09:06:21.905Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 233,
-  "eligible": 25,
-  "unknownRemoteCandidates": 24,
-  "unknownRemoteCount": 22,
-  "count": 25,
+  "fetched": 235,
+  "eligible": 26,
+  "unknownRemoteCandidates": 25,
+  "unknownRemoteCount": 24,
+  "count": 26,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 5,
-      "entries": 22,
-      "count": 22,
+      "emails": 6,
+      "entries": 25,
+      "count": 25,
       "visibleCount": 0,
-      "unknownRemoteCount": 4
+      "unknownRemoteCount": 5
     },
     {
       "name": "Curated verified listings",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 25,
-      "visibleCount": 20,
+      "count": 26,
+      "visibleCount": 21,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 124,
       "visibleCount": 3,
-      "unknownRemoteCount": 18
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -328,6 +328,38 @@
       "missingKeywords": [
         "UX / usability",
         "Project management"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/recruitee/jobs/product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Product Designer",
+      "company": "Recruitee",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/recruitee/jobs/product-designer?utm_source=api",
+      "postedAt": "2026-12-19T02:11:20.000Z",
+      "expiresAt": "2027-02-17T02:11:19.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "Design"
+      ],
+      "description": "🌍 We’re building self-securing software. \nThe world is changing; AI has made finding vulnerabilities cheap for attackers and defenders alike. The advantage now goes to whoever fixes fastest. Aikido finds, verifies, fixes and deploys autonomously, so defenders stay ahead and builders get back to building. That’s self-securing software.\n Security is now an everyone problem. That’s why thousands of organizations, from startups to global enterprises, rely on Aikido. Founded in 2022 by third-time founders, we’ve raised a $370M Series C at a $4B valuation, making us Europe’s most valuable cyber company and one of the fastest-growing in the world.\n We’re replacing the legacy tools security teams have outgrown, and we’re winning. And we’re just getting started. Join us at the frontier of AI security, take real ownership and build the platform that defines how software gets secured next.\n As our Product Designer, you’ll take the lead in shaping the user experience of our platform, ensuring developers love using our product. \nFrom ideation to final delivery, you’ll be involved in the full design lifecycle, working hand-in-hand with PMs and engineers to ship impactful features.\n \n• Design intuitive interfaces based on user needs.\n\n• Prototype and iterate features in Figma.\n\n• Collaborate with PMs and engineers on product development.\n\n• Deliver key functionalities from concept to launch.\n\n• Create illustrations and icons to enhance visual identity.\n\n Requirements\n \n• 3-5 years of experience in SaaS product design.\n\n• Proven expertise in Figma and design systems.\n\n• Strong communicator, comfortable working across diverse teams.\n\n• Analytical and customer-focused, with a sharp eye for clean design.\n\n• Fluent English.\n\n• Ideally based in Belgium or Europe\n\n Big plus if you have:\n \n• Experience in cloud security\n\n• Skills in illustration and icon design.\n\n What you can expect\n \n• Short decision lines. Big ownership. Shape the projects that matter and ship fast.\n\n• Grow as fast as we do. Take on more, own more, and carve out your own path.\n\n• Top-tier tech pay and equity.\n\n• High trust, strong values, zero corporate BS.\n\n• Flexibility in working hours.\n\n• A company that sticks to its values in an open and informal atmosphere.\n\n We hire for talent, drive, and potential. Everything else is noise.\n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 75,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "design",
+        "take",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
       ]
     },
     {
@@ -627,7 +659,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -823,8 +856,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+      ]
     },
     {
       "id": "UXJobs:careers.belkadigital.com:8e3ebcbb-eb1b-4ee2-9d3f-11f2a0b024f7",
@@ -982,33 +1014,6 @@
       "missingKeywords": [
         "UX / usability"
       ]
-    },
-    {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
     }
   ],
   "unknownRemoteJobs": [
@@ -1137,8 +1142,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1166,8 +1170,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
+      ]
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1198,6 +1201,33 @@
       ]
     },
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1221,8 +1251,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
+      ]
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1249,8 +1278,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
+      ]
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1276,8 +1304,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
+      ]
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1304,8 +1331,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
+      ]
     },
     {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
@@ -1438,7 +1464,30 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+    },
+    {
+      "id": "linkedin:4507332869",
+      "source": "LinkedIn alert",
+      "title": "Electrophysiology Therapies Commercial Skills Training Principal Specialist",
+      "company": "Medtronic",
+      "location": "Zagreb (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4507332869",
+      "postedAt": "2026-12-31T08:35:58.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: Electrophysiology Therapies Commercial Skills Training Principal Specialist at Medtronic in Zagreb (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "training"
+      ],
+      "missingKeywords": []
     },
     {
       "id": "linkedin:4505847279",
@@ -1566,7 +1615,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
