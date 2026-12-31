@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-31T02:16:14.440Z",
+  "generatedAt": "2026-12-31T03:16:10.443Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 224,
-  "eligible": 20,
+  "fetched": 231,
+  "eligible": 21,
   "unknownRemoteCandidates": 25,
-  "unknownRemoteCount": 24,
-  "count": 20,
+  "unknownRemoteCount": 23,
+  "count": 21,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 20,
-      "visibleCount": 16,
+      "count": 21,
+      "visibleCount": 17,
       "unknownRemoteCount": 0
     },
     {
@@ -105,9 +105,9 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 119,
+      "count": 125,
       "visibleCount": 2,
-      "unknownRemoteCount": 20
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -348,6 +348,47 @@
         "designer"
       ],
       "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer",
+      "company": "CodePath",
+      "location": "Afghanistan, Albania, Algeria, Andorra, Angola, Anguilla, Antarctica, Antigua and Barbuda, Argentina, Armenia, Aruba, Austria, Azerbaijan, Bahamas, Bahrain, Barbados, Belarus, Belgium, Belize, Benin, Bermuda, Bolivia, Bonaire, Sint Eustatius and Saba, Bosnia and Herzegovina, Botswana, Bouvet Island, Brazil, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Canada, Cayman Islands, Central African Republic, Chad, Chile, Colombia, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Dominica, Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Falkland Islands (Malvinas), Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Grenada, Guadeloupe, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Holy See (Vatican City State), Honduras, Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jamaica, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Mexico, Moldova, Monaco, Montenegro, Montserrat, Morocco, Mozambique, Namibia, Netherlands, Nicaragua, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Panama, Paraguay, Peru, Poland, Portugal, Puerto Rico, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Kitts and Nevis, Saint Lucia, Saint Martin (French part), Saint Pierre and Miquelon, Saint Vincent and the Grenadines, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Georgia and the South Sandwich Islands, South Sudan, Spain, Sudan, Suriname, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Trinidad and Tobago, Tunisia, Turkey, Turkmenistan, Turks and Caicos Islands, Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Venezuela, Virgin Islands, British, Virgin Islands, U.S., Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands",
+      "url": "https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775?utm_source=api",
+      "salary": "USD 148000–190000",
+      "postedAt": "2026-12-01T16:55:12.000Z",
+      "expiresAt": "2027-01-30T16:55:12.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "UI-UX-Designer",
+        "Product-Design",
+        "Design"
+      ],
+      "description": "CodePath is the largest educator of college computer science students in the country. We've trained over 40,000 students from 1,000+ universities, and our partners include Amazon, Google, and other leading technology companies. We've spent nearly a decade training the next generation of technical talent, and we just launched a $150M initiative with Anthropic, building one of the most ambitious AI workforce programs in the world.\n\nWe're now expanding into new markets and scaling our team so we can move at the speed AI is transforming the workforce. People joining CodePath now will have the opportunity to help architect the next frontier of our work.\n\nWe believe technical skill is the fastest way to turn raw talent into real opportunity. We train the engineers the AI era runs on, building toward millions of learners, hundreds of millions in revenue, and billions in economic impact. If you want to own something and be part of a 0-to-1 journey at an organization moving at the speed of AI, this is the place to build it.\n\n About the Role\n Location: Remote (United States, Europe, Canada, or LATAM)\n Role Type: Full-time \n Reporting to: VP of Engineering\n Compensation: $148,000 to $190,000 per year for US-based applicants. Adjusted contingent on location for applicants based in Canada, LATAM, and Europe.\n CodePath 's educational programs run on our learning platform, a set of applications with functionality spanning admissions, course delivery, grading, career coaching, and reporting. These tools have been amazingly effective, but we’re increasingly seeing our limited design bandwidth holding us back in our efforts to take them further.\n We're looking for our first Senior Product Designer to own the experience design of the platform: how a flow is structured, how people navigate, how an interaction feels. You'll also own the design system that keeps everything coherent as the platform grows.\n This is a hands-on individual contributor role. You'll own the work end to end: talk to the people who use our products, decide how an experience should work, and hand engineers something they can build from.\n We focus on what's most impactful for our students: the quality of the experience. A UI-focused contractor is available to you as a resource, and you'll set the direction they execute against.\n The ideal candidate is a designer inspired by potential projects like these: \n \n• Designing the Learner Hub, the student-facing part of our Career Mobility OS: personalized career roadmaps, skills tracking, and employer-connected pathways\n\n• Building and owning CodePath 's first design system: its interaction patterns and components\n\n• Untangling and redesigning the core platform areas no single product manager owns today, like accounts, onboarding, and navigation\n\n• Designing the interfaces for AI-powered learning tools, including tutoring, coaching, and grading\n\n Key Activities \n \n• Design end-to-end user flows, navigation, and information architecture across the platform, and document them as wireframes and specifications engineers can build from\n\n• Own CodePath 's design system: the interaction patterns, components, and standards that keep the platform consistent\n\n• Run lightweight product discovery. Talk to students, staff, and internal stakeholders to define what's needed, especially for platform areas and internal tools that no product manager owns\n\n• Partner with product managers to turn prioritized initiatives into build-ready designs, and with engineers to resolve design questions as they build\n\n• Direct a UI design contractor to extend your output\n\n• Set and hold the bar for experience quality across the product\n\n Qualifications \n \n• 6+ years designing web products end-to-end, with a portfolio that shows your thinking on flows and structure and the process behind your work\n\n• Strong information architecture and interaction design skills. You can take an ambiguous problem and produce a clear flow, navigation model, and spec\n\n• Experience run",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Algeria, Andorra, Angola, Anguilla, Antarctica, Antigua and Barbuda, Argentina, Armenia, Aruba, Austria, Azerbaijan, Bahamas, Bahrain, Barbados, Belarus, Belgium, Belize, Benin, Bermuda, Bolivia, Bonaire, Sint Eustatius and Saba, Bosnia and Herzegovina, Botswana, Bouvet Island, Brazil, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Canada, Cayman Islands, Central African Republic, Chad, Chile, Colombia, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Dominica, Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Falkland Islands (Malvinas), Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Grenada, Guadeloupe, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Holy See (Vatican City State), Honduras, Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jamaica, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Mexico, Moldova, Monaco, Montenegro, Montserrat, Morocco, Mozambique, Namibia, Netherlands, Nicaragua, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Panama, Paraguay, Peru, Poland, Portugal, Puerto Rico, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Kitts and Nevis, Saint Lucia, Saint Martin (French part), Saint Pierre and Miquelon, Saint Vincent and the Grenadines, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Georgia and the South Sandwich Islands, South Sudan, Spain, Sudan, Suriname, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Trinidad and Tobago, Tunisia, Turkey, Turkmenistan, Turks and Caicos Islands, Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Venezuela, Virgin Islands, British, Virgin Islands, U.S., Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands.",
+      "score": 73,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "LMS",
+        "AI-assisted learning",
+        "Learning analytics",
+        "Stakeholder management",
+        "Facilitation",
+        "Onboarding",
+        "design",
+        "designer",
+        "learning",
+        "take"
+      ],
+      "missingKeywords": [
+        "Information design",
         "UX / usability"
       ]
     },
@@ -772,6 +813,33 @@
   ],
   "restrictedJobs": [
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
@@ -1036,33 +1104,6 @@
       ]
     },
     {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1086,7 +1127,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1113,7 +1155,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1139,7 +1182,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1166,7 +1210,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -1275,8 +1320,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      ]
     },
     {
       "id": "linkedin:4505847279",
@@ -1404,8 +1448,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      ]
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
