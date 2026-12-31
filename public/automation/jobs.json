@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-31T20:21:30.798Z",
+  "generatedAt": "2026-12-31T21:19:37.750Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 239,
-  "eligible": 30,
+  "fetched": 240,
+  "eligible": 31,
   "unknownRemoteCandidates": 26,
   "unknownRemoteCount": 25,
-  "count": 30,
+  "count": 31,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 31,
-      "visibleCount": 25,
+      "count": 32,
+      "visibleCount": 26,
       "unknownRemoteCount": 0
     },
     {
@@ -659,7 +659,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
@@ -766,7 +767,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -796,7 +798,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/cycloid/jobs/lead-product-designer-remote",
@@ -889,7 +892,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -1061,6 +1065,43 @@
       "missingKeywords": []
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/clay/jobs/ui-ux-design-lead",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "UI/UX Design Lead",
+      "company": "Clay",
+      "location": "Andorra, Austria, Belgium, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Monaco, Netherlands, Norway, Poland, Portugal, San Marino, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/clay/jobs/ui-ux-design-lead?utm_source=api",
+      "postedAt": "2026-11-19T18:04:58.000Z",
+      "expiresAt": "2027-01-18T18:04:58.000Z",
+      "tags": [
+        "UI-UX-Design",
+        "Product-Design",
+        "Design-Leadership",
+        "UX-Design",
+        "Design-Management",
+        "Agency-Design",
+        "UX-Strategy",
+        "UI-UX-Design-Lead",
+        "UX-UI-Design-Lead",
+        "UI-Design-Lead"
+      ],
+      "description": "Remote – Full-Time \n Clay is a global design agency building world-class digital products and brands. Our clients include Slack, Google, Snapchat, Amazon, Coinbase, and many innovative startups. Our diverse team is located in different parts of the world, but the main locations are Europe and the USA. \n We are looking for a UI/UX Design Lead to join us remotely or in our office in Serbia and help drive design excellence across projects. This role is perfect for a strong designer who not only creates outstanding user experiences but also thrives on mentoring others, improving processes, and ensuring top-quality delivery for our clients.\n What you’ll do \n \n• Lead projects from research and discovery to final delivery, ensuring client-ready results;\n\n• Review and refine team work, provide constructive feedback, and step in with hands-on support when needed; \n\n• Mentor and guide UI/UX Designers, helping them grow and maintaining high design standards;\n\n• Take responsibility for client updates – from final design checks to organizing presentation materials;\n\n• Improve workflows, optimize design processes, and keep project files and documentation organized;\n\n• Validate design estimates and communicate priorities early to support effective project planning;\n\n• Oversee design system creation and implementation, ensuring consistency across projects;\n\n• Foster a collaborative design culture through guidelines, workshops, and knowledge sharing.\n\n Requirements\n \n• You have 5+ years of digital design experience, including at least 2+ years in a leadership role within an agency or product team; \n\n• You combine strong hands-on UI/UX skills with the ability to guide, mentor, and inspire designers; \n\n• You thrive on solving complex UX challenges and aligning design decisions with business strategy and user needs; \n\n• You have experience leading projects from research to delivery, ensuring quality and consistency at every stage; \n\n• You are confident in conducting design reviews, giving constructive feedback, and setting clear quality standards; \n\n• You know how to build and manage design systems, ensuring scalability and consistency across products; \n\n• You are skilled in design operations: organizing workflows, structuring files, preparing documentation, and optimizing collaboration; \n\n• You can collaborate effectively with PMs, developers, ensuring smooth delivery and implementation of design work; \n\n• You are comfortable taking responsibility for client-facing deliverables and presentations, ensuring everything is polished and clear; \n\n• You possess strong written English skills, fluency in spoken English is preferred; \n\n• Your timezone is within a 2-hour range of CET.\n\n Benefits\n \n• Fully remote work\n\n• Excellent compensation – competitive pay with salary reviews\n\n• Individual growth – personal development program for employees like English courses\n\n• Paid vacation, holidays, and sick days\n\n• Amazing clients ranging from top startups to leading brands\n\n At Clay , we are committed to cultivating an inclusive and equitable workplace because we recognize that diversity is fundamental to delivering the best digital products and services. Being that our team is spread across the globe, we pride ourselves on being an equal opportunity employer. We do not discriminate on the basis of race, gender, ethnicity, citizenship, national origin of employees, religion, sexual orientation, age, marital status, disability, veteran status, or any other legally protect status. \n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Andorra, Austria, Belgium, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Monaco, Netherlands, Norway, Poland, Portugal, San Marino, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, United Kingdom, Åland Islands.",
+      "score": 52,
+      "verdict": "Stretch — verify the details first",
+      "matchedKeywords": [
+        "AI-assisted learning",
+        "Facilitation",
+        "design"
+      ],
+      "missingKeywords": [
+        "UX / usability",
+        "Project management"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/idelsoft/jobs/full-stack-developer-ux-europe",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -1127,29 +1168,26 @@
   ],
   "restrictedJobs": [
     {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
       "location": "Remote",
       "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
+      "postedAt": "2026-12-29T13:44:11.228Z",
       "active": true,
       "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to United States.",
-      "salary": "$80k–$115k",
+      "remoteEvidence": "The employer limits applicant locations to Argentina.",
       "tags": [
         "remote"
       ],
-      "score": 65,
+      "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
+      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -1251,6 +1289,34 @@
       "missingKeywords": []
     },
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "linkedin:4505864741",
       "source": "LinkedIn alert",
       "title": "Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind",
@@ -1298,8 +1364,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
+      ]
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -1327,8 +1392,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1356,8 +1420,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe/application"
+      ]
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1491,7 +1554,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1518,32 +1582,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
       ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
-      "missingKeywords": [
-        "UX / usability"
-      ]
+      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -1775,8 +1815,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
+      ]
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
