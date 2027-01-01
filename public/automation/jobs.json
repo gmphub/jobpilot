@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2027-01-01T11:57:50.331Z",
+  "generatedAt": "2027-01-01T12:40:21.332Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 246,
   "eligible": 32,
-  "unknownRemoteCandidates": 26,
-  "unknownRemoteCount": 24,
+  "unknownRemoteCandidates": 27,
+  "unknownRemoteCount": 25,
   "count": 32,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 12,
-      "entries": 46,
-      "count": 46,
+      "emails": 13,
+      "entries": 51,
+      "count": 51,
       "visibleCount": 0,
-      "unknownRemoteCount": 7
+      "unknownRemoteCount": 8
     },
     {
       "name": "Curated verified listings",
@@ -77,7 +77,7 @@
     {
       "name": "Aquent",
       "status": "ok",
-      "count": 36,
+      "count": 35,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -627,7 +627,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/bask-health/jobs/senior-product-designer",
@@ -806,7 +807,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -836,7 +838,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/cycloid/jobs/lead-product-designer-remote",
@@ -1427,7 +1430,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -1455,7 +1459,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1483,7 +1488,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1651,6 +1657,27 @@
       ]
     },
     {
+      "id": "linkedin:4507814444",
+      "source": "LinkedIn alert",
+      "title": "L&D Sr Specialist",
+      "company": "Johnson & Johnson",
+      "location": "Santa Clara, CA (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4507814444",
+      "postedAt": "2027-01-01T12:35:57.000Z",
+      "tags": [
+        "LinkedIn job alert"
+      ],
+      "description": "LinkedIn job alert match: L&D Sr Specialist at Johnson & Johnson in Santa Clara, CA (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "AI-assisted learning"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "linkedin:4507332869",
       "source": "LinkedIn alert",
       "title": "Electrophysiology Therapies Commercial Skills Training Principal Specialist",
@@ -1746,8 +1773,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
+      ]
     },
     {
       "id": "UXJobs:dou:383546",
