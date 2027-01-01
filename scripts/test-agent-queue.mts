@@ -38,7 +38,7 @@ const vacancy = (key: string) => ({
 
 // Exercise the real Cloudflare REST store against the same rules as both Mac
 // SDK clients. Every REST request goes to the isolated demo emulator.
-function cloudClient(started: number) {
+function cloudClient(started: number, leaseSeconds = 120, interruptGuard = false) {
   const projectId = 'demo-jobpilot';
   const now = Math.floor(Date.now()/1000);
   const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -50,11 +50,25 @@ function cloudClient(started: number) {
       assert.equal(url.origin,'https://firestore.googleapis.com');
       assert.match(url.pathname,/^\/v1\/projects\/demo-jobpilot\/databases\/\(default\)\/documents(?:\/|:)/);
       assert.equal(init?.redirect,'error');
+      // A real, short emulator lease lets a later preparation take over.
+      // Preserve the server clock, preconditions, identity and transaction.
+      if (leaseSeconds !== 120 && url.pathname.endsWith(':commit')) {
+        const payload = JSON.parse(String(init.body));
+        const fields = payload.writes[0].update.fields;
+        if (fields.state?.stringValue === 'preparing' && fields.leaseSeconds) {
+          assert.equal(fields.leaseSeconds.integerValue,'120');
+          fields.leaseSeconds.integerValue=String(leaseSeconds);
+          init = {...init,body:JSON.stringify(payload)};
+        } else if (interruptGuard && fields.state?.stringValue === 'preparing') {
+          interruptGuard = false;
+          return new Response(null,{status:409});
+        }
+      }
       return fetch('http://127.0.0.1:'+port+url.pathname+url.search,init);
     });
 }
 
-async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch') {
+async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch'|'interrupted') {
   const name = 'race-' + (first ?? 'concurrent');
   const listing = vacancy(name);
   const key = await vacancyKey(listing.url);
@@ -67,13 +81,25 @@ async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch')
     throw crash;
   }
   async function attempt(mac: typeof a, batch: typeof b, lead?: typeof first) {
-    const mail = cloudClient(started);
+    // The emulator can hold transaction locks for several seconds during
+    // the real race. Do not expire the preparation inside that lock wait.
+    const leaseSeconds = lead==='interrupted' ? 3 : lead ? 120 : 12;
+    const mail = cloudClient(started,leaseSeconds,lead==='interrupted');
+    let interrupted = '';
     const snap = await mail.snapshot();
     const hosts = {
       mail: async () => {
         const token = await mail.claim(key,snap.policy);
         if (!token) return;
-        await mail.guard(key,token,snap.policy,snap.version);
+        try {
+          await mail.guard(key,token,snap.policy,snap.version);
+        } catch (error) {
+          if (!(error instanceof ReservationConflict)) throw error;
+          // Only pre-reservation contention can leave everybody without a
+          // send. Never recover a lost reservation acknowledgement here.
+          interrupted = token;
+          return;
+        }
         await mail.reserve(key,token,snap.policy,snap.version);
         dispatch('mail');
       },
@@ -91,7 +117,10 @@ async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch')
     };
     // Run a real race and also force each possible winner so an untested
     // code path cannot pass just by always losing the race.
-    if (lead) await assert.rejects(hosts[lead](),error => error === crash);
+    if (lead==='interrupted') {
+      await hosts.mail();
+      assert.ok(interrupted);
+    } else if (lead) await assert.rejects(hosts[lead](),error => error === crash);
     const priorMailSends = sends.filter(channel => channel === 'mail').length;
     const results = await Promise.allSettled(Object.values(hosts).map(run => run()));
     for (const [index,result] of results.entries()) {
@@ -104,10 +133,36 @@ async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch')
       }
       assert.match(String(result.reason),/attempt exists|permission-denied|storage request failed \(403\)/);
     }
+    if (interrupted && sends.length) {
+      // A competitor may already have won. Its durable reservation is
+      // checked below, and the interrupted client must not try to recover.
+      assert.equal(sends.length,1);
+      assert.notEqual(sends[0],'mail');
+    } else if (interrupted) {
+      assert.equal(sends.length,0);
+      const waiting = await mac.get(key);
+      assert.equal(waiting?.state,'preparing');
+      assert.equal(waiting?.token,interrupted);
+      assert.ok(waiting && waiting.leaseUntil - waiting.updated === leaseSeconds * 1000);
+      for (const id of [key,await roleReservationKey(opening)]) {
+        assert.equal((await getDocFromServer(doc(alice.db,base,'legacy',id))).exists(),false);
+      }
+      // Mirror the next scheduled pass. Re-read all inputs after lease
+      // expiry. Require a different token and one durable reservation.
+      await sleep(Math.max(0,waiting.leaseUntil-Date.now()+100));
+      const recovered=cloudClient(started);
+      const fresh=await recovered.snapshot();
+      const token=await recovered.claim(key,fresh.policy);
+      assert.ok(token && token!==interrupted);
+      await assert.rejects(mail.guard(key,interrupted,snap.policy,snap.version));
+      await recovered.guard(key,token,fresh.policy,fresh.version);
+      await recovered.reserve(key,token,fresh.policy,fresh.version);
+      assert.throws(()=>dispatch('mail'),error=>error===crash);
+    }
   }
   await attempt(a,b,first);
   assert.equal(sends.length,1);
-  if (first) assert.equal(sends[0],first);
+  if (first) assert.equal(sends[0],first==='interrupted' ? 'mail' : first);
   const restarted = client(owner).q;
   const after = await restarted.get(key);
   assert.equal(after?.state,sends[0]==='batch' ? 'excluded' : 'reserved');
@@ -301,7 +356,7 @@ try {
   assert.equal(collision.filter((c,i) => c.status === 'fulfilled' && (i === 1 || c.value)).length, 1);
   await setDoc(doc(alice.db,'users',owner,'workspace','main'),{version:2,
     state:{profile:{email:'fixture@example.invalid'},settings:{},cvs:[],jobs:[]}});
-  for (const first of [undefined,'mail','mac','batch'] as const) await collisionAfterSend(policy.started,first);
+  for (const first of [undefined,'mail','mac','batch','interrupted'] as const) await collisionAfterSend(policy.started,first);
 
   // Both runners are prepared when a second authorized client pauses the
   // policy. Re-enabling the same filters cannot revive either old token.
