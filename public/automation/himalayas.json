@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2027-01-01T18:24:33.466Z",
-  "fetchedAt": "2027-01-01T18:24:12.725Z",
+  "checkedAt": "2027-01-01T19:22:39.281Z",
+  "fetchedAt": "2027-01-01T19:22:18.806Z",
   "status": "ok",
-  "nextPage": 37,
+  "nextPage": 40,
   "cycleStartedAt": "2027-01-01T08:07:13.659Z",
   "requests": 6,
   "received": 120,
@@ -797,7 +797,7 @@
       "currency": "GBP",
       "pubDate": 1797078411,
       "expiryDate": 1799602733,
-      "seenAt": "2027-01-01T18:24:33.463Z"
+      "seenAt": "2027-01-01T19:22:26.905Z"
     },
     {
       "guid": "https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -873,7 +873,7 @@
       "employmentType": "Full Time",
       "pubDate": 1797048635,
       "expiryDate": 1802232634,
-      "seenAt": "2027-01-01T18:24:33.463Z"
+      "seenAt": "2027-01-01T19:22:26.905Z"
     },
     {
       "guid": "https://himalayas.app/companies/european-dynamics/jobs/e-learning-lead-multimedia-specialist",
@@ -926,7 +926,7 @@
       "employmentType": "Full Time",
       "pubDate": 1797032332,
       "expiryDate": 1802216331,
-      "seenAt": "2026-12-29T09:57:44.211Z"
+      "seenAt": "2027-01-01T19:22:31.052Z"
     },
     {
       "guid": "https://himalayas.app/companies/idelsoft/jobs/full-stack-developer-ux-europe",
