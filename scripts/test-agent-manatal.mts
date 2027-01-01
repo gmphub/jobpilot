@@ -81,7 +81,7 @@ async function run(body=html, setup:{url?:string;decision?:string;bucket?:string
       assert.equal(r.request().method(),'POST');
       assert.equal(reservations,1);
       posted.push(r.request().url());
-      return {status:()=>200,json:async()=>json,text:async()=>JSON.stringify(json),headers:()=>({'content-type':'application/json'})} as APIResponse;
+      return {status:()=>200,json:async()=>json,text:async()=>JSON.stringify(json),headers:()=>({'content-type':'application/json'})} as unknown as APIResponse;
     };
     r.fulfill=async()=>fulfill({json,headers:{'Access-Control-Allow-Origin':origin}});
     await handler(r);
@@ -107,12 +107,13 @@ try {
   assert.equal(review.state,'review',JSON.stringify(review));
   const q=review.questions![0];
   assert.match(q.label,/I agree to the terms and conditions & privacy policy/);
-  assert.ok(q.label.includes(origin+'/demo-studio/terms-and-conditions') && q.label.includes(origin+'/demo-studio/privacy-policy'));
+  assert.ok(q.label.includes(url) && q.label.includes(origin+'/demo-studio/terms-and-conditions') && q.label.includes(origin+'/demo-studio/privacy-policy'));
   assert.equal(posted.length+reservations,0);
   approved=q.id;
   for (const body of [html.replace('Full Name:','References:'),html.replace('<form>','<form method=get>'),
       html.replace('Course Designer - Demo','Other Designer - Demo'),html.replace('demo-studio/privacy','other/privacy'),
       html.replace('policy</a>','policy</a> and future opportunities'),html.replace('<form>','<form><input type=hidden>'),
+      html.replace('<form>','<p>I also consent to other uses.</p><form>'),
       html.replace('value=checked','value=checked checked'),html.replace('const selectedJobId = "12345"','const selectedJobId = "99"')]) {
     assert.equal((await run(body)).state,'blocked');
     assert.equal(reservations+posted.length,0);

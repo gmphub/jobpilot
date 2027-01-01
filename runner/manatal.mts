@@ -15,7 +15,7 @@ const uncertain:Result = {state:'uncertain',reason:'Attempt reserved. Verify emp
 const clean = (s:string) => s.replace(/\s+/g,' ').trim();
 const digest = (s:string|Uint8Array) => createHash('sha256').update(s).digest('hex');
 const exactKeys = (value:unknown,keys:string[]) => !!value && typeof value==='object' &&
-  !Array.isArray(value) && Object.keys(value).sort().join('|')===[...keys].sort().join('|');
+  !Array.isArray(value) && Object.keys(value).length===keys.length && keys.every(k=>Object.hasOwn(value,k));
 const expected = [
   ['Full Name','full_name'], ['Email','email'], ['Phone','phone_number'], ['Resume',''], ['Desired Position','description']
 ];
@@ -50,16 +50,19 @@ function submissionGuard(endpoint:string, fields:Schema[], values:string[], cv:A
   // Manatal requires Content-MD5. SHA-256 independently binds the approved file.
   const md5=createHash('md5').update(bytes).digest('base64');
   const presign=origin+'/api/v1.0/jobs/apply-by-career-page-resume-get-presigned-url/';
-  let phase:'sealed'|'ready'|'upload'|'application'|'busy'|'failed'|'confirmed'='sealed';
+  let phase:'sealed'|'ready'|'upload'|'application'|'busy'|'confirmed'='sealed';
+  let failed=false;
   let upload:Upload;
   async function handle(route:Route) {
     const req=route.request();
-    const reject=()=>{phase='failed';return route.abort().catch(()=>{});};
-    if (phase==='sealed' || phase==='failed' || phase==='busy' || phase==='confirmed' ||
-        req.method()!=='POST' || req.isNavigationRequest() || req.redirectedFrom()) return reject();
+    const reject=()=>{failed=true;return route.abort().catch(()=>{});};
+    if (phase==='confirmed') return route.abort().catch(()=>{});
+    if (phase==='sealed' || failed || phase==='busy' || req.method()!=='POST' ||
+        req.isNavigationRequest() || req.redirectedFrom()) return reject();
     const stage=phase;
     phase='busy';
     try {
+      if (req.frame().parentFrame() || (stage!=='upload' && !req.headers()['content-type']?.startsWith('application/json'))) return reject();
       if (stage==='ready') {
         if (req.url()!==presign) return reject();
         const body=req.postDataJSON();
@@ -86,7 +89,7 @@ function submissionGuard(endpoint:string, fields:Schema[], values:string[], cv:A
             fields.some((f,i)=>i===4 ? (data[f.id]??'')!=='' : data[f.id]!== (i===3 ? key : values[i]))) return reject();
       }
       const response=await route.fetch({maxRedirects:0,maxRetries:0,timeout:15000});
-      if (![200,201,204].includes(response.status()) || phase!=='busy') return reject();
+      if (![200,201,204].includes(response.status()) || failed) return reject();
       if (stage==='ready') {
         upload=await response.json();
         if (!validUpload(upload)) return reject();
@@ -102,7 +105,7 @@ function submissionGuard(endpoint:string, fields:Schema[], values:string[], cv:A
       await route.fulfill({response});
     } catch { await reject(); }
   }
-  return {handle,ready:()=>{if (phase==='sealed') phase='ready';},failed:()=>phase==='failed',confirmed:()=>phase==='confirmed'};
+  return {handle,ready:()=>{if (!failed && phase==='sealed') phase='ready';},failed:()=>failed,confirmed:()=>!failed && phase==='confirmed'};
 }
 
 export async function runManatalForm(page:Page, options:Options):Promise<Result> {
@@ -147,7 +150,9 @@ export async function runManatalForm(page:Page, options:Options):Promise<Result>
           !await checkbox.isVisible() || !await checkbox.isEnabled() || await checkbox.isChecked()!==agreed ||
           await page.locator('form[action],form[method],form[target],[formaction],[formmethod],[formtarget],[formnovalidate],input[form],textarea[form]').count()) return false;
       const body=await text('body');
-      if (priorApplication.test(body) || conflictingText(body) || declaresConsent(body.replace(declaration,'')) ||
+      const remainder=body.replace(declaration,'');
+      if (priorApplication.test(body) || conflictingText(body) || declaresConsent(remainder) ||
+          /\b(?:terms and conditions|privacy policy|consent|agree to|future (?:roles|opportunities))\b/i.test(remainder) ||
           /\b(?:expired|closed|captcha|sign in|already applied|verify you|successfully submitted)\b/i.test(body)) return false;
       const links=form.locator('a');
       if (await links.count()!==2 || await links.nth(0).getAttribute('href')!==home+'/terms-and-conditions' ||
@@ -163,10 +168,11 @@ export async function runManatalForm(page:Page, options:Options):Promise<Result>
             (i===3 ? (await el.inputValue()).split('\\').at(-1) : await el.inputValue())!==(values[i]??'')) return false;
         expectedText+=label+' '+(i===3?(values[3]||'Choose file')+' ':'');
       }
-      return clean(await form.innerText())===clean(expectedText+declaration+' Apply') && clean(await button.innerText())==='Apply';
+      return await text('#app')===clean(expectedText+declaration+' Apply') &&
+        clean(await form.innerText())===await text('#app') && clean(await button.innerText())==='Apply';
     };
     if (!await verify()) return blocked;
-    const label=declaration+'\n'+company+' — '+title+'\n'+terms+'\n'+privacy;
+    const label=declaration+'\n'+company+' — '+title+'\n'+url+'\n'+terms+'\n'+privacy;
     const id=digest(JSON.stringify([url,job,label,applicant.email,applicant.cvSha256,fields.map(f=>[f.id,f.label])]));
     const question={id,label,options:['Yes','No'],step:1};
     const decision=await options.resolve({...question,kind:'application-consent',required:true});
