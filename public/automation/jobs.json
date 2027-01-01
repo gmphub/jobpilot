@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2027-01-01T14:34:34.255Z",
+  "generatedAt": "2027-01-01T15:32:40.921Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 249,
-  "eligible": 33,
+  "fetched": 248,
+  "eligible": 32,
   "unknownRemoteCandidates": 27,
-  "unknownRemoteCount": 26,
-  "count": 32,
+  "unknownRemoteCount": 27,
+  "count": 31,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 13,
-      "entries": 51,
-      "count": 51,
+      "emails": 14,
+      "entries": 55,
+      "count": 55,
       "visibleCount": 0,
       "unknownRemoteCount": 8
     },
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 37,
-      "visibleCount": 28,
+      "count": 36,
+      "visibleCount": 27,
       "unknownRemoteCount": 0
     },
     {
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 122,
       "visibleCount": 3,
-      "unknownRemoteCount": 18
+      "unknownRemoteCount": 19
     }
   ],
   "jobs": [
@@ -586,7 +586,7 @@
       "description": "Our client, a new Silicon Valley based profitable B2C product startup building innovative mobile solutions for the planet, is now looking for a talented and experienced Web Product Designer.\n﻿﻿ \n Location: Europe\\Asia ﻿ \n Type: Remote, Full-time\n Start date: ASAP\n About Company: \n Headquartered in Silicon Valley, the company boasts a leadership and investor team with former executives from Rakuten and Dropbox. Its flagship product, a VPN service, is a leading solution downloaded more than 100M times a year, ensuring online privacy and anonymity for users by creating a private network from a public internet connection. Its eSIM brand provides seamless global connectivity for travelers and digital nomads. \nThe company operates fully remotely, with a strong presence in Singapore, Hong Kong, Poland, and Ukraine.\n About Role: \n\n﻿Own web and email across our product family, on desktop, tablet, and mobile web. That covers websites, landing pages, pricing and checkout, account and billing, the web dashboard, and all our emails. \n﻿This is a senior, self-directed role for someone with 7 years of web product design experience. You treat web and email as a product, not a set of pages. You spot what needs fixing before being asked, make sound decisions without sign-off on every step, and hold a high bar for responsive layout, polish, and accessibility. You learn new domains quickly and use AI tools as standard. \n﻿How they work: tickets are a starting point. You question the brief, explore options, and own the result until it is live and polished, pushing back on compromises along the way. This role is not for you if you prefer detailed specs.\n Responsibilities:\n \n• Set a long-term design vision for web and email.\n\n• Own work end to end, from problem framing to launch and iteration. Agree priorities with PMs and marketing and raise risks early. \n\n• Find UX problems and bring proposals backed by data, research, or competitive analysis. \n\n• Design polished, responsive pages and flows with complete states: edge cases, logged-out states, forms and validation, and WCAG accessibility.\n\n• Design account, billing, and subscription management. \n\n• Improve conversion on landing, pricing, and checkout pages through A/B tests, with SEO, page speed, and localization in mind. \n\n• Brief and review external partners on landing pages. \n\n• Deliver production-ready specs, review builds so what ships matches the design, and maintain web patterns and content block templates in our design system. \n\n• \n Email: own all emails across the product family as one trusted brand: ﻿ \n﻿- transactional emails: verification, password reset, receipts, renewals, payment failures, 1/2 refunds, and eSIM delivery and activation \n﻿- lifecycle emails: onboarding, trial ending, renewal reminders, and win-back, coordinated with in-app messages and push \n﻿- campaign emails: newsletters, launches, and seasonal sales such as Black Friday\n\n• Build a modular email template system. Design for real inboxes: mobile-first; Gmail, Outlook, and Apple Mail; dark mode; images off; and many languages, including right-to-left. \n\n• A/B test emails with marketing, hand off to CleverTap, and QA before sending. \n\n• Use AI tools (such as Claude and Figma Make) to research, concept, and prototype faster. Raise the team's quality bar through critique and example.\n\n \n Requirements: ﻿\n \n• 7 years as a Web Product Designer, with a portfolio of shipped responsive web and email work showing problems, decisions, and measured outcomes.\n\n• Proven transactional and marketing email design at scale, including modular templates and email client constraints. \n\n• Excellent visual and interaction craft, with close attention to detail. \n\n• Deep knowledge of responsive design, and working knowledge of HTML and CSS, including HTML email. \n\n• Advanced Figma skills, and hands-on AI tool use with examples. \n\n• A track record of owning work end to end with minimal supervision, ideally remote. \n\n• Strong prioritization and comf",
       "remoteScope": "region",
       "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands.",
-      "score": 70,
+      "score": 68,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Figma",
@@ -678,46 +678,6 @@
       ]
     },
     {
-      "id": "himalayas:https://himalayas.app/companies/kevel/jobs/director-of-product-design",
-      "source": "Himalayas",
-      "sourceUrl": "https://himalayas.app",
-      "title": "Director of Product Design",
-      "company": "Kevel",
-      "location": "Albania, Andorra, Australia, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
-      "url": "https://himalayas.app/companies/kevel/jobs/director-of-product-design?utm_source=api",
-      "postedAt": "2026-11-19T16:59:07.000Z",
-      "expiresAt": "2027-01-01T15:28:59.000Z",
-      "tags": [
-        "Product-Design",
-        "UX-UI-Design",
-        "Design-Leadership",
-        "Design-Management",
-        "Director-of-Design",
-        "Director-Of-Product-Design",
-        "Product-Design-Director",
-        "Head-Of-Product-Design",
-        "VP-Of-Product-Design",
-        "Design"
-      ],
-      "description": "Kevel is transforming the retail media space with its cutting-edge, AI-driven ad tech infrastructure APIs that power the Retail Media Cloud™. This groundbreaking solution combines the power of AI insights with API-based technology, allowing multi-brand retailers to build dynamic, customizable ad platforms while maintaining full control of their first-party data. With Kevel , retailers can deliver personalized shopper experiences, optimize ad targeting, and unlock predictive insights to stay ahead in an ever-evolving market.\n JOB OVERVIEW: Design at Kevel is at an inflection point and we're looking for the person to help define it. As our Director of Product Design, you'll elevate design from a valued craft into a strategic capability: setting the vision, standards, and ways of working that shape how we build products our customers love. This is a true player-coach role. You'll be responsible for shaping long-term design strategy and maturing the operational foundations of the practice, while also rolling up your sleeves to ship polished, user-centered experiences yourself. Reporting directly to the Chief Product Officer (CPO), you'll be the leading voice for design across the company.\n LOCATION: REMOTE. This position is fully remote and can based out of our Porto or Copenhagen offices, or fully remote from Spain, Australia or Hungary. Candidates in these specific locations are preferred, however, we are open to other EU locations as well. \n PAY TRANSPARENCY: Kevel uses external, third-party market data to determine compensation for all open positions. Our compensation philosophy is based on the candidate’s specific working location and experience level. This means that we will take a no negotiation approach in our recruitment and offer processes. We believe this is an important step in living our value of embracing diversity while underlining our commitment to fair, equitable and inclusive pay practices.\n An exact offer for this position will be determined based on the candidate's working location and experience level, in relation to our existing team.\n All compensation packages include the additional benefits as described in the 'Why you'll love working with us' section below. We also have a transparent ‘Total Rewards Philosophy’ we’d be happy to share with you which describes our overall approach to compensation and benefits in full detail! Our recruitment team can share more about this with you in an initial phone interview and will be happy to answer any questions you have related to compensation at Kevel ! \n WHAT YOU'LL ACCOMPLISH: \n \n• BUILD THE PRACTICE: \n\n• \n• Take Kevel 's design function to the next level - evolving the operating model, rituals, and standards for how design works here, from user testing and research cadences to ideation workshops, critiques, and engineering handoff.\n\n• Define and champion a cohesive design vision across product lines; partner with the CPO, R&D leadership, and commercial teams to translate business goals into design principles and a scalable design system.\n\n• Set UX/UI strategy and design direction in partnership with the CPO, and serve as the voice of design in product and engineering planning — bringing stakeholders in early and raising the bar across the organization.\n\n• Define and track UX metrics that demonstrate design's impact and drive continuous improvement in outcomes.\n\n• Mentor, coach, and set direction for designers across the team, building on the foundation for a growing design org.\n\n• Own the design hiring plan - defining roles, recruiting exceptional designers, and growing the team as the practice scales.\n\n• Own the design toolchain and operations - evaluating and managing the tools, platforms, and vendor relationships that keep the practice running efficiently.\n\n• Establish accessibility and quality standards across all product surfaces, ensuring our experiences meet the expectations of enterprise customers.\n\n \n\n• DO THE WORK: \n\n• \n• Lead end-to-end design for key pro",
-      "remoteScope": "region",
-      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Australia, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
-      "score": 67,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Accessibility",
-        "AI-assisted learning",
-        "Learning analytics",
-        "Stakeholder management",
-        "Facilitation",
-        "design",
-        "take"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/truv/jobs/sr-product-designer",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -747,8 +707,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.lever.co/truv/2bf109bc-b9de-4556-894b-ad12293f2818/apply"
+      ]
     },
     {
       "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
@@ -1064,7 +1023,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://careers.belkadigital.com/jobs/8947506-ux-ui-designer/applications/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/henry-schein/jobs/ifs-training-and-application-analyst-emea",
@@ -1203,36 +1163,6 @@
       ]
     }
   ],
-  "restrictedJobs": [
-    {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to United States.",
-      "salary": "$80k–$115k",
-      "tags": [
-        "remote"
-      ],
-      "score": 65,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    }
-  ],
   "unknownRemoteJobs": [
     {
       "id": "linkedin:4500024183",
@@ -1329,6 +1259,34 @@
       "missingKeywords": []
     },
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "linkedin:4505864741",
       "source": "LinkedIn alert",
       "title": "Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind",
@@ -1405,8 +1363,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1434,8 +1391,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
+      ]
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1657,7 +1613,7 @@
       "company": "Johnson & Johnson",
       "location": "Santa Clara, CA (Remote)",
       "url": "https://www.linkedin.com/jobs/view/4507814444",
-      "postedAt": "2027-01-01T12:35:57.000Z",
+      "postedAt": "2027-01-01T14:35:58.000Z",
       "tags": [
         "LinkedIn job alert"
       ],
@@ -1767,7 +1723,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "UXJobs:dou:383546",
