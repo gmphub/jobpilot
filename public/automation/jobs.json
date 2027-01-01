@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2027-01-01T06:47:14.256Z",
+  "generatedAt": "2027-01-01T07:44:52.693Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 245,
+  "fetched": 246,
   "eligible": 32,
   "unknownRemoteCandidates": 26,
   "unknownRemoteCount": 24,
@@ -77,7 +77,7 @@
     {
       "name": "Aquent",
       "status": "ok",
-      "count": 35,
+      "count": 36,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -775,8 +775,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.lever.co/truv/2bf109bc-b9de-4556-894b-ad12293f2818/apply"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
@@ -807,8 +806,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -838,8 +836,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/cycloid/jobs/lead-product-designer-remote",
@@ -932,8 +929,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -1519,8 +1515,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
+      ]
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1547,8 +1542,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://sortitt.bamboohr.com/careers/198"
+      ]
     },
     {
       "id": "UXJobs:dou:383331",
@@ -1574,8 +1568,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
+      ]
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1858,7 +1851,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/jobber/27656611-6ff4-4d22-be10-261fd4a1a5a5"
     },
     {
       "id": "UXJobs:apartmentiq:8499806",
