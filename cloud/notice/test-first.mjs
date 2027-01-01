@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { gzipSync } from 'node:zlib';
-import { deliverFirst, storageLedger, notice, readFirstRest, verifyFirst } from './first.mjs';
+import { checkFirst, deliverFirst, storageLedger, notice, readFirstRest, verifyFirst } from './first.mjs';
 
 // No outbound traffic permitted, even if a fixture forgets to inject a transport.
 globalThis.fetch=async()=>{throw Error('Network disabled for tests')};
@@ -246,4 +246,17 @@ test('unequivocal persistence before any network side effect',async t=>{
   const {calls,request}=mockNtfy();
   await assert.rejects(deliverFirst({first,topic,ledger,request}),/ledger/);
   assert.deepEqual(calls,['GET']);
+});
+
+test('a transient receipt outage leaves the alarm free to process other work',async t=>{
+  const ledger=sqlite(t).ledger;
+  const {request,calls}=mockNtfy();
+  const check=read=>checkFirst({read,ledger,enabled:true,topic,request});
+  assert.deepEqual(await check(async()=>{throw Error('offline');}),{state:'error',reconcile:false});
+  assert.equal(ledger.status(),'open');
+  assert.deepEqual(await check(async()=>({...first,inPipeline:false,verified:false})),{state:'waiting',reconcile:true});
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(await check(async()=>first),{state:'accepted',reconcile:false});
+  assert.deepEqual(await check(async()=>{throw Error('unnecessary lookup');}),{state:'accepted',reconcile:false});
+  assert.deepEqual(calls,['GET','POST']);
 });

@@ -367,6 +367,15 @@ async function inspect(cmd) {
   });
   const snapshot = {
     teamLoading,
+    // A Turbo update can leave the URL unchanged or place a visible
+    // acknowledgement next to another control. Check before the click too.
+    ...(team || (cmd.mode === 'read' && cmd.receipt === true) ? {
+      applicationOpen: !!document.querySelector('form#job-application-form'),
+      receiptHeadings: all('h1,h2,h3,h4,p,[role=heading],[role=status],[role=alert],div,span')
+        .filter(el=>(!el.matches('div,span') || !el.childElementCount || el.hasAttribute('role')) &&
+          /candidatura|application|applying/i.test(el.textContent) && visible(el))
+        .map(el=>clean(el.innerText)).filter(line=>line && line.length <= 160).slice(0,32)
+    } : {}),
     url: location.href, title: document.title, text: document.body.innerText.slice(0, 100000),
     unsupported: unbound || all('iframe,[contenteditable=true],[role=listbox],[role=radiogroup]:not(:has(input[type=radio])),[role=checkbox]:not(input),[role=combobox]:not(input,select)')
       .some(el => !owned.has(el) && visible(el) && (el.tagName !== 'IFRAME' || el.clientHeight > 120 || /captcha/i.test(el.src + el.title))),

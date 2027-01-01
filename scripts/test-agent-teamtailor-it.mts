@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 import { runAgentForm } from '../runner/agentForms.mts';
 import { resolveAgentField } from '../runner/agentAnswers.mts';
+import { receiptMethod } from '../src/lib/applicationHistory';
 import type { AgentMaterials } from '../src/lib/agentMaterials';
 
 // No real profiles, answers or form requests. The fixture emulates the
@@ -13,7 +14,7 @@ import type { AgentMaterials } from '../src/lib/agentMaterials';
 const dir = await mkdtemp(join(tmpdir(),'jobpilot-team-it-'));
 const extension = resolve('edge-autofill/runner-bridge');
 const browser = await chromium.launchPersistentContext(dir,{
-  channel:'chromium',headless:true,serviceWorkers:'block',
+  channel:'chromium',headless:true,serviceWorkers:'block',offline:true,
   args:['--disable-extensions-except='+extension,'--load-extension='+extension,
     '--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']
 });
@@ -66,6 +67,8 @@ const markup = [
 ].join('\n');
 
 let pageBody = markup, reservations = 0;
+const successUrl = url.replace(/new$/,'thank-you');
+let resultHtml = '<h1>Candidatura ricevuta!</h1>', status = 200, redirect = '';
 const posts:URLSearchParams[]=[];
 try {
   await browser.route(/^https?:/,route=>{
@@ -73,7 +76,8 @@ try {
     if (req.url()===url && req.method()==='GET') return route.fulfill({contentType:'text/html; charset=utf-8',body:pageBody});
     if (req.url()===origin+'/applications' && req.method()==='POST') {
       posts.push(new URLSearchParams(req.postData() ?? ''));
-      return route.fulfill({contentType:'text/html',body:'<h1>Candidatura ricevuta!</h1>'});
+      const navigate = redirect ? '<script>history.replaceState(null,"",'+JSON.stringify(redirect)+')</script>' : '';
+      return route.fulfill({status,contentType:'text/html; charset=utf-8',body:navigate+resultHtml});
     }
     return route.abort();
   });
@@ -116,6 +120,10 @@ try {
     assert.equal((await run(bad,mockResponses)).state,'blocked');
   }
   assert.equal(posts.length+reservations,0);
+  for (const prior of ['Hai già inviato la tua candidatura.', 'Abbiamo ricevuto la tua candidatura.']) {
+    assert.equal((await run(markup.replace('<h1>','<p>'+prior+'</p><h1>'),mockResponses)).state,'blocked');
+  }
+  assert.equal(posts.length+reservations,0);
   const verified=await run(markup,mockResponses);
   assert.equal(verified.state,'confirmed',JSON.stringify(verified));
   assert.equal(posts.length,1);
@@ -131,6 +139,35 @@ try {
   assert.equal(post.get('candidate[resume_remote_url]'),'https://files.example.test/mock');
   assert.deepEqual(post.getAll('candidate[consent_given]'),['0','1']);
   assert.deepEqual(post.getAll('candidate[consent_given_future_jobs]'),['0']);
+  // The form may move to a receipt for the same requisition, or render
+  // one late in a Turbo frame. A POST or a thank-you URL is never proof.
+  redirect = successUrl;
+  resultHtml = '<h2 style="display:inline">Abbiamo ricevuto la tua candidatura!</h2><span> Torna al sito</span>';
+  const redirected = await run(markup,mockResponses);
+  assert.equal(redirected.state,'confirmed',JSON.stringify(redirected));
+  assert.equal(receiptMethod(redirected.reason),'employer');
+  redirect = '';
+  resultHtml = '<p>Grazie per la tua candidatura!</p><p style="opacity:0">Candidatura ricevuta!</p><script>setTimeout(()=>{ document.body.innerHTML="<h1>La tua candidatura è stata inviata con successo!</h1>" },6800)</script>';
+  const delayed = await run(markup,mockResponses);
+  assert.equal(delayed.state,'confirmed',JSON.stringify(delayed));
+  assert.equal(delayed.reason,'Candidatura inviata!');
+  assert.equal(receiptMethod(delayed.reason),'employer');
+  const receipt = '<h1>Candidatura ricevuta!</h1>';
+  for (const result of [
+    {html:receipt,code:422}, {html:receipt,code:202},
+    {html:receipt,location:successUrl.replace('1234567','7654321')},
+    {html:receipt+'<p>Verifica la tua email per completare la candidatura.</p>'},
+    {html:receipt+'<p>La candidatura non è stata inviata. Riprova.</p>'},
+    {html:receipt+'<p>Hai già inviato la candidatura.</p>'}
+  ]) {
+    const before = posts.length;
+    status = result.code ?? 200;
+    redirect = result.location ?? '';
+    resultHtml = result.html;
+    assert.equal((await run(markup,mockResponses)).state,'uncertain');
+    assert.equal(posts.length,before+1);
+    assert.equal(reservations,posts.length);
+  }
   console.log('Italian Teamtailor review, optional consent isolation and simulated confirmation passed.');
 } finally {
   await browser.close();

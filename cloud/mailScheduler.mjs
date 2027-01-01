@@ -54,6 +54,23 @@ export async function testOnAlarm(store,credentials) {
   return true;
 }
 
+// Count before running the sender so an interrupted Worker cannot reset the
+// budget. These keys contain digests only. Permanent mail locks never expire.
+export function mailPreparation(store) {
+  return {
+    async begin(key,role) {
+      if (await store.get('mailKey:'+role)) return 'locked';
+      const name='mailPrep:'+key;
+      const previous=await store.get(name);
+      if (previous!==undefined && previous!==1) return 'exhausted';
+      await store.put(name, previous===1 ? 2 : 1);
+      await store.sync();
+      return previous===1 ? 'retry' : 'first';
+    },
+    async clear(key) { await store.delete('mailPrep:'+key); }
+  };
+}
+
 export async function processMail({store,cfg,auth,records,version,queue,revision,probe=false,onStep}) {
   // Avoid downloading the full private workspace and every queue row on
   // unchanged alarms. Retry unfinished work even when the publication is idle.
@@ -64,7 +81,10 @@ export async function processMail({store,cfg,auth,records,version,queue,revision
     return;
   }
   if (!probe) await store.delete('mailCursor');
-  const result=await runMail({db:createMailStore(auth),credentials:cfg.mailSender,answers:cfg.answers,records,probe,onStep,
+  let step='start';
+  const result=await runMail({db:createMailStore(auth),credentials:cfg.mailSender,answers:cfg.answers,records,probe,
+    onStep:name=>{step=name;onStep?.(name);},
+    preparation:mailPreparation(store),
     claim:async key=>{
       const name='mailKey:'+key;
       if (await store.get(name)) return false;
@@ -84,7 +104,7 @@ export async function processMail({store,cfg,auth,records,version,queue,revision
     await store.put('mailProbe',{...result,at,revision});
     return;
   }
-  await store.put('mailLast',{action:result.action,at});
+  await store.put('mailLast',{action:result.action,at,...(result.action==='retry'?{step}:{})});
   if (result.action==='idle') await store.put('mailCursor',{key:cursor,at});
   return result.action;
 }

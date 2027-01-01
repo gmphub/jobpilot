@@ -5,7 +5,7 @@ import {
   connectFirestoreEmulator, deleteDoc, disableNetwork, doc, enableNetwork, getDocFromServer, getFirestore, serverTimestamp,
   setDoc, setLogLevel, updateDoc
 } from 'firebase/firestore';
-import { agentQueue, claimable } from '../src/lib/agentQueue.ts';
+import { agentQueue, claimable, claimOrder, type AgentRow } from '../src/lib/agentQueue.ts';
 import { OWNER_UIDS } from '../src/lib/access.ts';
 import { roleReservationKey } from '../src/lib/roleReservation.ts';
 import { vacancyKey } from '../src/lib/vacancy.ts';
@@ -180,6 +180,20 @@ try {
   await observed;
   const queued = (await a.get('one'))!;
   const midnight = Date.parse('2026-03-02T00:00:00Z');
+  const cycle: AgentRow[] = [
+    {...queued,key:'deferred-again',state:'preparing',updated:midnight-200000,leaseUntil:midnight-80000},
+    {...queued,key:'deferred-first',state:'preparing',updated:midnight-300000,leaseUntil:midnight-180000},
+    {...queued,key:'active',state:'preparing',updated:midnight-10,leaseUntil:midnight+119990},
+    ...(['blocked','review','reserved','uncertain','confirmed','excluded'] as const).map(state=>({...queued,key:state,state})),
+    {...queued,key:'newer',discovered:midnight-1000},
+    {...queued,key:'older',discovered:midnight-2000}
+  ];
+  const order = (until?:number) => claimOrder(cycle,policy.generation,until,midnight).map(row=>row.key);
+  assert.deepEqual(order(),['older','newer','deferred-first','deferred-again']);
+  assert.deepEqual(order(0),['deferred-first','deferred-again']);
+  assert.deepEqual(order(midnight),order(0));
+  assert.deepEqual(order(midnight+1),order());
+  assert.equal(cycle[0].key,'deferred-again');
   assert.equal(claimable(queued,policy.generation,midnight,midnight-1),true);
   assert.equal(claimable(queued,policy.generation,midnight,midnight),false);
   assert.equal(claimable(queued,policy.generation,midnight,midnight+1000),false);

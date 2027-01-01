@@ -3,7 +3,7 @@ import { firebaseAuth, firebaseDb } from './firebase';
 import { isWorkspaceHydrated } from './firebaseSync';
 import { isOwner } from './access';
 import { receiptChannel, receiptMethod } from './applicationHistory';
-import { agentQueue, claimable, type AgentPolicy, type AgentRow } from './agentQueue';
+import { agentQueue, claimOrder, type AgentPolicy, type AgentRow } from './agentQueue';
 import { destinationProblem, firstSeen, roleKey, submittedVacancies, vacancyIdentity, vacancyKey } from './vacancy';
 import { applicationBoardKey } from './posting';
 import { applicationTargetUrl } from './selectedSubmission';
@@ -305,9 +305,8 @@ export function createDesk(uid: string, scan: () => Promise<void>, queue = agent
     if (reconcileExclusion(useStore.getState(), rows, current)) return null;
     await discover(current);
     if (!ready(uid)) return null;
-    for (const row of rows) {
-      if (row.uid !== uid || row.started !== current.started ||
-          !claimable(row,current.generation,validUntil)) continue;
+    for (const row of claimOrder(rows,current.generation,validUntil)) {
+      if (row.uid !== uid || row.started !== current.started) continue;
       // A temporary search restriction must not consume this role's one queue
       // record. The current state is checked again after claim and before submit.
       const snapshot = useStore.getState();

@@ -197,16 +197,23 @@ export function AgentPanel() {
           })}>Enable automatic submission</button></div>
         {settings.attachTailoredCv===false && <p>Enable tailored CVs in Settings first.</p>}</>}
     </details>}
-    <div className="agent-stats">
-      <span><strong>{current.length}</strong> Matches</span>
-      {(['queued','preparing','review','blocked','confirmed','excluded','reserved','uncertain'] as const).map(k=><span key={k}><strong>{current.filter(r=>r.state===k).length}</strong> {label[k]}</span>)}
-    </div>
+    {snapshot && <div className="agent-stats" aria-label="Application queue">
+      {(['queued','preparing','confirmed','excluded'] as const).map(k=><span key={k}><strong>{current.filter(r=>r.state===k).length}</strong> {label[k]}</span>)}
+    </div>}
     {filtered.size > 0 && <p className="small">{filtered.size} set aside by your apply settings. See Automation activity below.</p>}
     <p className="small">Email applications require a connected Gmail sender. With cloud email enabled, Cloudflare sends them even when the Mac is off.
       Check unverified addresses in Daily Review. A sent email confirms dispatch only.</p>
+    {snapshot && <div className="agent-hold-summary">
+      <h3 className="card-title">On hold · {review.length+locked.length}</h3>
+      <p className="small">{review.length} in Daily Review · {locked.length} awaiting confirmation</p>
+      {active && same && <p className="hint">JobPilot continues with other eligible matches. It won’t repeat an attempt while a receipt is missing.</p>}
+    </div>}
+    {locked.map(row => <div key={row.key} className="agent-review" role="status"><strong>{label[row.state]} · {row.company} · {row.title}</strong>
+      <p className="small">Check the employer receipt before taking any action. JobPilot will not retry this attempt.</p>
+      <a className="small" href={import.meta.env.BASE_URL+'jobs/'+encodeURIComponent(row.jobId)}>View application details</a></div>)}
     <h3 className="card-title">Daily Review · {review.length}</h3>
     <div className="small" id="linkedin-review" tabIndex={-1}><strong>LinkedIn Easy Apply · {review.filter(row => handoffs.get(row.key)?.easyApply).length}</strong>
-      <p className="hint">Matches from your alerts appear here after JobPilot checks your apply settings and prior applications. JobPilot prepares your answers here. Review and submit on LinkedIn.</p>
+      <p className="hint">JobPilot checks for a verified employer form first. If LinkedIn is the only option, JobPilot prepares your details here and puts the job on hold for you to submit on LinkedIn.</p>
       <a href="https://www.linkedin.com/jobs/application-settings/" target="_blank" rel="noreferrer">Check LinkedIn’s saved answers and résumés</a>
       {ids.length > 0 && permitted && !found && <p role="status">This Easy Apply match is unavailable. It may have been handled already or no longer match your settings.</p>}
     </div>
@@ -240,8 +247,6 @@ export function AgentPanel() {
         await queue.answer(row.key,answers);
       })}/>;
     })}
-    {locked.map(row => <div key={row.key} className="agent-review" role="status"><strong>{label[row.state]} · {row.company} · {row.title}</strong>
-      <p className="small">Check the employer receipt before taking any action. JobPilot will not retry this attempt.</p></div>)}
     {rows.length>0 && <details><summary>Automation activity · {rows.length}</summary>
       {rows.slice().reverse().map(row => {
         const resolution = resolved.get(row.key);

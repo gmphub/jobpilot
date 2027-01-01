@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { initializeApp, deleteApp } from 'firebase/app';
-import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc, setLogLevel } from 'firebase/firestore';
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc, setLogLevel, updateDoc } from 'firebase/firestore';
 import type { AppState, Profile } from '../src/types';
 import { OWNER_UIDS } from '../src/lib/access';
 import { agentQueue } from '../src/lib/agentQueue';
@@ -13,6 +13,7 @@ import { filterKey, type HistoryRecord } from '../src/lib/mailEligibility';
 import { emailClaimKey, type Sender } from '../runner/emailDispatch.mts';
 import { createMailStore } from './mailStore.mts';
 import { runMail } from './mail.mts';
+import { mailPreparation } from './mailScheduler.mjs';
 import { vacancyKey } from '../src/lib/vacancy';
 
 const address=process.env.FIRESTORE_EMULATOR_HOST;
@@ -236,8 +237,73 @@ try {
     entry=>entry.job.applicationUrl===remote.job.url);
   assert.equal(entry?.evidence,'assisted');
   assert.equal(entry?.receipt,'email-provider');
+
+  // Use one-second leases and the real queue rules. The first interrupted
+  // preparation must yield to new work, then resume on a fresh snapshot.
+  const attempts=new Map<string,number>();
+  const preparation=mailPreparation({
+    get:(key:string)=>key.startsWith('mailKey:') ? claims.has(key.slice(8)) : attempts.get(key),
+    put:(key:string,n:number)=>attempts.set(key,n),delete:(key:string)=>attempts.delete(key),sync:()=>{}
+  });
+  const resilient=(db:typeof store,records:HistoryRecord[])=>runMail({db,records,credentials,answers,claim,preparation});
+  const stale={...store,claim:(key:string)=>queue.claim(key,1),
+    guard:async(...args:Parameters<typeof store.guard>)=>{
+      await updateDoc(workspace,{extra:'concurrent edit '+args[0]});
+      await store.guard(...args);
+    }};
+  const one=record('Meadowfern'),healthy=record('Goldenleaf');
+  const oneKey=await vacancyKey(one.job.url!);
+  assert.equal((await resilient(store,[one])).action,'changed');
+  assert.equal((await resilient(stale,[one])).action,'retry');
+  assert.equal((await queue.get(oneKey))?.state,'preparing');
+  assert.equal(attempts.get('mailPrep:'+oneKey),1);
+  assert.equal(claims.size,4);
+  assert.equal(sends.length,4);
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  assert.equal((await resilient(store,[one,healthy])).action,'changed');
+  assert.equal((await resilient(store,[one,healthy])).action,'confirmed');
+  assert.match(sends[4],/^To: careers@goldenleaf\.example\r?$/m);
+  assert.equal((await resilient(store,[one])).action,'confirmed');
+  assert.match(sends[5],/^To: careers@meadowfern\.example\r?$/m);
+  assert.equal((await resilient(store,[one,healthy])).action,'idle');
+  assert.equal(attempts.size,0);
+
+  const twice=record('Mossflower');
+  const twiceKey=await vacancyKey(twice.job.url!);
+  assert.equal((await resilient(store,[twice])).action,'changed');
+  assert.equal((await resilient(stale,[twice])).action,'retry');
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  let guards=0;
+  assert.equal((await resilient({...store,guard:async(...args)=>{
+    if (++guards===2) await updateDoc(workspace,{extra:'second edit'});
+    await store.guard(...args);
+  }},[twice])).action,'blocked');
+  assert.equal(guards,2);
+  const held=await queue.get(twiceKey);
+  assert.equal(held?.state,'blocked');
+  assert.match(held!.reason,/interrupted twice/);
+  assert.equal((await resilient(store,[twice])).action,'idle');
+  assert.equal(attempts.size,0);
+  assert.equal(claims.size,6);
+  assert.equal(sends.length,6);
+
+  // A pre-existing email lock or lost acknowledgement is never a retry.
+  const locked=record('Berryhill');
+  claims.add(emailClaimKey(profile.email,locked.job.company!,title));
+  assert.equal((await resilient(store,[locked])).action,'changed');
+  assert.equal((await resilient(store,[locked])).action,'blocked');
+  assert.match((await queue.get(await vacancyKey(locked.job.url!)))!.reason,/already locked/);
+  const reservation=record('Asterbay');
+  assert.equal((await resilient(store,[reservation])).action,'changed');
+  await assert.rejects(resilient({...store,reserve:async(...args)=>{
+    await store.reserve(...args);
+    throw Error('reservation acknowledgement lost');
+  }},[reservation]),/reservation could not be verified/);
+  assert.equal((await queue.get(await vacancyKey(reservation.job.url!)))?.state,'reserved');
+  assert.equal((await resilient(store,[locked,reservation,lost,twice])).action,'idle');
+  assert.equal(sends.length,6);
   assert.deepEqual(denied,[]);
-  console.log('Cloud email flow passed probe, pause, dispatch, Pipeline, mirrors, compression, ambiguous delivery and receipt recovery.');
+  console.log('Cloud email flow passed probe, pause, dispatch, Pipeline, mirrors, compression, bounded preparation, locks and receipt recovery.');
 } finally {
   globalThis.fetch=network;
   await deleteApp(app);

@@ -1,6 +1,6 @@
 import type { createMailStore } from './mailStore.mts';
 import { validateFacts } from '../runner/confirmedAnswers.mts';
-import { dispatchApplication, validSender, type Sender } from '../runner/emailDispatch.mts';
+import { dispatchApplication, emailClaimKey, validSender, type Sender } from '../runner/emailDispatch.mts';
 import { agentMaterials, agentLetter } from '../src/lib/agentMaterials';
 import { receiptChannel } from '../src/lib/applicationHistory';
 import { eligibilityHold, emailTarget, filterKey, jobsForEmail, preflight, type HistoryRecord } from '../src/lib/mailEligibility';
@@ -14,12 +14,19 @@ type Snapshot = Awaited<ReturnType<Store['snapshot']>>;
 type Receipt = {key:string;token:string};
 type MailStep = 'snapshot' | 'eligibility' | 'claim' | 'materials' | 'plan' | 'first-guard' |
   'second-guard' | 'email-lock' | 'role-lock' | 'delivery' | 'receipt' | 'finish' | 'pipeline';
+type Preparation = {
+  begin:(key:string,role:string)=>Promise<'first'|'retry'|'exhausted'|'locked'>;
+  clear:(key:string)=>Promise<void>;
+};
 type Run = {
+  preparation?:Preparation;
   onStep?:(step:MailStep)=>void;
   db:Store; records:HistoryRecord[]; credentials:Sender; answers:unknown;
   claim:(key:string)=>Promise<boolean>; probe?:boolean;
   receipt?:{ read():Promise<Receipt|undefined>; save(value:Receipt):Promise<void>; clear():Promise<void> };
 };
+const interruptedHold = {state:'blocked' as const,
+  reason:'Email preparation was interrupted twice before sending. Wait for JobPilot to sync, check the listing and CV, then retry.'};
 const confirmed = {state:'confirmed' as const,reason:'Gmail confirmed dispatch of the application.'};
 
 function sameJob(row:AgentRow, job:Job) {
@@ -50,7 +57,7 @@ async function reconcile(db:Store,snap:Snapshot) {
 
 // One alarm handles at most one application. Keep the app's filters, current
 // activation, typed answers, review queue and lease checks on the server.
-export async function runMail({db,records,credentials,answers,claim,probe=false,receipt,onStep}:Run) {
+export async function runMail({db,records,credentials,answers,claim,probe=false,receipt,onStep,preparation}:Run) {
   onStep?.('snapshot');
   let snap=await db.snapshot();
   const {policy,rows}=snap;
@@ -85,6 +92,10 @@ export async function runMail({db,records,credentials,answers,claim,probe=false,
   }
   const held=new Set(await Promise.all(rows.filter(r=>['confirmed','reserved','uncertain'].includes(r.state) ||
     (r.state==='preparing' && r.leaseUntil>Date.now() && r.generation===policy.generation)).map(roleReservationKey)));
+  // Failed leases wait behind untouched work. An expired preparation is
+  // claimable only after a new snapshot, full eligibility check and CAS.
+  const interrupted=new Set(rows.filter(r=>r.state==='preparing').map(r=>r.jobId));
+  candidates.sort((a,b)=>Number(interrupted.has(a.id))-Number(interrupted.has(b.id)));
   for (const job of candidates) {
     if (held.has(await roleReservationKey(job))) continue;
     const {company,title,url}=job;
@@ -117,40 +128,55 @@ export async function runMail({db,records,credentials,answers,claim,probe=false,
     onStep?.('claim');
     const token=await db.claim(key,policy);
     if (!token) continue;
-    onStep?.('eligibility');
-    const hold=await eligibilityHold(job,row?.answers);
-    if (hold && !reason) {
-      await db.finish(key,token,hold);
-      return {action:hold.state};
+    const attempt=await preparation?.begin(key,emailClaimKey(state.profile.email,company,title));
+    // Once a lock was requested, an exception cannot prove that the lock
+    // failed. Do not retry or replace the queue's reservation or receipt.
+    let locking=false;
+    const prepare=async()=>{
+      if (attempt==='locked') return {state:'blocked' as const,
+        reason:'An email attempt is already locked. Check Gmail Sent and Pipeline before taking further action.'};
+      if (attempt==='exhausted') return interruptedHold;
+      onStep?.('eligibility');
+      const hold=await eligibilityHold(job,row?.answers);
+      if (hold && !reason) return hold;
+      onStep?.('materials');
+      const materials=reason ? undefined : await agentMaterials({...job,tags:job.tags??[]},state.profile,state.cvs,state.settings).catch(()=>undefined);
+      if (!materials) return {state:'blocked' as const,reason:reason || 'Check the CV, applicant profile and job description.'};
+      let checked=false;
+      onStep?.('plan');
+      return dispatchApplication({
+        key,token,url,title,company,materials,answers:row?.answers??{},email:emailTarget(job)
+      },{
+        guard:async()=>{
+          onStep?.(checked ? 'second-guard' : 'first-guard');
+          await db.guard(key,token,policy,snap.version);
+          checked=true;
+        },
+        reserve:async()=>{
+          locking=true;
+          onStep?.('role-lock');
+          await db.reserve(key,token,policy,snap.version);
+          onStep?.('delivery');
+        },
+        fetchLetter:()=>agentLetter(materials)
+      },{credentials,facts:validateFacts(answers,state.profile.email)??{},
+        claim:lock=>{locking=true;onStep?.('email-lock');return claim(lock);}});
+    };
+    let result:Awaited<ReturnType<typeof prepare>>;
+    try {
+      result=await prepare();
+    } catch (error) {
+      if (locking || !attempt) throw error;
+      // Do not renew a stale lease or touch owner answers. An alarm can
+      // try once after expiry. Only the exact active token may finish it.
+      if (attempt==='first') return {action:'retry'};
+      result=interruptedHold;
     }
-    onStep?.('materials');
-    const materials=reason ? undefined : await agentMaterials({...job,tags:job.tags??[]},state.profile,state.cvs,state.settings).catch(()=>undefined);
-    if (!materials) {
-      await db.finish(key,token,{state:'blocked',reason:reason || 'Check the CV, applicant profile and job description.'});
-      return {action:'blocked'};
-    }
-    let checked=false;
-    onStep?.('plan');
-    const result=await dispatchApplication({
-      key,token,url,title,company,materials,answers:row?.answers??{},email:emailTarget(job)
-    },{
-      guard:async()=>{
-        onStep?.(checked ? 'second-guard' : 'first-guard');
-        await db.guard(key,token,policy,snap.version);
-        checked=true;
-      },
-      reserve:async()=>{
-        onStep?.('role-lock');
-        await db.reserve(key,token,policy,snap.version);
-        onStep?.('delivery');
-      },
-      fetchLetter:()=>agentLetter(materials)
-    },{credentials,facts:validateFacts(answers,state.profile.email)??{},
-      claim:lock=>{onStep?.('email-lock');return claim(lock);}});
     onStep?.('receipt');
     if (result.state==='confirmed') await receipt?.save({key,token});
     onStep?.('finish');
     await db.finish(key,token,result);
+    await preparation?.clear(key);
     if (result.state==='confirmed') {
       onStep?.('pipeline');
       await receipt?.clear();

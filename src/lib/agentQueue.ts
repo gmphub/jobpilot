@@ -65,6 +65,15 @@ export function claimable(row: AgentRow, generation: string, validUntil?: number
     (row.leaseUntil <= now || (fresh && row.generation !== generation)));
 }
 
+// Give every new or explicitly resumed job a first pass before recovering
+// expired preparations. A desktop-only lease can otherwise take the same
+// scarce cloud slot on every wake. The transaction still checks the live row.
+export function claimOrder(rows: readonly AgentRow[], generation: string, validUntil?: number, now = Date.now()) {
+  return rows.filter(row => claimable(row,generation,validUntil,now)).sort((a,b) =>
+    Number(a.state === 'preparing') - Number(b.state === 'preparing') ||
+    (a.state === 'preparing' ? a.updated - b.updated : a.discovered - b.discovered));
+}
+
 function checkQuestions(questions: AgentQuestion[]) {
   if (questions.length === 0 || questions.length > 50 || new Set(questions.map(q => q.id)).size !== questions.length ||
     questions.some(q => !q.id || q.id.length > 512 || Object.hasOwn(Object.prototype, q.id) ||

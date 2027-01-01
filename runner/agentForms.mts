@@ -1,6 +1,6 @@
 import { priorApplication, conflictingText, declaresConsent } from './formSafeguards.mts';
 import { createHash } from 'node:crypto';
-import type { BrowserContext, Page } from 'playwright';
+import type { BrowserContext, Page, Request, Response as BrowserResponse } from 'playwright';
 import type { AgentField, AgentQuestion, AgentValue } from '../src/lib/agentTypes';
 import { italyRemoteEligibility } from '../src/lib/scoring';
 import { vacancyIdentity } from '../src/lib/vacancy';
@@ -36,9 +36,9 @@ type Action = {
 };
 type Snapshot = {
   token: string; url: string; title: string; text: string; unsupported: boolean; overflow: boolean;
-  fields: Control[]; actions: Action[]; teamLoading?: boolean;
+  fields: Control[]; actions: Action[]; teamLoading?: boolean; applicationOpen?: boolean; receiptHeadings?: string[];
 };
-type Command = {mode: 'read'} | {mode: Action['kind']; token: string; client?:string} |
+type Command = {mode: 'read'; receipt?: boolean} | {mode: Action['kind']; token: string; client?:string} |
   {mode: 'search'; token: string; index: number; query: string} |
   {mode: 'fill'; token: string; index: number; answer: AgentValue; client?:string};
 export type FormTransport = (command: Command) => Promise<Snapshot | boolean | undefined>;
@@ -71,12 +71,33 @@ const sameOrigin = (value: string, origin: string) => {
   return url.origin === origin && !url.username && !url.password && (url.protocol === 'https:' ||
     (url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname)));
 };
-const receipt = (snap: Snapshot) => snap.text.split('\n').map(line => line.trim()).find(line =>
+const isReceiptLine = (line:string) =>
   /^we have received your application and will contact you shortly[.!]$/i.test(line) ||
   /^your application was successfully submitted\. we['’]ll contact you if there are next steps\.$/i.test(line) ||
-  /^(?:thank you for applying|thanks for applying|we(?:'ve| have) received your application|(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?|candidatura (?:inviata|ricevuta))[.!]?$/i.test(line));
+  /^(?:thank you for applying|thanks for applying|we(?:'ve| have) received your application|(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?|candidatura (?:inviata|ricevuta))[.!]?$/i.test(line);
+const receipt = (snap: Snapshot) => snap.text.split('\n').map(line => line.trim()).find(isReceiptLine);
+// Map only unequivocal acknowledgements to the receipt vocabulary shared
+// by History and the cloud reconciler. A thank-you alone is insufficient.
+function italianReceipt(line:string) {
+  if (/^(?:abbiamo ricevuto la tua candidatura|la tua candidatura è stata ricevuta)[.!]?$/iu.test(line))
+    return 'Candidatura ricevuta!';
+  if (/^(?:la tua candidatura è stata inviata|candidatura inviata) con successo[.!]?$/iu.test(line))
+    return 'Candidatura inviata!';
+}
+function teamReceipt(snap:Snapshot) {
+  for (const line of snap.receiptHeadings ?? []) {
+    if (isReceiptLine(line)) return line;
+    const translated = italianReceipt(line);
+    if (translated) return translated;
+  }
+}
+
+const priorItalian = /\b(?:hai già (?:inviato|presentato) (?:la tua |la |una )?candidatura|candidatura (?:già (?:inviata|ricevuta)|duplicata))\b/iu;
 function conflictingReceipt(snap: Snapshot) {
+  const text = (snap.title + '\n' + snap.text).replace(/\s+/g,' ');
   return conflictingText(snap.title + '\n' + snap.text) ||
+    priorItalian.test(text) ||
+    /\b(?:errore|riprova|bozza|invio (?:fallito|non riuscito)|in attesa di (?:verifica|conferma)|(?:completa|conferma) la tua candidatura|(?:verifica|conferma) (?:il tuo indirizzo |la tua )?e-?mail|candidatura (?:incompleta|non (?:è stata |ancora )?(?:inviata|ricevuta)))\b/iu.test(text) ||
     snap.fields.some(field => field.required && (field.invalid || !field.value));
 }
 const personal = /\b(?:i (?:agree|accept|acknowledge|certify|consent|understand|declare|attest|confirm)|signature|attest|certify|agree|acknowledge|attestation|consent|privacy policy|terms (?:of use|and conditions)|captcha|sign here|assessment|security code|one.time (?:password|code)|password|passcode|ssn|passport|social security|bank|credit card|national id|tax id)\b/i;
@@ -112,6 +133,50 @@ function unrelatedDestination(url: string) {
   // application, even when it contains the vacancy title and company name.
   return !!applicationBoardKey(url) ||
     /\/(?:sign[-_]?up|sign[-_]?in|login|register|registration|account\/create|subscribe|newsletter|job[-_]?alerts?|talent[-_]?pool)(?:\/|$)/i.test(decodeURIComponent(new URL(url).pathname));
+}
+
+// Teamtailor can replace a Turbo frame in place or return a receipt under
+// the same job path. A suffix alone never establishes a submission.
+function teamReceiptPath(url:string, initial:string) {
+  const base = initial.replace(/\/applications\/new\/?$/,'');
+  return base !== initial && url.startsWith(base+'/applications/') &&
+    /^\/applications\/(?:success|submitted|received|confirmation|thanks|thank[-_]you)\/?$/.test(url.slice(base.length));
+}
+
+// Observe the exact form owner after reservation, without copying applicant
+// data or initiating a request. Only the original top-frame POST and its
+// same-origin redirect chain can corroborate an on-screen receipt.
+function observeTeamSubmission(page:Page, endpoint:string, initial:string) {
+  const origin = new URL(initial).origin;
+  let post: Request | undefined;
+  let accepted = false, failed = false;
+  const request = (req:Request) => {
+    if (req.url() !== endpoint || req.method() !== 'POST') return;
+    try {
+      if (post || req.redirectedFrom() || req.frame() !== page.mainFrame()
+        || !['document','xhr','fetch'].includes(req.resourceType())) failed = true;
+      else post = req;
+    } catch { failed = true; } // Service workers can have no owning frame.
+  };
+  const response = (res:BrowserResponse) => {
+    if (!post) return;
+    let req = res.request();
+    while (req.redirectedFrom()) req = req.redirectedFrom()!;
+    if (req !== post) return;
+    try {
+      const url = res.url();
+      if (!sameOrigin(url, origin) || unrelatedDestination(url) ||
+          (targetsOtherJob(url,initial) && !teamReceiptPath(url,initial))) failed = true;
+      else if (res.status() === 200 || res.status() === 201) accepted = true;
+      else if (![301,302,303].includes(res.status())) failed = true;
+    } catch { failed = true; }
+  };
+  page.on('request',request);
+  page.on('response',response);
+  return {
+    accepted:()=>accepted, failed:()=>failed,
+    close(){page.off('request',request); page.off('response',response);}
+  };
 }
 
 function identifiesVacancy(snap: Snapshot, options: Options) {
@@ -155,7 +220,8 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   if (!sameOrigin(snap.url, origin) || !sameRequisition(snap.url, options.url) ||
       unrelatedDestination(snap.url) || targetsOtherJob(snap.url, options.url))
     return blocked('Employer destination or vacancy changed.');
-  if (receipt(snap) || priorApplication.test((snap.title + '\n' + snap.text).replace(/\s+/g,' ')))
+  if (receipt(snap) || teamReceipt(snap) || priorItalian.test(snap.text) || snap.text.split('\n').some(line=>italianReceipt(line.trim())) ||
+      priorApplication.test((snap.title + '\n' + snap.text).replace(/\s+/g,' ')))
     return blocked('Possible prior application. Check the existing receipt.');
   if (/no longer (?:accepting applications|available)|(?:vacancy|position|posting|job) (?:is )?(?:closed|expired|filled)|applications? (?:are )?closed/i.test(snap.text))
     return {state:'excluded',reason:'The vacancy has closed.'};
@@ -354,6 +420,7 @@ function signature(snap: Snapshot) {
  * transport both run inspection in an isolated world, without page callbacks. */
 export async function runAgentForm(page: Page, options: Options, transport?: FormTransport): Promise<Result> {
   let consolePage: Page | undefined;
+  let team: ReturnType<typeof observeTeamSubmission> | undefined;
   let reserved = false;
   try {
     const origin = new URL(options.url).origin;
@@ -370,9 +437,9 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
       const control = await consolePage.evaluateHandle(() => (window as unknown as RunnerWindow).runnerCommand);
       send = command => control.evaluate((fn,args) => fn(args), {tabId,command});
     }
-    const read = async () => {
+    const read = async (captureReceipt=false) => {
       if (!sameOrigin(page.url(), origin)) throw Error('Employer changed');
-      const snap = await send({mode:'read'});
+      const snap = await send(captureReceipt ? {mode:'read',receipt:true} : {mode:'read'});
       if (!snap || typeof snap !== 'object' || !snap.token) throw Error('Bridge unavailable');
       return snap;
     };
@@ -382,7 +449,7 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
     if (!response?.ok()) return blocked('The employer page could not be loaded.');
     let snap = await read();
     // Client-rendered forms can arrive after DOMContentLoaded.
-    for (let i=0; i<20 && (snap.teamLoading || (!snap.actions.length && !snap.unsupported)); i++) {
+    for (let i=0; i<(snap.teamLoading ? 60 : 20) && (snap.teamLoading || (!snap.actions.length && !snap.unsupported)); i++) {
       await page.waitForTimeout(150);
       snap = await read();
     }
@@ -569,19 +636,23 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
         await options.guard();
         await options.reserve();
         reserved = true;
+        if (applicationDeclaration(snap,options,origin)) team = observeTeamSubmission(page,action.url,snap.url);
         // Navigation can tear down the executing frame before it returns.
         // Look for a receipt even then, and never retry the click.
         if (await send({mode:'submit',token:snap.token,client:client?.id}).catch(() => undefined) === false) return uncertain;
-        for (let i=0;i<(portal ? 160 : 32);i++) {
+        for (let i=0;i<(portal || team ? 160 : 32);i++) {
           await page.waitForTimeout(200);
-          if (portal?.failed()) return uncertain;
-          const after = await read().catch(() => undefined);
+          if (portal?.failed() || team?.failed()) return uncertain;
+          const after = await read(!!team).catch(() => undefined);
           if (!after) continue;
-          if (!sameOrigin(after.url,origin) || unrelatedDestination(after.url) || targetsOtherJob(after.url,options.url)) return uncertain;
-          const proof = receipt(after);
+          if (!sameOrigin(after.url,origin) || unrelatedDestination(after.url) ||
+              (targetsOtherJob(after.url,options.url) && !(team && teamReceiptPath(after.url,snap.url)))) return uncertain;
+          const proof = team ? teamReceipt(after) : receipt(after);
           if (proof && conflictingReceipt(after)) return uncertain;
-          if (portal && proof && (!portal.confirmed() || !(after.url===portal.url ||
-              (portal.client.kind==='recruitee' && after.url===portal.url.replace(/\/c\/new$/, '/applied'))))) return uncertain;
+          if (team && (!team.accepted() || team.failed() || after.applicationOpen !== false)) continue;
+          if (portal && proof && !(after.url===portal.url ||
+              (portal.client.kind==='recruitee' && after.url===portal.url.replace(/\/c\/new$/, '/applied')))) return uncertain;
+          if (portal && !portal.confirmed()) continue;
           if (proof && !after.overflow && !after.unsupported && !after.actions.some(a => a.kind === 'submit')) return {state:'confirmed',reason:proof};
         }
         return uncertain;
@@ -606,6 +677,7 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
   } catch {
     return reserved ? uncertain : blocked('Check the dedicated extension, session, permissions and current page.');
   } finally {
+    team?.close();
     await consolePage?.close().catch(() => {});
   }
 }

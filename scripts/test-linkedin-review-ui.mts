@@ -75,6 +75,8 @@ const testApp = `
   })));
   window.__jobPilotFirebaseStatus='synced';
   window.__jobPilotWorkspaceHydrated=true;
+  rows.push({...rows[0],key:'locked',jobId:'locked',url:'https://fixture.example/locked',
+    state:'uncertain',company:'Other',reason:'Missing receipt'});
   window.reviewFixture={policy,rows,writes:[]};
   window.inspectReview=async()=>{
     await waitForLocalSave();
@@ -105,7 +107,7 @@ const result = await build({
       if (id==='review-app') return testApp;
       if (id==='review-mock') return `
         export const firebaseAuth={currentUser:{uid:'fixture',email:'owner@example.test'}}, firebaseDb={};
-        export const isOwner=uid=>uid==='fixture', isWorkspaceHydrated=()=>true, claimable=()=>false;
+        export const isOwner=uid=>uid==='fixture', isWorkspaceHydrated=()=>true, claimOrder=()=>[];
         export function agentQueue() {
           const {policy,rows,writes}=window.reviewFixture;
           return new Proxy({watch(callback){callback(policy,rows);return ()=>{};}},{
@@ -196,6 +198,9 @@ try {
     assert.doesNotMatch(await card.innerText(),/Lucia Testa|lucia@studio|012 345 6789/);
     assert.equal(await card.getByRole('button',{name:'Copy Email',exact:true}).count(),0);
     await page.getByRole('heading',{name:'Daily Review · 2'}).waitFor();
+    await page.getByRole('heading',{name:'On hold · 3'}).waitFor();
+    await page.getByText('2 in Daily Review · 1 awaiting confirmation').waitFor();
+    assert.equal(await page.getByRole('link',{name:'View application details'}).getAttribute('href'),'/jobpilot/jobs/locked');
     assert.equal(await open.getAttribute('href'),url);
     assert.equal(await open.getAttribute('target'),'_blank');
     assert.equal(await page.getByRole('article').count(),2,'one card per role, including an unmarked alert');
@@ -257,6 +262,7 @@ try {
     await confirm.click();
     await count(0).waitFor();
     await page.getByRole('heading',{name:'Daily Review · 1'}).waitFor();
+    await page.getByRole('heading',{name:'On hold · 2'}).waitFor();
     await card.waitFor({state:'detached'});
     const stale=page.getByText('This Easy Apply match is unavailable',{exact:false});
     await stale.waitFor();

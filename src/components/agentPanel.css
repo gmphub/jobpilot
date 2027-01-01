@@ -4,6 +4,8 @@
 .agent-panel summary { cursor:pointer; font-weight:600; font-size:14px; }
 .agent-panel details[open] summary { margin-bottom:12px; }
 .agent-stats { display:flex; flex-wrap:wrap; gap:8px 20px; font-size:13px; padding:12px 0; border-block:1px solid currentColor; border-color:color-mix(in srgb,currentColor 15%,transparent); }
+.agent-hold-summary { padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; }
+.agent-hold-summary p:last-child { margin-bottom:0; }
 .agent-stats strong { font-variant-numeric:tabular-nums; }
 .agent-review { display:grid; gap:8px; min-width:0; border-left:3px solid #d99054; padding:6px 14px; }
 .agent-review .input { min-width:0; max-width:100%; }

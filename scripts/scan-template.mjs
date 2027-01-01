@@ -391,7 +391,19 @@ export function dedupe(jobs, now = Date.now()) {
       if (!decision.eligible && decision.reason !== 'unknown: remote geography not stated') return 4;
       return decision.eligible ? (scheduledEmployerUrl(item) ? 3 : 2) : 1;
     };
-    if (rank(job) > rank(previous)) unique.set(key,job);
+    const currentRank = rank(job), previousRank = rank(previous);
+    if (currentRank > previousRank) { unique.set(key,job); continue; }
+    // Both records already point at the same verified employer requisition.
+    // Keep an eligible alert's canonical link and Easy Apply label when the
+    // full employer copy is available. Never discard an expiry or restriction.
+    if (currentRank !== 3 || previousRank !== 3 || previous.source === job.source ||
+        ![job,previous].some(j => j.source === 'LinkedIn alert') ||
+        !['company','title'].every(k => typeof job[k] === 'string' && typeof previous[k] === 'string' &&
+          job[k].trim() && job[k].trim().toLowerCase() === previous[k].trim().toLowerCase())) continue;
+    const [alert,board] = job.source === 'LinkedIn alert' ? [job,previous] : [previous,job];
+    const substantive = typeof alert.description === 'string' && alert.description.trim().length >= 120 &&
+      !/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(alert.description);
+    unique.set(key,substantive && !board.expiresAt && !board.curatedExpiresAt ? alert : board);
   }
   return [...unique.values()];
 }
