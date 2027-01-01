@@ -380,7 +380,7 @@ jobs:
       # Set SMTP_USER to the sending mailbox and DIGEST_EMAIL to the recipient (defaults to SMTP_USER).
       - name: Email digest
         if: steps.emailconfig.outputs.configured == 'true' && steps.notify.outputs.digest_due == 'true'
-        uses: dawidd6/action-send-mail@v3
+        uses: dawidd6/action-send-mail@v25
         with:
           server_address: smtp.gmail.com
           server_port: 587
