@@ -1,13 +1,13 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2027-01-01T08:07:13.659Z",
-  "fetchedAt": "2027-01-01T08:07:01.344Z",
+  "checkedAt": "2027-01-01T09:04:23.017Z",
+  "fetchedAt": "2027-01-01T09:04:02.683Z",
   "status": "ok",
-  "nextPage": 3,
+  "nextPage": 7,
   "cycleStartedAt": "2027-01-01T08:07:13.659Z",
-  "requests": 4,
-  "received": 60,
+  "requests": 6,
+  "received": 120,
   "jobs": [
     {
       "guid": "https://himalayas.app/companies/j-recruit-recruitment-agency/jobs/game-ui-designer-slot-social-casino-remote-european-region",
