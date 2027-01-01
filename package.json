@@ -33,20 +33,20 @@
     "test:agent": "tsx scripts/test-agent-disclosure.mts && tsx scripts/test-application-history.mts && tsx scripts/test-application-preferences.mts && tsx scripts/test-job-search.mts && tsx scripts/test-application-inbox.mts && tsx scripts/test-agent-recovery.mts && tsx scripts/test-agent-answers.mts && tsx scripts/test-agent-forms.mts && tsx scripts/test-agent-reuse.mts && tsx scripts/test-agent-dynamic.mts && tsx scripts/test-agent-teamtailor.mts && tsx scripts/test-agent-teamtailor-it.mts && tsx scripts/test-agent-portals.mts && tsx scripts/test-agent-manatal.mts && tsx scripts/test-email-plan.mts && node --test scripts/test-connect-application-email.mjs && tsx scripts/test-application-email.mts"
   },
   "dependencies": {
-    "@fontsource/instrument-serif": "^5.3.1",
-    "@fontsource/inter": "^5.3.2",
-    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/instrument-serif": "^6.0.0",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "fflate": "0.8.4",
     "firebase": "^13.5.1",
     "jspdf": "^4.2.1",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
-    "zustand": "^5.0.2"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
