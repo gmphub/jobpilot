@@ -1,5 +1,5 @@
 import type { AgentQuestion } from './agentTypes';
-import { byEmailOnly, subjectLine } from './emailApplication';
+import { byEmailOnly, portfolioInstruction, subjectLine } from './emailApplication';
 import { safeListingUrl } from './jobLinks';
 
 type EmailJob = { id: string; title: string; company: string; url: string; description: string };
@@ -32,6 +32,11 @@ function webLink(value: unknown): value is string {
 function employerDomain(job: EmailJob, email: string) {
   const domain = email.split('@')[1].toLowerCase();
   const host = new URL(job.url).hostname.toLowerCase();
+  // The tenant and recipient domain were separately verified. A board
+  // footer, matching display name or similar tenant never establishes this.
+  if (host === 'j-recruit.careers-page.com' && job.company === 'J-Recruit Recruitment Agency' &&
+      /^\/jobs\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(new URL(job.url).pathname) &&
+      job.id === 'employer:'+job.url.slice(8)) return domain === 'j-recruit.com';
   const company = job.company.toLowerCase().replace(/\b(?:ltd|inc|llc|limited|corp)\.?$/,'').replace(/[^a-z0-9]/g,'');
   const [brand, ...suffix] = domain.split('.');
   const plausibleSuffix = suffix.length === 1 || /^(?:co|com|org|net)\.[a-z]{2}$/.test(suffix.join('.'));
@@ -54,7 +59,7 @@ function recipient(job: EmailJob, text: string, facts: Record<string,unknown>, a
     const start = m.index! + m[0].length - m[1].length;
     return applicationInstruction.test(text.slice(Math.max(start - 90, 0), start));
   });
-  const listed = actionable ? emails[0] : undefined;
+  const listed = actionable || portfolioInstruction.test(text) ? emails[0] : undefined;
   const approved = supplied ?? reviewed;
   if ((supplied && reviewed && supplied !== reviewed) || (listed && approved && listed !== approved)) return { conflict: true };
   const to = approved ?? (listed && employerDomain(job, listed) ? listed : undefined);
@@ -118,9 +123,12 @@ export function planEmail(job: EmailJob, profile: EmailProfile, facts: Record<st
     return blocked('Check the exact email subject requested by the employer.');
   }
 
+  const portfolioRequest = portfolioInstruction.exec(text);
+  if (portfolioRequest && (subject || /[?]|\b(?:portfolio|questions?|answers?|availability|motivation)\b/i.test(
+    text.slice(0, portfolioRequest.index)))) return blocked('Check the portfolio request.');
   const design = designBrief(text);
   const cv = cvRequest.test(text);
-  if (cv === design || additionalRequests.test(text) || extraMaterials.test(text) || (cv && !cvOnly(text,subject))) {
+  if (cv === design || additionalRequests.test(text) || extraMaterials.test(text) || (cv && !portfolioRequest && !cvOnly(text,subject))) {
     return blocked('Check the employer’s requested materials and questions before composing an email.');
   }
 
@@ -134,6 +142,12 @@ export function planEmail(job: EmailJob, profile: EmailProfile, facts: Record<st
     ? 'Verify this application address against the employer listing and type it to confirm '+listed
     : 'What exact email address does the employer specify for this vacancy? Check the original listing.');
   let message = 'I have attached my CV'+(letter ? ' and cover letter' : '')+' for your consideration.';
+  if (portfolioRequest) {
+    const link = profile.portfolio?.trim().split(/\s+/)[0];
+    if (!webLink(link)) return blocked('Check the public portfolio link.');
+    message += '\nMy portfolio is at '+link;
+    if (facts.workCountry === 'Italy') message += '\nI am based in Italy and available for remote work.';
+  }
   if (design) {
     function answer(key: string, label: string, valid: (value: string) => boolean, fallback: unknown = facts[key]) {
       const id = 'email:'+key;

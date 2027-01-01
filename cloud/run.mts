@@ -62,8 +62,11 @@ export async function processDesk(desk: Desk, browser: Pick<Browser,'newContext'
       return window.jobPilotAgent;
     },home);
     async function run(task: AgentTask) {
-      // The private sender and the Teamtailor upload bridge live only on the Mac.
-      if (task.email || /^https:\/\/(?:[a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com)\/jobs\//.test(task.url)) {
+      // Cloud email has its own queue consumer. Some browser forms need
+      // the dedicated desktop extension and the site's original session.
+      if (task.email || /^https:\/\/(?:[a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com|careers\.belkadigital\.com)\/jobs\//.test(task.url) ||
+          /^https:\/\/[a-z0-9-]+(?:\.jobs\.personio\.(?:de|com)\/job\/|\.recruitee\.com\/o\/)/.test(task.url) ||
+          /^https:\/\/(?:www|[a-z0-9-]+)\.careers-page\.com\//.test(task.url)) {
         deferred++;
         return;
       }

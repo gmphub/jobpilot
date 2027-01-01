@@ -83,7 +83,12 @@ try {
   assert.equal(await store.enqueue(first,snap.policy),true);
   assert.equal(await store.enqueue(first,snap.policy),false);
   assert.equal((await queue.get(first.key))?.state,'queued');
+  const migration = [{from:first.key,to:fake('other-route').key}];
+  const before = await store.snapshot();
+  await store.saveJobs(before,before.state.jobs,migration);
+  const seen = await store.snapshot();
   const token=await store.claim(first.key,snap.policy);
+  await assert.rejects(store.saveJobs(seen,seen.state.jobs,migration),'A concurrent claim must prevent stale recovery');
   assert.ok(token);
   assert.equal(await queue.claim(first.key),null);
   await assert.rejects(store.guard(first.key,'wrong',snap.policy));

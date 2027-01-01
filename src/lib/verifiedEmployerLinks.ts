@@ -119,6 +119,15 @@ type Listing = {
 
 const genericTenant = /^(?:jobs?|careers?|apply|boards?|www|en|us|unknown(?:company)?|company|linkedin|remote|confidential)$/;
 
+// Teamtailor syndicates an RSS GUID, not the requisition number in its
+// public job URL. Never derive a branded domain from the GUID's prefix.
+export function uxTeamtailorIdentity(item: Listing) {
+  if (item.source !== 'UX Jobs' || !item.company || !publicBoardPage(item)) return;
+  const host = teamtailorHost(compact(item.company));
+  const match = /^(?:scheduled:)?UXJobs:([a-z0-9.-]+):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(item.id ?? '');
+  if (match && host && match[1] === host) return {host, guid:match[2]};
+}
+
 /** Check the identity again at import. A board URL, referral or a login URL
  * never becomes an employer form just because its host is familiar. */
 export function canonicalEmployerForm(item: Listing, raw: string): string | undefined {
@@ -157,7 +166,11 @@ export function canonicalEmployerForm(item: Listing, raw: string): string | unde
     const tenant = target.hostname.endsWith('.teamtailor.com') ? owner : company;
     if (compact(tenant) === company && teamtailorHost(tenant) === target.hostname) {
       const match = /^\/jobs\/([1-9]\d{4,12})-([a-z0-9-]+)(?:\/applications\/new)?$/.exec(target.pathname);
-      if (!match || !item.title || compact(match[2]) !== compact(item.title) || (ux && ux[2] !== match[1])) return;
+      if (!match || !item.title || compact(match[2]) !== compact(item.title)) return;
+      if (item.source === 'UX Jobs' || ux) {
+        const numeric = ux?.[1] === target.hostname && ux[2] === match[1];
+        if (!numeric && uxTeamtailorIdentity(item)?.host !== target.hostname) return;
+      }
       return target.origin + '/jobs/' + match[1] + '-' + match[2] + '/applications/new';
     }
     if (target.hostname === 'jobs.dou.ua') {

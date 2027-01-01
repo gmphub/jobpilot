@@ -56,6 +56,14 @@ try {
   save();
   assert.equal(await ask('Preferred first name'), facts.preferredName);
   assert.equal(await ask('Full name'), material.profile.name);
+  assert.equal(await ask('Available from (required)'), 'Immediately');
+  assert.equal(await ask('Are you based in Europe?',radio), 'Yes');
+  assert.equal(await ask('Are you based in Europe?',radio,{...material,profile:{...material.profile,country:'Canada'}}), undefined);
+  const area = {kind:'select',options:['European Economic Area','United Kingdom','Other']};
+  assert.equal(await ask('Where are you located?',area), 'European Economic Area');
+  assert.equal(await ask('Where are you located?',{...area,options:[...area.options,'Italy']}), undefined);
+  assert.equal(await ask('Where are you located?',{...area,options:[...area.options,'EEA']}), undefined);
+  assert.equal(await ask('Are you authorized to work everywhere in Europe?',radio), undefined);
   assert.equal(await ask('Location', combo), facts.location);
   assert.equal(await ask('What is your work location?'), facts.location);
   assert.equal(await ask('Location', {...combo,options:['Milan, Ohio',facts.fullLocation]}), facts.fullLocation);

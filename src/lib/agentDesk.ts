@@ -26,7 +26,7 @@ export interface AgentTask {
   company: string;
   answers: Record<string, string>;
   materials: AgentMaterials;
-  email?: {id:string; title:string; company:string; url:string; description:string};
+  email?: {id:string; title:string; company:string; url:string; description:string; location?:string};
 }
 
 export function ready(uid: string) {

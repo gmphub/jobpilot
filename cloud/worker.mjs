@@ -6,6 +6,7 @@ import { validateFacts } from '../runner/confirmedAnswers.mts';
 import { deskSource, inspectSource } from './dist/payload.mjs';
 import { mailCommands, mailStatus, connectMail, scheduleMail, testOnAlarm, processMail } from './mailScheduler.mjs';
 import { createMailStore } from './mailStore.mts';
+import { directRecord, recoverDirect } from './directRecovery.mjs';
 import { boardRecord, recoverBoards } from './boardRecovery.mjs';
 import { openDesk } from './workspace.mjs';
 import { processDesk } from './run.mts';
@@ -89,10 +90,10 @@ export class Daily extends DurableObject {
     if(result.busy && await this.store.get('enabled'))await this.store.setAlarm(nextAlarm(Date.now(),true));
   }
   async status(){
-    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards','scanClock','linkedInPrep']);
+    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards','direct','scanClock','linkedInPrep']);
     const next=await this.store.getAlarm();
     return {revision:this.env.REVISION,next,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
-      probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),boards:state.get('boards'),
+      probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),boards:state.get('boards'),direct:state.get('direct'),
       scanClock:scanStatus(this.env.GH_SCAN_DISPATCH,state.get('scanClock')),
       linkedInPrep:state.get('linkedInPrep'),
       notification:storageLedger(this.store).status(),seconds:Math.ceil(budget(state.get('budget'),Date.now()).spent/1000),
@@ -233,6 +234,28 @@ export class Daily extends DurableObject {
                 await this.store.setAlarm(Date.now()+15000);
                 await this.store.put('condition','ok');
                 return {...await this.status(),busy:false};
+              }
+            }
+            // Independent employer feeds use bounded public reads. Run at
+            // most once per hour, even on a busy queue or a provider outage.
+            if (command!=='probe' && verifiedMax==='4' && records.some(directRecord)) {
+              const lastCheck=await this.store.get('direct');
+              if (!lastCheck || lastCheck.revision!==this.env.REVISION || now-lastCheck.at>=3600000) {
+                stage='employer-discovery';
+                const stamp={at:now,revision:this.env.REVISION};
+                try {
+                  const counts=await recoverDirect({db:createMailStore(auth),records,now});
+                  await this.store.put('direct',{...stamp,...counts});
+                  if (counts.checked) {
+                    if (counts.updated) await this.store.delete('processed');
+                    await this.store.setAlarm(Date.now()+15000);
+                    await this.store.put('last',{at:now,action:'employer-discovery'});
+                    await this.store.put('condition','ok');
+                    return {...await this.status(),busy:false};
+                  }
+                } catch {
+                  await this.store.put('direct',{...stamp,error:true});
+                }
               }
             }
             // Refresh exact employer metadata without spending browser time.

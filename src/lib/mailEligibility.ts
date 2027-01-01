@@ -95,12 +95,25 @@ export async function eligibilityHold(job: Job, answers: Record<string,string> =
   if (Object.entries(answers).some(([id,value]) => id.startsWith(eligibilityPrefix) && value === skip)) {
     return {state:'excluded' as const, reason:'You chose to skip this vacancy during the Italy eligibility review.'};
   }
-  if (eligible && reason !== 'ok: remote signal') return;
+  const direct = job.source==='Employer careers';
+  const conflict = direct && /\b(?:poland|belgium)\b/i.test(job.location) &&
+    /\b(?:europe|european)\b/i.test(job.description);
+  const shipped = direct && /\bshipped\b/i.test(job.description) &&
+    /\b(?:pc|console)\b/i.test(job.description) && /\bunreal engine\b/i.test(job.description);
+  if (eligible && reason !== 'ok: remote signal' && !conflict && !shipped) return;
   const id = eligibilityPrefix + await agentHash(JSON.stringify([
     job.id, job.company, job.title, job.url, applicationTargetUrl(job),
     job.location, job.remoteScope, job.remoteEvidence, job.description
   ]));
-  if (Object.hasOwn(answers,id) && answers[id] === verified) return;
+  const approve = conflict ? 'Yes, apply from Italy' : verified;
+  if (Object.hasOwn(answers,id) && answers[id] === approve) return;
+  if (conflict || shipped) {
+    const label = conflict
+      ? 'The employer lists '+job.location+' but also mentions Europe. Apply from Italy with your actual location?'
+      : 'Have you verified the required game UI experience, shipped PC or console title, portfolio and Unreal Engine skills?';
+    return {state:'review' as const,reason:'Confirm the employer requirements before sharing your information.',
+      questions:[{id,label,options:[approve,skip]}]};
+  }
   return {
     state:'review' as const,
     reason:'Check the current employer posting for permission to work remotely from Italy. Leave unanswered if uncertain.',
@@ -125,7 +138,7 @@ export function emailTarget(job: Job) {
       !byEmailOnly(job.description) || applicationTargetUrl(job) !== job.url ||
       !destinationProblem(job)?.startsWith(missingDestination)) return;
   const {id,title,company,url,description} = job;
-  return {id,title,company,url,description};
+  return {id,title,company,url,description,...(job.source==='Employer careers' ? {location:job.location} : {})};
 }
 
 export function preflight(job: Job, state: State) {

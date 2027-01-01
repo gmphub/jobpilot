@@ -87,6 +87,7 @@ var rules = (function(exports) {
 	}
 	function teamtailorHost(tenant) {
 		if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(tenant) || /^(?:www|jobs?|careers?|apply|api|admin|support|app|company|unknown|remote|confidential)$/.test(tenant)) return;
+		if (tenant === "belka") return "careers.belkadigital.com";
 		if (tenant === "investengine") return "careers.investengine.com";
 		return tenant + ".teamtailor.com";
 	}
@@ -101,7 +102,10 @@ var rules = (function(exports) {
 			return;
 		}
 		const path = raw.split(/[?#]/, 1)[0].replace(/\/$/, "");
-		const career = /^https:\/\/([a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com)\/jobs\/([1-9]\d{4,12})-[a-z0-9]+(?:-[a-z0-9]+)*(?:\/applications\/new)?$/.exec(path);
+		const personio = /^https:\/\/([a-z0-9-]+)\.jobs\.personio\.(?:de|com)\/job\/([1-9]\d{2,13})(?:\/apply)?$/.exec(path);
+		if (personio) return personio[1] + ".jobs.personio.com/job/" + personio[2];
+		if (/^https:\/\/www\.careers-page\.com\/[a-z0-9-]+\/job\/[A-Z0-9]{6,20}(?:\/apply)?$/.test(path) || /^https:\/\/[a-z0-9-]+\.careers-page\.com\/jobs\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\/apply)?$/.test(path)) return path.slice(8).replace(/\/apply$/, "");
+		const career = /^https:\/\/([a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com|careers\.belkadigital\.com)\/jobs\/([1-9]\d{4,12})-[a-z0-9]+(?:-[a-z0-9]+)*(?:\/applications\/new)?$/.exec(path);
 		if (career) return career[1] + "/jobs/" + career[2];
 		if (/^https:\/\/[a-z0-9-]+\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(path)) return path.slice(8).split("/").slice(0, 3).join("/");
 		if (/^https:\/\/jobs\.dou\.ua\/companies\/[a-z0-9-]+\/vacancies\/\d+$/.test(path)) return path.slice(8);
@@ -209,6 +213,15 @@ var rules = (function(exports) {
 		return slugKey === companyKey;
 	}
 	var genericTenant = /^(?:jobs?|careers?|apply|boards?|www|en|us|unknown(?:company)?|company|linkedin|remote|confidential)$/;
+	function uxTeamtailorIdentity(item) {
+		if (item.source !== "UX Jobs" || !item.company || !publicBoardPage(item)) return;
+		const host = teamtailorHost(compact$1(item.company));
+		const match = /^(?:scheduled:)?UXJobs:([a-z0-9.-]+):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(item.id ?? "");
+		if (match && host && match[1] === host) return {
+			host,
+			guid: match[2]
+		};
+	}
 	/** Check the identity again at import. A board URL, referral or a login URL
 	* never becomes an employer form just because its host is familiar. */
 	function canonicalEmployerForm(item, raw) {
@@ -238,7 +251,10 @@ var rules = (function(exports) {
 			const tenant = target.hostname.endsWith(".teamtailor.com") ? owner : company;
 			if (compact$1(tenant) === company && teamtailorHost(tenant) === target.hostname) {
 				const match = /^\/jobs\/([1-9]\d{4,12})-([a-z0-9-]+)(?:\/applications\/new)?$/.exec(target.pathname);
-				if (!match || !item.title || compact$1(match[2]) !== compact$1(item.title) || ux && ux[2] !== match[1]) return;
+				if (!match || !item.title || compact$1(match[2]) !== compact$1(item.title)) return;
+				if (item.source === "UX Jobs" || ux) {
+					if (!(ux?.[1] === target.hostname && ux[2] === match[1]) && uxTeamtailorIdentity(item)?.host !== target.hostname) return;
+				}
 				return target.origin + "/jobs/" + match[1] + "-" + match[2] + "/applications/new";
 			}
 			if (target.hostname === "jobs.dou.ua") {
@@ -2692,6 +2708,8 @@ var rules = (function(exports) {
 	function inspectBoardPage(job, html) {
 		if (typeof html !== "string" || html.length > 15e5 || !text(job.title) || !text(job.company)) return {};
 		const links = /* @__PURE__ */ new Map();
+		const team = uxTeamtailorIdentity(job);
+		let teamPost, teamAction;
 		let conflict = false;
 		function add(raw) {
 			const url = typeof raw === "string" && !/[{}]/.test(raw) && canonicalEmployerForm(job, raw);
@@ -2708,6 +2726,10 @@ var rules = (function(exports) {
 				const posts = values(JSON.parse(body)).flatMap((v) => v?.["@graph"] ?? v).filter((p) => types(p).includes("JobPosting"));
 				for (const p of posts) {
 					if (typeof p.title !== "string" || typeof p.hiringOrganization?.name !== "string" || !same(p.title, job.title) || !same(p.hiringOrganization.name, job.company) || expired(p.validThrough)) return { conflict: true };
+					if (team) {
+						if (teamPost || !uxMetadata(job) || p.url !== job.url || p.identifier?.value !== team.host + ":" + team.guid || !same(p.identifier.name, job.company) || p.jobLocationType !== "TELECOMMUTE" || !p.validThrough || requiredCountries(p.applicantLocationRequirements)?.length !== 0 || job.postedAt && Date.parse(p.datePosted) !== Date.parse(job.postedAt)) return { conflict: true };
+						teamPost = p;
+					}
 					if (restrictedToUS(p.description)) return { restricted: true };
 					if (p.applicationUrl) add(p.applicationUrl);
 					for (const action of values(p.potentialAction)) if (types(action).includes("ApplyAction") && !applicationTargets(action, add)) return { conflict: true };
@@ -2720,23 +2742,30 @@ var rules = (function(exports) {
 		if (exact) for (const [, tag, label] of content.matchAll(/<a\b([^>]{1,4096})>([\s\S]{0,3000}?)<\/a>/gi)) {
 			if (!/^(?:apply(?:\s+(?:here|now|on|for|to|at|with)\b|\s*[^\w\s]*$)|submit application\b|candidati\b)/i.test(text(label))) continue;
 			const employer = attr(tag, "data-company");
+			if (team) {
+				const href = attr(tag, "href");
+				if (!same(employer, job.company) || attr(tag, "data-source") !== "teamtailor" || !attr(tag, "class").split(/\s+/).includes("apply") || teamAction && teamAction !== href || canonicalEmployerForm(job, href) !== href + "/applications/new") return { conflict: true };
+				teamAction = href;
+			}
 			if (employer ? !same(employer, job.company) : !titleNamesEmployer) continue;
 			const href = attr(tag, "href");
 			if (href && !href.startsWith("#")) add(applyLink(job, href));
 		}
+		if (team && (!teamPost || !teamAction)) return { conflict: true };
 		return conflict || links.size > 1 ? { conflict: true } : { url: links.values().next().value };
 	}
 	async function read(url, request, timeoutMs, json, throttled) {
+		const accept = json === "rss" ? "application/rss+xml" : json ? "application/json" : "text/html";
 		const response = await request(url, {
 			redirect: "error",
 			credentials: "omit",
 			referrerPolicy: "no-referrer",
 			signal: AbortSignal.timeout(timeoutMs),
-			headers: { Accept: json ? "application/json" : "text/html" }
+			headers: { Accept: accept }
 		});
 		if (response.status === 429) throttled.add(new URL(url).origin);
 		const type = response.headers.get("content-type") || "";
-		if (!response.ok || response.redirected || response.url && response.url !== url || !(json ? /^application\/json\b/i : /^text\/html\b/i).test(type)) return;
+		if (!response.ok || response.redirected || response.url && response.url !== url || type.split(";", 1)[0].trim().toLowerCase() !== accept) return;
 		const decoder = new TextDecoder();
 		let bytes = 0, body = "";
 		for await (const chunk of response.body) {
@@ -2783,20 +2812,26 @@ var rules = (function(exports) {
 		const [[url, id]] = openings;
 		const html = await fetchOnce(url);
 		if (!html) return;
+		const p = teamtailorPosting(job, url, id, html, now);
+		if (p && sharedDescription(job.description, p.description)) return url + "/applications/new";
+	}
+	function teamtailorPosting(job, url, id, html, now) {
+		const root = new URL(url).origin;
+		html = withoutHidden(html);
 		const posts = [];
 		for (const [, tag, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
 			if (attr(tag, "type").toLowerCase() !== "application/ld+json") continue;
 			for (const entry of [JSON.parse(body)].flat()) for (const post of entry?.["@graph"] ?? [entry]) if (post?.["@type"] === "JobPosting") posts.push(post);
 		}
 		const [p] = posts;
-		if (posts.length !== 1 || !same(p.title, job.title) || !same(p.hiringOrganization?.name, job.company) || p.hiringOrganization.sameAs !== root || p.directApply !== true || String(p.identifier?.value) !== id || p.validThrough && !(Date.parse(p.validThrough) > now) || p.jobLocationType !== "TELECOMMUTE" || !sharedDescription(job.description, p.description) || restrictedToUS(p.description)) return;
+		if (posts.length !== 1 || !same(p.title, job.title) || !same(p.hiringOrganization?.name, job.company) || p.hiringOrganization.sameAs !== root || p.directApply !== true || String(p.identifier?.value) !== id || p.validThrough && !(Date.parse(p.validThrough) > now) || p.jobLocationType !== "TELECOMMUTE" || typeof p.description !== "string" || restrictedToUS(p.description)) return;
 		const form = url + "/applications/new";
 		const page = html.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
 		const main = [...page.matchAll(/<main\b([^>]*)>/gi)];
 		const frames = [...page.matchAll(/<turbo-frame\b([^>]*)>/gi)].filter((m) => attr(m[1], "id") === "application_form");
 		const attribute = "data-careersite--jobs--form-overlay-job-";
 		if (main.length !== 1 || attr(main[0][1], attribute + "id-value") !== id || attr(main[0][1], attribute + "application-url-value") !== form || frames.length !== 1 || attr(frames[0][1], "src") !== form) return;
-		return form;
+		return p;
 	}
 	var uxMetadata = (job) => job?.source === "UX Jobs" && job.url?.startsWith("https://jobs.uxjobs.io/jobs/") && (job.description == null || typeof job.description === "string" && (!job.description.trim() || /^Metadata-only listing\./i.test(job.description)));
 	var withoutHidden = (s) => s.replace(/<!--[\s\S]*?-->/g, "").replace(/<(noscript|template|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
@@ -2868,12 +2903,58 @@ var rules = (function(exports) {
 			description
 		};
 	}
+	function teamtailorFeedMatches(xml, job, guid, url) {
+		if (!xml || /<!|<\?(?!xml\s)/i.test(xml)) return false;
+		const one = (item, field) => {
+			const matches = [...item.matchAll(new RegExp("<" + field + ">([^<]*)</" + field + ">", "g"))];
+			return matches.length === 1 ? matches[0][1].trim() : void 0;
+		};
+		const [header] = xml.split("<item>", 1);
+		if (!same(one(header, "title"), job.company) || one(header, "link") !== new URL(url).origin + "/jobs") return false;
+		const matches = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]).filter((item) => one(item, "guid") === guid || one(item, "link") === url);
+		if (matches.length !== 1) return false;
+		const [item] = matches;
+		return one(item, "guid") === guid && one(item, "link") === url && same(one(item, "title"), job.title) && one(item, "remoteStatus") === "fully" && (!job.postedAt || Date.parse(one(item, "pubDate")) === Date.parse(job.postedAt));
+	}
+	function teamtailorApplication(html, root, form, id) {
+		if (!html) return false;
+		const page = withoutHidden(html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+		const meta = [...page.matchAll(/<meta\b([^>]+)>/gi)].filter(([, tag]) => attr(tag, "property") === "og:url");
+		if (meta.length !== 1 || attr(meta[0][1], "content") !== form || /<base\b|\sformaction\s*=/i.test(page)) return false;
+		const forms = [...page.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)].filter(([, tag]) => attr(tag, "id") === "job-application-form");
+		if (forms.length !== 1) return false;
+		const [, tag, body] = forms[0];
+		if (attr(tag, "method").toLowerCase() !== "post" || attr(tag, "action") !== root + "/applications" || attr(tag, "data-turbo-frame") !== "application_form") return false;
+		const inputs = [...body.matchAll(/<input\b([^>]+)>/gi)].map((m) => m[1]);
+		const ids = inputs.filter((input) => /^candidate\[job_applications_attributes\]\[\d+\]\[job_id\]$/.test(attr(input, "name")));
+		return ids.length === 1 && attr(ids[0], "type") === "hidden" && attr(ids[0], "value") === id && inputs.some((input) => attr(input, "name") === "candidate[email]");
+	}
+	async function uxTeamtailorEvidence(job, team, form, fetchOnce, now) {
+		const root = "https://" + team.host;
+		const url = form.replace(/\/applications\/new$/, "");
+		const id = /^\/jobs\/([1-9]\d{4,12})-/.exec(url.slice(root.length))?.[1];
+		if (!id || !url.startsWith(root + "/jobs/") || form !== url + "/applications/new" || !teamtailorFeedMatches(await fetchOnce(root + "/jobs.rss", "rss"), job, team.guid, url)) return {};
+		const html = await fetchOnce(url);
+		const p = html && teamtailorPosting(job, url, id, html, now);
+		if (!p || !same(p.identifier.name, job.company) || p.url && p.url !== url || job.postedAt && Date.parse(p.datePosted) !== Date.parse(job.postedAt) || !p.applicantLocationRequirements || requiredCountries(p.applicantLocationRequirements)?.length !== 0) return {};
+		const description = copy(p.description);
+		if (description.length < 120 || description.length > 3e4 || !italyRemoteEligibility({
+			...job,
+			description
+		}).eligible || !teamtailorApplication(await fetchOnce(form), root, form, id)) return {};
+		return {
+			applyUrl: form,
+			description
+		};
+	}
 	async function postingEvidence(job, url, fetchOnce, now) {
 		if (!uxMetadata(job) || !url || scheduledEmployerUrl({
 			...job,
 			applyUrl: url
 		}) !== url) return {};
 		if (posting(url)?.site === "greenhouse") return greenhouseEvidence(job, url, fetchOnce, now);
+		const team = uxTeamtailorIdentity(job);
+		if (team) return uxTeamtailorEvidence(job, team, url, fetchOnce, now);
 		const dou = /^https:\/\/jobs\.dou\.ua\/companies\/[a-z0-9-]+\/vacancies\/\d+\/$/.test(url);
 		const jazz = /^https:\/\/[a-z0-9-]{1,63}\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(url);
 		if (!dou && !jazz) return { applyUrl: url };
@@ -2973,6 +3054,7 @@ var rules = (function(exports) {
 						} else save(i, evidence.url);
 						continue;
 					}
+					if (uxTeamtailorIdentity(job)) continue;
 					const company = text(job.company).replace(/[ .-]/g, "");
 					const host = teamtailorHost(company);
 					if (host && !host.endsWith(".teamtailor.com")) {

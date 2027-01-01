@@ -1,6 +1,7 @@
 // The exact receipt lines intentionally mirror the browser runner. Neither a
 // successful click nor a manual Pipeline update establishes automatic delivery.
 const receiptLine = /^(?:thank you for applying|thanks for applying|we(?:'ve| have) received your application|(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?|candidatura (?:inviata|ricevuta))[.!]?$/i;
+const personio = /^we have received your application and will contact you shortly[.!]$/i;
 const ashby = /^your application was successfully submitted\. we['’]ll contact you if there are next steps\.$/i;
 const pipeline = new Set(['applied','interview','offer','rejected']);
 const ms = x => Math.trunc(typeof x === 'string' ? Date.parse(x) : typeof x === 'number' ? x : NaN);
@@ -51,7 +52,7 @@ export function verifyFirst({ policy, rows, jobs, uid, started }) {
       !(row.discovered > ms(started) && at >= row.discovered) ||
       ![row.key,row.jobId,row.url,row.title,row.company,row.reason].every(x => typeof x === 'string' && x.trim()) ||
       !/^https:\/\//.test(row.url) ||
-      !(receiptLine.test(row.reason) || ashby.test(row.reason) || row.reason === 'Gmail confirmed dispatch of the application.') ||
+      !(receiptLine.test(row.reason) || personio.test(row.reason) || ashby.test(row.reason) || row.reason === 'Gmail confirmed dispatch of the application.') ||
       rows.filter(r=>r.uid === uid && ms(r.started) === ms(started) && (r.key===row.key || r.url===row.url)).length !== 1)
     return invalid;
   const pending = {verified:false, inPipeline:false, receipt:row.reason};
