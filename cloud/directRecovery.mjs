@@ -79,11 +79,24 @@ function untouched(job,state,rows,policy) {
     !Object.keys(r.answers??{}).length);
 }
 
-export async function recoverDirect({db,records,now=Date.now(),request=fetch,discover=employerOpenings}) {
+// Do not cache a failed read or concurrent update as an hour of success.
+// A failed pass has no authority to send. Re-read all locks on each retry.
+export function discoveryDue(last, now, revision, cursor) {
+  if (!last || last.revision!==revision || !Number.isFinite(last.at)) return true;
+  if (last.error) return now-last.at >= Math.min(3600000,300000*2**Math.min(4,Math.max(0,(last.failures??1)-1)));
+  // A queue can acquire its missing-link rows just after the empty pass.
+  // Empty passes perform no catalogue reads.
+  return now-last.at>=3600000 || (last.checked===0 && cursor!==last.cursor);
+}
+
+export async function recoverDirect({db,records,now=Date.now(),request=fetch,discover=employerOpenings,
+  stage=()=>{}}) {
   const sources=records.filter(directRecord);
   const none={checked:0,updated:0};
   if (!sources.length) return none;
+  stage('snapshot');
   const snap=await db.snapshot();
+  stage('selection');
   const {policy,rows}=snap;
   const state={...snap.state,applicationDrafts:snap.state.applicationDrafts??{},
     applicationBatches:snap.state.applicationBatches??{},deletedJobIds:snap.state.deletedJobIds??[],
@@ -106,7 +119,9 @@ export async function recoverDirect({db,records,now=Date.now(),request=fetch,dis
   }
   const eligible=matches(state,candidates,policy.started);
   if (!eligible.length) return none;
+  stage('catalogues');
   const openings=await discover(request);
+  stage('matching');
   const jobs=new Map(state.jobs.map(j=>[j.id,j]));
   const links=[];
   const date=new Date(now).toISOString();
@@ -154,6 +169,7 @@ export async function recoverDirect({db,records,now=Date.now(),request=fetch,dis
     links.push({from:await vacancyKey(board.url),to:rowKey});
   }
   const updated=links.length;
+  stage('save');
   if (updated) await db.saveJobs(snap,[...jobs.values()],links);
   return {checked:eligible.length,updated};
 }

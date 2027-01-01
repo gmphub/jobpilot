@@ -1451,12 +1451,13 @@ var rules = (function(exports) {
 		};
 	}
 	function scoreJob(job, profile, settings) {
-		const text = `${job.title}\n${job.description}\n${job.tags.join(" ")}`;
+		const description = job.description ?? "";
+		const text = `${job.title}\n${description}\n${(job.tags ?? []).join(" ")}`;
 		const title = titleMatchScore(job.title, profile.targetTitles);
 		const keywords = keywordMatch(text, profile);
 		const remote = remoteScore(job.remoteScope, settings);
 		const timezone = timezoneFit(text);
-		const salary = salarySignal(job.salary, job.description);
+		const salary = salarySignal(job.salary, description);
 		const recency = recencyScore(job.postedAt);
 		const components = [
 			{
@@ -1506,7 +1507,7 @@ var rules = (function(exports) {
 			points: Math.round(component.value * component.weight * 100)
 		}));
 		const total = components.reduce((sum, component) => sum + component.points, 0);
-		const verdict = /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description || "") ? "Preview only — check the full description and eligibility" : total >= 80 ? "Strong fit — worth tailoring today" : total >= 65 ? "Good fit — tailor before applying" : total >= 50 ? "Stretch — verify the details first" : "Low priority for your search";
+		const verdict = /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(description) ? "Preview only — check the full description and eligibility" : total >= 80 ? "Strong fit — worth tailoring today" : total >= 65 ? "Good fit — tailor before applying" : total >= 50 ? "Stretch — verify the details first" : "Low priority for your search";
 		return {
 			total,
 			components,

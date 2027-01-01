@@ -6,7 +6,7 @@ import { validateFacts } from '../runner/confirmedAnswers.mts';
 import { deskSource, inspectSource } from './dist/payload.mjs';
 import { mailCommands, mailStatus, connectMail, scheduleMail, testOnAlarm, processMail } from './mailScheduler.mjs';
 import { createMailStore } from './mailStore.mts';
-import { directRecord, recoverDirect } from './directRecovery.mjs';
+import { directRecord, discoveryDue, recoverDirect } from './directRecovery.mjs';
 import { boardRecord, recoverBoards } from './boardRecovery.mjs';
 import { openDesk } from './workspace.mjs';
 import { processDesk } from './run.mts';
@@ -236,15 +236,18 @@ export class Daily extends DurableObject {
                 return {...await this.status(),busy:false};
               }
             }
-            // Independent employer feeds use bounded public reads. Run at
-            // most once per hour, even on a busy queue or a provider outage.
+            // Only discovery can retry here. Sending always requires a separate
+            // reservation. Store a fixed stage name and no exception text.
             if (command!=='probe' && verifiedMax==='4' && records.some(directRecord)) {
               const lastCheck=await this.store.get('direct');
-              if (!lastCheck || lastCheck.revision!==this.env.REVISION || now-lastCheck.at>=3600000) {
+              const cursor=await fingerprint(JSON.stringify([changed,metadata.version,queue.signature,queue.leases]));
+              if (discoveryDue(lastCheck,now,this.env.REVISION,cursor)) {
                 stage='employer-discovery';
-                const stamp={at:now,revision:this.env.REVISION};
+                const stamp={at:now,revision:this.env.REVISION,cursor};
+                let step='start';
                 try {
-                  const counts=await recoverDirect({db:createMailStore(auth),records,now});
+                  const counts=await recoverDirect({db:createMailStore(auth),records,now,stage:name=>{step=name;}});
+                  step='schedule';
                   await this.store.put('direct',{...stamp,...counts});
                   if (counts.checked) {
                     if (counts.updated) await this.store.delete('processed');
@@ -254,7 +257,8 @@ export class Daily extends DurableObject {
                     return {...await this.status(),busy:false};
                   }
                 } catch {
-                  await this.store.put('direct',{...stamp,error:true});
+                  const prior=lastCheck?.revision===stamp.revision ? lastCheck.failures??0 : 0;
+                  await this.store.put('direct',{...stamp,error:true,step,failures:Math.min(5,prior+1)});
                 }
               }
             }

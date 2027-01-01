@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { directRecord, recoverDirect, sameOpening } from '../cloud/directRecovery.mjs';
-import { eligibilityHold, emailTarget, filterKey, matches, missingDestination } from '../src/lib/mailEligibility.ts';
+import { directRecord, discoveryDue, recoverDirect, sameOpening } from '../cloud/directRecovery.mjs';
+import { eligibilityHold, emailTarget, filterKey, jobsForEmail, matches, missingDestination } from '../src/lib/mailEligibility.ts';
+import { scoreJob } from '../src/lib/scoring.ts';
 import { vacancyKey } from '../src/lib/vacancy.ts';
 import { planEmail } from '../src/lib/emailPlan.ts';
 
@@ -82,6 +83,20 @@ const approval={[hold.questions[0].id]:hold.questions[0].options[0]};
 assert.equal(await eligibilityHold(mail,approval),undefined);
 assert.equal((await eligibilityHold({...mail,description:mail.description+' New condition'},approval)).state,'review');
 const email=emailTarget(mail);
+// Compact workspace rows can retain a full email invitation without tags.
+// Check the actual sender's rescore path without restoring anything from history.
+const {tags, ...untagged} = mail;
+const {description:omitted, ...compact} = untagged;
+const sender = jobs => jobsForEmail({jobs,profile,settings,deletedJobIds:[],irrelevantFeedback:[],
+  applicationDrafts:{},applicationBatches:{}},[],policy.started);
+assert.deepEqual(emailTarget(untagged),email);
+assert.deepEqual(sender([untagged]).map(job=>job.id),[mail.id]);
+assert.equal(emailTarget(compact),undefined);
+assert.deepEqual(sender([compact]),[]);
+const score = job => scoreJob(job,{...profile,skills:[...profile.skills,'undefined']},settings);
+assert.deepEqual(score(untagged),score({...untagged,tags:[]}));
+assert.deepEqual(score(compact),score({...compact,tags:[],description:''}));
+assert.deepEqual(score({...compact,salary:'€65k'}),score({...compact,salary:'€65k',tags:[],description:''}));
 const plan=planEmail(email,profile,{workCountry:'Italy'},{});
 assert.equal(plan.state,'ready');
 assert.equal(plan.attachCV,true);
@@ -93,3 +108,27 @@ for (const desc of [mail.description+' CC: other@example.org',mail.description+'
   assert.notEqual(planEmail({...email,description:desc},profile,{},{}).state,'ready');
 assert.equal((await eligibilityHold({...direct,description:description+' Shipped PC games and Unreal Engine required.'})).state,'review');
 console.log('PASS independent employer match, preserved board, route conflicts, live filters, eligibility review, portfolio disclosure and replay protection');
+
+const check={at:now,revision:'r1',cursor:'same',checked:0};
+const due=(last,seconds,cursor='same',revision='r1')=>discoveryDue(last,now+seconds*1000,revision,cursor);
+assert.ok(due(undefined,0));
+assert.ok(!due(check,10));
+assert.ok(due(check,10,'new'));
+assert.ok(!due({...check,checked:1},300,'new'));
+assert.ok(due({...check,checked:1},3600));
+assert.ok(due(check,1,'same','r2'));
+for (const [failures,seconds] of [[1,300],[2,600],[3,1200],[4,2400],[5,3600],[10,3600]]) {
+  const failed={...check,error:true,failures};
+  assert.ok(!due(failed,seconds-1,'new'));
+  assert.ok(due(failed,seconds));
+}
+const phases=[];
+let locked=false;
+const raced={snapshot:()=>({policy,rows:[locked?{...row,state:'reserved'}:row],
+  state:{jobs:[source],profile,settings}}),saveJobs:()=>{locked=true;throw Error('conflict');}};
+const attempt=()=>recoverDirect({db:raced,records:[{first,job}],now,discover:async()=>[offer],stage:x=>phases.push(x)});
+await assert.rejects(attempt,/conflict/);
+assert.equal(phases.at(-1),'save');
+assert.deepEqual(await attempt(),{checked:0,updated:0});
+assert.equal(phases.filter(x=>x==='save').length,1);
+console.log('PASS discovery backoff, newly blocked listings, and rechecking the reservation after a race');

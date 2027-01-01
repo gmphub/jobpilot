@@ -601,12 +601,14 @@ export function recencyScore(postedAt?: string): { value: number; reason: string
 }
 
 export function scoreJob(job: Job, profile: Profile, settings: { remoteOnly?: boolean }): ScoreResult {
-  const text = `${job.title}\n${job.description}\n${job.tags.join(' ')}`;
+  // Compact workspace records can omit tags and description independently.
+  const description = job.description ?? '';
+  const text = `${job.title}\n${description}\n${(job.tags ?? []).join(' ')}`;
   const title = titleMatchScore(job.title, profile.targetTitles);
   const keywords = keywordMatch(text, profile);
   const remote = remoteScore(job.remoteScope, settings);
   const timezone = timezoneFit(text);
-  const salary = salarySignal(job.salary, job.description);
+  const salary = salarySignal(job.salary, description);
   const recency = recencyScore(job.postedAt);
 
   const definitions: Omit<ScoreComponent, 'points'>[] = [
@@ -624,7 +626,7 @@ export function scoreJob(job: Job, profile: Profile, settings: { remoteOnly?: bo
   }));
 
   const total = components.reduce((sum, component) => sum + component.points, 0);
-  const verdict = /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(job.description||'')
+  const verdict = /metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(description)
     ? 'Preview only — check the full description and eligibility'
     : total >= 80
       ? 'Strong fit — worth tailoring today'
