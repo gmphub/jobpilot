@@ -129,7 +129,7 @@ public/automation/scan.mjs
             <p className="small muted mb-16">
               The same hourly Action also reads your LinkedIn job-alert emails from a Gmail mailbox and adds those jobs
               to the scored feed. The importer has read-only email access. When the alert identifies Easy Apply,
-              Daily Review prioritizes current matches that still need you to submit on LinkedIn.
+              JobPilot can apply through a verified employer form. LinkedIn-only matches stay on hold in Daily Review.
             </p>
             <p className="small muted mb-16">
               It needs three repository secrets: <code>GMAIL_CLIENT_ID</code>, <code>GMAIL_CLIENT_SECRET</code> and{' '}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { inspectBoardPage, resolveBoardDestinations, scheduledEmployerUrl } from '../public/automation/scan.mjs';
+import { dedupe, inspectBoardPage, inspectPublicListing, linkedInFeedJobs, reconcileScan, resolveBoardDestinations, scheduledEmployerUrl } from '../public/automation/scan.mjs';
+import { toFeedJob } from '../public/automation/linkedin-alerts.mjs';
 
 // Synthetic records only. Even a regression that omits fetchImpl cannot call live services.
 const realFetch = globalThis.fetch;
@@ -36,6 +37,7 @@ const run = async (jobs, pages = {}, options = {}) => {
   // Run assertions after the reads, because enrichment catches provider failures.
   for (const {url,opts} of calls) {
     const target = new URL(url);
+    assert.doesNotMatch(target.hostname,/(^|\.)(linkedin\.com|lnkd\.in)$/,'No LinkedIn page requests');
     assert.equal(target.protocol,'https:');
     assert.equal(target.username + target.password + target.port + target.hash, '');
     assert.equal(opts.method ?? 'GET', 'GET');
@@ -54,7 +56,8 @@ const run = async (jobs, pages = {}, options = {}) => {
   }
   for (const [i, job] of output.entries()) {
     if (!job?.applyUrl || original[i].applyUrl) continue;
-    assert.deepEqual(job,{...original[i],applyUrl:job.applyUrl});
+    const details = job.source === 'LinkedIn alert' ? {description:job.description} : {};
+    assert.deepEqual(job,{...original[i],...details,applyUrl:job.applyUrl});
     assert.equal(scheduledEmployerUrl(job),job.applyUrl,'A resolved link must survive feed validation');
   }
   return {output,urls};
@@ -317,42 +320,99 @@ for (const batch of [first,second]) {
 assert.equal(new Set([...first.urls,...second.urls]).size,backlog.length);
 console.log('Verified public board routing, catalogue evidence, conflicts, source identity, anonymous reads and request caps.');
 
-// An alert may expose an offsite application anchor or only a sign-in wall.
-// Rotate the first lookup even after a throttle. No login, redirect or retries.
+// The scanner never opens a LinkedIn posting, even for an ungated link.
 const alerts = Array.from({length:8},(_,i) => ({
   ...generic, id:'linkedin:42770000'+i, url:'https://www.linkedin.com/jobs/view/42770000'+i,
   source:'LinkedIn alert', company:'Maple Dots', sourceUrl:'https://www.linkedin.com/'
 }));
-const leads = new Set();
-const gated = Object.fromEntries(alerts.map(j => [j.url, () => new Response(null,{status:429})]));
-for (let hour=0; hour<8; hour++) {
-  const {urls,output} = await run(alerts,gated,{now:hour*3600000});
-  assert.equal(urls.length,1);
-  assert.deepEqual(output,alerts);
-  leads.add(urls[0]);
-}
-assert.equal(leads.size,8);
 const alert = alerts[0];
 const linked = '<title>'+alert.title+' at '+alert.company+' | Jobs</title><h1>'+alert.title+'</h1>';
 const offsite = id => linked+'<a href="https://www.linkedin.com/jobs/view/externalApply/'+id+
   '?url='+encodeURIComponent(green)+'">Apply on company website</a>';
-const readAlert = async html => (await run([alert],{[alert.url]:html})).output[0];
-assert.equal((await readAlert(offsite('427700000'))).applyUrl,green);
-assert.equal((await readAlert(offsite('427700001'))).applyUrl,undefined);
-assert.deepEqual(await readAlert(linked+'<button>Sign in to apply</button>'),alert);
+assert.deepEqual(await run(alerts,{[alert.url]:offsite('427700000')}),{output:alerts,urls:[]});
+// Parser-only tests for already supplied, offline HTML.
+const readAlert = html => inspectPublicListing(alert,html);
+assert.equal(readAlert(offsite('427700000')).url,green);
+assert.equal(readAlert(offsite('427700001')).url,undefined);
+assert.equal(readAlert(linked+'<button>Sign in to apply</button>').url,undefined);
 for (const statement of [
   'This position is remote and may be located anywhere in the United States.',
   'The candidate must have permanent authorization to work in the U.S.',
   'Applicants must reside in the United States and be authorized to work in the U.S.',
   'U.S. Person Required: Yes'
 ]) {
-  const restricted = await readAlert(offsite('427700000')+'<div class="show-more-less-html__markup">'+statement+'</div>');
-  assert.equal(restricted.remoteScope,'country');
-  assert.equal(restricted.applyUrl,undefined);
+  const restricted = readAlert(offsite('427700000')+'<div class="show-more-less-html__markup">'+statement+'</div>');
+  assert.deepEqual(restricted,{restricted:true});
 }
-const ordinary = await readAlert(linked+'<div class="show-more-less-html__markup">Our team has colleagues in the United States.</div>');
-assert.deepEqual(ordinary,alert);
-console.log('Public alert destination binding, restricted listings and gated rotation passed.');
+const ordinary = readAlert(linked+'<div class="show-more-less-html__markup">Our team has colleagues in the United States.</div>');
+assert.ok(!ordinary.url && !ordinary.restricted);
+
+const now = Date.parse('2026-12-29T18:00:00Z');
+const current = {...him, postedAt:'2026-12-24T11:00:00Z',location:'Italy'};
+const easy = {...alert,company:him.company,location:'Italy (Remote)',postedAt:'2026-12-27T09:00:00Z',
+  tags:['LinkedIn job alert','LinkedIn Easy Apply'],description:'LinkedIn job alert match: '+him.title+' at '+him.company};
+const local = {...offer,country:'Italy',country_code:'IT',requirements:'Professional illustration experience.'};
+const verified = await run([easy,current],offers(local),{now,existingJobs:[easy,current]});
+assert.deepEqual(verified.urls,[boardUrl,catalogue]);
+const upgraded = {...easy,applyUrl:local.careers_apply_url,description:copy+' '+local.requirements};
+assert.deepEqual(verified.output[0],upgraded);
+assert.deepEqual(dedupe(verified.output,now),[upgraded]);
+const companion = verified.output[1];
+assert.deepEqual(dedupe([companion,upgraded],now),[upgraded]);
+for (const patch of [{title:'Illustration-Designer'}, {company:'Brush Yard'}, {description:easy.description.repeat(5)}, {description:'Preview'}])
+  assert.deepEqual(dedupe([companion,{...upgraded,...patch}],now),[companion]);
+for (const patch of [{remoteScope:'country'}, {expiresAt:'2026-12-30T12:00:00Z'}]) {
+  const limited = {...companion,...patch};
+  assert.deepEqual(dedupe([limited,upgraded],now),[limited]);
+  assert.deepEqual(dedupe([upgraded,limited],now),[limited]);
+}
+assert.deepEqual(await run([easy],offers(local),{now}),{output:[easy],urls:[]});
+for (const patch of [
+  {state:'uncertain'}, {status:'applied'}, {applicationUrl:careers}, {appliedAt:easy.postedAt},
+  {url:alerts[1].url}, {externalId:'427700009'}, {title:'Designer'}, {company:'Different company'},
+  {location:'Germany (Remote)'}, {postedAt:'2026-12-30T00:00:00Z'}, {tags:[]}, {remoteScope:'country'}
+]) {
+  const changed = {...easy,...patch};
+  assert.deepEqual((await run([changed,current],offers(local),{now})).output[0],changed);
+}
+for (const patch of [
+  {postedAt:'2026-11-27T00:00:00Z'}, {status:'applied'}, {state:'uncertain'},
+  {description:'A different job.'}, {remoteScope:'country'}, {expiresAt:'2026-12-18T00:00:00Z'}
+]) assert.equal((await run([easy,{...current,...patch}],offers(local),{now})).output[0],easy);
+for (const patch of [
+  {country:'Spain'}, {country_code:'ES'}, {country:undefined}, {id:0}, {status:'closed'}, {close_at:''},
+  {description:'<script>'+copy+'</script>'}, {requirements:{unknown:true}},
+  {close_at:'2026-12-29T18:00:00Z'}, {requirements:'Applicants must reside in the United States.'},
+  {requirements:'Open to EMEA except Italy.'}, {published_at:'2026-12-30T00:00:00Z'}
+]) assert.equal((await run([easy,current],offers({...local,...patch}),{now})).output[0],easy);
+for (const prior of [{...easy,state:'uncertain'},{...current,status:'applied'},
+  {...easy,applyUrl:green}, {...easy,id:alerts[1].id,url:alerts[1].url}])
+  assert.equal((await run([easy,current],offers(local),{now,existingJobs:[prior]})).output[0],easy);
+assert.equal((await run([easy,current],offers(local,{...local,id:900092}),{now})).output[0],easy);
+
+// Exercise the real alert importer, scoring, second-pass resolution and
+// publication dedupe in their normal order. No LinkedIn origin is requested.
+const alertRole = 'Instructional Designer';
+const received = toFeedJob({id:'427700000',url:easy.url,title:alertRole,company:easy.company,
+  location:easy.location,postedAt:easy.postedAt,applyLabel:'easy'});
+const posted = {...current,title:alertRole};
+const lookups = [];
+const [pending] = await linkedInFeedJobs([received],[posted],40,async url => {
+  lookups.push(new URL(url).hostname);
+  return new Response(null,{status:404});
+});
+assert.ok(lookups.length);
+for (const host of lookups) assert.doesNotMatch(host,/(^|\.)(linkedin\.com|lnkd\.in)$/);
+const employer = {...local,title:alertRole,slug:'instructional-designer',
+  careers_url:careers.replace('illustration-','instructional-'),
+  careers_apply_url:local.careers_apply_url.replace('illustration-','instructional-')};
+const scan = await reconcileScan([posted,pending],{now,minScore:40,
+  resolve:async (jobs,options) => (await run(jobs,offers(employer),options)).output});
+assert.equal(scan.scored.length,1);
+assert.equal(scan.counts.exclusions['same employer requisition'],1);
+assert.equal(scan.scored[0].applyUrl,employer.careers_apply_url);
+for (const field of ['id','source','url','tags','postedAt']) assert.deepEqual(scan.scored[0][field],received[field]);
+console.log('No LinkedIn reads, independently verified application routes, identity retention and deduplication passed.');
 
 const throttled = await run(backlog,Object.fromEntries(backlog.map(job => [job.url,()=>new Response(null,{status:429})])));
 assert.ok(throttled.urls.filter(url => new URL(url).hostname === 'jobs.uxjobs.io').length <= 3, 'a throttled origin stops after the in-flight requests');

@@ -11,7 +11,7 @@ import { boardRecord, recoverBoards } from './boardRecovery.mjs';
 import { openDesk } from './workspace.mjs';
 import { processDesk } from './run.mts';
 import { notifyLinkedInPrep } from './notice/linkedInPrep.mts';
-import { deliverFirst, storageLedger, readFirstRest } from './notice/first.mjs';
+import { checkFirst, storageLedger } from './notice/first.mjs';
 import { activity, budget, canLaunch, checkQueue, fingerprint, free, refresh, handoff, heldSignature, searchRevision, needsBrowser, nextAlarm, slot, withinAllowance } from './schedule.mjs';
 
 const feedURL='https://gmphub.github.io/jobpilot/automation/history.json';
@@ -90,12 +90,12 @@ export class Daily extends DurableObject {
     if(result.busy && await this.store.get('enabled'))await this.store.setAlarm(nextAlarm(Date.now(),true));
   }
   async status(){
-    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards','direct','scanClock','linkedInPrep']);
+    const state=await this.store.get(['installed','enabled','probe','last','chronology','budget','condition','boards','direct','scanClock','linkedInPrep','receiptCheck']);
     const next=await this.store.getAlarm();
     return {revision:this.env.REVISION,next,installed:!!state.get('installed'),enabled:!!state.get('enabled'),
       probe:state.get('probe'),last:state.get('last'),cron:state.get('chronology'),condition:state.get('condition'),boards:state.get('boards'),direct:state.get('direct'),
       scanClock:scanStatus(this.env.GH_SCAN_DISPATCH,state.get('scanClock')),
-      linkedInPrep:state.get('linkedInPrep'),
+      linkedInPrep:state.get('linkedInPrep'),receiptCheck:state.get('receiptCheck'),
       notification:storageLedger(this.store).status(),seconds:Math.ceil(budget(state.get('budget'),Date.now()).spent/1000),
       mail:await mailStatus(this.store),busy:this.busy};
   }
@@ -201,10 +201,13 @@ export class Daily extends DurableObject {
         }
         const ledger=storageLedger(this.store);
         const notify=async()=>{
-          if(ledger.status()==='accepted')return false;
-          const first=await readFirstRest(auth);
-          if(first?.verified && enabled)await deliverFirst({first,topic:cfg.topic,ledger});
-          return !!first?.receipt && !first.inPipeline;
+          const result=await checkFirst({auth,ledger,enabled,topic:cfg.topic});
+          // Leave a diagnostic and try again on the next alarm. A failed
+          // lookup never authorizes a submission or an extra notification.
+          if(await this.store.get('receiptCheck')!==result.state)
+            await this.store.put('receiptCheck',result.state);
+          if(result.state==='error' && command!=='cron')throw Error();
+          return result.reconcile;
         };
         stage='receipt';
         const reconcile=await notify();

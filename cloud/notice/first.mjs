@@ -144,6 +144,21 @@ export async function readFirstRest({projectId,idToken,ownerUid,uid,started,requ
   }
 }
 
+// A receipt lookup is independent of permission to process the queue.
+// The caller still verifies the active grant and every vacancy reservation.
+// Preserve the one-time ledger across transient read or delivery failures.
+export async function checkFirst({auth,ledger,enabled,topic,read=readFirstRest,request=fetch}) {
+  try {
+    if (ledger.status()==='accepted') return {state:'accepted',reconcile:false};
+    const first=await read(auth);
+    const reconcile=!!first?.receipt && !first.inPipeline;
+    const state=first?.verified && enabled ? await deliverFirst({first,topic,ledger,request}) : 'waiting';
+    return {state,reconcile};
+  } catch {
+    return {state:'error',reconcile:false};
+  }
+}
+
 // One named SQLite-backed Durable Object per applicant. The marker contains
 // only the delivery state and an opaque attempt or acknowledgement identifier.
 export function storageLedger(storage) {

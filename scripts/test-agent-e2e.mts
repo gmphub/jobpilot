@@ -8,6 +8,7 @@ import { processNext, agentArgs } from '../runner/agent.mts';
 import { agentBridgeReady } from '../runner/agentForms.mts';
 import { JOBPILOT_HOME } from '../runner/launcher.mts';
 import { resolveBoardDestinations } from '../public/automation/scan.mjs';
+import { verifyFirst, deliverFirst } from '../cloud/notice/first.mjs';
 import { buildHistory } from './agent-history.mjs';
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
@@ -53,6 +54,15 @@ const buildResult = await build({
         window.__jobPilotWorkspaceHydrated=true;
         window.jobPilotAgent=createDesk(OWNER_UIDS[0],async()=>{});
         window.state=useStore.getState;
+        window.automaticResult=async urls=>{
+          const uid=OWNER_UIDS[0], queue=agentQueue(firebaseDb,uid);
+          const policy=await queue.policy();
+          const rows=await Promise.all(urls.map(async url=>queue.get(await vacancyKey(url))));
+          const jobs=window.state().jobs;
+          const {history,pipeline}=applicationView(jobs,rows);
+          return {uid,policy,started:policy.started,rows,jobs,history:history.map(h=>h.evidence),
+            pipeline:pipeline.map(j=>j.applicationUrl)};
+        };
         window.boardReceipt=async url=>{
           const row=await agentQueue(firebaseDb,OWNER_UIDS[0]).get(await vacancyKey(url));
           const view=applicationView(window.state().jobs,[row]);
@@ -137,6 +147,7 @@ try {
     throw Error('Missing '+target+': '+(await desk.locator('main').innerText()).slice(0,600));
   };
   await poll('Preferred hours per week');
+  await visible('On hold · 1');
   await desk.getByText(/Apply by 2099-12-01 · Step 1/).waitFor();
   await mkdir('artifacts',{recursive:true});
   await desk.locator('main').screenshot({path:'artifacts/agent-review.png'});
@@ -144,6 +155,42 @@ try {
   assert.ok(await desk.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
   await desk.locator('main').screenshot({path:'artifacts/agent-mobile.png'});
   for(let i=0;i<6 && !sends.length;i++) await processNext(desk);
+  // No answers or owner clicks before this receipt. Two alert aliases
+  // must yield one application while the unrelated question stays on hold.
+  for(let i=0;i<12;i++){
+    await processNext(desk);
+    if(await desk.evaluate(()=>window.state().jobs.some(j=>j.status==='applied'))) break;
+    await desk.waitForTimeout(150);
+  }
+  await visible('On hold · 1');
+  const snapshot = await desk.evaluate(urls=>window.automaticResult(urls),paths);
+  assert.deepEqual(snapshot.rows.map(row=>row.state),['review','confirmed']);
+  assert.deepEqual(snapshot.history,['automated']);
+  assert.deepEqual(snapshot.pipeline,[paths[1]]);
+  const verified=verifyFirst(snapshot);
+  assert.ok(verified?.verified && verified.inPipeline);
+  const notices:string[]=[];
+  let status='open';
+  const delivery={
+    topic:'fixture',
+    ledger:{
+      status:()=>status,claim:()=>{status='pending';return true;},accept:()=>{status='accepted';}
+    },
+    request:async (url:string,options:RequestInit)=>{
+      const req=new Request(url,options);
+      if(req.method==='GET') return new Response('');
+      const message=await req.text();
+      const click=JOBPILOT_HOME+'jobs/'+encodeURIComponent(snapshot.rows[1].jobId);
+      assert.equal(req.headers.get('Click'),click);
+      assert.equal(message,['Classroom','Instructional Designer',click].join('\n'));
+      notices.push(message);
+      return Response.json({event:'message',topic:'fixture',title:req.headers.get('Title'),message,click,id:'one'});
+    }
+  };
+  assert.equal(await deliverFirst({...delivery,first:verifyFirst({...snapshot,jobs:[]})}),'waiting');
+  assert.equal(notices.length,0);
+  for(let i=0;i<2;i++) assert.equal(await deliverFirst({...delivery,first:verified}),'accepted');
+  assert.equal(notices.length,1);
   assert.deepEqual(sends,[paths[1]]);
   await desk.getByRole('button',{name:'Pause automatic applications'}).click();
   await visible('Paused');
@@ -156,6 +203,7 @@ try {
   await desk.getByLabel('Preferred hours per week').fill('Forty');
   await desk.getByRole('button',{name:'Save answers and resume'}).click();
   await visible('Daily Review · 0');
+  await visible('On hold · 0');
   for(let i=0;i<7;i++){
     await processNext(desk);
     if(await desk.evaluate(()=>window.state().jobs.filter(j=>j.status==='applied').length===2)) break;

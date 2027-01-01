@@ -24,7 +24,7 @@ const missing = () => new Response(null, {status: 404});
 function check(jobs, pages, options = {}, enrich = enrichLinkedInMatches) {
   calls.length = 0;
   return enrich(jobs, {
-    detectScope, now: 0, ...options,
+    detectScope, now: Date.parse('2026-12-29T08:00:00Z'), ...options,
     fetchImpl: async (url, opts) => {
       calls.push({url, opts});
       if (typeof pages === 'function') return pages(url, opts);
@@ -49,6 +49,9 @@ for (const [i, enriched] of pair.entries()) {
 }
 assert.equal(a.applyUrl, undefined);
 const invalid = [null, { ...a, active: false }, { ...a, company: 'Other' }, { ...a, source: 'Jobicy' },
+  { ...a, expiresAt: '2026-12-28T00:00:00Z' }, { ...a, state: 'uncertain' }, { ...a, status: 'applied' },
+  { ...a, applicationUrl: link }, { ...a, applyUrl: link }, { ...a, manualImportAt: a.postedAt },
+  { ...a, remoteScope: 'country' }, { ...a, submittedAt: a.postedAt },
   { ...a, url: a.url + '?currentJobId=23456789' }, { ...a, url: 'https://example.com/?target=' + a.url },
   { ...a, externalId: '0123456789' }, { ...a, id: b.id }, { ...a, title: 'Instructional Designer' },
   job('4474100010','https://foo.invalid/'), job('4474100011','Unknown company')];
@@ -56,6 +59,7 @@ assert.deepEqual(await check(invalid, ashby(role)), invalid);
 assert.equal(calls.length, 0);
 for (const patch of [
   { title: 'Senior ' + title }, { companyName: 'Another Company' }, { isListed: false },
+  { status:'closed' }, { isExpired:true }, { isOpen:false }, { expiresAt:'2026-12-29T08:00:00Z' },
   { id: trm.replace('7299','7300') }, { jobUrl: link + '?redirect=attacker.invalid' },
   { jobUrl: link.replace('trm-labs','trm-labs-us') }, { applyUrl: 'https://jobs.ashbyhq.com.evil.example/' },
   { jobUrl: link.replace('jobs.', 'user:pass@jobs.') }, { descriptionPlain: '' }, { location: '' }
@@ -100,6 +104,18 @@ for (const patch of [{company_name:'Example Labs 2'}, {id:123}, {absolute_url:'h
 const existingJobs = [{...other, url:leverRole.hostedUrl+'/apply'}];
 assert.equal((await check([other],all,{existingJobs}))[0].applyUrl,leverRole.hostedUrl);
 assert.deepEqual(calls.map(c=>c.url),[lever]);
+for (const patch of [{status:'applied'}, {state:'uncertain'}, {applicationUrl:leverRole.hostedUrl},
+  {applyUrl:'https://example.invalid/apply'}, {appliedAt:other.postedAt}]) {
+  assert.equal((await check([other],all,{existingJobs:[{...existingJobs[0],...patch}]}))[0],other);
+  assert.equal(calls.length,0);
+}
+const easy = {...other, tags:['LinkedIn job alert','LinkedIn Easy Apply']};
+const [direct] = await check([easy],leverJobs);
+assert.deepEqual(direct,{...easy,applyUrl:lv.applyUrl,location:lv.location,description:lv.description,
+  remoteScope:lv.remoteScope,remoteEvidence:lv.remoteEvidence});
+assert.ok(calls.every(({url})=>!new URL(url).hostname.includes('linkedin')));
+assert.deepEqual(dedupe([direct,existingJobs[0]]),[direct]);
+assert.equal((await check([easy],{}))[0],easy);
 assert.equal((await check([other], async url => {
   if (url === green) return Response.json(greenhouse[green]);
   if (url === lever) return new Response(null,{status:429});

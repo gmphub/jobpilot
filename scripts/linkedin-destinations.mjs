@@ -40,10 +40,19 @@ function employer(job) {
   return { title, company, key, slugs: [...new Set([slug, key])] };
 }
 
-function identity(job, existingJobs) {
+// Discovery only handles fresh, unclaimed listings. A previously attempted
+// application must stay with its owner, including ambiguous submission results.
+export function availableForDiscovery(job, now) {
+  return !!job && !job.applicationUrl && !job.manualImportAt && !job.appliedAt &&
+    !job.submittedAt && !job.applicationStatus && !job.attemptedAt &&
+    (!job.state || job.state === 'new') && (!job.status || job.status === 'new') && activeListing(job, now);
+}
+
+function identity(job, existingJobs, now) {
   const match = /^https:\/\/www\.linkedin\.com\/jobs\/view\/(\d{6,16})\/?$/.exec(job?.url);
   if (!match || job.id !== 'linkedin:' + match[1] || job.source !== 'LinkedIn alert' ||
-      (job.externalId != null && String(job.externalId) !== match[1]) || job.active === false) return;
+      (job.externalId != null && String(job.externalId) !== match[1]) || job.applyUrl ||
+      !availableForDiscovery(job, now) || ['onsite','country'].includes(job.remoteScope)) return;
   const found = employer(job);
   if (!found) return;
   const { title, company, key } = found;
@@ -55,8 +64,10 @@ function identity(job, existingJobs) {
     target = posting(trm);
   }
   for (const other of existingJobs) {
-    if (other?.active === false || norm(other?.company) !== company || norm(other?.title) !== title) continue;
+    if (norm(other?.company) !== company || norm(other?.title) !== title) continue;
+    if (!availableForDiscovery(other, now)) return;
     const ats = posting(other.applyUrl || other.url);
+    if (other.applyUrl && (!ats || compact(ats.tenant.toLowerCase()) !== key)) return;
     if (!ats || compact(ats.tenant.toLowerCase()) !== key) continue;
     if (target && target.url !== ats.url) return;
     target = ats;
@@ -207,8 +218,7 @@ function verified(rows, { company, target }, original, now = Date.now()) {
       post.url !== info.url || (target && target.url !== post.url) ||
       (job.applyUrl && posting(job.applyUrl)?.url !== post.url) ||
       (original.applyUrl && posting(original.applyUrl)?.url !== post.url) ||
-      job.active === false || job.isListed === false ||
-      (job.application_deadline && !(Date.parse(job.application_deadline) > now)) ||
+      !activeListing(job, now) ||
       typeof info.description !== 'string' || !info.description.trim() ||
       typeof info.locations[0] !== 'string' || !info.locations[0].trim()) return;
   // A guessed tenant is insufficient. Verify exact company in structured data
@@ -297,7 +307,7 @@ async function enrichCatalogue(jobs, {
 } = {}, linkedIn) {
   const result = jobs.slice();
   const candidates = jobs.map((job, i) => ({
-    i, ...(linkedIn ? identity(job, existingJobs) : boardIdentity(job, now))
+    i, ...(linkedIn ? identity(job, existingJobs, now) : boardIdentity(job, now))
   })).filter(c => c.title);
   const hour = Math.floor(now / 3_600_000);
   const selected = rotate([...new Set(candidates.filter(c => !c.target).map(c => c.company))], 4, hour);
@@ -333,7 +343,7 @@ async function enrichCatalogue(jobs, {
       const hits = c.lookups.flatMap(l => l.rows.filter(r =>
         norm(l.site.startsWith('lever') ? r.text : r.title) === c.title
       ).map(job => ({ site: l.site, tenant: l.tenant, job })));
-      const post = verified(hits, c, jobs[c.i], linkedIn ? undefined : now);
+      const post = verified(hits, c, jobs[c.i], now);
       const info = post && details(post, detectScope);
       if (!info) continue;
       if (linkedIn) {

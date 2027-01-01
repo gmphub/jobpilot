@@ -2301,9 +2301,12 @@ var rules = (function(exports) {
 			slugs: [.../* @__PURE__ */ new Set([slug, key])]
 		};
 	}
-	function identity(job, existingJobs) {
+	function availableForDiscovery(job, now) {
+		return !!job && !job.applicationUrl && !job.manualImportAt && !job.appliedAt && !job.submittedAt && !job.applicationStatus && !job.attemptedAt && (!job.state || job.state === "new") && (!job.status || job.status === "new") && activeListing(job, now);
+	}
+	function identity(job, existingJobs, now) {
 		const match = /^https:\/\/www\.linkedin\.com\/jobs\/view\/(\d{6,16})\/?$/.exec(job?.url);
-		if (!match || job.id !== "linkedin:" + match[1] || job.source !== "LinkedIn alert" || job.externalId != null && String(job.externalId) !== match[1] || job.active === false) return;
+		if (!match || job.id !== "linkedin:" + match[1] || job.source !== "LinkedIn alert" || job.externalId != null && String(job.externalId) !== match[1] || job.applyUrl || !availableForDiscovery(job, now) || ["onsite", "country"].includes(job.remoteScope)) return;
 		const found = employer(job);
 		if (!found) return;
 		const { title, company, key } = found;
@@ -2313,8 +2316,10 @@ var rules = (function(exports) {
 			target = posting$1(trm);
 		}
 		for (const other of existingJobs) {
-			if (other?.active === false || norm(other?.company) !== company || norm(other?.title) !== title) continue;
+			if (norm(other?.company) !== company || norm(other?.title) !== title) continue;
+			if (!availableForDiscovery(other, now)) return;
 			const ats = posting$1(other.applyUrl || other.url);
+			if (other.applyUrl && (!ats || compact(ats.tenant.toLowerCase()) !== key)) return;
 			if (!ats || compact(ats.tenant.toLowerCase()) !== key) continue;
 			if (target && target.url !== ats.url) return;
 			target = ats;
@@ -2498,7 +2503,7 @@ var rules = (function(exports) {
 		const { site, tenant, job } = rows[0];
 		const info = fields(site, job);
 		const post = posting$1(info.url);
-		if (!post || post.site !== site || post.tenant !== tenant || post.id !== String(job.id) || post.url !== info.url || target && target.url !== post.url || job.applyUrl && posting$1(job.applyUrl)?.url !== post.url || original.applyUrl && posting$1(original.applyUrl)?.url !== post.url || job.active === false || job.isListed === false || job.application_deadline && !(Date.parse(job.application_deadline) > now) || typeof info.description !== "string" || !info.description.trim() || typeof info.locations[0] !== "string" || !info.locations[0].trim()) return;
+		if (!post || post.site !== site || post.tenant !== tenant || post.id !== String(job.id) || post.url !== info.url || target && target.url !== post.url || job.applyUrl && posting$1(job.applyUrl)?.url !== post.url || original.applyUrl && posting$1(original.applyUrl)?.url !== post.url || !activeListing(job, now) || typeof info.description !== "string" || !info.description.trim() || typeof info.locations[0] !== "string" || !info.locations[0].trim()) return;
 		if (info.company ? norm(info.company) !== company : !target && !(" " + words(info.description) + " ").includes(" " + words(company) + " ")) return;
 		if (info.work === "remote" && job.isRemote === false) return;
 		return info;
@@ -2553,7 +2558,7 @@ var rules = (function(exports) {
 		const result = jobs.slice();
 		const candidates = jobs.map((job, i) => ({
 			i,
-			...linkedIn ? identity(job, existingJobs) : boardIdentity(job, now)
+			...linkedIn ? identity(job, existingJobs, now) : boardIdentity(job, now)
 		})).filter((c) => c.title);
 		const hour = Math.floor(now / 36e5);
 		const selected = rotate([...new Set(candidates.filter((c) => !c.target).map((c) => c.company))], 4, hour);
@@ -2594,7 +2599,7 @@ var rules = (function(exports) {
 					tenant: l.tenant,
 					job
 				})));
-				const post = verified(hits, c, jobs[c.i], linkedIn ? void 0 : now);
+				const post = verified(hits, c, jobs[c.i], now);
 				const info = post && details(post, detectScope);
 				if (!info) continue;
 				if (linkedIn) result[c.i] = {
@@ -2786,14 +2791,35 @@ var rules = (function(exports) {
 		}
 		return false;
 	}
-	function fromOffers(job, offers, tenant) {
+	function fromOffers(job, offers, tenant, now) {
 		if (!Array.isArray(offers)) return;
 		const matches = offers.filter((v) => same(v?.title, job.title) && same(v.company_name, job.company));
 		if (matches.length !== 1) return;
 		const offer = matches[0];
 		const base = "https://" + tenant + ".recruitee.com/o/" + offer.slug;
-		if (offer.status !== "published" || offer.close_at && !(Date.parse(offer.close_at) > Date.now()) || !offer.remote || offer.hybrid || offer.on_site || offer.careers_url !== base || offer.careers_apply_url !== base + "/c/new" || !sharedDescription(job.description, offer.description)) return;
-		return canonicalEmployerForm(job, offer.careers_apply_url);
+		if (offer.status !== "published" || offer.close_at != null && !(Date.parse(offer.close_at) > now) || !offer.remote || offer.hybrid || offer.on_site || offer.careers_url !== base || offer.careers_apply_url !== base + "/c/new" || !sharedDescription(job.description, offer.description)) return;
+		if (canonicalEmployerForm(job, offer.careers_apply_url) === offer.careers_apply_url) return offer;
+	}
+	function corroborateAlert(alert, verified, records, now) {
+		if (!publicBoardPage(alert) || !/^linkedin:\d+$/.test(alert.id) || alert.url !== "https://www.linkedin.com/jobs/view/" + alert.id.slice(9) || !Array.isArray(alert.tags) || !alert.tags.includes("LinkedIn job alert") || !/^LinkedIn job alert match: /.test(alert.description) || !/^(?:italy|italia) \(remote\)$/i.test(alert.location) || !italyRemoteEligibility(alert).eligible) return;
+		const sameRole = (other) => same(alert.company, other?.company) && same(alert.title, other?.title);
+		const matches = verified.filter(({ job }) => sameRole(job));
+		if (matches.length !== 1) return;
+		const [{ job, offer }] = matches;
+		const applyUrl = offer.careers_apply_url;
+		const recent = (date) => Date.parse(date) <= now && Date.parse(date) >= now - 12096e5;
+		if (!recent(alert.postedAt) || !recent(job.postedAt) || !italyRemoteEligibility(job).eligible || !Number.isSafeInteger(offer.id) || offer.id <= 0 || offer.remote !== true || offer.hybrid !== false || offer.on_site !== false || !/^(italy|italia)$/i.test(offer.country) || typeof offer.description !== "string" || !sharedDescription(job.description, copy(offer.description)) || offer.requirements != null && typeof offer.requirements !== "string" || offer.country_code != null && offer.country_code !== "IT" || offer.published_at != null && !recent(offer.published_at)) return;
+		for (const other of records) {
+			if (!sameRole(other) && other?.id !== alert.id && other?.id !== job.id) continue;
+			if (!availableForDiscovery(other, now) || !sameRole(other) || other.applyUrl && other.applyUrl !== applyUrl || ![job.id, alert.id].includes(other.id) || other.url !== (other.id === job.id ? job.url : alert.url)) return;
+		}
+		const description = copy([offer.description, offer.requirements].filter(Boolean).join(" "));
+		const candidate = {
+			...alert,
+			applyUrl,
+			description
+		};
+		if (description.length >= 120 && description.length <= 3e4 && !restrictedToUS(description) && italyRemoteEligibility(candidate).eligible && scheduledEmployerUrl(candidate) === applyUrl) return candidate;
 	}
 	async function careersForm(job, tenant, fetchOnce, now) {
 		const host = teamtailorHost(tenant);
@@ -2979,7 +3005,7 @@ var rules = (function(exports) {
 		const result = jobs.slice();
 		const candidates = [];
 		for (const [i, job] of jobs.entries()) {
-			if (!job || job.active === false || job.applyUrl || job.applicationUrl || !job.company || !job.title || job.expiresAt && !(Date.parse(job.expiresAt) > now) || job.status && job.status !== "new" || /\brise(?:\s*data\s*labs)?\b/i.test(job.company) || posting(job.url) && !publicBoardPage(job) || applicationPortalKey(job.url)) continue;
+			if (!availableForDiscovery(job, now) || job.applyUrl || !job.company || !job.title || /\brise(?:\s*data\s*labs)?\b/i.test(job.company) || posting(job.url) && !publicBoardPage(job) || applicationPortalKey(job.url)) continue;
 			candidates.push(i);
 		}
 		function batch(indices, limit, stride) {
@@ -3002,7 +3028,8 @@ var rules = (function(exports) {
 			if (i < remaining.length) order.push(remaining[i]);
 		}
 		const queue = order.values();
-		const linkedIn = batch(candidates.filter((i) => jobs[i].source === "LinkedIn alert"), 4, 1);
+		const linkedIn = candidates.filter((i) => jobs[i].source === "LinkedIn alert");
+		const verifiedOffers = [];
 		const deadline = Date.now() + 2e4;
 		const cache = /* @__PURE__ */ new Map();
 		const throttled = /* @__PURE__ */ new Set();
@@ -3024,17 +3051,6 @@ var rules = (function(exports) {
 				remoteScope: "country",
 				remoteEvidence
 			};
-		}
-		async function alerts() {
-			for (const i of linkedIn) {
-				const job = jobs[i], page = publicBoardPage(job);
-				if (!page) continue;
-				const html = await fetchOnce(page);
-				if (!html) break;
-				const evidence = inspectPublicListing(job, html);
-				if (evidence.restricted) restrict(i);
-				else if (evidence.url) save(i, evidence.url);
-			}
 		}
 		async function worker() {
 			for (const i of queue) {
@@ -3069,9 +3085,13 @@ var rules = (function(exports) {
 					if (tenant && tenant.replace(/-/g, "") === text(job.company).replace(/[ .-]/g, "")) {
 						const raw = await fetchOnce("https://" + tenant + ".recruitee.com/api/offers", true);
 						const offers = raw && JSON.parse(raw).offers;
-						const form = offers && fromOffers(job, offers, tenant);
-						if (form) {
-							save(i, form);
+						const offer = offers && fromOffers(job, offers, tenant, now);
+						if (offer) {
+							save(i, offer.careers_apply_url);
+							if (result[i].applyUrl) verifiedOffers.push({
+								job,
+								offer
+							});
 							continue;
 						}
 						if (host?.endsWith(".teamtailor.com") && (!raw || Array.isArray(offers) && !offers.length)) {
@@ -3089,8 +3109,7 @@ var rules = (function(exports) {
 		await Promise.all([
 			worker(),
 			worker(),
-			worker(),
-			alerts()
+			worker()
 		]);
 		if (fallback.length) {
 			fallback.sort((a, b) => a - b);
@@ -3098,6 +3117,10 @@ var rules = (function(exports) {
 				...options,
 				existingJobs: [...options.existingJobs ?? [], ...result]
 			})).forEach((job, i) => save(fallback[i], job.applyUrl));
+		}
+		if (verifiedOffers.length && linkedIn.length) {
+			const records = [...options.existingJobs ?? [], ...result];
+			for (const i of linkedIn) result[i] = corroborateAlert(jobs[i], verifiedOffers, records, now) ?? jobs[i];
 		}
 		return result;
 	}
@@ -3499,7 +3522,19 @@ export function dedupe(jobs, now = Date.now()) {
       if (!decision.eligible && decision.reason !== 'unknown: remote geography not stated') return 4;
       return decision.eligible ? (scheduledEmployerUrl(item) ? 3 : 2) : 1;
     };
-    if (rank(job) > rank(previous)) unique.set(key,job);
+    const currentRank = rank(job), previousRank = rank(previous);
+    if (currentRank > previousRank) { unique.set(key,job); continue; }
+    // Both records already point at the same verified employer requisition.
+    // Keep an eligible alert's canonical link and Easy Apply label when the
+    // full employer copy is available. Never discard an expiry or restriction.
+    if (currentRank !== 3 || previousRank !== 3 || previous.source === job.source ||
+        ![job,previous].some(j => j.source === 'LinkedIn alert') ||
+        !['company','title'].every(k => typeof job[k] === 'string' && typeof previous[k] === 'string' &&
+          job[k].trim() && job[k].trim().toLowerCase() === previous[k].trim().toLowerCase())) continue;
+    const [alert,board] = job.source === 'LinkedIn alert' ? [job,previous] : [previous,job];
+    const substantive = typeof alert.description === 'string' && alert.description.trim().length >= 120 &&
+      !/metadata.only listing|linkedin job alert match|alert email carries no job description/i.test(alert.description);
+    unique.set(key,substantive && !board.expiresAt && !board.curatedExpiresAt ? alert : board);
   }
   return [...unique.values()];
 }

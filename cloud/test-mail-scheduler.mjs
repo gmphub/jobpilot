@@ -92,6 +92,25 @@ try {
   assert.doesNotMatch(JSON.stringify(await actor.status()),/sender@|test-only|fixture/);
   storage.delete('mailCursor');
   const normalScan=globalThis.mockScan;
+  const key='1'.repeat(64),role='2'.repeat(64);
+  const attempts=[];
+  globalThis.mockScan=async ({preparation,onStep})=>{
+    attempts.push(await preparation.begin(key,role));
+    onStep('first-guard');
+    return {action:'retry'};
+  };
+  await actor.alarm();
+  assert.equal((await actor.status()).mail.last.step,'first-guard');
+  await actor.alarm();
+  await actor.alarm();
+  assert.deepEqual(attempts,['first','retry','exhausted']);
+  assert.equal(storage.get('mailPrep:'+key),2);
+  assert.equal(storage.get('mailCursor'),undefined);
+  storage.put('mailKey:'+role,true);
+  await actor.alarm();
+  assert.equal(attempts.at(-1),'locked');
+  assert.equal(storage.get('mailKey:'+role),true);
+  assert.equal(messages,1);
   globalThis.mockScan=async ({onStep})=>{onStep('second-guard');throw Error('private data');};
   await actor.alarm();
   const failure=(await actor.status()).mail.last;
