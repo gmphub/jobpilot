@@ -43,7 +43,8 @@ const markup = [
   '<label>Nome'+star+'<input name=first></label><label>Cognome'+star+'<input name=last></label>',
   '<label>E-mail'+star+'<input name=email type=email></label><label>Telefono<input name=phone type=tel></label>',
   '<div id=upload_resume_field data-controller="forms--inputs--upload" data-forms--inputs--upload-max-files-value=1 data-forms--inputs--upload-required-value=true>',
-  '<label for=candidate_resume_remote_url>Carica il CV'+star+'</label><div id=drop data-forms--inputs--upload-target=trigger>Carica</div></div>',
+  '<label for=candidate_resume_remote_url>Carica il CV'+star+'</label><div id=drop data-forms--inputs--upload-target=trigger>Carica</div>',
+  '<template data-forms--inputs--upload-target=templatePreview></template></div>',
   '<div data-controller="common--modal" id="modal" style="display:none">',
   '<input type=hidden name="candidate[consent_given]" value=0>',
   '<input type=checkbox name="candidate[consent_given]" id=candidate_consent_given value=1>',
@@ -54,9 +55,13 @@ const markup = [
   '<label><input type=checkbox name="candidate[consent_given_future_jobs]" value=1>Contattami per opportunità future</label>',
   '<input type=submit name=commit value="Invia la candidatura"></div></form>',
   '<script>setTimeout(()=>{document.querySelector("#modal").style.display=""},175);',
+  // Dropzone adds an unnamed picker after the privacy controls appear.
+  'setTimeout(()=>document.querySelector("#drop").insertAdjacentHTML("beforeend",',
+  '"<input type=file class=dz-hidden-input id=candidate_resume_remote_url required style=opacity:0>"),350);',
   'document.querySelector("#drop").addEventListener("drop",e=>{ e.preventDefault();',
   'const file=e.dataTransfer.files[0]; const cell=e.currentTarget; cell.classList.add("dz-success");',
-  'cell.innerHTML = "<span data-dz-name></span><input type=text style=display:none name=candidate[resume_remote_url] value=https://files.example.test/mock>";',
+  'cell.querySelector(".dz-hidden-input").disabled=true;',
+  'cell.insertAdjacentHTML("beforeend","<span data-dz-name></span><input type=text style=display:none name=candidate[resume_remote_url] value=https://files.example.test/mock>");',
   'cell.querySelector("span").textContent=file.name; });</script></html>'
 ].join('\n');
 
@@ -83,6 +88,7 @@ try {
   const first=await run();
   assert.equal(first.state,'review',JSON.stringify(first));
   assert.equal(first.questions?.length,3);
+  assert.equal(await page.locator('input.dz-hidden-input').count(),1,'Wait for the real picker before review');
   const [level,source,consent]=first.questions!;
   assert.deepEqual(level.options,['A1','A2','B1','B2','C1','C2']);
   assert.equal(source.label,'Come hai saputo di questa offerta di lavoro?');
@@ -97,6 +103,11 @@ try {
     markup.replace(policy,'https://other.example.test/privacy-policy'),
     markup.replace('value="1234567"','value="7654321"'),
     markup.replace('Carica il CV','Carica il passaporto'),
+    markup.replace('class=dz-hidden-input','class=dz-hidden-input name=unrelated'),
+    markup.replace('class=dz-hidden-input','class=dz-hidden-input multiple'),
+    markup.replace('id=candidate_resume_remote_url','id=another_upload'),
+    markup.replace('style=opacity:0','style=opacity:1'),
+    markup.replace('.disabled=true','.disabled=false'),
     markup.replace('future_jobs]" value=1','future_jobs]" checked value=1'),
     markup.replace('future_jobs]" value=0','future_jobs]" value=1'),
     markup.replace('id=candidate_consent_given','checked id=candidate_consent_given')

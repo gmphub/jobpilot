@@ -36,8 +36,15 @@ async function inspect(cmd) {
   const consent = team?.querySelector('input[type=checkbox][name="candidate[consent_given]"]');
   // The provider initially hides consent and the submitter together. Wait
   // for its own controller, never remove the hidden state or act through it.
-  const teamLoading = consent?.closest('[data-controller~="common--modal"]')?.style.display === 'none';
   const resume = team?.querySelector('#upload_resume_field[data-controller~="forms--inputs--upload"]');
+  // Teamtailor adds both Dropzone file inputs and the phone widget after
+  // DOMContentLoaded. A review or write must see the initialized controls.
+  const uploadWidgets = team ? [...team.querySelectorAll('[data-controller~="forms--inputs--upload"]')]
+    .filter(box => box.querySelector('template[data-forms--inputs--upload-target=templatePreview]')) : [];
+  const picker = '[data-forms--inputs--upload-target=trigger] input.dz-hidden-input[type=file]';
+  const teamLoading = consent?.closest('[data-controller~="common--modal"]')?.style.display === 'none' ||
+    uploadWidgets.some(box => !box.querySelector(picker)) ||
+    !!team?.querySelector('input[data-controller~=phone-input][data-phone-input-initialized-value=false]');
   const isTeam = el => !!team && el.form === team;
   // These portals use a JS submit handler, not a native form action. Bind
   // their form, tenant, job and submitter before recognizing custom fields.
@@ -74,7 +81,7 @@ async function inspect(cmd) {
   const fields = [];
   const seen = new Set();
   const owned = new Set();
-  let unbound = !!(form && !client && form.method !== 'post');
+  let unbound = teamLoading || !!(form && !client && form.method !== 'post');
   if (team) {
     const ids = [...team.elements].filter(el => /^candidate\[job_applications_attributes\]\[\d+\]\[job_id\]$/.test(el.name));
     const checks = [...team.elements].filter(el => el.name === 'candidate[consent_given]');
@@ -146,6 +153,14 @@ async function inspect(cmd) {
     // Ignore only the separate cookie settings, never alter those choices.
     if (team && !el.form && !el.name && el.type === 'checkbox' &&
         ((el.id === 'strictly_necessary' && el.disabled) || (el.id === 'analytics' && !el.checked))) continue;
+    // The unnamed, transparent picker is not a second CV field. Retain
+    // the existing upload, preview and server-reference checks below.
+    if (isTeam(el) && resume?.contains(el) && el.type === 'file' && uploadWidgets.includes(resume)) {
+      if (el !== resume.querySelector(picker) || el.id !== 'candidate_resume_remote_url' ||
+          !el.required || el.multiple || el.name || el.files.length || visible(el) || el.hasAttribute('form') ||
+          el.disabled !== !!globalThis.jobpilotResume) unbound = true;
+      continue;
+    }
     if (resume?.contains(el) && el.name === 'candidate[resume_remote_url]' && !visible(el)) continue;
     // A closed country-code button is part of the international phone
     // input. Never touch the menu or accept a prefix that disagrees.
@@ -363,7 +378,10 @@ async function inspect(cmd) {
   const bindings = elements.map(({el,choices}) => [el.id, el.name, el.getAttribute('aria-controls'),
     choices.map(x => [x.id,x.value,x.getAttribute('data-option'),x.getAttribute('data-value')])]);
   const hidden = all('input[type=hidden],input[type=checkbox]').map(el => [el.name, el.value, el.checked]);
-  const serial = JSON.stringify([snapshot, bindings, hidden]);
+  // Teamtailor's late social button styles alter indentation but not
+  // wording. Retain every word, internal space and line break.
+  const sealed = team ? {...snapshot,text:snapshot.text.replace(/^[ \t]+/gm,'')} : snapshot;
+  const serial = JSON.stringify([sealed, bindings, hidden]);
   const previous = globalThis.jobpilotRead;
   delete globalThis.jobpilotRead;
   if (cmd.mode === 'read') {

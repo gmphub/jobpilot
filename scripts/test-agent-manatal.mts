@@ -50,7 +50,9 @@ f.onsubmit=async e=>{
   const signed=await post('/api/v1.0/jobs/apply-by-career-page-resume-get-presigned-url/',{filename:file.name,content_type:file.type,content_md5:'${md5}'});
   const data=await signed.json();
   const body=new FormData();
-  for(const [k,v] of Object.entries(data.fields)) body.append(k,v);
+  for(const [k,v] of Object.entries(data.fields)) {
+    if (!['Content-MD5','Content-Type'].includes(k)) body.append(k,v);
+  }
   body.append('Content-Type',file.type);
   body.append('Content-MD5','${md5}');
   body.append('file',file);
@@ -61,7 +63,7 @@ f.onsubmit=async e=>{
 </script>`;
 let approved='', reservations=0;
 const posted:string[]=[];
-async function run(body=html, setup:{url?:string;decision?:string;bucket?:string;invalid?:boolean;rotate?:boolean}={}) {
+async function run(body=html, setup:{url?:string;decision?:string;bucket?:string;invalid?:boolean;rotate?:boolean;signed?:Record<string,string>}={}) {
   posted.length=reservations=0;
   const page=await browser.newPage({serviceWorkers:'block'});
   await page.context().route('**/*',r=>{
@@ -74,7 +76,7 @@ async function run(body=html, setup:{url?:string;decision?:string;bucket?:string
   page.route=(async (pattern:string,handler:(route:Route)=>Promise<void>)=>register(pattern,async r=>{
     const fulfill=r.fulfill.bind(r);
     const json=r.request().url().includes('presigned') ?
-      {url:setup.bucket??upload,fields:{key:'fixture/key',policy:'demo',signature:'fixture',AWSAccessKeyId:'fixture',acl:'private'}} :
+      {url:setup.bucket??upload,fields:{key:'fixture/key',policy:'demo',signature:'fixture',AWSAccessKeyId:'fixture',acl:'private',...setup.signed}} :
       setup.invalid && r.request().url()===endpoint ? {error:'failed'} : {success:true};
     r.fetch=async opts=>{
       assert.equal(opts?.maxRedirects,0);
@@ -127,6 +129,19 @@ try {
     assert.equal(reservations,1);
     assert.equal(posted.length,setup.invalid?3:1);
   }
+  const mismatches:Record<string,string>[]=[{'Content-MD5':'mismatch'},{'Content-Type':'text/plain'},{extra:'unknown'}];
+  for (const signed of mismatches) {
+    const result=await run(html,{signed});
+    assert.equal(result.state,'uncertain');
+    assert.match(result.reason,/Last step was CV upload preparation/);
+    assert.equal(posted.length,1);
+  }
+  const tracked=html.replace('const file=pdf.files[0];',
+    'const img=new Image(); img.src="https://tracker.invalid/event"; await new Promise(r=>setTimeout(r,45));const file=pdf.files[0];');
+  const trackedResult=await run(tracked,{bucket:upload.slice(0,-1),signed:{'Content-MD5':md5,'Content-Type':'application/pdf'}});
+  assert.equal(trackedResult.state,'confirmed');
+  assert.equal(reservations,1);
+  assert.deepEqual(posted,[origin+'/api/v1.0/jobs/apply-by-career-page-resume-get-presigned-url/',upload,endpoint]);
   const success=await run();
   assert.equal(success.state,'confirmed',JSON.stringify([success,posted]));
   assert.equal(reservations,1);
