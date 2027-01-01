@@ -90,6 +90,15 @@ try {
   assert.equal(scans,1,'unchanged workspace skipped');
   assert.equal(messages,1);
   assert.doesNotMatch(JSON.stringify(await actor.status()),/sender@|test-only|fixture/);
+  storage.delete('mailCursor');
+  const normalScan=globalThis.mockScan;
+  globalThis.mockScan=async ({onStep})=>{onStep('second-guard');throw Error('private data');};
+  await actor.alarm();
+  const failure=(await actor.status()).mail.last;
+  assert.equal(failure.action,'error');
+  assert.equal(failure.step,'second-guard');
+  assert.doesNotMatch(JSON.stringify(failure),/private data/);
+  globalThis.mockScan=normalScan;
   active=false;
   storage.delete('mailCursor');
   await actor.alarm();
