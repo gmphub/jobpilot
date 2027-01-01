@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T10:02:42.095Z",
+  "generatedAt": "2027-01-01T10:59:41.027Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
@@ -12,9 +12,9 @@
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 11,
-      "entries": 42,
-      "count": 42,
+      "emails": 12,
+      "entries": 46,
+      "count": 46,
       "visibleCount": 0,
       "unknownRemoteCount": 7
     },
@@ -112,47 +112,6 @@
   ],
   "jobs": [
     {
-      "id": "himalayas:https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo",
-      "source": "Himalayas",
-      "sourceUrl": "https://himalayas.app",
-      "title": "Global Curriculum Designer, Digital Learning Solutions (12-month Fixed-term/Remo",
-      "company": "Generation UK & Ireland",
-      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
-      "url": "https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo?utm_source=api",
-      "postedAt": "2026-12-24T10:09:13.000Z",
-      "expiresAt": "2027-02-22T10:09:12.000Z",
-      "tags": [
-        "Instructional-Designer",
-        "Curriculum-Designer",
-        "Digital-Learning-Designer",
-        "Learning-Experience-Designer",
-        "Education"
-      ],
-      "description": "ABOUT GENERATION:\n At Generation, we believe in the power of employment to change lives. We are a global nonprofit network that supports adults to achieve economic mobility through employment. Generation trains and places adult learners of all ages into careers that are otherwise inaccessible, and we advocate to improve the workforce system for everyone. Launched in 2015, Generation comprises a global hub (Generation You Employed, or GYE) and a network of in-country affiliates that spans 17 countries. Since 2015, we have supported 165,000+ graduates who have now earned more than $3 billion in life-changing wages in 45+ professions, and we have worked with more than 28,000 employers, implementation partners, and funders.\n POSITION OVERVIEW:\n Under the guidance of the Global Design Manager, Digital Learning Solutions, the Global Curriculum Designer will transform Generation's existing curriculum into engaging, accessible and effective asynchronous learning experiences that support learners beyond Generation's traditional bootcamp programs.\n The role will be responsible for the hands-on design and production of self-directed learning content, including interactive modules, practical activities, scenarios and assessments, applying learning science and digital learning best practices.\n The Curriculum Designer will collaborate with Product and Alumni Teams to ensure learning experiences are relevant to learner needs, maintain the quality of Generation's existing curriculum and support continuous innovation in asynchronous learning.\n This is a remote role so high speed access to the internet is a must.\n LOCATION:\n This role is remote with preference given to candidates located within Europe.\n KEY ACCOUNTABILITIES & RESPONSIBILITIES:\n Asynchronous Learning Design & Development (70%)\n • Design and develop engaging asynchronous learning experiences, adapting existing Generation curriculum into interactive, accessible and self-directed digital learning.\n • Create practice-based learning activities, including simulations, scenarios, case studies, interactive exercises and assessments that reflect real-world professional situations.\n • Develop digital learning assets and supporting materials, ensuring clear instructions, intuitive navigation and effective learning experiences without instructor support.\n • Apply adult learning principles and instructional design methodologies to ensure learning is relevant, practical and accessible to alumni and working professionals.\n • Test, review and refine learning content, incorporating feedback and ensuring alignment with Generation's learning objectives and quality standards.\n Digital Tools & Innovation (20%)\n • Use digital authoring tools and AI-enabled technologies to develop interactive learning content and improve production efficiency.\n • Experiment with innovative asynchronous learning formats that enhance learner engagement, practice and knowledge retention.\n • Apply reusable templates and design standards to ensure consistency, accessibility and scalability across learning products.\n • Document and share design learnings to support continuous improvement in asynchronous learning development.\n Collaboration & Delivery (10%)\n • Collaborate with the Global Design Manager, Alumni and Product Teams to understand existing curriculum and translate it into effective asynchronous learning experiences.\n • Incorporate feedback from Alumni Teams to ensure content is relevant to alumni's evolving professional development needs.\n • Manage assigned design deliverables, tracking progress against agreed timelines and communicating updates and challenges.\n QUALIFICATIONS & EXPERIENCE:\n Required Qualifications & Experience\n • Bachelor's degree in Education, Instructional Design, Learning Sciences, Educational Technology or a related field.\n • 2+ years of experience in curriculum development, instructional design or digital learning, including experience developing online or asynchronous learning content.\n • E",
-      "remoteScope": "region",
-      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
-      "score": 81,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Instructional design",
-        "Learning experience design",
-        "Adult learning",
-        "Bloom taxonomy",
-        "Curriculum design",
-        "Assessment design",
-        "Accessibility",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "design",
-        "curriculum",
-        "designer",
-        "instructional",
-        "adult"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -210,6 +169,47 @@
       "matchedKeywords": [
         "AI-assisted learning",
         "designer"
+      ],
+      "missingKeywords": []
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Global Curriculum Designer, Digital Learning Solutions (12-month Fixed-term/Remo",
+      "company": "Generation UK & Ireland",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo?utm_source=api",
+      "postedAt": "2026-12-24T10:09:13.000Z",
+      "expiresAt": "2027-02-22T10:09:12.000Z",
+      "tags": [
+        "Instructional-Designer",
+        "Curriculum-Designer",
+        "Digital-Learning-Designer",
+        "Learning-Experience-Designer",
+        "Education"
+      ],
+      "description": "ABOUT GENERATION:\n At Generation, we believe in the power of employment to change lives. We are a global nonprofit network that supports adults to achieve economic mobility through employment. Generation trains and places adult learners of all ages into careers that are otherwise inaccessible, and we advocate to improve the workforce system for everyone. Launched in 2015, Generation comprises a global hub (Generation You Employed, or GYE) and a network of in-country affiliates that spans 17 countries. Since 2015, we have supported 165,000+ graduates who have now earned more than $3 billion in life-changing wages in 45+ professions, and we have worked with more than 28,000 employers, implementation partners, and funders.\n POSITION OVERVIEW:\n Under the guidance of the Global Design Manager, Digital Learning Solutions, the Global Curriculum Designer will transform Generation's existing curriculum into engaging, accessible and effective asynchronous learning experiences that support learners beyond Generation's traditional bootcamp programs.\n The role will be responsible for the hands-on design and production of self-directed learning content, including interactive modules, practical activities, scenarios and assessments, applying learning science and digital learning best practices.\n The Curriculum Designer will collaborate with Product and Alumni Teams to ensure learning experiences are relevant to learner needs, maintain the quality of Generation's existing curriculum and support continuous innovation in asynchronous learning.\n This is a remote role so high speed access to the internet is a must.\n LOCATION:\n This role is remote with preference given to candidates located within Europe.\n KEY ACCOUNTABILITIES & RESPONSIBILITIES:\n Asynchronous Learning Design & Development (70%)\n • Design and develop engaging asynchronous learning experiences, adapting existing Generation curriculum into interactive, accessible and self-directed digital learning.\n • Create practice-based learning activities, including simulations, scenarios, case studies, interactive exercises and assessments that reflect real-world professional situations.\n • Develop digital learning assets and supporting materials, ensuring clear instructions, intuitive navigation and effective learning experiences without instructor support.\n • Apply adult learning principles and instructional design methodologies to ensure learning is relevant, practical and accessible to alumni and working professionals.\n • Test, review and refine learning content, incorporating feedback and ensuring alignment with Generation's learning objectives and quality standards.\n Digital Tools & Innovation (20%)\n • Use digital authoring tools and AI-enabled technologies to develop interactive learning content and improve production efficiency.\n • Experiment with innovative asynchronous learning formats that enhance learner engagement, practice and knowledge retention.\n • Apply reusable templates and design standards to ensure consistency, accessibility and scalability across learning products.\n • Document and share design learnings to support continuous improvement in asynchronous learning development.\n Collaboration & Delivery (10%)\n • Collaborate with the Global Design Manager, Alumni and Product Teams to understand existing curriculum and translate it into effective asynchronous learning experiences.\n • Incorporate feedback from Alumni Teams to ensure content is relevant to alumni's evolving professional development needs.\n • Manage assigned design deliverables, tracking progress against agreed timelines and communicating updates and challenges.\n QUALIFICATIONS & EXPERIENCE:\n Required Qualifications & Experience\n • Bachelor's degree in Education, Instructional Design, Learning Sciences, Educational Technology or a related field.\n • 2+ years of experience in curriculum development, instructional design or digital learning, including experience developing online or asynchronous learning content.\n • E",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 79,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Learning experience design",
+        "Adult learning",
+        "Bloom taxonomy",
+        "Curriculum design",
+        "Assessment design",
+        "Accessibility",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "learning",
+        "design",
+        "curriculum",
+        "designer",
+        "instructional",
+        "adult"
       ],
       "missingKeywords": []
     },
@@ -1654,33 +1654,6 @@
       ]
     },
     {
-      "id": "UXJobs:safetywing:643904",
-      "externalId": "safetywing:643904",
-      "source": "UX Jobs",
-      "title": "Product Designer - January 2027",
-      "company": "SafetyWing",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/safetywing.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-january-2027-safetywing-lcu21m/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-24T10:50:54.543Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "linkedin:4507332869",
       "source": "LinkedIn alert",
       "title": "Electrophysiology Therapies Commercial Skills Training Principal Specialist",
@@ -1723,6 +1696,33 @@
         "training"
       ],
       "missingKeywords": []
+    },
+    {
+      "id": "UXJobs:safetywing:643904",
+      "externalId": "safetywing:643904",
+      "source": "UX Jobs",
+      "title": "Product Designer - January 2027",
+      "company": "SafetyWing",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/safetywing.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-january-2027-safetywing-lcu21m/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-24T10:50:54.543Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 57,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     },
     {
       "id": "UXJobs:dou:383569",
