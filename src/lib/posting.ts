@@ -61,6 +61,7 @@ export function applicationBoardKey(url: string): string | undefined {
 export function teamtailorHost(tenant: string): string | undefined {
   if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(tenant) ||
       /^(?:www|jobs?|careers?|apply|api|admin|support|app|company|unknown|remote|confidential)$/.test(tenant)) return;
+  if (tenant === 'belka') return 'careers.belkadigital.com';
   if (tenant === 'investengine') return 'careers.investengine.com';
   return tenant + '.teamtailor.com';
 }
@@ -78,7 +79,14 @@ export function applicationPortalKey(raw: string): string | undefined {
     } catch { return; }
   }
   const path = raw.split(/[?#]/, 1)[0].replace(/\/$/, '');
-  const career = /^https:\/\/([a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com)\/jobs\/([1-9]\d{4,12})-[a-z0-9]+(?:-[a-z0-9]+)*(?:\/applications\/new)?$/.exec(path);
+  // The regional Personio domains represent the same tenant and posting.
+  // Keep the actual navigation origin fixed in the application runner.
+  const personio = /^https:\/\/([a-z0-9-]+)\.jobs\.personio\.(?:de|com)\/job\/([1-9]\d{2,13})(?:\/apply)?$/.exec(path);
+  if (personio) return personio[1] + '.jobs.personio.com/job/' + personio[2];
+  if (/^https:\/\/www\.careers-page\.com\/[a-z0-9-]+\/job\/[A-Z0-9]{6,20}(?:\/apply)?$/.test(path) ||
+      /^https:\/\/[a-z0-9-]+\.careers-page\.com\/jobs\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\/apply)?$/.test(path))
+    return path.slice(8).replace(/\/apply$/, '');
+  const career = /^https:\/\/([a-z0-9-]+\.teamtailor\.com|careers\.investengine\.com|careers\.belkadigital\.com)\/jobs\/([1-9]\d{4,12})-[a-z0-9]+(?:-[a-z0-9]+)*(?:\/applications\/new)?$/.exec(path);
   if (career) return career[1] + '/jobs/' + career[2];
   if (/^https:\/\/[a-z0-9-]+\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(path))
     return path.slice(8).split('/').slice(0,3).join('/');

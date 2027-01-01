@@ -106,6 +106,14 @@ export function confirmedAnswer(field: AgentField, q: string, m: AgentMaterials,
   if (/^what is your expected total equity compensation for this role over four years in usd$/.test(s)) return placeholder(field, a, true);
   if (field.kind === 'number') return;
   const home = same(a.workCountry, m.profile.country);
+  // These are residence questions. Neither establishes work rights abroad.
+  if (home && same(a.workCountry, 'Italy')) {
+    if (/^are you (?:currently )?based in europe$/.test(s)) return 'Yes';
+    if (/^where are you (?:currently )?(?:located|based)$/.test(s) && isChoice(field)) {
+      const area = field.options.filter(o => /^(?:european economic area(?: \(eea\))?|eea)$/i.test(o.trim()));
+      if (area.length === 1 && !field.options.some(o => /^(?:italy|italia|eu|europe|european union)$/i.test(o.trim()))) return area[0];
+    }
+  }
   if (home && /^(?:select )?(?:your )?(?:current )?country of employment$/.test(s)) return a.workCountry;
   if (home && /^(?:what is your )?(?:current |work )?location$/.test(s)) return location(field, a, s.endsWith('work location'));
   if (/^(?:what is )?(?:your )?preferred (?:first )?name$/.test(s)) return a.preferredName;
@@ -127,7 +135,7 @@ export function confirmedAnswer(field: AgentField, q: string, m: AgentMaterials,
   if (/^(?:what is )?(?:your )?current (?:job |career )?level$/.test(s)) return a.currentLevel;
   if (/^(?:what is )?(?:your )?(?:current )?notice period(?: if applicable)?$/.test(s)) return a.noticeWeeks;
   if (/^(?:can you start immediately|are you available (?:to start )?immediately)$/.test(s)) return yesNo(a.availableImmediately);
-  if (/^(?:when can you start|availability|earliest start)$/.test(s) && a.availableImmediately) return 'Immediately';
+  if (/^(?:when can you start|availability|earliest start|available from|earliest start date)$/.test(s) && a.availableImmediately) return 'Immediately';
   if (/^have you (?:previously |ever )?worked in a remote or hybrid environment$/.test(s)) {
     if (a.fullyRemote && field.options.length === 2 && field.options.every(o => /^(?:yes|no)$/i.test(o.trim()))) return 'Yes';
     return a.preference;

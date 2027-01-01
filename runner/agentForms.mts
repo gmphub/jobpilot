@@ -27,19 +27,20 @@ interface Result {
 
 type Control = Omit<AgentField, 'id'> & {
   value: string; invalid: boolean; credential: boolean; unsupported: boolean; form: string; target: string; sha256?: string;
-  policyUrl?: string; teamLocation?: boolean;
+  policyUrl?: string; teamLocation?: boolean; phoneCountry?: string;
 };
+type Portal = {kind:'personio'|'recruitee'; id:string};
 type Action = {
   kind: 'submit' | 'next' | 'open'; text: string; url: string; target: string; disabled: boolean; wrongForm: boolean;
-  link: boolean; ambiguousNext: boolean; ownerMethod: string; method: string;
+  link: boolean; ambiguousNext: boolean; ownerMethod: string; method: string; client?: Portal;
 };
 type Snapshot = {
   token: string; url: string; title: string; text: string; unsupported: boolean; overflow: boolean;
-  fields: Control[]; actions: Action[];
+  fields: Control[]; actions: Action[]; teamLoading?: boolean;
 };
-type Command = {mode: 'read'} | {mode: Action['kind']; token: string} |
+type Command = {mode: 'read'} | {mode: Action['kind']; token: string; client?:string} |
   {mode: 'search'; token: string; index: number; query: string} |
-  {mode: 'fill'; token: string; index: number; answer: AgentValue};
+  {mode: 'fill'; token: string; index: number; answer: AgentValue; client?:string};
 export type FormTransport = (command: Command) => Promise<Snapshot | boolean | undefined>;
 type RunnerWindow = Window & {
   runnerTabId: () => Promise<number>;
@@ -71,6 +72,7 @@ const sameOrigin = (value: string, origin: string) => {
     (url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname)));
 };
 const receipt = (snap: Snapshot) => snap.text.split('\n').map(line => line.trim()).find(line =>
+  /^we have received your application and will contact you shortly[.!]$/i.test(line) ||
   /^your application was successfully submitted\. we['’]ll contact you if there are next steps\.$/i.test(line) ||
   /^(?:thank you for applying|thanks for applying|we(?:'ve| have) received your application|(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?|candidatura (?:inviata|ricevuta))[.!]?$/i.test(line));
 function conflictingReceipt(snap: Snapshot) {
@@ -115,6 +117,11 @@ function unrelatedDestination(url: string) {
 function identifiesVacancy(snap: Snapshot, options: Options) {
   const role = plain(options.title), company = plain(options.company);
   if (!role || !company) return false;
+  const portal = snap.actions[0]?.client;
+  if (portal && snap.text.split('\n',20).some(line=>plain(line)===role)) {
+    const expected = portal.kind === 'personio' ? role+' jobs at '+company : company+' '+role+' application';
+    return plain(snap.title)===expected;
+  }
   // Avoid matching substrings of other roles and employers ("Designer" in
   // "Senior Designer") or an incidental mention buried in a job description.
   const headings = [snap.title,...snap.text.split('\n',20)].flatMap(line =>
@@ -139,7 +146,9 @@ function applicationDeclaration(snap: Snapshot, options: Options, origin: string
       field.options.length !== 2 || field.options[0] !== 'Yes' || field.options[1] !== 'No') return;
   const declaration = 'By submitting this application, I agree that I have read the Privacy Policy and confirm that ' +
     options.company + ' stores my personal details to be able to process my job application.';
-  if (field.label === declaration) return field;
+  const italian = 'Inviando questa candidatura, dichiaro di aver letto la Informativa sulla Privacy e accetto che ' +
+    options.company + ' memorizzi i miei dati personali per poter elaborare la mia candidatura.';
+  if (field.label === declaration || field.label === italian) return field;
 }
 
 function checkPage(snap: Snapshot, options: Options, origin: string): Result | undefined {
@@ -197,7 +206,21 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
   // GET puts applicant details in browser history, request URLs and logs.
   // Reject older bridges without method evidence and unsafe native defaults
   // before requesting answers, uploading documents or touching controls.
-  if ((action.kind === 'submit' || snap.fields.some(field => field.form)) &&
+  if (action.client) {
+    // Missing native method on one of two known JS-only forms is never
+    // authority to click a GET submitter. Only use the sealed JS transport.
+    const {kind,id}=action.client;
+    const path = new URL(snap.url);
+    if (action.kind !== 'submit' || action.url !== snap.url || action.method !== 'get' || action.ownerMethod !== 'get' ||
+        !applicationPortalKey(snap.url) || path.search || path.hash || !/^[1-9]\d{0,14}$/.test(id) ||
+        !((kind === 'personio' && /^[a-z0-9-]+\.jobs\.personio\.(?:de|com)$/.test(path.hostname) &&
+          path.pathname === '/job/'+id+'/apply') ||
+          (kind === 'recruitee' && /^[a-z0-9-]+\.recruitee\.com$/.test(path.hostname) &&
+          /^\/o\/[a-z0-9-]+\/c\/new$/.test(path.pathname))) ||
+        snap.fields.some(f=>f.form !== snap.url) ||
+        !['email','cv'].every(k=>snap.fields.filter(f=>f.required && applicantField(f)===k).length===1))
+      return blocked('The application form could not be bound to this vacancy.');
+  } else if ((action.kind === 'submit' || snap.fields.some(field => field.form)) &&
       (action.ownerMethod !== 'post' || action.method !== 'post'))
     return blocked('The destination or form owner could not be verified.');
   if (action.kind === 'next' && action.ambiguousNext !== false)
@@ -219,7 +242,7 @@ function checkPage(snap: Snapshot, options: Options, origin: string): Result | u
     if (!field.required && field.value)
       return blocked('Review prefilled personal information or consent.');
     if (field.required && field.options.length && /country of residence|residence country|where are you from|where (?:do you live|are you based)|current country/i.test(field.label) &&
-        !/phone|dial|code|prefix/i.test(field.label) && !field.options.some(o => /\b(?:italy|italia|europe|emea|eu|other|worldwide)\b|^it$/i.test(o)))
+        !/phone|dial|code|prefix/i.test(field.label) && !field.options.some(o => /\b(?:italy|italia|europe|european economic area|eea|emea|eu|other|worldwide)\b|^it$/i.test(o)))
       return {state:'excluded', reason:'The required residence choices exclude Italy.'};
   }
 }
@@ -251,8 +274,66 @@ function validAnswer(field: AgentField, value: AgentValue) {
     ((!['select','radio'].includes(field.kind) && !field.options.length) || field.options.filter(o => o === value).length === 1);
 }
 
-const accepted = (field: Control, answer: AgentValue) => !field.invalid && (typeof answer === 'string'
-  ? field.value === answer : field.value === answer.name && field.sha256 === answer.sha256);
+const internationalPhone = (value:string) => /^\+[\d ()-]+$/.test(value) ? value.replace(/[ ()-]/g,'') : '';
+function accepted(field: Control, answer: AgentValue) {
+  if (field.invalid) return false;
+  if (typeof answer !== 'string') return field.value === answer.name && field.sha256 === answer.sha256;
+  if (field.phoneCountry && field.kind === 'tel')
+    return field.phoneCountry === 'Italy' && /^\+39\d{6,12}$/.test(internationalPhone(answer)) &&
+      internationalPhone(answer) === internationalPhone(field.value);
+  return field.value === answer;
+}
+
+// JS-only forms must not fall through to native GET. Allow the portal's
+// own requests only after reservation. No redirect, retry, unrelated API
+// or second attempt, even if the form's JS changes after inspection.
+async function guardPortal(page:Page, url:string, client:Portal, applicant:Options['applicant'], reserved:()=>boolean) {
+  const {origin} = new URL(url);
+  const personio = client.kind === 'personio';
+  const documents = origin+'/api/v1/documents?jobId='+client.id;
+  const application = origin+(personio ? '/api/v1/jobs/'+client.id+'/application' : '/candidates');
+  let uploaded = false, started = false, success = false, failed = false;
+  let cvId:string|undefined;
+  await page.route('**/*',async route=>{
+    const req = route.request();
+    const attachment = personio && req.url()===documents;
+    const reject = () => { failed=true; return route.abort().catch(()=>{}); };
+    if (!reserved() || started || failed || (!attachment && req.url()!==application))
+      return route.abort();
+    if (req.method()!=='POST' || req.isNavigationRequest() || req.redirectedFrom() || (attachment && uploaded))
+      return reject();
+    if (attachment) uploaded=true;
+    else started=true;
+    try {
+      if (attachment || !personio) {
+        const content = req.headers()['content-type'];
+        const bytes = req.postDataBuffer();
+        if (!bytes || !content?.startsWith('multipart/form-data;')) return reject();
+        const data = await new Response(new Uint8Array(bytes),{headers:{'Content-Type':content}}).formData();
+        const files = [...data.values()].filter(v=>typeof v!=='string');
+        const cv = data.get(attachment ? 'file' : 'candidate[cv]');
+        if (!cv || typeof cv==='string' || files.length!==1 || data.getAll(attachment ? 'file' : 'candidate[cv]').length!==1 ||
+            createHash('sha256').update(new Uint8Array(await cv.arrayBuffer())).digest('hex')!==applicant.cvSha256 ||
+            (!attachment && (data.getAll('offerId').length!==1 || data.get('offerId')!==client.id ||
+              data.getAll('candidate[email]').length!==1 || data.get('candidate[email]')!==applicant.email)))
+          return reject();
+      } else {
+        const body = req.postDataJSON();
+        if (!cvId || body?.email!==applicant.email || body.files?.length!==1 ||
+            body.files[0]?.category!=='cv' || body.files[0].uuid!==cvId) return reject();
+      }
+      const response = await route.fetch({maxRedirects:0,maxRetries:0,timeout:15000});
+      if (!response.ok()) return reject();
+      if (attachment) {
+        const doc = await response.json();
+        if (typeof doc?.uuid !== 'string' || !doc.uuid) return reject();
+        cvId=doc.uuid;
+      } else success=true;
+      await route.fulfill({response});
+    } catch { await reject(); }
+  });
+  return {client,url,confirmed:()=>success,failed:()=>failed};
+}
 
 // A reviewed reference address or a text question mentioning a résumé cannot
 // establish applicant identity. Require a matching label, value and read-back.
@@ -301,18 +382,30 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
     if (!response?.ok()) return blocked('The employer page could not be loaded.');
     let snap = await read();
     // Client-rendered forms can arrive after DOMContentLoaded.
-    for (let i=0; i<20 && !snap.actions.length && !snap.unsupported; i++) {
+    for (let i=0; i<20 && (snap.teamLoading || (!snap.actions.length && !snap.unsupported)); i++) {
       await page.waitForTimeout(150);
+      snap = await read();
+    }
+    if (snap.actions[0]?.client) {
+      // The server-rendered fields may be visible before the JS submit
+      // handler, file widget, and normal browser checks have initialized.
+      // Let those finish before locking down requests or writing any data.
+      await page.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
       snap = await read();
     }
     let step = 0;
     let verifiedOnPriorStep = false;
     let disabledSince = 0;
+    let portal: Awaited<ReturnType<typeof guardPortal>> | undefined;
     const values = new Map<string,AgentValue>();
     const written = new Set<string>();
     for (let iterations = 0; iterations < 100 && step < 12; iterations++) {
       const hold = checkPage(snap, options, origin);
       if (hold) return hold;
+      const client=snap.actions[0].client;
+      if (portal && (portal.url!==snap.url || portal.client.kind!==client?.kind || portal.client.id!==client?.id))
+        return blocked('The application form changed before submission.');
+      if (client && !portal) portal=await guardPortal(page,snap.url,client,options.applicant,()=>reserved);
       let applicantVerified: boolean = verifiedOnPriorStep;
       // Only a single, required employment-country field in this verified form
       // supplies jurisdiction. Residence and citizenship cannot substitute.
@@ -392,7 +485,9 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
           }
           return blocked('A value or attachment did not match its verified answer.');
         }
-        if (raw.value && !['select','radio'].includes(raw.kind))
+        const defaultDialCode = portal?.client.kind==='recruitee' && raw.kind==='tel' && raw.phoneCountry &&
+          /^\+\d{1,3}$/.test(raw.value) && typeof answer==='string' && /^\+39\d{6,12}$/.test(internationalPhone(answer));
+        if (raw.value && !defaultDialCode && !['select','radio'].includes(raw.kind))
           return blocked('A prefilled value differs from the intended answer.');
         if (!fill || raw===country) fill = {index,answer,id:field.id};
       }
@@ -446,7 +541,7 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
           snap = expanded;
           await options.guard();
         }
-        if (await send({mode:'fill',token:snap.token,index:fill.index,answer:fill.answer}) !== true)
+        if (await send({mode:'fill',token:snap.token,index:fill.index,answer:fill.answer,client:client?.id}) !== true)
           return blocked('Form changed before writing. Review the current fields.');
         written.add(fill.id);
         await page.waitForTimeout(100);
@@ -476,14 +571,17 @@ export async function runAgentForm(page: Page, options: Options, transport?: For
         reserved = true;
         // Navigation can tear down the executing frame before it returns.
         // Look for a receipt even then, and never retry the click.
-        if (await send({mode:'submit',token:snap.token}).catch(() => undefined) === false) return uncertain;
-        for (let i=0;i<32;i++) {
+        if (await send({mode:'submit',token:snap.token,client:client?.id}).catch(() => undefined) === false) return uncertain;
+        for (let i=0;i<(portal ? 160 : 32);i++) {
           await page.waitForTimeout(200);
+          if (portal?.failed()) return uncertain;
           const after = await read().catch(() => undefined);
           if (!after) continue;
           if (!sameOrigin(after.url,origin) || unrelatedDestination(after.url) || targetsOtherJob(after.url,options.url)) return uncertain;
           const proof = receipt(after);
           if (proof && conflictingReceipt(after)) return uncertain;
+          if (portal && proof && (!portal.confirmed() || !(after.url===portal.url ||
+              (portal.client.kind==='recruitee' && after.url===portal.url.replace(/\/c\/new$/, '/applied'))))) return uncertain;
           if (proof && !after.overflow && !after.unsupported && !after.actions.some(a => a.kind === 'submit')) return {state:'confirmed',reason:proof};
         }
         return uncertain;

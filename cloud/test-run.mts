@@ -63,7 +63,14 @@ try {
     if (key === 'reconcile') { reconciled = true; unsynced = 1; return null; }
     if (!key) return null;
     pending++;
-    return {key,token:'private-token',title,company,url:key === 'localForm' ? 'https://testacademy.teamtailor.com/jobs/123456-designer/applications/new' : keyUrl(key),
+    const desktop: Record<string,string>={
+      localForm:'https://testacademy.teamtailor.com/jobs/123456-designer/applications/new',
+      branded:'https://careers.belkadigital.com/jobs/123456-designer/applications/new',
+      personio:'https://testacademy.jobs.personio.com/job/123456/apply',
+      recruiter:'https://testacademy.recruitee.com/o/designer/c/new',
+      agency:'https://www.careers-page.com/testacademy/job/QX000000/apply'
+    };
+    return {key,token:'private-token',title,company,url:desktop[key] ?? keyUrl(key),
       ...(key === 'mail' ? {email:{id:'fixture'}} : {}),answers:key === '1008' ? answers : {},materials:{
       jobId:'fixture',cvAssetId:'asset',title,company,cv:{sha256:'test'},
       profile:{email,name:'Example Person',tools:[],skills:[]},evidence:[evidence]
@@ -108,8 +115,8 @@ try {
     assert.equal(browser.contexts().length,1);
     return summary;
   };
-  const local = await run(['mail','localForm']);
-  assert.equal(local.deferred,2);
+  const local = await run(['mail','localForm','branded','personio','recruiter','agency']);
+  assert.equal(local.deferred,6);
   assert.equal(local.processed,0);
   assert.ok(calls.every(c => c === 'next') && !posts.length);
   const result = await run(['catchup','1001','1002','1003','1004','1007']);

@@ -20,13 +20,14 @@ const boards = new Set(['linkedin', 'uxjobs', 'himalayas', 'wwr']);
 // Mirror the receipt allowlist in cloud/notice/first.mjs. A click, a manual
 // move to Applied or a resolved queue alert never establishes automation.
 const receipt = /^(?:thank you for applying|thanks for applying|we(?:'ve| have) received your application|(?:your )?application (?:was |has been )?(?:successfully )?(?:submitted|received)(?: successfully)?|candidatura (?:inviata|ricevuta))[.!]?$/i;
+const personio = /^we have received your application and will contact you shortly[.!]$/i;
 const ashby = /^your application was successfully submitted\. we['’]ll contact you if there are next steps\.$/i;
 
 /** A Gmail acknowledgement proves provider acceptance only. */
 export function receiptMethod(reason: string): HistoryEntry['receipt'] {
   if (typeof reason !== 'string') return;
   if (reason === 'Gmail confirmed dispatch of the application.') return 'email-provider';
-  if (receipt.test(reason) || ashby.test(reason)) return 'employer';
+  if (receipt.test(reason) || ashby.test(reason) || personio.test(reason)) return 'employer';
 }
 
 /** Require the same evidence before repairing Pipeline or attributing a submission. */

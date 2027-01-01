@@ -3,6 +3,7 @@ import { lstatSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runManatalForm } from './manatal.mts';
 import { agentBridgeReady, runAgentForm } from './agentForms.mts';
 import { letterEvidence, resolveAgentField } from './agentAnswers.mts';
 import { runEmailApplication } from './applicationEmail.mts';
@@ -76,7 +77,8 @@ export async function processNext(desk:Page, mode: 'all' | 'standby' = 'all', va
     }
     const values = new Map<string,AgentValue|undefined>();
     page = await desk.context().newPage();
-    const outcome = await runAgentForm(page,{url,title,company,guard,reserve,
+    const runForm = /^https:\/\/www\.careers-page\.com\//.test(url) ? runManatalForm : runAgentForm;
+    const outcome = await runForm(page,{url,title,company,guard,reserve,
       applicant:{email:materials.profile.email,cvSha256:materials.cv.sha256},
       resolve:async field => {
       const cacheKey = JSON.stringify([field.id, field.label, field.kind, field.options, field.min,

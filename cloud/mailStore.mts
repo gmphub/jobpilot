@@ -166,7 +166,7 @@ export function createMailStore(auth:Auth, request:typeof fetch=fetch) {
     return result;
   }
 
-  async function saveJobs(snap:Snapshot,jobs:Job[]) {
+  async function saveJobs(snap:Snapshot,jobs:Job[],links:{from:string;to:string}[]=[]) {
     const info=envelopes.get(snap);
     requireValue(info && snap.version===info.version && Array.isArray(jobs));
     const fields:Fields=toFields({updatedAt:new Date().toISOString()});
@@ -190,8 +190,28 @@ export function createMailStore(auth:Auth, request:typeof fetch=fetch) {
       fields.state={mapValue:{fields:{jobs:encode(jobs)}}};
       fieldPaths.push('state.jobs');
     }
+    let transaction:string|undefined;
+    if (links.length) {
+      // A manual retry, pause or competing send while we were reading an
+      // external catalogue invalidates the whole reconciliation.
+      const watch = links.flatMap(({from,to}) =>
+        [rowName(from),rowName(to),control+'/legacy/'+from,control+'/legacy/'+to]);
+      const lock = await batch([control,...new Set(watch)],true);
+      try {
+        active(lock.get(control),snap.policy);
+        transaction=lock.transaction;
+        for (const {from,to} of links) {
+          const old=lock.get(rowName(from));
+          requireValue(old && old.updateTime===revisions.get(snap.policy)?.get(rowName(from)) &&
+            !lock.get(rowName(to)) && !lock.get(control+'/legacy/'+from) && !lock.get(control+'/legacy/'+to));
+        }
+      } catch (error) {
+        await api(root+':rollback',{transaction:lock.transaction}).catch(()=>{});
+        throw error;
+      }
+    }
     await commit([{update:{name:workspace,fields},updateMask:{fieldPaths},
-      currentDocument:{updateTime:info.version}}]);
+      currentDocument:{updateTime:info.version}}],transaction);
     version='';
   }
 

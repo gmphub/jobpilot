@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 const originalFetch = globalThis.fetch;
+const clock = Date.now;
 const requests = [];
 const jobs = [
   {
@@ -73,6 +74,8 @@ const jobs = [
   }
 ];
 
+// Freeze only the synthetic catalogue clock between its closed and active dates.
+Date.now = () => Date.parse('2026-12-20T12:00:00Z');
 globalThis.fetch = async (input) => {
   const url = new URL(String(input));
   requests.push(url);
@@ -122,5 +125,6 @@ try {
   assert.equal(unknown.remoteScope, 'unknown', 'generic customers worldwide wording must not imply worldwide applicant eligibility');
   console.log('eLearning Industry relay normalization and Italy eligibility tests passed.');
 } finally {
+  Date.now = clock;
   globalThis.fetch = originalFetch;
 }

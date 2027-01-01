@@ -135,11 +135,13 @@ for (const patch of [{ jobId:'another' }, { company:'Elsewhere' }, { title:'Anot
   assert.equal(evidence({}, [{ ...row, ...patch }]), 'recorded');
 
 // Keep positive receipt cases aligned with the unattended notification verifier.
-for (const reason of ['Thank you for applying!', 'Candidatura ricevuta.', 'Application successfully submitted.',
+for (const reason of ['We have received your application and will contact you shortly!',
+    'Thank you for applying!', 'Candidatura ricevuta.', 'Application successfully submitted.',
     'Your application was successfully submitted. We’ll contact you if there are next steps.']) {
   const rows = [{ ...row, reason }];
   const { uid, started } = row;
   assert.equal(verifyFirst({ policy:{uid,started}, jobs:[job], rows, uid, started }).verified, true);
   assert.equal(evidence({}, rows), 'automated');
 }
+assert.equal(evidence({},[{...row,reason:'We have received your application and will contact you shortly! Error.'}]),'recorded');
 console.log('Application history passed date, scope, safe links, alias, stage and receipt checks.');

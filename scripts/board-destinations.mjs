@@ -1,6 +1,6 @@
 // Read public listings without credentials. The caller supplies public feed
 // records only. No queue, browser session, CV or applicant data is available.
-import { canonicalEmployerForm, publicBoardPage, scheduledEmployerUrl } from '../src/lib/verifiedEmployerLinks.ts';
+import { canonicalEmployerForm, publicBoardPage, scheduledEmployerUrl, uxTeamtailorIdentity } from '../src/lib/verifiedEmployerLinks.ts';
 import { posting, applicationPortalKey, teamtailorHost } from '../src/lib/posting.ts';
 import { enrichBoardMatches, privateBoardDetails } from './linkedin-destinations.mjs';
 import { italyRemoteEligibility } from '../src/lib/scoring.ts';
@@ -103,6 +103,8 @@ function applicationTargets(action, add) {
 export function inspectBoardPage(job, html) {
   if (typeof html !== 'string' || html.length > 1500000 || !text(job.title) || !text(job.company)) return {};
   const links = new Map();
+  const team = uxTeamtailorIdentity(job);
+  let teamPost, teamAction;
   let conflict = false;
   function add(raw) {
     const url = typeof raw === 'string' && !/[{}]/.test(raw) && canonicalEmployerForm(job,raw);
@@ -120,6 +122,13 @@ export function inspectBoardPage(job, html) {
         if (typeof p.title !== 'string' || typeof p.hiringOrganization?.name !== 'string' ||
             !same(p.title,job.title) || !same(p.hiringOrganization.name, job.company) ||
             expired(p.validThrough)) return { conflict:true };
+        if (team) {
+          if (teamPost || !uxMetadata(job) || p.url !== job.url || p.identifier?.value !== team.host+':'+team.guid ||
+              !same(p.identifier.name,job.company) || p.jobLocationType !== 'TELECOMMUTE' ||
+              !p.validThrough || requiredCountries(p.applicantLocationRequirements)?.length !== 0 ||
+              (job.postedAt && Date.parse(p.datePosted) !== Date.parse(job.postedAt))) return { conflict:true };
+          teamPost = p;
+        }
         if (restrictedToUS(p.description)) return { restricted:true };
         if (p.applicationUrl) add(p.applicationUrl);
         for (const action of values(p.potentialAction))
@@ -134,23 +143,32 @@ export function inspectBoardPage(job, html) {
     for (const [,tag,label] of content.matchAll(/<a\b([^>]{1,4096})>([\s\S]{0,3000}?)<\/a>/gi)) {
       if (!/^(?:apply(?:\s+(?:here|now|on|for|to|at|with)\b|\s*[^\w\s]*$)|submit application\b|candidati\b)/i.test(text(label))) continue;
       const employer = attr(tag,'data-company');
+      if (team) {
+        const href = attr(tag,'href');
+        if (!same(employer,job.company) || attr(tag,'data-source') !== 'teamtailor' ||
+            !attr(tag,'class').split(/\s+/).includes('apply') || (teamAction && teamAction !== href) ||
+            canonicalEmployerForm(job,href) !== href+'/applications/new') return { conflict:true };
+        teamAction = href;
+      }
       if (employer ? !same(employer,job.company) : !titleNamesEmployer) continue;
       const href = attr(tag,'href');
       if (href && !href.startsWith('#')) add(applyLink(job,href));
     }
   }
+  if (team && (!teamPost || !teamAction)) return { conflict:true };
   return conflict || links.size > 1 ? { conflict:true } : { url:links.values().next().value };
 }
 
 async function read(url, request, timeoutMs, json, throttled) {
+  const accept = json === 'rss' ? 'application/rss+xml' : json ? 'application/json' : 'text/html';
   const response = await request(url, {
     redirect:'error', credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(timeoutMs),
-    headers:{Accept:json ? 'application/json' : 'text/html'}
+    headers:{Accept:accept}
   });
   if (response.status === 429) throttled.add(new URL(url).origin);
   const type = response.headers.get('content-type') || '';
   if (!response.ok || response.redirected || (response.url && response.url !== url) ||
-      !(json ? /^application\/json\b/i : /^text\/html\b/i).test(type)) return;
+      type.split(';',1)[0].trim().toLowerCase() !== accept) return;
   const decoder = new TextDecoder();
   let bytes = 0, body = '';
   for await (const chunk of response.body) {
@@ -206,6 +224,13 @@ async function careersForm(job, tenant, fetchOnce, now) {
   const [[url,id]] = openings;
   const html = await fetchOnce(url);
   if (!html) return;
+  const p = teamtailorPosting(job,url,id,html,now);
+  if (p && sharedDescription(job.description,p.description)) return url+'/applications/new';
+}
+
+function teamtailorPosting(job,url,id,html,now) {
+  const root = new URL(url).origin;
+  html = withoutHidden(html);
   const posts = [];
   for (const [,tag,body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     if (attr(tag,'type').toLowerCase() !== 'application/ld+json') continue;
@@ -217,7 +242,7 @@ async function careersForm(job, tenant, fetchOnce, now) {
   if (posts.length !== 1 || !same(p.title,job.title) || !same(p.hiringOrganization?.name,job.company) ||
       p.hiringOrganization.sameAs !== root || p.directApply !== true || String(p.identifier?.value) !== id ||
       (p.validThrough && !(Date.parse(p.validThrough) > now)) || p.jobLocationType !== 'TELECOMMUTE' ||
-      !sharedDescription(job.description,p.description) || restrictedToUS(p.description)) return;
+      typeof p.description !== 'string' || restrictedToUS(p.description)) return;
   const form = url+'/applications/new';
   const page = html.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
   const main = [...page.matchAll(/<main\b([^>]*)>/gi)];
@@ -226,7 +251,7 @@ async function careersForm(job, tenant, fetchOnce, now) {
   if (main.length !== 1 || attr(main[0][1],attribute+'id-value') !== id ||
       attr(main[0][1],attribute+'application-url-value') !== form ||
       frames.length !== 1 || attr(frames[0][1],'src') !== form) return;
-  return form;
+  return p;
 }
 
 // The partner export is metadata only. Read the matching public employer
@@ -321,11 +346,66 @@ async function greenhouseEvidence(job, url, fetchOnce, now) {
   return {applyUrl:url,description};
 }
 
+// The provider's public feed links the UX Jobs GUID to the numeric job
+// ID. Never navigate to an RSS link. It must match the board action.
+function teamtailorFeedMatches(xml,job,guid,url) {
+  if (!xml || /<!|<\?(?!xml\s)/i.test(xml)) return false;
+  const one = (item,field) => {
+    const matches = [...item.matchAll(new RegExp('<'+field+'>([^<]*)</'+field+'>','g'))];
+    return matches.length === 1 ? matches[0][1].trim() : undefined;
+  };
+  const [header] = xml.split('<item>',1);
+  if (!same(one(header,'title'),job.company) || one(header,'link') !== new URL(url).origin+'/jobs') return false;
+  const matches = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)]
+    .map(m => m[1]).filter(item => one(item,'guid') === guid || one(item,'link') === url);
+  if (matches.length !== 1) return false;
+  const [item] = matches;
+  return one(item,'guid') === guid && one(item,'link') === url && same(one(item,'title'),job.title) &&
+    one(item,'remoteStatus') === 'fully' && (!job.postedAt || Date.parse(one(item,'pubDate')) === Date.parse(job.postedAt));
+}
+
+function teamtailorApplication(html,root,form,id) {
+  if (!html) return false;
+  const page = withoutHidden(html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+  const meta = [...page.matchAll(/<meta\b([^>]+)>/gi)].filter(([,tag]) => attr(tag,'property') === 'og:url');
+  if (meta.length !== 1 || attr(meta[0][1],'content') !== form || /<base\b|\sformaction\s*=/i.test(page)) return false;
+  const forms = [...page.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)]
+    .filter(([,tag]) => attr(tag,'id') === 'job-application-form');
+  if (forms.length !== 1) return false;
+  const [,tag,body] = forms[0];
+  if (attr(tag,'method').toLowerCase() !== 'post' || attr(tag,'action') !== root+'/applications' ||
+      attr(tag,'data-turbo-frame') !== 'application_form') return false;
+  const inputs = [...body.matchAll(/<input\b([^>]+)>/gi)].map(m=>m[1]);
+  const ids = inputs.filter(input => /^candidate\[job_applications_attributes\]\[\d+\]\[job_id\]$/.test(attr(input,'name')));
+  return ids.length === 1 && attr(ids[0],'type') === 'hidden' && attr(ids[0],'value') === id &&
+    inputs.some(input => attr(input,'name') === 'candidate[email]');
+}
+
+async function uxTeamtailorEvidence(job,team,form,fetchOnce,now) {
+  const root = 'https://'+team.host;
+  const url = form.replace(/\/applications\/new$/,'');
+  const id = /^\/jobs\/([1-9]\d{4,12})-/.exec(url.slice(root.length))?.[1];
+  if (!id || !url.startsWith(root+'/jobs/') || form !== url+'/applications/new' ||
+      !teamtailorFeedMatches(await fetchOnce(root+'/jobs.rss','rss'),job,team.guid,url)) return {};
+  const html = await fetchOnce(url);
+  const p = html && teamtailorPosting(job,url,id,html,now);
+  if (!p || !same(p.identifier.name,job.company) || (p.url && p.url !== url) ||
+      (job.postedAt && Date.parse(p.datePosted) !== Date.parse(job.postedAt)) ||
+      !p.applicantLocationRequirements || requiredCountries(p.applicantLocationRequirements)?.length !== 0) return {};
+  const description = copy(p.description);
+  if (description.length < 120 || description.length > 30000 ||
+      !italyRemoteEligibility({...job,description}).eligible ||
+      !teamtailorApplication(await fetchOnce(form),root,form,id)) return {};
+  return {applyUrl:form,description};
+}
+
 async function postingEvidence(job, url, fetchOnce, now) {
   if (!uxMetadata(job) || !url || scheduledEmployerUrl({...job,applyUrl:url}) !== url) return {};
   // Never fetch a general-purpose application URL. Each path is also bound
   // to the provider vacancy ID and employer slug by scheduledEmployerUrl.
   if (posting(url)?.site === 'greenhouse') return greenhouseEvidence(job,url,fetchOnce,now);
+  const team = uxTeamtailorIdentity(job);
+  if (team) return uxTeamtailorEvidence(job,team,url,fetchOnce,now);
   const dou = /^https:\/\/jobs\.dou\.ua\/companies\/[a-z0-9-]+\/vacancies\/\d+\/$/.test(url);
   const jazz = /^https:\/\/[a-z0-9-]{1,63}\.applytojob\.com\/apply\/[a-zA-Z0-9]{6,32}\/[\w-]+$/.test(url);
   if (!dou && !jazz) return {applyUrl:url};
@@ -344,8 +424,8 @@ async function postingEvidence(job, url, fetchOnce, now) {
   return {applyUrl:url,description};
 }
 
-// One bounded, credential-free board read and at most one fixed-provider
-// read. No caller-supplied employer URL is trusted without the board action.
+// One bounded, credential-free board read and up to three fixed-provider
+// reads. No caller-supplied employer URL is trusted without the board action.
 export async function employerEvidence(job, request = globalThis.fetch) {
   try {
     if (!uxMetadata(job) || job.active === false || job.applicationUrl || job.manualImportAt ||
@@ -455,6 +535,8 @@ export async function resolveBoardDestinations(jobs, options = {}) {
           } else save(i,evidence.url);
           continue;
         }
+        // A missing board action must not fall through to a title lookup.
+        if (uxTeamtailorIdentity(job)) continue;
         // Verified branded domains may serve job boards under any source.
         // Never follow a redirect from the source or a provider tenant.
         const company = text(job.company).replace(/[ .-]/g,'');

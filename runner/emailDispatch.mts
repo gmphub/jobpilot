@@ -1,3 +1,4 @@
+import { currentEmailOpening } from '../scripts/direct-employers.mjs';
 import { Buffer } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import type { AgentFile } from '../src/lib/agentTypes';
@@ -142,6 +143,8 @@ export async function dispatchApplication(task:AgentTask, gate:EmailGate, config
   const plan = planEmail(job,m.profile,config.facts,answers);
   if (plan.state === 'review') return {...plan, questions:plan.questions.map(q => ({...q,id:scope+q.id}))};
   if (plan.state !== 'ready') return plan;
+  if (job.id.startsWith('employer:') && !await currentEmailOpening(job))
+    return blocked('Recheck the current employer listing and email instructions. No message was sent.');
   if (!validSender(config.credentials,sender)) return blocked(connect);
   const credentials = {...config.credentials};
   const letter = plan.attachLetter ? await gate.fetchLetter?.().catch(() => undefined) : undefined;
