@@ -113,8 +113,13 @@ export function Layout() {
   useEffect(() => {
     if (!firebaseUser || !window.jobPilotRunner) return;
     let disposed = false;
-    void import('../lib/agentDesk').then(({ createDesk }) => {
+    // A feed deployment can retire hashed assets while a desktop is idle.
+    // Load the CV and letter code in this document before exposing any claim.
+    // Only the isolated runner gets this extra load. Never reload an owner tab.
+    void Promise.all([import('../lib/agentDesk'), import('../lib/agentMaterials')]).then(([{ createDesk }]) => {
       if (!disposed) window.jobPilotAgent = createDesk(firebaseUser.uid, () => run(true));
+    }, () => {
+      if (!disposed) window.dispatchEvent(new Event('jobpilot:runner-assets-unavailable'));
     });
     return () => {
       disposed = true;
