@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2027-01-01T05:16:31.533Z",
+  "generatedAt": "2027-01-01T06:19:50.493Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 247,
-  "eligible": 33,
+  "fetched": 245,
+  "eligible": 32,
   "unknownRemoteCandidates": 26,
   "unknownRemoteCount": 24,
-  "count": 33,
+  "count": 32,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -35,8 +35,8 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 3,
-      "visibleCount": 1,
+      "count": 2,
+      "visibleCount": 0,
       "unknownRemoteCount": 0
     },
     {
@@ -77,7 +77,7 @@
     {
       "name": "Aquent",
       "status": "ok",
-      "count": 36,
+      "count": 35,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -360,38 +360,6 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
-    },
-    {
-      "id": "jobicy:171415",
-      "source": "Jobicy",
-      "sourceUrl": "https://jobicy.com",
-      "title": "Manager, Training and Enablement",
-      "company": "Cloudbeds",
-      "location": "LATAM,  Canada,  Europe,  USA",
-      "url": "https://jobicy.com/jobs/171415-manager-training-and-enablement-3",
-      "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/3aef1a38-221.png",
-      "postedAt": "2026-12-25T05:17:19+00:00",
-      "employmentType": "Full-Time",
-      "tags": [
-        "Education & E-learning",
-        "Full-Time"
-      ],
-      "description": "What Makes Cloudbeds Unique \n\n At Cloudbeds , we're not just building software, we're transforming hospitality. Our platform powers hotels across 150 countries, processing billions in bookings annually. From boutique properties to large hotel groups, we help hoteliers transform operations and uplevel their commercial strategy through a unified platform that integrates with hundreds of partners. And we do it with a completely remote team. Imagine working alongside global innovators to build AI-powered solutions that solve hoteliers' biggest challenges. Since our founding in 2012, we've continually been recognized for excellence, most recently earning top honors at the 2026 HotelTechAwards for Best Hotel Management Software and landing on Deloitte's Technology Fast 500 again, but we're just getting started.\n\n How You'll Make an Impact: \n\n As Manager, Training & Enablement, you will lead the team that empowers Cloudbeds colleagues and customers through product and hotel operations training. You will own the knowledge, content and learning programs behind it, and bring our new knowledge engine to life. You will also build the operations hub for Customer Success knowledge: documented processes, a content library and the standards behind them. You will run an AI-assisted operating model with expert human oversight. This is a hands-on leadership role. You will set the vision for how our teams learn, simplify and speed up how the work gets done, and act as the main liaison between Training & Enablement and our cross-functional partners. You will have the chance to shape functional strategy and scale your impact as the team grows.\n\n Our Training & Enablement Team: \n\n Our team is where Hospitality Hearts meet AI Smarts. We are a fully remote, multilingual group of trainers, writers, localization specialists and hospitality veterans who turn a fast-moving product into knowledge people can use. We test and learn, use AI to strip out drafting and lookup work, and keep people on teaching, judgment and quality. Our principle: standardize the repeatable, personalize the meaningful.\n\n What You Bring to the Team: \n\n • Lead, coach and develop the team across knowledge, delivery and operations. Own hiring, capacity planning and metrics, and set an intake and review framework with a published scope charter.\n• Bring the knowledge engine to life. Run a content engine that turns product updates into role-based knowledge assets, linking content to the Jira tickets that carry releases and sourcing release notes from them. Manage knowledge base architecture and tagging so the content library works for two readers, people and AI tools, and hold the line on quality, brand voice and terminology.\n• Run an AI- assisted operating model. Sort workflows by automation level, keep human oversight on high judgment work, own the verification of AI-generated content (who reviews it, to what standard, and how errors are caught before publishing), and build the team’s AI skills through continuous learning and smart tooling choices.\n• Document how Customer Success operates: processes, escalation paths and hand-offs, and a library of the macros and templates teams use with customers, kept current and searchable.\n• Design modular, role-based learning programs for internal teams and customers, built on unified content, covering Cloudbeds processes as well as the product with live training reserved for interactive problem-solving. Add badging and certification to validate product expertise, grounded in practical hospitality context.\n• Manage live delivery schedules, global time-zone coverage and contractors, and set localization policy that pairs AI-assisted translation with human review.\n• Partner with Product, Engineering, Support, Sales and Ops on release readiness and customer feedback. Oversee enablement platforms and vendors, and use performance data to refine programs and show business value.\n\n What Sets You Up for Success: \n\n • 5+ years in training, enablement, lea",
-      "remoteScope": "region",
-      "remoteEvidence": "Jobicy remote listing explicitly includes Europe/EMEA: LATAM,  Canada,  Europe,  USA.",
-      "score": 73,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "AI-assisted learning",
-        "Stakeholder management",
-        "Localisation",
-        "training",
-        "learning",
-        "customer"
-      ],
-      "missingKeywords": [
-        "Project management"
       ]
     },
     {
@@ -807,7 +775,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.lever.co/truv/2bf109bc-b9de-4556-894b-ad12293f2818/apply"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
@@ -838,7 +807,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -868,7 +838,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/cycloid/jobs/lead-product-designer-remote",
@@ -961,7 +932,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -1236,6 +1208,34 @@
   ],
   "restrictedJobs": [
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to United States.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:wrshealth:0vuAZkDLJR",
       "externalId": "wrshealth:0vuAZkDLJR",
       "source": "UX Jobs",
@@ -1258,31 +1258,6 @@
       "matchedKeywords": [
         "designer"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Argentina.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -1384,34 +1359,6 @@
       "missingKeywords": []
     },
     {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$80k–$115k",
-      "tags": [
-        "remote"
-      ],
-      "score": 65,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "linkedin:4505864741",
       "source": "LinkedIn alert",
       "title": "Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind",
@@ -1459,7 +1406,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -1487,7 +1435,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1570,8 +1519,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
+      ]
     },
     {
       "id": "UXJobs:sortitt:198",
@@ -1625,8 +1573,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/miracle-ai/vacancies/383331/"
+      ]
     },
     {
       "id": "UXJobs:dou:381079",
@@ -1653,8 +1600,32 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
       ],
-      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
