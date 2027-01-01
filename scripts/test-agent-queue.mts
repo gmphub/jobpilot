@@ -38,7 +38,7 @@ const vacancy = (key: string) => ({
 
 // Exercise the real Cloudflare REST store against the same rules as both Mac
 // SDK clients. Every REST request goes to the isolated demo emulator.
-function cloudClient(started: number, shortLease = false, interruptGuard = false) {
+function cloudClient(started: number, leaseSeconds = 120, interruptGuard = false) {
   const projectId = 'demo-jobpilot';
   const now = Math.floor(Date.now()/1000);
   const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -52,12 +52,12 @@ function cloudClient(started: number, shortLease = false, interruptGuard = false
       assert.equal(init?.redirect,'error');
       // A real, short emulator lease lets a later preparation take over.
       // Preserve the server clock, preconditions, identity and transaction.
-      if (shortLease && url.pathname.endsWith(':commit')) {
+      if (leaseSeconds !== 120 && url.pathname.endsWith(':commit')) {
         const payload = JSON.parse(String(init.body));
         const fields = payload.writes[0].update.fields;
         if (fields.state?.stringValue === 'preparing' && fields.leaseSeconds) {
           assert.equal(fields.leaseSeconds.integerValue,'120');
-          fields.leaseSeconds.integerValue='2';
+          fields.leaseSeconds.integerValue=String(leaseSeconds);
           init = {...init,body:JSON.stringify(payload)};
         } else if (interruptGuard && fields.state?.stringValue === 'preparing') {
           interruptGuard = false;
@@ -81,7 +81,10 @@ async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch'|
     throw crash;
   }
   async function attempt(mac: typeof a, batch: typeof b, lead?: typeof first) {
-    const mail = cloudClient(started,!lead || lead==='interrupted',lead==='interrupted');
+    // The emulator can hold transaction locks for several seconds during
+    // the real race. Do not expire the preparation inside that lock wait.
+    const leaseSeconds = lead==='interrupted' ? 3 : lead ? 120 : 12;
+    const mail = cloudClient(started,leaseSeconds,lead==='interrupted');
     let interrupted = '';
     const snap = await mail.snapshot();
     const hosts = {
@@ -130,12 +133,17 @@ async function collisionAfterSend(started: number, first?: 'mail'|'mac'|'batch'|
       }
       assert.match(String(result.reason),/attempt exists|permission-denied|storage request failed \(403\)/);
     }
-    if (interrupted) {
+    if (interrupted && sends.length) {
+      // A competitor may already have won. Its durable reservation is
+      // checked below, and the interrupted client must not try to recover.
+      assert.equal(sends.length,1);
+      assert.notEqual(sends[0],'mail');
+    } else if (interrupted) {
       assert.equal(sends.length,0);
       const waiting = await mac.get(key);
       assert.equal(waiting?.state,'preparing');
       assert.equal(waiting?.token,interrupted);
-      assert.ok(waiting && waiting.leaseUntil - waiting.updated === 2000);
+      assert.ok(waiting && waiting.leaseUntil - waiting.updated === leaseSeconds * 1000);
       for (const id of [key,await roleReservationKey(opening)]) {
         assert.equal((await getDocFromServer(doc(alice.db,base,'legacy',id))).exists(),false);
       }
