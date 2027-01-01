@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2027-01-01T01:16:25.508Z",
+  "generatedAt": "2027-01-01T02:16:04.244Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 245,
+  "fetched": 246,
   "eligible": 33,
   "unknownRemoteCandidates": 26,
-  "unknownRemoteCount": 24,
+  "unknownRemoteCount": 25,
   "count": 33,
   "sources": [
     {
@@ -63,7 +63,7 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 36,
+      "count": 37,
       "visibleCount": 28,
       "unknownRemoteCount": 0
     },
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 122,
       "visibleCount": 3,
-      "unknownRemoteCount": 17
+      "unknownRemoteCount": 18
     }
   ],
   "jobs": [
@@ -659,7 +659,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/bask-health/jobs/senior-product-designer",
@@ -838,7 +839,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -868,7 +870,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/cycloid/jobs/lead-product-designer-remote",
@@ -1262,33 +1265,6 @@
       "missingKeywords": [
         "UX / usability"
       ]
-    },
-    {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
     }
   ],
   "unknownRemoteJobs": [
@@ -1464,7 +1440,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70/application"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1493,7 +1469,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe/application"
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1518,6 +1494,33 @@
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "design"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
       ],
       "missingKeywords": [
         "UX / usability"
@@ -1777,7 +1780,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "UXJobs:dou:383546",
