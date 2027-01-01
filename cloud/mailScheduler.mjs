@@ -54,7 +54,7 @@ export async function testOnAlarm(store,credentials) {
   return true;
 }
 
-export async function processMail({store,cfg,auth,records,version,queue,revision,probe=false}) {
+export async function processMail({store,cfg,auth,records,version,queue,revision,probe=false,onStep}) {
   // Avoid downloading the full private workspace and every queue row on
   // unchanged alarms. Retry unfinished work even when the publication is idle.
   const cursor=await fingerprint(JSON.stringify([version,revision,records,queue.signature,queue.leases]));
@@ -64,7 +64,7 @@ export async function processMail({store,cfg,auth,records,version,queue,revision
     return;
   }
   if (!probe) await store.delete('mailCursor');
-  const result=await runMail({db:createMailStore(auth),credentials:cfg.mailSender,answers:cfg.answers,records,probe,
+  const result=await runMail({db:createMailStore(auth),credentials:cfg.mailSender,answers:cfg.answers,records,probe,onStep,
     claim:async key=>{
       const name='mailKey:'+key;
       if (await store.get(name)) return false;

@@ -223,11 +223,14 @@ export class Daily extends DurableObject {
               // Email has no dependency on browser minutes, slots or the Mac.
               // Finish the mail pass before taking a fresh browser snapshot.
               let action;
+              // Never persist messages, mail content, tokens or exception text.
+              let step='start';
               try{
                 if(verifiedMax!=='4')throw Error();
-                action=await processMail({store:this.store,cfg,auth,records,queue,version:metadata.version,revision:this.env.REVISION});
+                action=await processMail({store:this.store,cfg,auth,records,queue,version:metadata.version,
+                  revision:this.env.REVISION,onStep:name=>{step=name;}});
               }catch{
-                await this.store.put('mailLast',{action:'error',at:Date.now()});
+                await this.store.put('mailLast',{action:'error',step,at:Date.now()});
               }
               if(['changed','confirmed','reconciled','review','uncertain'].includes(action)){
                 if(action==='confirmed'||action==='reconciled')await notify();

@@ -269,7 +269,9 @@ export function createMailStore(auth:Auth, request:typeof fetch=fetch) {
     active(get(control),policy);
     const doc=get(name);
     preparing(doc,token,policy);
-    await commit([patch(doc!,{})]);
+    // Explicitly preserve the active state on a lease heartbeat. Avoid an
+    // empty REST mask, which otherwise relies on timestamp-only semantics.
+    await commit([patch(doc!,{state:'preparing'})]);
   }
 
   async function reserve(key:string,token:string,policy:AgentPolicy,expected=version) {

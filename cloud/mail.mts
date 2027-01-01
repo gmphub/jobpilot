@@ -12,7 +12,10 @@ import type { Job } from '../src/types';
 type Store = ReturnType<typeof createMailStore>;
 type Snapshot = Awaited<ReturnType<Store['snapshot']>>;
 type Receipt = {key:string;token:string};
+type MailStep = 'snapshot' | 'eligibility' | 'claim' | 'materials' | 'plan' | 'first-guard' |
+  'second-guard' | 'email-lock' | 'role-lock' | 'delivery' | 'receipt' | 'finish' | 'pipeline';
 type Run = {
+  onStep?:(step:MailStep)=>void;
   db:Store; records:HistoryRecord[]; credentials:Sender; answers:unknown;
   claim:(key:string)=>Promise<boolean>; probe?:boolean;
   receipt?:{ read():Promise<Receipt|undefined>; save(value:Receipt):Promise<void>; clear():Promise<void> };
@@ -47,7 +50,8 @@ async function reconcile(db:Store,snap:Snapshot) {
 
 // One alarm handles at most one application. Keep the app's filters, current
 // activation, typed answers, review queue and lease checks on the server.
-export async function runMail({db,records,credentials,answers,claim,probe=false,receipt}:Run) {
+export async function runMail({db,records,credentials,answers,claim,probe=false,receipt,onStep}:Run) {
+  onStep?.('snapshot');
   let snap=await db.snapshot();
   const {policy,rows}=snap;
   if (!probe) {
@@ -68,6 +72,7 @@ export async function runMail({db,records,credentials,answers,claim,probe=false,
     irrelevantFeedback:snap.state.irrelevantFeedback??[]};
   if (!policy.enabled || policy.filterKey!==await filterKey(state)) return {action:'paused'};
   if (!validSender(credentials,state.profile.email)) return {action:'blocked'};
+  onStep?.('eligibility');
   const candidates=jobsForEmail(state,records,policy.started);
   if (probe) {
     // Render in memory using a synthetic role. Do not claim, upload, or send.
@@ -109,27 +114,45 @@ export async function runMail({db,records,credentials,answers,claim,probe=false,
       return {action:'changed'};
     }
     if (!row && !await db.enqueue({key,jobId:job.id,company,title,url,discovered:Date.parse(firstSeen(job))},policy)) continue;
+    onStep?.('claim');
     const token=await db.claim(key,policy);
     if (!token) continue;
+    onStep?.('eligibility');
     const hold=await eligibilityHold(job,row?.answers);
     if (hold && !reason) {
       await db.finish(key,token,hold);
       return {action:hold.state};
     }
+    onStep?.('materials');
     const materials=reason ? undefined : await agentMaterials({...job,tags:job.tags??[]},state.profile,state.cvs,state.settings).catch(()=>undefined);
     if (!materials) {
       await db.finish(key,token,{state:'blocked',reason:reason || 'Check the CV, applicant profile and job description.'});
       return {action:'blocked'};
     }
+    let checked=false;
+    onStep?.('plan');
     const result=await dispatchApplication({
       key,token,url,title,company,materials,answers:row?.answers??{},email:emailTarget(job)
     },{
-      guard:()=>db.guard(key,token,policy,snap.version),reserve:()=>db.reserve(key,token,policy,snap.version),
+      guard:async()=>{
+        onStep?.(checked ? 'second-guard' : 'first-guard');
+        await db.guard(key,token,policy,snap.version);
+        checked=true;
+      },
+      reserve:async()=>{
+        onStep?.('role-lock');
+        await db.reserve(key,token,policy,snap.version);
+        onStep?.('delivery');
+      },
       fetchLetter:()=>agentLetter(materials)
-    },{credentials,facts:validateFacts(answers,state.profile.email)??{},claim});
+    },{credentials,facts:validateFacts(answers,state.profile.email)??{},
+      claim:lock=>{onStep?.('email-lock');return claim(lock);}});
+    onStep?.('receipt');
     if (result.state==='confirmed') await receipt?.save({key,token});
+    onStep?.('finish');
     await db.finish(key,token,result);
     if (result.state==='confirmed') {
+      onStep?.('pipeline');
       await receipt?.clear();
       await reconcile(db,await db.snapshot());
     }

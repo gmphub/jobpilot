@@ -34,6 +34,11 @@ const loopback:typeof fetch=async (input,init)=>{
     conflict=false;
     return new Response(null,{status:409});
   }
+  if (url.pathname.endsWith(':commit')) {
+    for (const write of JSON.parse(String(init.body)).writes) {
+      if (write.updateMask) assert.ok(write.updateMask.fieldPaths.length,'No empty write masks, including heartbeats');
+    }
+  }
   const result=await fetch('http://'+address+url.pathname+url.search,init);
   if (lostAck && url.pathname.endsWith(':commit') && result.ok) {
     lostAck=false;

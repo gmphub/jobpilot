@@ -34,12 +34,16 @@ function setting(html:string,name:string) {
 }
 
 type Upload = {url:string;fields:Record<string,string>};
-function validUpload(upload:Upload) {
+function validUpload(upload:Upload, md5:string) {
   const {url,fields}=upload;
   return /^https:\/\/(?:manatal-backend-[a-z0-9-]+\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com\/?|s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com\/manatal-backend-[a-z0-9-]+\/?)$/.test(url) &&
     !/public|static/i.test(url) && fields && (!fields.acl || fields.acl==='private') &&
     ['key','policy','signature','AWSAccessKeyId'].every(k=>typeof fields[k]==='string' && fields[k]) &&
-    Object.keys(fields).every(k=>['key','policy','signature','AWSAccessKeyId','acl','tagging'].includes(k)) &&
+    // Some presign responses echo the fields the client independently
+    // appends. Only permit exact matches to the already verified file.
+    (!Object.hasOwn(fields,'Content-MD5') || fields['Content-MD5']===md5) &&
+    (!Object.hasOwn(fields,'Content-Type') || fields['Content-Type']==='application/pdf') &&
+    Object.keys(fields).every(k=>['key','policy','signature','AWSAccessKeyId','acl','tagging','Content-MD5','Content-Type'].includes(k)) &&
     !fields.key.includes('..') && !/[\\\x00-\x1f]/.test(fields.key);
 }
 
@@ -52,14 +56,21 @@ function submissionGuard(endpoint:string, fields:Schema[], values:string[], cv:A
   const presign=origin+'/api/v1.0/jobs/apply-by-career-page-resume-get-presigned-url/';
   let phase:'sealed'|'ready'|'upload'|'application'|'busy'|'confirmed'='sealed';
   let failed=false;
+  // No response text, addresses, authorization data, names or file values.
+  let lastStep='form verification';
   let upload:Upload;
   async function handle(route:Route) {
     const req=route.request();
     const reject=()=>{failed=true;return route.abort().catch(()=>{});};
-    if (phase==='confirmed') return route.abort().catch(()=>{});
+    // An unrelated tracking image is still blocked, but cannot spoil the
+    // state of the verified upload. All navigations and XHRs stay guarded.
+    if (phase==='confirmed' || (req.method()==='GET' && req.resourceType()==='image' &&
+        !req.isNavigationRequest() && !req.redirectedFrom() && new URL(req.url()).origin!==origin))
+      return route.abort().catch(()=>{});
     if (phase==='sealed' || failed || phase==='busy' || req.method()!=='POST' ||
         req.isNavigationRequest() || req.redirectedFrom()) return reject();
     const stage=phase;
+    lastStep=stage==='ready' ? 'CV upload preparation' : stage==='upload' ? 'CV upload' : 'application request';
     phase='busy';
     try {
       if (req.frame().parentFrame() || (stage!=='upload' && !req.headers()['content-type']?.startsWith('application/json'))) return reject();
@@ -69,7 +80,7 @@ function submissionGuard(endpoint:string, fields:Schema[], values:string[], cv:A
         if (!exactKeys(body,['filename','content_md5','content_type']) || body.filename!==cv.name ||
             body.content_type!=='application/pdf' || body.content_md5!==md5) return reject();
       } else if (stage==='upload') {
-        if (req.url()!==upload.url || req.headers()['authorization'] || req.headers()['cookie']) return reject();
+        if (req.url()!==new URL(upload.url).href || req.headers()['authorization'] || req.headers()['cookie']) return reject();
         const content=req.headers()['content-type'];
         const raw=req.postDataBuffer();
         if (!raw || !content?.startsWith('multipart/form-data;')) return reject();
@@ -92,7 +103,7 @@ function submissionGuard(endpoint:string, fields:Schema[], values:string[], cv:A
       if (![200,201,204].includes(response.status()) || failed) return reject();
       if (stage==='ready') {
         upload=await response.json();
-        if (!validUpload(upload)) return reject();
+        if (!validUpload(upload,md5)) return reject();
         phase='upload';
       } else if (stage==='upload') phase='application';
       else {
@@ -101,11 +112,13 @@ function submissionGuard(endpoint:string, fields:Schema[], values:string[], cv:A
             /error|fail|already|duplicate|reject|invalid|pending|draft|captcha|challenge|false/i.test(text))) return reject();
         if (text) JSON.parse(text);
         phase='confirmed';
+        lastStep='receipt verification';
       }
       await route.fulfill({response});
     } catch { await reject(); }
   }
-  return {handle,ready:()=>{if (!failed && phase==='sealed') phase='ready';},failed:()=>failed,confirmed:()=>!failed && phase==='confirmed'};
+  const status=():Result=>({...uncertain,reason:'Attempt reserved. Last step was '+lastStep+'. Verify employer receipt before any further action.'});
+  return {handle,status,ready:()=>{if (!failed && phase==='sealed') phase='ready';},failed:()=>failed,confirmed:()=>!failed && phase==='confirmed'};
 }
 
 export async function runManatalForm(page:Page, options:Options):Promise<Result> {
@@ -113,6 +126,7 @@ export async function runManatalForm(page:Page, options:Options):Promise<Result>
   const match=/^https:\/\/www\.careers-page\.com\/([a-z0-9]+(?:-[a-z0-9]+)*)\/job\/([A-Z0-9]{8})\/apply$/.exec(url);
   if (!match || match[1]!==company.toLowerCase().replace(/ +/g,'-') || !title.trim() || page.url()!=='about:blank') return blocked;
   let reserved=false;
+  let status=()=>uncertain;
   try {
     await options.guard();
     const tenant=match[1], home='/'+tenant, posting=home+'/job/'+match[2];
@@ -186,6 +200,7 @@ export async function runManatalForm(page:Page, options:Options):Promise<Result>
         !cv || typeof cv==='string' || !cv.base64.startsWith('JVBERi0') || !/^[^/\\\0]+\.pdf$/i.test(cv.name) ||
         cv.sha256!==applicant.cvSha256 || digest(Buffer.from(cv.base64,'base64'))!==cv.sha256) return blocked;
     const gate=submissionGuard(endpoint,fields,values,cv);
+    status=gate.status;
     await page.route('**/*',gate.handle);
     await page.routeWebSocket('**/*',ws=>ws.close());
     for (let i=0;i<4;i++) {
@@ -203,16 +218,16 @@ export async function runManatalForm(page:Page, options:Options):Promise<Result>
     if (gate.failed() || !await verify()) return blocked;
     await options.reserve();
     reserved=true;
-    if (gate.failed() || !await verify()) return uncertain;
+    if (gate.failed() || !await verify()) return status();
     gate.ready();
     await button.click({timeout:3000});
     for (let i=0;i<160;i++) {
       await page.waitForTimeout(200);
-      if (gate.failed() || page.url()!==url) return uncertain;
+      if (gate.failed() || page.url()!==url) return status();
       if (gate.confirmed() && await form.count()===0 && await identity() &&
           await text('#app')==='Thank you for your application! '+receipt && !conflictingText(await text('body')))
         return {state:'confirmed',reason:receipt};
     }
-    return uncertain;
-  } catch { return reserved ? uncertain : blocked; }
+    return status();
+  } catch { return reserved ? status() : blocked; }
 }

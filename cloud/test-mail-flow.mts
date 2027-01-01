@@ -129,7 +129,11 @@ try {
   await queue.enable(filter);
   assert.equal((await run([role])).action,'changed');
   assert.equal(sends.length,0);
-  assert.equal((await run([role])).action,'confirmed');
+  const steps:string[]=[];
+  const confirmed=await runMail({db:store,records:[role],credentials,answers,claim,onStep:s=>steps.push(s)});
+  assert.equal(confirmed.action,'confirmed');
+  assert.deepEqual(steps,['snapshot','eligibility','claim','eligibility','materials','plan','first-guard',
+    'second-guard','email-lock','role-lock','delivery','receipt','finish','pipeline']);
   assert.equal(sends.length,1);
   assert.ok(claims.has(emailClaimKey(profile.email,'Lumenleaf',title)));
   assert.deepEqual(sends[0].match(/^(?:To|Cc|Bcc): .*$/gim),['To: careers@lumenleaf.example']);
