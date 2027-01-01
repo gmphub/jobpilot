@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2027-01-01T00:15:54.933Z",
-  "fetchedAt": "2027-01-01T00:15:34.385Z",
+  "checkedAt": "2027-01-01T01:16:18.062Z",
+  "fetchedAt": "2027-01-01T01:15:57.382Z",
   "status": "ok",
-  "nextPage": 217,
+  "nextPage": 220,
   "cycleStartedAt": "2026-12-28T16:01:42.810Z",
   "requests": 6,
   "received": 120,
@@ -635,7 +635,7 @@
       "employmentType": "Full Time",
       "pubDate": 1797457064,
       "expiryDate": 1802641064,
-      "seenAt": "2027-01-01T00:15:54.931Z"
+      "seenAt": "2027-01-01T01:16:05.502Z"
     },
     {
       "guid": "https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -3470,6 +3470,39 @@
       "pubDate": 1795107547,
       "expiryDate": 1798817339,
       "seenAt": "2026-12-31T10:42:03.463Z"
+    },
+    {
+      "guid": "https://himalayas.app/companies/truv/jobs/sr-product-designer",
+      "applicationLink": "https://himalayas.app/companies/truv/jobs/sr-product-designer?utm_source=api",
+      "title": "Sr Product Designer",
+      "description": "About Truv \n\n Truv is transforming the financial data industry with a secure and real-time API platform for payroll account access. Our technology streamlines income and employment verification, direct deposit switching, and more—eliminating outdated processes and unlocking greater financial opportunities.\n Backed by $30M from top investors like Kleiner Perkins and NYCA, we’re disrupting a $2B legacy market with cutting-edge innovation and a customer-first approach. Our leadership team brings expertise from industry giants like Apple, Carta, Venmo, MX, and Okta, driving the future of financial data access.\n In September 2026, Truv joined Checkr , a leading AI-powered verification platform trusted by over 140,000 customers worldwide. As part of Checkr, Truv continues to innovate in financial data access while benefiting from the scale and resources of a larger organization.\n What You’ll Do\n \n• Oversee the user experience of our Consumer and Client facing products with product development team, comprised of Product Managers, Product designers and Engineers\n\n• Experience leading various Consumer products including running design sprints to define and explore problems, content mapping, sketching, wire-framing, low and high fidelity prototyping, creating design concepts for brainstorming and approval in a timely manner and leading stakeholder reviews\n\n• Ship valuable and high-quality work without sacrificing speed\n\n• Propose and constantly look out for new concepts and ideas\n\n• Experience conducting research to help develop empathy for our clients & users and advocate for their needs. Use data as one of the many tools to help inform your work\n\n• Stay current on emerging trends in online consumer behavior, technologies and design\n\n• Proactively solicit and provide feedback from designers, product managers & executive team in order to continually raise our bar for quality\n\n Who You Are\n \n• Passion for solving product problems while balancing all facets of a user's experience\n\n• 7+ years of experience as a product design role, preferably Consumer products\n\n• Ability to look at API’s and prototype designs based on API’s and code from design to a mock easily.\n\n• Use research and data as one of the many tools to help inform your work\n\n• Identifying users and their journeys before prototyping, keeping a pulse on competitors and constantly iterating on making product better.\n\n• Drive User research & Client feedback session to make informed decisions before build.\n\n• Proven ability to work in a fast paced company and meet deadlines, drive results while juggling many priorities and under tight timeframe\n\n• Exceptional ability to collaborate on product design and integrate feedback\n\n• Proficiency in building intuitive design for native mobile and web applications as well as collaboration tools such as Figma, Sketch, Github, etc.\n\n• Go getter? Quick learner? Cross functional collaborator? Combination of it all - let's talk!\n\n Benefits\n \n• Fully remote\n\n• Competitive salary and equity package\n\n• Flexible time off \n\n• Work with cutting-edge technology and innovative customers\n\n• Opportunity to shape the future of financial data access\n\n Originally posted on Himalayas",
+      "companyName": "Truv",
+      "locationRestrictions": [
+        "Cyprus",
+        "France",
+        "Georgia",
+        "Germany",
+        "Italy",
+        "Montenegro",
+        "Poland",
+        "Portugal",
+        "Serbia",
+        "Spain"
+      ],
+      "categories": [
+        "Product-Designer",
+        "UX-Designer"
+      ],
+      "parentCategories": [
+        "Design"
+      ],
+      "seniority": [
+        "Senior"
+      ],
+      "employmentType": "Full Time",
+      "pubDate": 1795107198,
+      "expiryDate": 1799143766,
+      "seenAt": "2027-01-01T01:16:18.060Z"
     },
     {
       "guid": "https://himalayas.app/companies/dna-inc/jobs/lead-product-designer",
