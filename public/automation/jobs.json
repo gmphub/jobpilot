@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-31T23:16:26.584Z",
+  "generatedAt": "2027-01-01T00:16:07.430Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 242,
-  "eligible": 31,
+  "fetched": 243,
+  "eligible": 32,
   "unknownRemoteCandidates": 26,
   "unknownRemoteCount": 24,
-  "count": 31,
+  "count": 32,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 34,
-      "visibleCount": 26,
+      "count": 35,
+      "visibleCount": 27,
       "unknownRemoteCount": 0
     },
     {
@@ -659,8 +659,47 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/bask-health/jobs/senior-product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer",
+      "company": "Bask Health",
+      "location": "Argentina, Italy, Spain, United Kingdom, United States",
+      "url": "https://himalayas.app/companies/bask-health/jobs/senior-product-designer?utm_source=api",
+      "postedAt": "2026-12-16T21:37:44.000Z",
+      "expiresAt": "2027-02-14T21:37:44.000Z",
+      "tags": [
+        "Product-Design",
+        "UX-Design",
+        "UI-Design",
+        "User-Research",
+        "Interaction-Design",
+        "Product-Designer",
+        "UI-UX-Designer",
+        "Product-Design-Manager",
+        "Design"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+      "description": "As a User Experience UX Engineer/Designer at Bask you will work directly with the CEO, Director of Design, and our remote team to build and design the software infrastructure that will serve as the backbone of telehealth.\n We are looking to expand our design, seeking those with deep rooted entrepreneurial spirit.\n Our serverless platform is built using Vercel, Next.js, Prisma and PlanetScale for a powerful multi-tenant application.\n As we continue to grow, we recognize the importance of providing our users with an exceptional experience, ensuring that our software is both powerful and user-friendly. We are now seeking a talented and innovative User Experience (UX) Designer to join our team and lead the rework of our user interface.\n Role and Responsibilities:\n As the User Experience Designer at Bask, you will be responsible for reworking our current user interface to make it more intuitive, user-friendly, and aesthetically appealing. Your goal will be to ensure that the software maintains its robust complexity while providing a seamless and enjoyable user experience.\n Your primary duties will include:\n \n• Conducting thorough user research to understand our target audience, their needs, pain points, and preferences.\n\n• Collaborating closely with cross-functional teams, including software developers, product managers, and stakeholders, to gather insights and align design strategies.\n\n• Designing and creating wireframes, prototypes, and mockups to illustrate new interface concepts and interactions.\n\n• Evaluating and analyzing the existing UI, identifying areas for improvement, and proposing creative solutions to enhance usability.\n\n• Streamlining complex workflows, interactions, and information architecture to simplify the overall user experience.\n\n• Ensuring the new design aligns with the company's brand identity, values, and visual guidelines.\n\n• Conducting usability testing sessions and gathering feedback from users to validate design choices and iterate on improvements.\n\n• Staying up-to-date with the latest UX design trends, technologies, and best practices to continuously enhance our software.\n\n Requirements\n Qualifications and Requirements:\n \n• Proven work experience as a User Experience Designer, UI Designer, or a similar role with a strong portfolio showcasing successful UX projects.\n\n• Proficiency in design and prototyping tools such as Adobe XD, Sketch, Figma, or similar.\n\n• Deep understanding of user-centered design principles, usability, and accessibility standards.\n\n• Familiarity with software development processes and the ability to balance user experience improvements with technical feasibility.\n\n• Excellent communication skills and the ability to present and defend design decisions to stakeholders.\n\n• Strong problem-solving skills and a creative mindset, capable of finding innovative solutions to complex design challenges.\n\n Originally posted on Himalayas",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Argentina, Italy, Spain, United Kingdom, United States.",
+      "score": 67,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "Adobe XD",
+        "Accessibility",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "design",
+        "designer"
+      ],
+      "missingKeywords": [
+        "Information design",
+        "UX / usability"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
@@ -797,8 +836,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/cycloid/jobs/lead-product-designer-remote",
@@ -891,8 +929,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
+      ]
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -1167,6 +1204,34 @@
   ],
   "restrictedJobs": [
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "country",
+      "remoteEvidence": "The employer limits applicant locations to United States.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:wrshealth:0vuAZkDLJR",
       "externalId": "wrshealth:0vuAZkDLJR",
       "source": "UX Jobs",
@@ -1189,31 +1254,6 @@
       "matchedKeywords": [
         "designer"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
-      "externalId": "wrshealth:8xZ5BMHVWx",
-      "source": "UX Jobs",
-      "title": "UX Researcher",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Argentina.",
-      "tags": [
-        "remote"
-      ],
-      "score": 59,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [],
       "missingKeywords": [
         "UX / usability"
       ]
@@ -1315,34 +1355,6 @@
       "missingKeywords": []
     },
     {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "salary": "$80k–$115k",
-      "tags": [
-        "remote"
-      ],
-      "score": 65,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "linkedin:4505864741",
       "source": "LinkedIn alert",
       "title": "Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind",
@@ -1390,7 +1402,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -1585,8 +1598,32 @@
       ],
       "missingKeywords": [
         "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:wrshealth:8xZ5BMHVWx",
+      "externalId": "wrshealth:8xZ5BMHVWx",
+      "source": "UX Jobs",
+      "title": "UX Researcher",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ux-researcher-wrs-health-id8gzw/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
       ],
-      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",

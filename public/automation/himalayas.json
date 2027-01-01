@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2026-12-31T23:16:18.957Z",
-  "fetchedAt": "2026-12-31T23:15:58.473Z",
+  "checkedAt": "2027-01-01T00:15:54.933Z",
+  "fetchedAt": "2027-01-01T00:15:34.385Z",
   "status": "ok",
-  "nextPage": 214,
+  "nextPage": 217,
   "cycleStartedAt": "2026-12-28T16:01:42.810Z",
   "requests": 6,
   "received": 120,
@@ -602,6 +602,40 @@
       "pubDate": 1797646280,
       "expiryDate": 1802830279,
       "seenAt": "2026-12-31T10:05:05.500Z"
+    },
+    {
+      "guid": "https://himalayas.app/companies/bask-health/jobs/senior-product-designer",
+      "applicationLink": "https://himalayas.app/companies/bask-health/jobs/senior-product-designer?utm_source=api",
+      "title": "Senior Product Designer",
+      "description": "As a User Experience UX Engineer/Designer at Bask you will work directly with the CEO, Director of Design, and our remote team to build and design the software infrastructure that will serve as the backbone of telehealth.\n We are looking to expand our design, seeking those with deep rooted entrepreneurial spirit.\n Our serverless platform is built using Vercel, Next.js, Prisma and PlanetScale for a powerful multi-tenant application.\n As we continue to grow, we recognize the importance of providing our users with an exceptional experience, ensuring that our software is both powerful and user-friendly. We are now seeking a talented and innovative User Experience (UX) Designer to join our team and lead the rework of our user interface.\n Role and Responsibilities:\n As the User Experience Designer at Bask, you will be responsible for reworking our current user interface to make it more intuitive, user-friendly, and aesthetically appealing. Your goal will be to ensure that the software maintains its robust complexity while providing a seamless and enjoyable user experience.\n Your primary duties will include:\n \n• Conducting thorough user research to understand our target audience, their needs, pain points, and preferences.\n\n• Collaborating closely with cross-functional teams, including software developers, product managers, and stakeholders, to gather insights and align design strategies.\n\n• Designing and creating wireframes, prototypes, and mockups to illustrate new interface concepts and interactions.\n\n• Evaluating and analyzing the existing UI, identifying areas for improvement, and proposing creative solutions to enhance usability.\n\n• Streamlining complex workflows, interactions, and information architecture to simplify the overall user experience.\n\n• Ensuring the new design aligns with the company's brand identity, values, and visual guidelines.\n\n• Conducting usability testing sessions and gathering feedback from users to validate design choices and iterate on improvements.\n\n• Staying up-to-date with the latest UX design trends, technologies, and best practices to continuously enhance our software.\n\n Requirements\n Qualifications and Requirements:\n \n• Proven work experience as a User Experience Designer, UI Designer, or a similar role with a strong portfolio showcasing successful UX projects.\n\n• Proficiency in design and prototyping tools such as Adobe XD, Sketch, Figma, or similar.\n\n• Deep understanding of user-centered design principles, usability, and accessibility standards.\n\n• Familiarity with software development processes and the ability to balance user experience improvements with technical feasibility.\n\n• Excellent communication skills and the ability to present and defend design decisions to stakeholders.\n\n• Strong problem-solving skills and a creative mindset, capable of finding innovative solutions to complex design challenges.\n\n Originally posted on Himalayas",
+      "companyName": "Bask Health",
+      "locationRestrictions": [
+        "Argentina",
+        "Italy",
+        "Spain",
+        "United Kingdom",
+        "United States"
+      ],
+      "categories": [
+        "Product-Design",
+        "UX-Design",
+        "UI-Design",
+        "User-Research",
+        "Interaction-Design",
+        "Product-Designer",
+        "UI-UX-Designer",
+        "Product-Design-Manager"
+      ],
+      "parentCategories": [
+        "Design"
+      ],
+      "seniority": [
+        "Senior"
+      ],
+      "employmentType": "Full Time",
+      "pubDate": 1797457064,
+      "expiryDate": 1802641064,
+      "seenAt": "2027-01-01T00:15:54.931Z"
     },
     {
       "guid": "https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
