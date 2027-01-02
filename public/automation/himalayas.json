@@ -1,14 +1,90 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2027-01-02T05:11:03.489Z",
-  "fetchedAt": "2027-01-02T05:10:43.010Z",
+  "checkedAt": "2027-01-02T06:11:16.862Z",
+  "fetchedAt": "2027-01-02T06:10:55.071Z",
   "status": "ok",
-  "nextPage": 70,
+  "nextPage": 73,
   "cycleStartedAt": "2027-01-01T08:07:13.659Z",
   "requests": 6,
   "received": 120,
   "jobs": [
+    {
+      "guid": "https://himalayas.app/companies/super-dispatch/jobs/senior-product-designer",
+      "applicationLink": "https://himalayas.app/companies/super-dispatch/jobs/senior-product-designer?utm_source=api",
+      "title": "Senior Product Designer",
+      "description": "About the role\n Super Dispatch is looking for a Senior Product Designer located in Europe to join the Shipper TMS team. Dealerships, auctions, and auto transport brokers use Shipper TMS every day to manage their vehicle shipments. You'll own design for the product and work closely with the product manager and engineers to make complex logistics workflows simpler.\n What you'll do\n Own\n \n• Design complex flows that scale as the product grows.\n\n• Make sure the problem is well defined and the business goals are clear before the design work starts.\n\n• Prototype and test ideas with customers before engineers start building.\n\n• Take part in customer calls and interviews, and use product analytics.\n\n• Measure the success of each release and agree on next steps with the team.\n\n• Contribute to the Super Dispatch design system.\n\n• Work with other product teams to keep the product consistent.\n\n Assist\n \n• Keep the Shipper TMS and Carrier TMS experience consistent across products.\n\n• Help improve the design process.\n\n• Actively participate in Discovery work with your Product Management partner, the PM.\n\n The team uses AI tools alongside Figma. If you haven't worked this way yet, you'll learn it here.\n What we're looking for\n \n• Passionate about solving problems. You are excited when you start with, “I don’t know how we’ll solve this” and arrive at “I know exactly how we can achieve the desired outcome”.\n\n• Endless curiosity. You are someone who wants to understand how customers do things and why, you want to understand how things are build and how we can make it better. You are excited about the unknown, because it’s an opportunity to learn.\n\n• You are proactive. You spot friction in a workflow, a gap in the design system, or a question nobody has asked yet, and you take the lead on fixing it.\n\n What you bring\n \n• 5+ years in product design, including shipped work on a complex B2B SaaS product.\n\n• Experience with data-heavy workflows.\n\n• Experience designing complex products that scale.\n\n• Experience running user research and using product data.\n\n• An understanding of how design decisions affect the business.\n\n• Strong interaction and visual craft.\n\n• A portfolio that shows, for each project, the problem, your role, the process, and the result.\n\n• Advanced English, spoken and written.\n\n Nice to have\n \n• Logistics, transportation, or TMS products.\n\n• Reporting, dashboards, or other data products.\n\n• Using AI tools in your design work.\n\n• Building prototypes in code.\n\n How you'll grow with us\n Within 1 month, you'll…\n \n• Graduate from Super Dispatch 's company-wide new employee onboarding program. You'll get caught up with who we are, how we work, and what we're building.\n\n• Learn who our customers are and what they need.\n\n• Review the UX debt list and the roadmap with your PM partnerthe PM.\n\n• Ship your first UX fix.\n\n Within 3 months, you'll…\n \n• Lead your first project end to end with the PM and engineers, from problem framing to release.\n\n• Take part in customer interviews or usability tests and share what you learn with the team.\n\n• Present your design at a design review session.\n\n• Add at least one pattern or component to the design system.\n\n Within 6 months, you'll…\n \n• Run several projects at once, both quick fixes and larger changes.\n\n• Show a measured result from shipped work.\n\n• Join scoping before work reaches design.\n\n Within 12 months, you'll…\n \n• Lead design on at least one major initiative and show its business result.\n\n• Set the design direction for Shipper TMS for the following year with the PM.\n\n• Define design success metrics with analytics and track them.\n\n• Introduce one process or AI workflow that the design team adopts.\n\n What we do\n Our mission at Super Dispatch is to transform the world of vehicle shipping by becoming the leading platform for moving cars. For too long, the auto transport industry has been left without effective tools and instead given outdated processes and disconnected systems. The Super Dispatch platform is a one-stop-shop for everything Carriers and Shippers need to move cars faster, smarter, and easier.\n Who we are\n Our diverse team is comprised of highly motivated professionals with a passion for solving big problems with technology. Our core values are built around learning, growing, evolving, and continuous experimentation. We believe and practice taking bold risks. We embrace failure as a lesson. We put our team first. We are committed to supporting each other and helping each other grow on this journey.\n What We Offer\n \n• Great Culture - We strive for transparency and you’ll work with like minded highly motivated people excited about solving complex problems\n\n• Remote First Culture - We’re a 100% distributed team!\n\n• Gym/Wellness Stipend - We provide a monthly stipend for gym memberships ($50/month)\n\n• Generous Time Off - Flex PTO policy so you can take the time you need, when you need it, as well as 12 weeks paid maternity leave and 6 weeks paid paternity leave\n\n• Great gear – we’ll set you up for success with the right tech and help you outfit your home office, if needed.\n\n Location requirement\n We're hiring in Europe. You'll work with teammates in Central Asia, Eastern Europe, and North America.\n Originally posted on Himalayas",
+      "companyName": "Super Dispatch",
+      "locationRestrictions": [
+        "Albania",
+        "Andorra",
+        "Austria",
+        "Belarus",
+        "Belgium",
+        "Bosnia and Herzegovina",
+        "Bulgaria",
+        "Croatia",
+        "Cyprus",
+        "Czechia",
+        "Denmark",
+        "Estonia",
+        "Faroe Islands",
+        "Finland",
+        "France",
+        "Germany",
+        "Gibraltar",
+        "Greece",
+        "Guernsey",
+        "Holy See (Vatican City State)",
+        "Hungary",
+        "Iceland",
+        "Ireland",
+        "Isle of Man",
+        "Italy",
+        "Jersey",
+        "Kosovo",
+        "Latvia",
+        "Liechtenstein",
+        "Lithuania",
+        "Luxembourg",
+        "Malta",
+        "Moldova",
+        "Monaco",
+        "Montenegro",
+        "Netherlands",
+        "North Macedonia",
+        "Norway",
+        "Poland",
+        "Portugal",
+        "Romania",
+        "San Marino",
+        "Serbia",
+        "Slovakia",
+        "Slovenia",
+        "Spain",
+        "Svalbard and Jan Mayen",
+        "Sweden",
+        "Switzerland",
+        "Ukraine",
+        "United Kingdom",
+        "Åland Islands"
+      ],
+      "categories": [
+        "Product-Designer",
+        "UX-Designer",
+        "Interaction-Designer"
+      ],
+      "parentCategories": [
+        "Design"
+      ],
+      "seniority": [
+        "Senior"
+      ],
+      "employmentType": "Full Time",
+      "pubDate": 1798848344,
+      "expiryDate": 1804032342,
+      "seenAt": "2027-01-02T06:10:55.071Z"
+    },
     {
       "guid": "https://himalayas.app/companies/j-recruit-recruitment-agency/jobs/game-ui-designer-slot-social-casino-remote-european-region",
       "applicationLink": "https://himalayas.app/companies/j-recruit-recruitment-agency/jobs/game-ui-designer-slot-social-casino-remote-european-region?utm_source=api",
@@ -1664,7 +1740,7 @@
       "currency": "USD",
       "pubDate": 1796162246,
       "expiryDate": 1801346245,
-      "seenAt": "2027-01-02T05:11:03.486Z"
+      "seenAt": "2027-01-02T06:11:03.243Z"
     },
     {
       "guid": "https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775",
@@ -2016,7 +2092,7 @@
       "employmentType": "Full Time",
       "pubDate": 1796136470,
       "expiryDate": 1801320469,
-      "seenAt": "2027-01-02T05:11:03.486Z"
+      "seenAt": "2027-01-02T06:11:03.243Z"
     },
     {
       "guid": "https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
