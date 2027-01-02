@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2027-01-02T01:11:17.792Z",
-  "fetchedAt": "2027-01-02T01:10:56.978Z",
+  "checkedAt": "2027-01-02T02:10:56.993Z",
+  "fetchedAt": "2027-01-02T02:10:36.061Z",
   "status": "ok",
-  "nextPage": 58,
+  "nextPage": 61,
   "cycleStartedAt": "2027-01-01T08:07:13.659Z",
   "requests": 6,
   "received": 120,
@@ -1441,7 +1441,7 @@
       "currency": "USD",
       "pubDate": 1796189067,
       "expiryDate": 1801373066,
-      "seenAt": "2027-01-02T01:11:17.789Z"
+      "seenAt": "2027-01-02T02:10:44.287Z"
     },
     {
       "guid": "https://himalayas.app/companies/consensys-io/jobs/product-designer-money",
