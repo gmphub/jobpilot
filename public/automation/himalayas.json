@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2027-01-02T04:11:01.613Z",
-  "fetchedAt": "2027-01-02T04:10:40.820Z",
+  "checkedAt": "2027-01-02T05:11:03.489Z",
+  "fetchedAt": "2027-01-02T05:10:43.010Z",
   "status": "ok",
-  "nextPage": 67,
+  "nextPage": 70,
   "cycleStartedAt": "2027-01-01T08:07:13.659Z",
   "requests": 6,
   "received": 120,
@@ -1664,7 +1664,7 @@
       "currency": "USD",
       "pubDate": 1796162246,
       "expiryDate": 1801346245,
-      "seenAt": "2026-12-30T00:47:29.001Z"
+      "seenAt": "2027-01-02T05:11:03.486Z"
     },
     {
       "guid": "https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775",
@@ -2016,7 +2016,7 @@
       "employmentType": "Full Time",
       "pubDate": 1796136470,
       "expiryDate": 1801320469,
-      "seenAt": "2026-12-30T00:47:33.139Z"
+      "seenAt": "2027-01-02T05:11:03.486Z"
     },
     {
       "guid": "https://himalayas.app/companies/mercor/jobs/ai-assistant-user-experience-rater",
