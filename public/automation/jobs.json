@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2027-01-02T10:01:16.303Z",
+  "generatedAt": "2027-01-02T10:59:56.272Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 247,
+  "fetched": 246,
   "eligible": 34,
-  "unknownRemoteCandidates": 27,
-  "unknownRemoteCount": 27,
+  "unknownRemoteCandidates": 26,
+  "unknownRemoteCount": 26,
   "count": 33,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
       "emails": 16,
-      "entries": 61,
-      "count": 61,
+      "entries": 63,
+      "count": 63,
       "visibleCount": 0,
-      "unknownRemoteCount": 7
+      "unknownRemoteCount": 6
     },
     {
       "name": "Curated verified listings",
@@ -1293,30 +1293,6 @@
       "missingKeywords": []
     },
     {
-      "id": "linkedin:4491509617",
-      "source": "LinkedIn alert",
-      "title": "Senior Instructional Designer",
-      "company": "Cushman & Wakefield",
-      "location": "Creve Coeur, MO (Remote)",
-      "url": "https://www.linkedin.com/jobs/view/4491509617",
-      "postedAt": "2026-12-30T10:35:57.000Z",
-      "tags": [
-        "LinkedIn job alert"
-      ],
-      "description": "LinkedIn job alert match: Senior Instructional Designer at Cushman & Wakefield in Creve Coeur, MO (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
-      "remoteScope": "unknown",
-      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
-      "score": 78,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "Instructional design",
-        "AI-assisted learning",
-        "instructional",
-        "designer"
-      ],
-      "missingKeywords": []
-    },
-    {
       "id": "linkedin:4505347265",
       "source": "LinkedIn alert",
       "title": "HIT Learning Architect",
@@ -1531,32 +1507,6 @@
       ]
     },
     {
-      "id": "UXJobs:dou:383843",
-      "externalId": "dou:383843",
-      "source": "UX Jobs",
-      "title": "Product Designer (UX/UI)",
-      "company": "AmA Invest",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-ux-ui-ama-invest-dr9e5g/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T10:12:40.526Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
       "externalId": "wrshealth:8xZ5BMHVWx",
       "source": "UX Jobs",
@@ -1577,6 +1527,32 @@
       "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:383843",
+      "externalId": "dou:383843",
+      "source": "UX Jobs",
+      "title": "Product Designer (UX/UI)",
+      "company": "AmA Invest",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-ux-ui-ama-invest-dr9e5g/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T10:12:40.526Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
       "missingKeywords": [
         "UX / usability"
       ]
