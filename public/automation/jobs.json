@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2027-01-02T09:04:05.793Z",
+  "generatedAt": "2027-01-02T10:01:16.303Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
   "fetched": 247,
-  "eligible": 33,
+  "eligible": 34,
   "unknownRemoteCandidates": 27,
-  "unknownRemoteCount": 25,
-  "count": 32,
+  "unknownRemoteCount": 27,
+  "count": 33,
   "sources": [
     {
       "name": "LinkedIn alert",
@@ -63,8 +63,8 @@
     {
       "name": "Himalayas",
       "status": "ok",
-      "count": 37,
-      "visibleCount": 28,
+      "count": 38,
+      "visibleCount": 29,
       "unknownRemoteCount": 0
     },
     {
@@ -91,7 +91,7 @@
     {
       "name": "LXD Guild",
       "status": "ok",
-      "count": 8,
+      "count": 7,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -107,7 +107,7 @@
       "status": "ok",
       "count": 124,
       "visibleCount": 3,
-      "unknownRemoteCount": 18
+      "unknownRemoteCount": 20
     }
   ],
   "jobs": [
@@ -678,6 +678,47 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/pavago/jobs/ux-ui-designer-3133274308",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "UX/UI Designer",
+      "company": "Pavago",
+      "location": "Italy",
+      "url": "https://himalayas.app/companies/pavago/jobs/ux-ui-designer-3133274308?utm_source=api",
+      "postedAt": "2026-11-28T05:06:42.000Z",
+      "expiresAt": "2027-01-27T05:06:42.000Z",
+      "tags": [
+        "UI-UX-Designer",
+        "Product-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "Digital-Product-Designer",
+        "Design"
+      ],
+      "description": "UX/UI Designer – Figma, Product Design & User Experience \n Position Type: Full-Time, Remote\n Working Hours: U.S. Client Business Hours, with flexibility for sprint reviews and design handoffs\n About the Role \n We’re hiring a UX/UI Designer to create intuitive, visually polished, and user-friendly digital experiences across web and mobile products.\n You’ll work across the full design lifecycle — from understanding user needs and mapping journeys to creating wireframes, interactive prototypes, high-fidelity interfaces, and scalable design systems.\n You’ll collaborate closely with product managers, developers, and stakeholders to turn business requirements and user insights into digital experiences that are easy to use, accessible, and built for engagement.\n This role is a strong fit if you combine UX problem-solving with strong UI design skills and enjoy taking products from early concepts through developer handoff and iteration.\n What You’ll Own \n UX Research & User Experience \n \n• Conduct user interviews, usability testing, surveys, and behavioral analysis\n\n• Identify user pain points, friction, and opportunities for improvement\n\n• Translate research into user personas, journeys, flows, and actionable design recommendations\n\n• Analyze user behavior using tools such as Hotjar, FullStory, and Google Analytics \n\n• Design experiences that balance user needs with product and business objectives\n\n Wireframing & Prototyping \n \n• Create user flows, wireframes, mockups, and interactive prototypes\n\n• Develop low-fidelity concepts through high-fidelity product designs\n\n• Work primarily in Figma , with experience in Adobe XD or Sketch also valuable\n\n• Rapidly iterate based on user testing, stakeholder feedback, and product requirements\n\n• Clearly present and explain design decisions to stakeholders\n\n UI & Product Design \n \n• Design clean, modern interfaces for web and mobile products\n\n• Create responsive experiences across desktop, tablet, and mobile\n\n• Apply strong principles of:\n\n \n• Typography\n\n• Layout and spacing\n\n• Color\n\n• Visual hierarchy\n\n• Interaction design\n\n \n• Design intuitive onboarding, navigation, dashboards, workflows, and conversion paths\n\n Design Systems \n \n• Build and maintain reusable components and scalable design systems\n\n• Establish consistent patterns for layouts, components, spacing, and interactions\n\n• Maintain style guides and design documentation\n\n• Ensure visual and functional consistency across products and features\n\n Accessibility & Usability \n \n• Apply WCAG 2.1 AA accessibility best practices\n\n• Design with contrast, keyboard navigation, screen readers, and responsive behavior in mind\n\n• Identify usability issues before they reach development\n\n• Continuously improve experiences based on testing and product feedback\n\n Developer Handoff & Collaboration \n \n• Partner closely with product managers and engineers throughout the development lifecycle\n\n• Prepare developer-ready specifications, assets, and documentation\n\n• Use tools such as Figma Dev Mode, Zeplin, or InVision \n\n• Review implemented features for design accuracy and consistency\n\n• Participate in sprint planning, design reviews, critiques, and Agile ceremonies\n\n What Makes You a Strong Fit \n \n• You think about the user experience , not just how a screen looks\n\n• You have a strong eye for polished, modern UI\n\n• You can explain the reasoning behind your design decisions\n\n• You enjoy solving complex user and product problems\n\n• You’re comfortable receiving feedback and iterating quickly\n\n• You collaborate effectively with product and engineering teams\n\n• You care about consistency, usability, accessibility, and detail\n\n Required Experience & Skills \n \n• 2+ years of professional UX/UI, Product Design, or Digital Product Design experience \n\n• Strong proficiency in Figma \n\n• Experience designing responsive web and/or mobile products \n\n• Strong understanding of:\n\n \n• UX principles\n\n• User flows\n\n• Interaction design\n\n• Usability\n\n• Responsive design\n\n \n• Expe",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Italy.",
+      "score": 67,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "Adobe XD",
+        "Accessibility",
+        "AI-assisted learning",
+        "Learning analytics",
+        "Stakeholder management",
+        "Onboarding",
+        "design",
+        "figma",
+        "designer",
+        "accessibility"
+      ],
+      "missingKeywords": [
+        "UX / usability",
+        "Project management"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -1202,63 +1243,6 @@
       ]
     }
   ],
-  "restrictedJobs": [
-    {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to United States.",
-      "salary": "$80k–$115k",
-      "tags": [
-        "remote"
-      ],
-      "score": 65,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    }
-  ],
   "unknownRemoteJobs": [
     {
       "id": "linkedin:4500024183",
@@ -1355,6 +1339,34 @@
       "missingKeywords": []
     },
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "linkedin:4505864741",
       "source": "LinkedIn alert",
       "title": "Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind",
@@ -1403,7 +1415,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece/application"
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -1432,7 +1444,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70/application"
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1461,7 +1473,7 @@
       "missingKeywords": [
         "UX / usability"
       ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
+      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe/application"
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1492,6 +1504,33 @@
       ]
     },
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1515,8 +1554,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.dou.ua/companies/ama-invest/vacancies/383843/"
+      ]
     },
     {
       "id": "UXJobs:wrshealth:8xZ5BMHVWx",
@@ -1621,7 +1659,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/rozetka-ua-internet-supermarket/vacancies/381079/"
     },
     {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
@@ -1745,7 +1784,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "UXJobs:dou:383546",
