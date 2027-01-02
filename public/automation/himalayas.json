@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2027-01-02T08:06:06.415Z",
-  "fetchedAt": "2027-01-02T08:05:44.941Z",
+  "checkedAt": "2027-01-02T09:03:58.879Z",
+  "fetchedAt": "2027-01-02T09:03:38.396Z",
   "status": "ok",
-  "nextPage": 79,
+  "nextPage": 82,
   "cycleStartedAt": "2027-01-01T08:07:13.659Z",
   "requests": 6,
   "received": 120,
@@ -83,7 +83,7 @@
       "employmentType": "Full Time",
       "pubDate": 1798848344,
       "expiryDate": 1804032342,
-      "seenAt": "2027-01-02T08:05:44.941Z"
+      "seenAt": "2027-01-02T09:03:38.396Z"
     },
     {
       "guid": "https://himalayas.app/companies/j-recruit-recruitment-agency/jobs/game-ui-designer-slot-social-casino-remote-european-region",
@@ -2669,7 +2669,7 @@
       "employmentType": "Full Time",
       "pubDate": 1795550606,
       "expiryDate": 1800734604,
-      "seenAt": "2026-12-30T07:16:31.645Z"
+      "seenAt": "2027-01-02T09:03:58.875Z"
     },
     {
       "guid": "https://himalayas.app/companies/canonical/jobs/staff-design-engineer-cloud-networking-ux-6818844847",
