@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2027-01-01T07:44:52.693Z",
+  "generatedAt": "2027-01-02T07:10:09.884Z",
   "minScore": 40,
   "sourceErrorCount": 0,
   "sourceErrors": [],
-  "fetched": 246,
-  "eligible": 32,
-  "unknownRemoteCandidates": 26,
-  "unknownRemoteCount": 24,
+  "fetched": 249,
+  "eligible": 33,
+  "unknownRemoteCandidates": 28,
+  "unknownRemoteCount": 28,
   "count": 32,
   "sources": [
     {
       "name": "LinkedIn alert",
       "status": "ok",
-      "emails": 10,
-      "entries": 41,
-      "count": 41,
+      "emails": 16,
+      "entries": 60,
+      "count": 60,
       "visibleCount": 0,
-      "unknownRemoteCount": 7
+      "unknownRemoteCount": 8
     },
     {
       "name": "Curated verified listings",
@@ -35,7 +35,7 @@
     {
       "name": "Jobicy",
       "status": "ok",
-      "count": 2,
+      "count": 1,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -49,14 +49,14 @@
     {
       "name": "Remote OK",
       "status": "ok",
-      "count": 1,
+      "count": 2,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
     {
       "name": "We Work Remotely",
       "status": "ok",
-      "count": 17,
+      "count": 16,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -91,7 +91,7 @@
     {
       "name": "LXD Guild",
       "status": "ok",
-      "count": 6,
+      "count": 8,
       "visibleCount": 0,
       "unknownRemoteCount": 0
     },
@@ -105,53 +105,12 @@
     {
       "name": "UX Jobs",
       "status": "ok",
-      "count": 123,
+      "count": 124,
       "visibleCount": 3,
-      "unknownRemoteCount": 17
+      "unknownRemoteCount": 20
     }
   ],
   "jobs": [
-    {
-      "id": "himalayas:https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo",
-      "source": "Himalayas",
-      "sourceUrl": "https://himalayas.app",
-      "title": "Global Curriculum Designer, Digital Learning Solutions (12-month Fixed-term/Remo",
-      "company": "Generation UK & Ireland",
-      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
-      "url": "https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo?utm_source=api",
-      "postedAt": "2026-12-24T10:09:13.000Z",
-      "expiresAt": "2027-02-22T10:09:12.000Z",
-      "tags": [
-        "Instructional-Designer",
-        "Curriculum-Designer",
-        "Digital-Learning-Designer",
-        "Learning-Experience-Designer",
-        "Education"
-      ],
-      "description": "ABOUT GENERATION:\n At Generation, we believe in the power of employment to change lives. We are a global nonprofit network that supports adults to achieve economic mobility through employment. Generation trains and places adult learners of all ages into careers that are otherwise inaccessible, and we advocate to improve the workforce system for everyone. Launched in 2015, Generation comprises a global hub (Generation You Employed, or GYE) and a network of in-country affiliates that spans 17 countries. Since 2015, we have supported 165,000+ graduates who have now earned more than $3 billion in life-changing wages in 45+ professions, and we have worked with more than 28,000 employers, implementation partners, and funders.\n POSITION OVERVIEW:\n Under the guidance of the Global Design Manager, Digital Learning Solutions, the Global Curriculum Designer will transform Generation's existing curriculum into engaging, accessible and effective asynchronous learning experiences that support learners beyond Generation's traditional bootcamp programs.\n The role will be responsible for the hands-on design and production of self-directed learning content, including interactive modules, practical activities, scenarios and assessments, applying learning science and digital learning best practices.\n The Curriculum Designer will collaborate with Product and Alumni Teams to ensure learning experiences are relevant to learner needs, maintain the quality of Generation's existing curriculum and support continuous innovation in asynchronous learning.\n This is a remote role so high speed access to the internet is a must.\n LOCATION:\n This role is remote with preference given to candidates located within Europe.\n KEY ACCOUNTABILITIES & RESPONSIBILITIES:\n Asynchronous Learning Design & Development (70%)\n • Design and develop engaging asynchronous learning experiences, adapting existing Generation curriculum into interactive, accessible and self-directed digital learning.\n • Create practice-based learning activities, including simulations, scenarios, case studies, interactive exercises and assessments that reflect real-world professional situations.\n • Develop digital learning assets and supporting materials, ensuring clear instructions, intuitive navigation and effective learning experiences without instructor support.\n • Apply adult learning principles and instructional design methodologies to ensure learning is relevant, practical and accessible to alumni and working professionals.\n • Test, review and refine learning content, incorporating feedback and ensuring alignment with Generation's learning objectives and quality standards.\n Digital Tools & Innovation (20%)\n • Use digital authoring tools and AI-enabled technologies to develop interactive learning content and improve production efficiency.\n • Experiment with innovative asynchronous learning formats that enhance learner engagement, practice and knowledge retention.\n • Apply reusable templates and design standards to ensure consistency, accessibility and scalability across learning products.\n • Document and share design learnings to support continuous improvement in asynchronous learning development.\n Collaboration & Delivery (10%)\n • Collaborate with the Global Design Manager, Alumni and Product Teams to understand existing curriculum and translate it into effective asynchronous learning experiences.\n • Incorporate feedback from Alumni Teams to ensure content is relevant to alumni's evolving professional development needs.\n • Manage assigned design deliverables, tracking progress against agreed timelines and communicating updates and challenges.\n QUALIFICATIONS & EXPERIENCE:\n Required Qualifications & Experience\n • Bachelor's degree in Education, Instructional Design, Learning Sciences, Educational Technology or a related field.\n • 2+ years of experience in curriculum development, instructional design or digital learning, including experience developing online or asynchronous learning content.\n • E",
-      "remoteScope": "region",
-      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
-      "score": 81,
-      "verdict": "Strong fit — worth tailoring today",
-      "matchedKeywords": [
-        "Instructional design",
-        "Learning experience design",
-        "Adult learning",
-        "Bloom taxonomy",
-        "Curriculum design",
-        "Assessment design",
-        "Accessibility",
-        "AI-assisted learning",
-        "Stakeholder management",
-        "learning",
-        "design",
-        "curriculum",
-        "designer",
-        "instructional",
-        "adult"
-      ],
-      "missingKeywords": []
-    },
     {
       "id": "himalayas:https://himalayas.app/companies/safetywing/jobs/product-designer-january-2027",
       "source": "Himalayas",
@@ -185,6 +144,47 @@
       ]
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Global Curriculum Designer, Digital Learning Solutions (12-month Fixed-term/Remo",
+      "company": "Generation UK & Ireland",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/generation/jobs/global-curriculum-designer-digital-learning-solutions-12-month-fixed-term-remo?utm_source=api",
+      "postedAt": "2026-12-24T10:09:13.000Z",
+      "expiresAt": "2027-02-22T10:09:12.000Z",
+      "tags": [
+        "Instructional-Designer",
+        "Curriculum-Designer",
+        "Digital-Learning-Designer",
+        "Learning-Experience-Designer",
+        "Education"
+      ],
+      "description": "ABOUT GENERATION:\n At Generation, we believe in the power of employment to change lives. We are a global nonprofit network that supports adults to achieve economic mobility through employment. Generation trains and places adult learners of all ages into careers that are otherwise inaccessible, and we advocate to improve the workforce system for everyone. Launched in 2015, Generation comprises a global hub (Generation You Employed, or GYE) and a network of in-country affiliates that spans 17 countries. Since 2015, we have supported 165,000+ graduates who have now earned more than $3 billion in life-changing wages in 45+ professions, and we have worked with more than 28,000 employers, implementation partners, and funders.\n POSITION OVERVIEW:\n Under the guidance of the Global Design Manager, Digital Learning Solutions, the Global Curriculum Designer will transform Generation's existing curriculum into engaging, accessible and effective asynchronous learning experiences that support learners beyond Generation's traditional bootcamp programs.\n The role will be responsible for the hands-on design and production of self-directed learning content, including interactive modules, practical activities, scenarios and assessments, applying learning science and digital learning best practices.\n The Curriculum Designer will collaborate with Product and Alumni Teams to ensure learning experiences are relevant to learner needs, maintain the quality of Generation's existing curriculum and support continuous innovation in asynchronous learning.\n This is a remote role so high speed access to the internet is a must.\n LOCATION:\n This role is remote with preference given to candidates located within Europe.\n KEY ACCOUNTABILITIES & RESPONSIBILITIES:\n Asynchronous Learning Design & Development (70%)\n • Design and develop engaging asynchronous learning experiences, adapting existing Generation curriculum into interactive, accessible and self-directed digital learning.\n • Create practice-based learning activities, including simulations, scenarios, case studies, interactive exercises and assessments that reflect real-world professional situations.\n • Develop digital learning assets and supporting materials, ensuring clear instructions, intuitive navigation and effective learning experiences without instructor support.\n • Apply adult learning principles and instructional design methodologies to ensure learning is relevant, practical and accessible to alumni and working professionals.\n • Test, review and refine learning content, incorporating feedback and ensuring alignment with Generation's learning objectives and quality standards.\n Digital Tools & Innovation (20%)\n • Use digital authoring tools and AI-enabled technologies to develop interactive learning content and improve production efficiency.\n • Experiment with innovative asynchronous learning formats that enhance learner engagement, practice and knowledge retention.\n • Apply reusable templates and design standards to ensure consistency, accessibility and scalability across learning products.\n • Document and share design learnings to support continuous improvement in asynchronous learning development.\n Collaboration & Delivery (10%)\n • Collaborate with the Global Design Manager, Alumni and Product Teams to understand existing curriculum and translate it into effective asynchronous learning experiences.\n • Incorporate feedback from Alumni Teams to ensure content is relevant to alumni's evolving professional development needs.\n • Manage assigned design deliverables, tracking progress against agreed timelines and communicating updates and challenges.\n QUALIFICATIONS & EXPERIENCE:\n Required Qualifications & Experience\n • Bachelor's degree in Education, Instructional Design, Learning Sciences, Educational Technology or a related field.\n • 2+ years of experience in curriculum development, instructional design or digital learning, including experience developing online or asynchronous learning content.\n • E",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 79,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Instructional design",
+        "Learning experience design",
+        "Adult learning",
+        "Bloom taxonomy",
+        "Curriculum design",
+        "Assessment design",
+        "Accessibility",
+        "AI-assisted learning",
+        "Stakeholder management",
+        "learning",
+        "design",
+        "curriculum",
+        "designer",
+        "instructional",
+        "adult"
+      ],
+      "missingKeywords": []
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/mercor/jobs/content-designer-editorial-specialist-ai-trainer",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -205,8 +205,8 @@
       "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: Content Designer\n Type: Contract \n Compensation: $75/hour \n Location: Remote \n Commitment: 25 hours/week \n Role Responsibilities\n \n• Review paired AI-generated in-product writing for voice, tone, and adherence to editorial standards.\n\n• Judge and select preferred samples, providing concise reasons and applying tags.\n\n• Clear the calibration gate to ensure quality before data goes live.\n\n• Work independently and asynchronously to meet deadlines and improve AI model performance .\n\n• Collaborate with teams to refine and enhance AI-generated content .\n\n Qualifications\n \n Must-Have \n \n• Experience setting voice and tone for in-product writing at a major tech or consumer product company. \n\n• Experience rating or rewriting AI-generated text against editorial standards. \n\n Compensation & Legal \n • Hourly contractor \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n \n\n#hiringmercor Originally posted on Himalayas",
       "remoteScope": "region",
       "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
-      "score": 80,
-      "verdict": "Strong fit — worth tailoring today",
+      "score": 78,
+      "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "AI-assisted learning",
         "designer"
@@ -244,6 +244,42 @@
       "missingKeywords": []
     },
     {
+      "id": "himalayas:https://himalayas.app/companies/super-dispatch/jobs/senior-product-designer",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer",
+      "company": "Super Dispatch",
+      "location": "Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
+      "url": "https://himalayas.app/companies/super-dispatch/jobs/senior-product-designer?utm_source=api",
+      "postedAt": "2027-01-02T00:05:44.000Z",
+      "expiresAt": "2027-03-03T00:05:42.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "Interaction-Designer",
+        "Design"
+      ],
+      "description": "About the role\n Super Dispatch is looking for a Senior Product Designer located in Europe to join the Shipper TMS team. Dealerships, auctions, and auto transport brokers use Shipper TMS every day to manage their vehicle shipments. You'll own design for the product and work closely with the product manager and engineers to make complex logistics workflows simpler.\n What you'll do\n Own\n \n• Design complex flows that scale as the product grows.\n\n• Make sure the problem is well defined and the business goals are clear before the design work starts.\n\n• Prototype and test ideas with customers before engineers start building.\n\n• Take part in customer calls and interviews, and use product analytics.\n\n• Measure the success of each release and agree on next steps with the team.\n\n• Contribute to the Super Dispatch design system.\n\n• Work with other product teams to keep the product consistent.\n\n Assist\n \n• Keep the Shipper TMS and Carrier TMS experience consistent across products.\n\n• Help improve the design process.\n\n• Actively participate in Discovery work with your Product Management partner, the PM.\n\n The team uses AI tools alongside Figma. If you haven't worked this way yet, you'll learn it here.\n What we're looking for\n \n• Passionate about solving problems. You are excited when you start with, “I don’t know how we’ll solve this” and arrive at “I know exactly how we can achieve the desired outcome”.\n\n• Endless curiosity. You are someone who wants to understand how customers do things and why, you want to understand how things are build and how we can make it better. You are excited about the unknown, because it’s an opportunity to learn.\n\n• You are proactive. You spot friction in a workflow, a gap in the design system, or a question nobody has asked yet, and you take the lead on fixing it.\n\n What you bring\n \n• 5+ years in product design, including shipped work on a complex B2B SaaS product.\n\n• Experience with data-heavy workflows.\n\n• Experience designing complex products that scale.\n\n• Experience running user research and using product data.\n\n• An understanding of how design decisions affect the business.\n\n• Strong interaction and visual craft.\n\n• A portfolio that shows, for each project, the problem, your role, the process, and the result.\n\n• Advanced English, spoken and written.\n\n Nice to have\n \n• Logistics, transportation, or TMS products.\n\n• Reporting, dashboards, or other data products.\n\n• Using AI tools in your design work.\n\n• Building prototypes in code.\n\n How you'll grow with us\n Within 1 month, you'll…\n \n• Graduate from Super Dispatch 's company-wide new employee onboarding program. You'll get caught up with who we are, how we work, and what we're building.\n\n• Learn who our customers are and what they need.\n\n• Review the UX debt list and the roadmap with your PM partnerthe PM.\n\n• Ship your first UX fix.\n\n Within 3 months, you'll…\n \n• Lead your first project end to end with the PM and engineers, from problem framing to release.\n\n• Take part in customer interviews or usability tests and share what you learn with the team.\n\n• Present your design at a design review session.\n\n• Add at least one pattern or component to the design system.\n\n Within 6 months, you'll…\n \n• Run several projects at once, both quick fixes and larger changes.\n\n• Show a measured result from shipped work.\n\n• Join scoping before work reaches design.\n\n Within 12 months, you'll…\n \n• Lead design on at least one major initiative and show its business result.\n\n• Set the design direction for Shipper TMS for the following year with the PM.\n\n• Define design success metrics with analytics and track them.\n\n• Introduce one process or AI workflow that the design team adopts.\n\n What we do\n Our mission at Super Dispatch is to transform the world of vehicle shipping by becoming the leading platform for moving cars. For too long, the auto transport industry has been left without effective tools and instead given outdated processes and disconnected systems. The Super Dispatch p",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
+      "score": 75,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "Figma",
+        "AI-assisted learning",
+        "Learning analytics",
+        "Onboarding",
+        "design",
+        "take",
+        "learn",
+        "designer",
+        "customer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/generation/jobs/global-design-manager-digital-learning-solutions-12-month-fixed-term-remote",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -263,7 +299,7 @@
       "description": "ABOUT GENERATION:\n At Generation, we believe in the power of employment to change lives. We are a global nonprofit network that supports adults to achieve economic mobility through employment. Generation trains and places adult learners of all ages into careers that are otherwise inaccessible, and we advocate to improve the workforce system for everyone. Launched in 2015, Generation comprises a global hub (Generation You Employed, or GYE) and a network of in-country affiliates that spans 17 countries. Since 2015, we have supported 165,000+ graduates who have now earned more than $3 billion in life-changing wages in 45+ professions, and we have worked with more than 28,000 employers, implementation partners, and funders.\n POSITION OVERVIEW:\n Under the guidance of the Global C&I Lead, the Design Manager will lead the transformation of Generation's existing curriculum into engaging, accessible and effective asynchronous learning experiences for learners beyond Generation's traditional bootcamp programs.\n The role will oversee instructional design and production, contributing directly to the design and development of learning experiences when required, while applying learning science, digital technologies and AI-enabled approaches to ensure high standards of quality, innovation and delivery.\n The Design Manager will coordinate the work of the Designer and collaborate with Product and Alumni Teams to ensure learning experiences are relevant, innovative and scalable.\n This is a remote role so high speed access to the internet is a must.\n LOCATION:\n This role is remote with preference given to candidates located within Europe.\n KEY ACCOUNTABILITIES & RESPONSIBILITIES:\n Asynchronous Learning Design & Development (60%)\n • Lead and contribute directly to the instructional design and development of asynchronous learning experiences, transforming existing Generation curriculum into engaging, interactive and accessible self-directed learning.\n • Design, develop and oversee the production of learning assets, including digital modules, interactive activities, scenarios, assessments and practice exercises.\n • Apply learning science and adult learning principles to create effective learning experiences tailored to alumni and working professionals.\n • Establish and maintain quality standards for instructional design, accessibility, usability and learner engagement.\n • Review, test and continuously improve learning experiences using learner feedback, engagement data and learning outcomes.\n Innovation, Tools & Production Efficiency (20%)\n • Leverage digital authoring tools and AI-enabled technologies to accelerate content development and improve learning quality.\n • Experiment with innovative asynchronous learning approaches, including interactive content, simulations and personalized learning experiences.\n • Develop reusable templates and efficient production workflows to improve consistency, scalability and development speed.\n • Document and share effective design practices to strengthen asynchronous learning capabilities.\n Project Coordination & Team Management (20%)\n • Manage instructional design projects, coordinating timelines, deliverables and quality assurance in collaboration with the C&I Lead.\n • Guide and support the Learning Designer, providing technical direction, feedback and professional development.\n • Collaborate with Product and Alumni Teams to review existing curriculum, gather feedback and ensure effective adaptation.\n • Track progress and communicate project updates, identifying risks and supporting timely delivery.\n REQUIRED QUALIFICATIONS & EXPERIENCE:\n Required Qualifications & Experience\n • Bachelor's degree in Education, Instructional Design, Learning Sciences, Educational Technology or a related field.\n • 3+ years of experience in curriculum development, instructional design or digital learning, with demonstrated experience designing asynchronous learning for adults.\n • Experience adapting instructor-led content into en",
       "remoteScope": "region",
       "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
-      "score": 77,
+      "score": 75,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Instructional design",
@@ -396,47 +432,6 @@
       ]
     },
     {
-      "id": "himalayas:https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775",
-      "source": "Himalayas",
-      "sourceUrl": "https://himalayas.app",
-      "title": "Senior Product Designer",
-      "company": "CodePath",
-      "location": "Afghanistan, Albania, Algeria, Andorra, Angola, Anguilla, Antarctica, Antigua and Barbuda, Argentina, Armenia, Aruba, Austria, Azerbaijan, Bahamas, Bahrain, Barbados, Belarus, Belgium, Belize, Benin, Bermuda, Bolivia, Bonaire, Sint Eustatius and Saba, Bosnia and Herzegovina, Botswana, Bouvet Island, Brazil, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Canada, Cayman Islands, Central African Republic, Chad, Chile, Colombia, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Dominica, Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Falkland Islands (Malvinas), Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Grenada, Guadeloupe, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Holy See (Vatican City State), Honduras, Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jamaica, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Mexico, Moldova, Monaco, Montenegro, Montserrat, Morocco, Mozambique, Namibia, Netherlands, Nicaragua, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Panama, Paraguay, Peru, Poland, Portugal, Puerto Rico, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Kitts and Nevis, Saint Lucia, Saint Martin (French part), Saint Pierre and Miquelon, Saint Vincent and the Grenadines, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Georgia and the South Sandwich Islands, South Sudan, Spain, Sudan, Suriname, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Trinidad and Tobago, Tunisia, Turkey, Turkmenistan, Turks and Caicos Islands, Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Venezuela, Virgin Islands, British, Virgin Islands, U.S., Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands",
-      "url": "https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775?utm_source=api",
-      "salary": "USD 148000–190000",
-      "postedAt": "2026-12-01T16:55:12.000Z",
-      "expiresAt": "2027-01-30T16:55:12.000Z",
-      "tags": [
-        "Product-Designer",
-        "UX-Designer",
-        "UI-Designer",
-        "UI-UX-Designer",
-        "Product-Design",
-        "Design"
-      ],
-      "description": "CodePath is the largest educator of college computer science students in the country. We've trained over 40,000 students from 1,000+ universities, and our partners include Amazon, Google, and other leading technology companies. We've spent nearly a decade training the next generation of technical talent, and we just launched a $150M initiative with Anthropic, building one of the most ambitious AI workforce programs in the world.\n\nWe're now expanding into new markets and scaling our team so we can move at the speed AI is transforming the workforce. People joining CodePath now will have the opportunity to help architect the next frontier of our work.\n\nWe believe technical skill is the fastest way to turn raw talent into real opportunity. We train the engineers the AI era runs on, building toward millions of learners, hundreds of millions in revenue, and billions in economic impact. If you want to own something and be part of a 0-to-1 journey at an organization moving at the speed of AI, this is the place to build it.\n\n About the Role\n Location: Remote (United States, Europe, Canada, or LATAM)\n Role Type: Full-time \n Reporting to: VP of Engineering\n Compensation: $148,000 to $190,000 per year for US-based applicants. Adjusted contingent on location for applicants based in Canada, LATAM, and Europe.\n CodePath 's educational programs run on our learning platform, a set of applications with functionality spanning admissions, course delivery, grading, career coaching, and reporting. These tools have been amazingly effective, but we’re increasingly seeing our limited design bandwidth holding us back in our efforts to take them further.\n We're looking for our first Senior Product Designer to own the experience design of the platform: how a flow is structured, how people navigate, how an interaction feels. You'll also own the design system that keeps everything coherent as the platform grows.\n This is a hands-on individual contributor role. You'll own the work end to end: talk to the people who use our products, decide how an experience should work, and hand engineers something they can build from.\n We focus on what's most impactful for our students: the quality of the experience. A UI-focused contractor is available to you as a resource, and you'll set the direction they execute against.\n The ideal candidate is a designer inspired by potential projects like these: \n \n• Designing the Learner Hub, the student-facing part of our Career Mobility OS: personalized career roadmaps, skills tracking, and employer-connected pathways\n\n• Building and owning CodePath 's first design system: its interaction patterns and components\n\n• Untangling and redesigning the core platform areas no single product manager owns today, like accounts, onboarding, and navigation\n\n• Designing the interfaces for AI-powered learning tools, including tutoring, coaching, and grading\n\n Key Activities \n \n• Design end-to-end user flows, navigation, and information architecture across the platform, and document them as wireframes and specifications engineers can build from\n\n• Own CodePath 's design system: the interaction patterns, components, and standards that keep the platform consistent\n\n• Run lightweight product discovery. Talk to students, staff, and internal stakeholders to define what's needed, especially for platform areas and internal tools that no product manager owns\n\n• Partner with product managers to turn prioritized initiatives into build-ready designs, and with engineers to resolve design questions as they build\n\n• Direct a UI design contractor to extend your output\n\n• Set and hold the bar for experience quality across the product\n\n Qualifications \n \n• 6+ years designing web products end-to-end, with a portfolio that shows your thinking on flows and structure and the process behind your work\n\n• Strong information architecture and interaction design skills. You can take an ambiguous problem and produce a clear flow, navigation model, and spec\n\n• Experience run",
-      "remoteScope": "region",
-      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Algeria, Andorra, Angola, Anguilla, Antarctica, Antigua and Barbuda, Argentina, Armenia, Aruba, Austria, Azerbaijan, Bahamas, Bahrain, Barbados, Belarus, Belgium, Belize, Benin, Bermuda, Bolivia, Bonaire, Sint Eustatius and Saba, Bosnia and Herzegovina, Botswana, Bouvet Island, Brazil, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Canada, Cayman Islands, Central African Republic, Chad, Chile, Colombia, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Dominica, Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Falkland Islands (Malvinas), Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Grenada, Guadeloupe, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Holy See (Vatican City State), Honduras, Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jamaica, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Mexico, Moldova, Monaco, Montenegro, Montserrat, Morocco, Mozambique, Namibia, Netherlands, Nicaragua, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Panama, Paraguay, Peru, Poland, Portugal, Puerto Rico, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Kitts and Nevis, Saint Lucia, Saint Martin (French part), Saint Pierre and Miquelon, Saint Vincent and the Grenadines, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Georgia and the South Sandwich Islands, South Sudan, Spain, Sudan, Suriname, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Trinidad and Tobago, Tunisia, Turkey, Turkmenistan, Turks and Caicos Islands, Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Venezuela, Virgin Islands, British, Virgin Islands, U.S., Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands.",
-      "score": 73,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "LMS",
-        "AI-assisted learning",
-        "Learning analytics",
-        "Stakeholder management",
-        "Facilitation",
-        "Onboarding",
-        "design",
-        "designer",
-        "learning",
-        "take"
-      ],
-      "missingKeywords": [
-        "Information design",
-        "UX / usability"
-      ]
-    },
-    {
       "id": "eLearningIndustry:2617224",
       "externalId": "2617224",
       "source": "eLearning Industry",
@@ -498,6 +493,47 @@
         "AI-assisted learning",
         "Learning analytics",
         "design"
+      ],
+      "missingKeywords": [
+        "Information design",
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775",
+      "source": "Himalayas",
+      "sourceUrl": "https://himalayas.app",
+      "title": "Senior Product Designer",
+      "company": "CodePath",
+      "location": "Afghanistan, Albania, Algeria, Andorra, Angola, Anguilla, Antarctica, Antigua and Barbuda, Argentina, Armenia, Aruba, Austria, Azerbaijan, Bahamas, Bahrain, Barbados, Belarus, Belgium, Belize, Benin, Bermuda, Bolivia, Bonaire, Sint Eustatius and Saba, Bosnia and Herzegovina, Botswana, Bouvet Island, Brazil, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Canada, Cayman Islands, Central African Republic, Chad, Chile, Colombia, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Dominica, Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Falkland Islands (Malvinas), Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Grenada, Guadeloupe, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Holy See (Vatican City State), Honduras, Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jamaica, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Mexico, Moldova, Monaco, Montenegro, Montserrat, Morocco, Mozambique, Namibia, Netherlands, Nicaragua, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Panama, Paraguay, Peru, Poland, Portugal, Puerto Rico, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Kitts and Nevis, Saint Lucia, Saint Martin (French part), Saint Pierre and Miquelon, Saint Vincent and the Grenadines, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Georgia and the South Sandwich Islands, South Sudan, Spain, Sudan, Suriname, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Trinidad and Tobago, Tunisia, Turkey, Turkmenistan, Turks and Caicos Islands, Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Venezuela, Virgin Islands, British, Virgin Islands, U.S., Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands",
+      "url": "https://himalayas.app/companies/codepath/jobs/senior-product-designer-1565625775?utm_source=api",
+      "salary": "USD 148000–190000",
+      "postedAt": "2026-12-01T16:55:12.000Z",
+      "expiresAt": "2027-01-30T16:55:12.000Z",
+      "tags": [
+        "Product-Designer",
+        "UX-Designer",
+        "UI-Designer",
+        "UI-UX-Designer",
+        "Product-Design",
+        "Design"
+      ],
+      "description": "CodePath is the largest educator of college computer science students in the country. We've trained over 40,000 students from 1,000+ universities, and our partners include Amazon, Google, and other leading technology companies. We've spent nearly a decade training the next generation of technical talent, and we just launched a $150M initiative with Anthropic, building one of the most ambitious AI workforce programs in the world.\n\nWe're now expanding into new markets and scaling our team so we can move at the speed AI is transforming the workforce. People joining CodePath now will have the opportunity to help architect the next frontier of our work.\n\nWe believe technical skill is the fastest way to turn raw talent into real opportunity. We train the engineers the AI era runs on, building toward millions of learners, hundreds of millions in revenue, and billions in economic impact. If you want to own something and be part of a 0-to-1 journey at an organization moving at the speed of AI, this is the place to build it.\n\n About the Role\n Location: Remote (United States, Europe, Canada, or LATAM)\n Role Type: Full-time \n Reporting to: VP of Engineering\n Compensation: $148,000 to $190,000 per year for US-based applicants. Adjusted contingent on location for applicants based in Canada, LATAM, and Europe.\n CodePath 's educational programs run on our learning platform, a set of applications with functionality spanning admissions, course delivery, grading, career coaching, and reporting. These tools have been amazingly effective, but we’re increasingly seeing our limited design bandwidth holding us back in our efforts to take them further.\n We're looking for our first Senior Product Designer to own the experience design of the platform: how a flow is structured, how people navigate, how an interaction feels. You'll also own the design system that keeps everything coherent as the platform grows.\n This is a hands-on individual contributor role. You'll own the work end to end: talk to the people who use our products, decide how an experience should work, and hand engineers something they can build from.\n We focus on what's most impactful for our students: the quality of the experience. A UI-focused contractor is available to you as a resource, and you'll set the direction they execute against.\n The ideal candidate is a designer inspired by potential projects like these: \n \n• Designing the Learner Hub, the student-facing part of our Career Mobility OS: personalized career roadmaps, skills tracking, and employer-connected pathways\n\n• Building and owning CodePath 's first design system: its interaction patterns and components\n\n• Untangling and redesigning the core platform areas no single product manager owns today, like accounts, onboarding, and navigation\n\n• Designing the interfaces for AI-powered learning tools, including tutoring, coaching, and grading\n\n Key Activities \n \n• Design end-to-end user flows, navigation, and information architecture across the platform, and document them as wireframes and specifications engineers can build from\n\n• Own CodePath 's design system: the interaction patterns, components, and standards that keep the platform consistent\n\n• Run lightweight product discovery. Talk to students, staff, and internal stakeholders to define what's needed, especially for platform areas and internal tools that no product manager owns\n\n• Partner with product managers to turn prioritized initiatives into build-ready designs, and with engineers to resolve design questions as they build\n\n• Direct a UI design contractor to extend your output\n\n• Set and hold the bar for experience quality across the product\n\n Qualifications \n \n• 6+ years designing web products end-to-end, with a portfolio that shows your thinking on flows and structure and the process behind your work\n\n• Strong information architecture and interaction design skills. You can take an ambiguous problem and produce a clear flow, navigation model, and spec\n\n• Experience run",
+      "remoteScope": "region",
+      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Algeria, Andorra, Angola, Anguilla, Antarctica, Antigua and Barbuda, Argentina, Armenia, Aruba, Austria, Azerbaijan, Bahamas, Bahrain, Barbados, Belarus, Belgium, Belize, Benin, Bermuda, Bolivia, Bonaire, Sint Eustatius and Saba, Bosnia and Herzegovina, Botswana, Bouvet Island, Brazil, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Canada, Cayman Islands, Central African Republic, Chad, Chile, Colombia, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Dominica, Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Falkland Islands (Malvinas), Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Grenada, Guadeloupe, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Holy See (Vatican City State), Honduras, Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jamaica, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Mexico, Moldova, Monaco, Montenegro, Montserrat, Morocco, Mozambique, Namibia, Netherlands, Nicaragua, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Panama, Paraguay, Peru, Poland, Portugal, Puerto Rico, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Kitts and Nevis, Saint Lucia, Saint Martin (French part), Saint Pierre and Miquelon, Saint Vincent and the Grenadines, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Georgia and the South Sandwich Islands, South Sudan, Spain, Sudan, Suriname, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Trinidad and Tobago, Tunisia, Turkey, Turkmenistan, Turks and Caicos Islands, Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Venezuela, Virgin Islands, British, Virgin Islands, U.S., Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands.",
+      "score": 71,
+      "verdict": "Good fit — tailor before applying",
+      "matchedKeywords": [
+        "LMS",
+        "AI-assisted learning",
+        "Learning analytics",
+        "Stakeholder management",
+        "Facilitation",
+        "Onboarding",
+        "design",
+        "designer",
+        "learning",
+        "take"
       ],
       "missingKeywords": [
         "Information design",
@@ -586,7 +622,7 @@
       "description": "Our client, a new Silicon Valley based profitable B2C product startup building innovative mobile solutions for the planet, is now looking for a talented and experienced Web Product Designer.\n﻿﻿ \n Location: Europe\\Asia ﻿ \n Type: Remote, Full-time\n Start date: ASAP\n About Company: \n Headquartered in Silicon Valley, the company boasts a leadership and investor team with former executives from Rakuten and Dropbox. Its flagship product, a VPN service, is a leading solution downloaded more than 100M times a year, ensuring online privacy and anonymity for users by creating a private network from a public internet connection. Its eSIM brand provides seamless global connectivity for travelers and digital nomads. \nThe company operates fully remotely, with a strong presence in Singapore, Hong Kong, Poland, and Ukraine.\n About Role: \n\n﻿Own web and email across our product family, on desktop, tablet, and mobile web. That covers websites, landing pages, pricing and checkout, account and billing, the web dashboard, and all our emails. \n﻿This is a senior, self-directed role for someone with 7 years of web product design experience. You treat web and email as a product, not a set of pages. You spot what needs fixing before being asked, make sound decisions without sign-off on every step, and hold a high bar for responsive layout, polish, and accessibility. You learn new domains quickly and use AI tools as standard. \n﻿How they work: tickets are a starting point. You question the brief, explore options, and own the result until it is live and polished, pushing back on compromises along the way. This role is not for you if you prefer detailed specs.\n Responsibilities:\n \n• Set a long-term design vision for web and email.\n\n• Own work end to end, from problem framing to launch and iteration. Agree priorities with PMs and marketing and raise risks early. \n\n• Find UX problems and bring proposals backed by data, research, or competitive analysis. \n\n• Design polished, responsive pages and flows with complete states: edge cases, logged-out states, forms and validation, and WCAG accessibility.\n\n• Design account, billing, and subscription management. \n\n• Improve conversion on landing, pricing, and checkout pages through A/B tests, with SEO, page speed, and localization in mind. \n\n• Brief and review external partners on landing pages. \n\n• Deliver production-ready specs, review builds so what ships matches the design, and maintain web patterns and content block templates in our design system. \n\n• \n Email: own all emails across the product family as one trusted brand: ﻿ \n﻿- transactional emails: verification, password reset, receipts, renewals, payment failures, 1/2 refunds, and eSIM delivery and activation \n﻿- lifecycle emails: onboarding, trial ending, renewal reminders, and win-back, coordinated with in-app messages and push \n﻿- campaign emails: newsletters, launches, and seasonal sales such as Black Friday\n\n• Build a modular email template system. Design for real inboxes: mobile-first; Gmail, Outlook, and Apple Mail; dark mode; images off; and many languages, including right-to-left. \n\n• A/B test emails with marketing, hand off to CleverTap, and QA before sending. \n\n• Use AI tools (such as Claude and Figma Make) to research, concept, and prototype faster. Raise the team's quality bar through critique and example.\n\n \n Requirements: ﻿\n \n• 7 years as a Web Product Designer, with a portfolio of shipped responsive web and email work showing problems, decisions, and measured outcomes.\n\n• Proven transactional and marketing email design at scale, including modular templates and email client constraints. \n\n• Excellent visual and interaction craft, with close attention to detail. \n\n• Deep knowledge of responsive design, and working knowledge of HTML and CSS, including HTML email. \n\n• Advanced Figma skills, and hands-on AI tool use with examples. \n\n• A track record of owning work end to end with minimal supervision, ideally remote. \n\n• Strong prioritization and comf",
       "remoteScope": "region",
       "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Afghanistan, Albania, Andorra, Armenia, Austria, Azerbaijan, Bahrain, Bangladesh, Belarus, Belgium, Bhutan, Bosnia and Herzegovina, Brunei Darussalam, Bulgaria, Cambodia, China, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Japan, Jersey, Jordan, Kazakhstan, Kosovo, Kuwait, Kyrgyzstan, Lao People's Democratic Republic, Latvia, Lebanon, Liechtenstein, Lithuania, Luxembourg, Macao, Malaysia, Maldives, Malta, Moldova, Monaco, Mongolia, Montenegro, Myanmar, Nepal, Netherlands, North Macedonia, Norway, Oman, Pakistan, Palestine, State of, Philippines, Poland, Portugal, Qatar, Romania, Russian Federation, San Marino, Saudi Arabia, Serbia, Singapore, Slovakia, Slovenia, South Korea, Spain, Sri Lanka, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Taiwan, Tajikistan, Thailand, Timor-Leste, Turkey, Turkmenistan, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Vietnam, Yemen, Åland Islands.",
-      "score": 70,
+      "score": 68,
       "verdict": "Good fit — tailor before applying",
       "matchedKeywords": [
         "Figma",
@@ -595,34 +631,6 @@
         "Localisation",
         "Onboarding",
         "design",
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
-      "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
-      "source": "UX Jobs",
-      "title": "Senior Product Designer (Dashboards & Insights) - Remote - EMEA",
-      "company": "Pencil",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/trypencil.com.png",
-      "location": "EMEA",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-dashboards-insights-remote-emea-pencil-vx9sa8/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-17T13:04:20.248Z",
-      "active": true,
-      "remoteScope": "region",
-      "remoteEvidence": "UX Jobs lists the role as remote in Europe/EMEA.",
-      "tags": [
-        "remote"
-      ],
-      "score": 70,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "Learning analytics",
         "designer"
       ],
       "missingKeywords": [
@@ -706,46 +714,6 @@
       ]
     },
     {
-      "id": "himalayas:https://himalayas.app/companies/kevel/jobs/director-of-product-design",
-      "source": "Himalayas",
-      "sourceUrl": "https://himalayas.app",
-      "title": "Director of Product Design",
-      "company": "Kevel",
-      "location": "Albania, Andorra, Australia, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands",
-      "url": "https://himalayas.app/companies/kevel/jobs/director-of-product-design?utm_source=api",
-      "postedAt": "2026-11-19T16:59:07.000Z",
-      "expiresAt": "2027-01-01T15:28:59.000Z",
-      "tags": [
-        "Product-Design",
-        "UX-UI-Design",
-        "Design-Leadership",
-        "Design-Management",
-        "Director-of-Design",
-        "Director-Of-Product-Design",
-        "Product-Design-Director",
-        "Head-Of-Product-Design",
-        "VP-Of-Product-Design",
-        "Design"
-      ],
-      "description": "Kevel is transforming the retail media space with its cutting-edge, AI-driven ad tech infrastructure APIs that power the Retail Media Cloud™. This groundbreaking solution combines the power of AI insights with API-based technology, allowing multi-brand retailers to build dynamic, customizable ad platforms while maintaining full control of their first-party data. With Kevel , retailers can deliver personalized shopper experiences, optimize ad targeting, and unlock predictive insights to stay ahead in an ever-evolving market.\n JOB OVERVIEW: Design at Kevel is at an inflection point and we're looking for the person to help define it. As our Director of Product Design, you'll elevate design from a valued craft into a strategic capability: setting the vision, standards, and ways of working that shape how we build products our customers love. This is a true player-coach role. You'll be responsible for shaping long-term design strategy and maturing the operational foundations of the practice, while also rolling up your sleeves to ship polished, user-centered experiences yourself. Reporting directly to the Chief Product Officer (CPO), you'll be the leading voice for design across the company.\n LOCATION: REMOTE. This position is fully remote and can based out of our Porto or Copenhagen offices, or fully remote from Spain, Australia or Hungary. Candidates in these specific locations are preferred, however, we are open to other EU locations as well. \n PAY TRANSPARENCY: Kevel uses external, third-party market data to determine compensation for all open positions. Our compensation philosophy is based on the candidate’s specific working location and experience level. This means that we will take a no negotiation approach in our recruitment and offer processes. We believe this is an important step in living our value of embracing diversity while underlining our commitment to fair, equitable and inclusive pay practices.\n An exact offer for this position will be determined based on the candidate's working location and experience level, in relation to our existing team.\n All compensation packages include the additional benefits as described in the 'Why you'll love working with us' section below. We also have a transparent ‘Total Rewards Philosophy’ we’d be happy to share with you which describes our overall approach to compensation and benefits in full detail! Our recruitment team can share more about this with you in an initial phone interview and will be happy to answer any questions you have related to compensation at Kevel ! \n WHAT YOU'LL ACCOMPLISH: \n \n• BUILD THE PRACTICE: \n\n• \n• Take Kevel 's design function to the next level - evolving the operating model, rituals, and standards for how design works here, from user testing and research cadences to ideation workshops, critiques, and engineering handoff.\n\n• Define and champion a cohesive design vision across product lines; partner with the CPO, R&D leadership, and commercial teams to translate business goals into design principles and a scalable design system.\n\n• Set UX/UI strategy and design direction in partnership with the CPO, and serve as the voice of design in product and engineering planning — bringing stakeholders in early and raising the bar across the organization.\n\n• Define and track UX metrics that demonstrate design's impact and drive continuous improvement in outcomes.\n\n• Mentor, coach, and set direction for designers across the team, building on the foundation for a growing design org.\n\n• Own the design hiring plan - defining roles, recruiting exceptional designers, and growing the team as the practice scales.\n\n• Own the design toolchain and operations - evaluating and managing the tools, platforms, and vendor relationships that keep the practice running efficiently.\n\n• Establish accessibility and quality standards across all product surfaces, ensuring our experiences meet the expectations of enterprise customers.\n\n \n\n• DO THE WORK: \n\n• \n• Lead end-to-end design for key pro",
-      "remoteScope": "region",
-      "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Andorra, Australia, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands.",
-      "score": 67,
-      "verdict": "Good fit — tailor before applying",
-      "matchedKeywords": [
-        "Accessibility",
-        "AI-assisted learning",
-        "Learning analytics",
-        "Stakeholder management",
-        "Facilitation",
-        "design",
-        "take"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
       "id": "himalayas:https://himalayas.app/companies/truv/jobs/sr-product-designer",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -778,6 +746,35 @@
       ]
     },
     {
+      "id": "UXJobs:pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
+      "externalId": "pencil:0d65fbd2-9be8-4bb6-b5cd-a80134b6d299",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer (Dashboards & Insights) - Remote - EMEA",
+      "company": "Pencil",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/trypencil.com.png",
+      "location": "EMEA",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-dashboards-insights-remote-emea-pencil-vx9sa8/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-17T13:04:20.248Z",
+      "active": true,
+      "remoteScope": "region",
+      "remoteEvidence": "UX Jobs lists the role as remote in Europe/EMEA.",
+      "tags": [
+        "remote"
+      ],
+      "score": 67,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "Learning analytics",
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/pencil/0d65fbd2-9be8-4bb6-b5cd-a80134b6d299"
+    },
+    {
       "id": "himalayas:https://himalayas.app/companies/mailerlite/jobs/head-of-product-design",
       "source": "Himalayas",
       "sourceUrl": "https://himalayas.app",
@@ -806,7 +803,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://mailerlite.recruitee.com/o/head-of-product-design/c/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/investengine/jobs/product-design-lead",
@@ -836,7 +834,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://careers.investengine.com/jobs/8861056-product-design-lead/applications/new"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/cycloid/jobs/lead-product-designer-remote",
@@ -929,7 +928,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.ashbyhq.com/supabase/5fba74d3-460a-49e5-86cf-d566599bc631"
     },
     {
       "id": "himalayas:https://himalayas.app/companies/axiom-recruit/jobs/ux-ui-designer-web3-uk-eu",
@@ -1056,7 +1056,7 @@
         "remote",
         "Italy"
       ],
-      "score": 61,
+      "score": 60,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
         "designer"
@@ -1192,67 +1192,10 @@
       "description": "About the job\n Mercor connects elite creative and technical talent with leading AI research labs. Headquartered in San Francisco, our investors include Benchmark , General Catalyst , Peter Thiel , Adam D'Angelo , Larry Summers , and Jack Dorsey .\n Position: AI Assistant User – Weekly Feedback Study\n Type: Contract \n Compensation: $30–$35/hour \n Location: Remote \n Role Responsibilities\n \n• Use Meta Muse or Instinct across at least three life areas weekly (e.g., work, health, errands, social).\n\n• Log and rate proactive messages from the assistant.\n\n• Export weekly conversations with personal details removed.\n\n• Participate in an ongoing study with the same group of raters each week.\n\n• Work independently and asynchronously to meet deadlines.\n\n Qualifications\n \n Must-Have \n • Experience using Meta Muse or Instinct for at least 2 weeks. \n Application Process (Takes 20–30 mins to complete) \n \n• Upload resume \n\n• AI interview based on your resume \n\n• Submit form \n\n Resources & Support \n \n• For details about the interview process and platform information, please check: \n\n• For any help or support, reach out to: \n\n PS: Our team reviews applications daily. Please complete your AI interview and application steps to be considered for this opportunity. \n Originally posted on Himalayas",
       "remoteScope": "region",
       "remoteEvidence": "Himalayas eligible candidate locations include Europe/Italy: Albania, Algeria, Angola, Antigua and Barbuda, Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Botswana, Brazil, Brunei Darussalam, Bulgaria, Canada, Chile, Colombia, Costa Rica, Croatia, Cyprus, Czechia, Côte d'Ivoire, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, Estonia, Finland, France, Gabon, Gambia, Germany, Ghana, Greece, Guatemala, Guyana, Hungary, Iceland, India, Indonesia, Ireland, Israel, Italy, Jamaica, Japan, Jordan, Kuwait, Lao People's Democratic Republic, Latvia, Lithuania, Luxembourg, Madagascar, Malaysia, Malta, Mauritius, Mexico, Monaco, Mongolia, Morocco, Mozambique, Namibia, Nepal, Netherlands, New Zealand, Nigeria, North Macedonia, Norway, Oman, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Rwanda, Saint Lucia, San Marino, Saudi Arabia, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa, South Korea, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Tanzania, Thailand, Trinidad and Tobago, Tunisia, Turkey, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan, Vietnam.",
-      "score": 46,
+      "score": 44,
       "verdict": "Low priority for your search",
       "matchedKeywords": [
         "AI-assisted learning"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    }
-  ],
-  "restrictedJobs": [
-    {
-      "id": "UXJobs:tallwave:P3sqEkPd2C",
-      "externalId": "tallwave:P3sqEkPd2C",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "Tallwave",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-30T02:13:09.907Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to United States.",
-      "salary": "$80k–$115k",
-      "tags": [
-        "remote"
-      ],
-      "score": 65,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:wrshealth:0vuAZkDLJR",
-      "externalId": "wrshealth:0vuAZkDLJR",
-      "source": "UX Jobs",
-      "title": "Product Designer",
-      "company": "WRS Health",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T13:44:11.228Z",
-      "active": true,
-      "remoteScope": "country",
-      "remoteEvidence": "The employer limits applicant locations to Indonesia.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
       ],
       "missingKeywords": [
         "UX / usability"
@@ -1355,6 +1298,34 @@
       "missingKeywords": []
     },
     {
+      "id": "UXJobs:tallwave:P3sqEkPd2C",
+      "externalId": "tallwave:P3sqEkPd2C",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "Tallwave",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/tallwave.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-tallwave-p3dp7j/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-30T02:13:09.907Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "salary": "$80k–$115k",
+      "tags": [
+        "remote"
+      ],
+      "score": 65,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "linkedin:4505864741",
       "source": "LinkedIn alert",
       "title": "Staff Developer Relations Engineer, Knowledge and Educational Content, DeepMind",
@@ -1402,8 +1373,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/3e71f549-4318-48ff-9be6-57ffc5f3aece"
+      ]
     },
     {
       "id": "UXJobs:headway:946817b1-b706-4a02-9ead-973435789d70",
@@ -1431,8 +1401,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/946817b1-b706-4a02-9ead-973435789d70"
+      ]
     },
     {
       "id": "UXJobs:headway:cac935f2-d86c-4d9b-ac62-e16e127dd2fe",
@@ -1460,8 +1429,7 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ],
-      "applyUrl": "https://jobs.ashbyhq.com/headway/cac935f2-d86c-4d9b-ac62-e16e127dd2fe"
+      ]
     },
     {
       "id": "UXJobs:nichecom:6300754004",
@@ -1492,6 +1460,33 @@
       ]
     },
     {
+      "id": "UXJobs:wrshealth:0vuAZkDLJR",
+      "externalId": "wrshealth:0vuAZkDLJR",
+      "source": "UX Jobs",
+      "title": "Product Designer",
+      "company": "WRS Health",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/wrshealth.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-wrs-health-y8pjj2/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T13:44:11.228Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 60,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:dou:383843",
       "externalId": "dou:383843",
       "source": "UX Jobs",
@@ -1502,86 +1497,6 @@
       "url": "https://jobs.uxjobs.io/jobs/product-designer-ux-ui-ama-invest-dr9e5g/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "postedAt": "2026-12-29T10:12:40.526Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:sortitt:198",
-      "externalId": "sortitt:198",
-      "source": "UX Jobs",
-      "title": "UI/UX Designer (Freelance)",
-      "company": "Sortitt",
-      "companyLogo": "https://jobs.uxjobs.io/logos/ats/sortitt.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-freelance-sortitt-c1vuqi/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-29T03:41:42.247Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:dou:383331",
-      "externalId": "dou:383331",
-      "source": "UX Jobs",
-      "title": "Senior Product Designer (Growth), part-time",
-      "company": "Miracle AI",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-growth-part-time-miracle-ai-dr99x8/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-28T19:12:16.270Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
-      "tags": [
-        "remote"
-      ],
-      "score": 60,
-      "verdict": "Preview only — check the full description and eligibility",
-      "matchedKeywords": [
-        "designer"
-      ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
-    },
-    {
-      "id": "UXJobs:dou:381079",
-      "externalId": "dou:381079",
-      "source": "UX Jobs",
-      "title": "Senior Product Designer (Web & Mobile)",
-      "company": "ROZETKA",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/rozetka.ua.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-web-mobile-rozetka-dr7o1v/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-28T19:12:16.270Z",
       "active": true,
       "remoteScope": "unknown",
       "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
@@ -1623,6 +1538,86 @@
       ]
     },
     {
+      "id": "UXJobs:sortitt:198",
+      "externalId": "sortitt:198",
+      "source": "UX Jobs",
+      "title": "UI/UX Designer (Freelance)",
+      "company": "Sortitt",
+      "companyLogo": "https://jobs.uxjobs.io/logos/ats/sortitt.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/ui-ux-designer-freelance-sortitt-c1vuqi/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-29T03:41:42.247Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:383331",
+      "externalId": "dou:383331",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer (Growth), part-time",
+      "company": "Miracle AI",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-growth-part-time-miracle-ai-dr99x8/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-28T19:12:16.270Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:381079",
+      "externalId": "dou:381079",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer (Web & Mobile)",
+      "company": "ROZETKA",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/rozetka.ua.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-web-mobile-rozetka-dr7o1v/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-28T19:12:16.270Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 59,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:jobs.khoslaventures.com:104095723",
       "externalId": "jobs.khoslaventures.com:104095723",
       "source": "UX Jobs",
@@ -1650,31 +1645,25 @@
       ]
     },
     {
-      "id": "UXJobs:safetywing:643904",
-      "externalId": "safetywing:643904",
-      "source": "UX Jobs",
-      "title": "Product Designer - January 2027",
-      "company": "SafetyWing",
-      "companyLogo": "https://jobs.uxjobs.io/logos/auto/safetywing.com.png",
-      "location": "Remote",
-      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
-      "url": "https://jobs.uxjobs.io/jobs/product-designer-january-2027-safetywing-lcu21m/",
-      "sourceUrl": "https://jobs.uxjobs.io/remote/",
-      "postedAt": "2026-12-24T10:50:54.543Z",
-      "active": true,
-      "remoteScope": "unknown",
-      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "id": "linkedin:4507814444",
+      "source": "LinkedIn alert",
+      "title": "L&D Sr Specialist",
+      "company": "Johnson & Johnson",
+      "location": "Santa Clara, CA (Remote)",
+      "url": "https://www.linkedin.com/jobs/view/4507814444",
+      "postedAt": "2027-01-01T18:35:57.000Z",
       "tags": [
-        "remote"
+        "LinkedIn job alert"
       ],
+      "description": "LinkedIn job alert match: L&D Sr Specialist at Johnson & Johnson in Santa Clara, CA (Remote). The alert email carries no job description — open the posting on LinkedIn for the full text.",
+      "remoteScope": "unknown",
+      "remoteEvidence": "Marked remote, but the eligible locations are not stated.",
       "score": 59,
       "verdict": "Preview only — check the full description and eligibility",
       "matchedKeywords": [
-        "designer"
+        "AI-assisted learning"
       ],
-      "missingKeywords": [
-        "UX / usability"
-      ]
+      "missingKeywords": []
     },
     {
       "id": "linkedin:4507332869",
@@ -1721,6 +1710,33 @@
       "missingKeywords": []
     },
     {
+      "id": "UXJobs:safetywing:643904",
+      "externalId": "safetywing:643904",
+      "source": "UX Jobs",
+      "title": "Product Designer - January 2027",
+      "company": "SafetyWing",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/safetywing.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/product-designer-january-2027-safetywing-lcu21m/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-24T10:50:54.543Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 57,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
       "id": "UXJobs:dou:383569",
       "externalId": "dou:383569",
       "source": "UX Jobs",
@@ -1745,7 +1761,8 @@
       ],
       "missingKeywords": [
         "UX / usability"
-      ]
+      ],
+      "applyUrl": "https://jobs.dou.ua/companies/qubit-labs/vacancies/383569/"
     },
     {
       "id": "UXJobs:dou:383546",
@@ -1865,6 +1882,33 @@
       "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-apartmentiq-qqsb4x/",
       "sourceUrl": "https://jobs.uxjobs.io/remote/",
       "postedAt": "2026-12-19T03:04:12.000Z",
+      "active": true,
+      "remoteScope": "unknown",
+      "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
+      "tags": [
+        "remote"
+      ],
+      "score": 57,
+      "verdict": "Preview only — check the full description and eligibility",
+      "matchedKeywords": [
+        "designer"
+      ],
+      "missingKeywords": [
+        "UX / usability"
+      ]
+    },
+    {
+      "id": "UXJobs:dou:383261",
+      "externalId": "dou:383261",
+      "source": "UX Jobs",
+      "title": "Senior Product Designer",
+      "company": "Ciklum",
+      "companyLogo": "https://jobs.uxjobs.io/logos/auto/ciklum.com.png",
+      "location": "Remote",
+      "description": "Metadata-only listing. Open the UX Jobs role page for the full description.",
+      "url": "https://jobs.uxjobs.io/jobs/senior-product-designer-ciklum-dr995q/",
+      "sourceUrl": "https://jobs.uxjobs.io/remote/",
+      "postedAt": "2026-12-18T19:12:17.761Z",
       "active": true,
       "remoteScope": "unknown",
       "remoteEvidence": "UX Jobs marks the role remote but does not publish eligible countries.",
