@@ -1,10 +1,10 @@
 {
   "version": 1,
   "source": "Himalayas",
-  "checkedAt": "2027-01-02T07:09:58.729Z",
-  "fetchedAt": "2027-01-02T07:09:37.788Z",
+  "checkedAt": "2027-01-02T08:06:06.415Z",
+  "fetchedAt": "2027-01-02T08:05:44.941Z",
   "status": "ok",
-  "nextPage": 76,
+  "nextPage": 79,
   "cycleStartedAt": "2027-01-01T08:07:13.659Z",
   "requests": 6,
   "received": 120,
@@ -83,7 +83,7 @@
       "employmentType": "Full Time",
       "pubDate": 1798848344,
       "expiryDate": 1804032342,
-      "seenAt": "2027-01-02T07:09:37.788Z"
+      "seenAt": "2027-01-02T08:05:44.941Z"
     },
     {
       "guid": "https://himalayas.app/companies/j-recruit-recruitment-agency/jobs/game-ui-designer-slot-social-casino-remote-european-region",
@@ -2541,7 +2541,7 @@
       "currency": "USD",
       "pubDate": 1796004526,
       "expiryDate": 1801188526,
-      "seenAt": "2026-12-30T06:19:17.115Z"
+      "seenAt": "2027-01-02T08:06:02.266Z"
     },
     {
       "guid": "https://himalayas.app/companies/art2hire/jobs/senior-mobile-product-designer",
